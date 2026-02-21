@@ -29,6 +29,13 @@ export function SignInForm({
   const onSubmit = async (data: SignInFormValues) => {
     // Gọi backend API để đăng nhập người dùng
   };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleSubmit(onSubmit)();
+    }
+  };
 return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="overflow-hidden p-0 border-border">
