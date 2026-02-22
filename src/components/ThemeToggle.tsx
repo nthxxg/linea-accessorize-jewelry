@@ -7,23 +7,21 @@ const ThemeToggle = () => {
 
   return (
     <button
-      className="relative flex items-center bg-muted rounded-full p-0.5 w-14 h-7 border border-border transition-colors duration-200"
+      className="relative flex items-center bg-muted rounded-full w-16 h-8 border border-border transition-colors duration-300 cursor-pointer"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label="Toggle theme"
     >
-      {/* Sliding indicator */}
+      {/* Sliding thumb with icon */}
       <span
-        className={`absolute w-6 h-6 rounded-full bg-background shadow transition-transform duration-300 ease-in-out ${
-          isDark ? "translate-x-[26px]" : "translate-x-0"
+        className={`absolute flex items-center justify-center w-7 h-7 rounded-full bg-background shadow-md transition-transform duration-300 ease-in-out ${
+          isDark ? "translate-x-[33px]" : "translate-x-[1px]"
         }`}
-      />
-      {/* Sun icon */}
-      <span className="relative z-10 flex items-center justify-center w-6 h-6">
-        <Sun className="w-3.5 h-3.5 text-foreground" />
-      </span>
-      {/* Moon icon */}
-      <span className="relative z-10 flex items-center justify-center w-6 h-6">
-        <Moon className="w-3.5 h-3.5 text-foreground" />
+      >
+        {isDark ? (
+          <Moon className="w-4 h-4 text-foreground" />
+        ) : (
+          <Sun className="w-4 h-4 text-foreground" />
+        )}
       </span>
     </button>
   );
