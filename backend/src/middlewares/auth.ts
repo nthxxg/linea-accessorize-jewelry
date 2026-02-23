@@ -1,0 +1,36 @@
+/**
+ * Authentication Middleware (verifyToken)
+ *
+ * Protects routes that require a logged-in user.
+ * Extracts the JWT from the Authorization header (Bearer <token>),
+ * verifies it, and attaches the decoded user payload to req.user.
+ *
+ * Usage in routes (Phase 2+):
+ *   router.get('/profile', verifyToken, profileController);
+ *
+ * FIX: This file was empty — populated with JWT verification logic
+ */
+import { Request, Response, NextFunction } from 'express';
+import { verifyAccessToken } from '../utils/jwt.js';
+import { ApiError } from '../utils/ApiError.js';
+
+export const verifyToken = (req: Request, res: Response, next: NextFunction): void => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw ApiError.unauthorized('Access token is required');
+    }
+
+    // Extract token from "Bearer <token>"
+    const token = authHeader.split(' ')[1];
+    const decoded = verifyAccessToken(token);
+
+    // Attach decoded user info to request object
+    // (req.user is defined in types/express.d.ts)
+    req.user = decoded;
+    next();
+  } catch (error) {
+    next(ApiError.unauthorized('Invalid or expired access token'));
+  }
+};

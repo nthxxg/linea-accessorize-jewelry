@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    // ESM: "module" and "moduleResolution" must both be "NodeNext"
+    // This is the modern standard for Node.js ES Modules with TypeScript.
+    // Requires all relative imports to have .js extensions (Node ESM spec).
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "./dist",
+    // rootDir is "." so both src/ and prisma/seed.ts are included
+    "rootDir": ".",
+    "strict": true,
+    // esModuleInterop: allows default imports from CJS packages
+    // (e.g., import express from 'express' instead of import * as express)
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+    // NOTE: Removed "baseUrl" and "paths" (@/*) — path aliases don't work
+    // with NodeNext module resolution without extra tooling. Use relative
+    // imports with .js extensions instead (the modern ESM standard).
+  },
+  // Include both src/ and prisma/ (for seed.ts)
+  "include": ["src/**/*", "prisma/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
