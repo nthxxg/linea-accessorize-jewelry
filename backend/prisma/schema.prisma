@@ -3,25 +3,30 @@
 // =============================================================================
 //
 // Based on SYSTEM_ANALYSIS_EN.md Section 4.1 (Database Schema)
-// Contains 18 models organized into 8 logical groups:
+// Contains 24 models organized into 8 logical groups:
 //   1. Foundation: Category, Brand, Supplier
 //   2. User & Auth: User, UserAddress, RefreshToken
 //   3. Product: Product, ProductImage
 //   4. Cart: CartItem
-//   5. Order & Payment: Voucher, Order, OrderItem, Payment, OrderStatusHistory
+//   5. Order & Payment: Voucher, VoucherUsage, VoucherCategory, VoucherProduct,
+//                       Order, OrderItem, Payment, OrderStatusHistory
 //   6. Review & Wishlist: Review, WishlistItem
 //   7. Inventory: InventoryTransaction
-//   8. System: Banner, SystemSetting, AuditLog
+//   8. System: Banner, SystemSetting, AuditLog, Notification
 //
-// FIX: This file was empty — populated with the complete database schema
+// v1.1 - Added: VoucherUsage, VoucherCategory, VoucherProduct, Notification
+//         to close gaps vs SYSTEM_ANALYSIS.md requirements
 
 generator client {
   provider = "prisma-client-js"
 }
 
+// prisma/schema.prisma
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url  	    = env("DATABASE_URL")
+  // uncomment next line if you use Prisma <5.10
+  // directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ==================== ENUMS ====================
@@ -81,24 +86,34 @@ enum InventoryType {
   RETURN_ADD         // Stock restored from customer return
 }
 
+// [NEW] Notification types for in-app notification system
+enum NotificationType {
+  ORDER_STATUS       // Order status changed (for customer)
+  NEW_ORDER          // New order received (for staff/admin)
+  LOW_STOCK          // Low stock alert (for staff/admin)
+  PROMOTION          // Promotional notification (for customer)
+  SYSTEM             // System-wide announcements
+}
+
 // ==================== MODELS ====================
 
 // --- Group 1: Foundation (Categories, Brands, Suppliers) ---
 
 model Category {
-  id           String     @id @default(cuid())
-  name         String
-  slug         String     @unique
-  description  String?
-  imageUrl     String?
-  parentId     String?
-  parent       Category?  @relation("CategoryTree", fields: [parentId], references: [id])
-  children     Category[] @relation("CategoryTree")
-  displayOrder Int        @default(0)
-  isActive     Boolean    @default(true)
-  products     Product[]
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id                String            @id @default(cuid())
+  name              String
+  slug              String            @unique
+  description       String?
+  imageUrl          String?
+  parentId          String?
+  parent            Category?         @relation("CategoryTree", fields: [parentId], references: [id])
+  children          Category[]        @relation("CategoryTree")
+  displayOrder      Int               @default(0)
+  isActive          Boolean           @default(true)
+  products          Product[]
+  voucherCategories VoucherCategory[] // [NEW] Vouchers targeting this category
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@map("categories")
 }
@@ -157,6 +172,8 @@ model User {
   inventoryTransactions InventoryTransaction[] @relation("StaffTransactions")
   orderStatusHistories  OrderStatusHistory[]
   auditLogs             AuditLog[]
+  voucherUsages         VoucherUsage[]         // [NEW] Track voucher usage per user
+  notifications         Notification[]         // [NEW] User's notifications
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 
@@ -222,6 +239,7 @@ model Product {
   wishlistItems         WishlistItem[]
   cartItems             CartItem[]
   inventoryTransactions InventoryTransaction[]
+  voucherProducts       VoucherProduct[]       // [NEW] Vouchers targeting this product
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 
@@ -266,23 +284,69 @@ model CartItem {
 // --- Group 5: Order & Payment ---
 
 model Voucher {
-  id                String      @id @default(cuid())
-  code              String      @unique
-  type              VoucherType
-  value             Decimal     @db.Decimal(12, 2)  // Percentage value or fixed amount
-  minOrderValue     Decimal?    @db.Decimal(12, 2)
-  maxDiscount       Decimal?    @db.Decimal(12, 2)  // Cap for percentage discounts
-  usageLimit        Int?        // Total redemption limit
-  usageLimitPerUser Int?        // Limit per individual customer
-  usedCount         Int         @default(0)
-  validFrom         DateTime
-  validTo           DateTime
-  isActive          Boolean     @default(true)
-  orders            Order[]
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  id                   String            @id @default(cuid())
+  code                 String            @unique
+  type                 VoucherType
+  value                Decimal           @db.Decimal(12, 2)  // Percentage value or fixed amount
+  minOrderValue        Decimal?          @db.Decimal(12, 2)
+  maxDiscount          Decimal?          @db.Decimal(12, 2)  // Cap for percentage discounts
+  usageLimit           Int?              // Total redemption limit
+  usageLimitPerUser    Int?              // Limit per individual customer
+  usedCount            Int               @default(0)
+  validFrom            DateTime
+  validTo              DateTime
+  isActive             Boolean           @default(true)
+  // Relations
+  orders               Order[]
+  usages               VoucherUsage[]    // [NEW] Per-user usage tracking
+  applicableCategories VoucherCategory[] // [NEW] Targeted categories (empty = all)
+  applicableProducts   VoucherProduct[]  // [NEW] Targeted products (empty = all)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   @@map("vouchers")
+}
+
+// [NEW] Track individual voucher usage per user per order
+// Enables enforcement of usageLimitPerUser
+model VoucherUsage {
+  id        String   @id @default(cuid())
+  voucherId String
+  voucher   Voucher  @relation(fields: [voucherId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  usedAt    DateTime @default(now())
+
+  @@index([voucherId, userId])
+  @@map("voucher_usages")
+}
+
+// [NEW] Many-to-many: Voucher applies to specific categories
+// If no records exist for a voucher → voucher applies to ALL categories
+model VoucherCategory {
+  id         String   @id @default(cuid())
+  voucherId  String
+  voucher    Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([voucherId, categoryId])
+  @@map("voucher_categories")
+}
+
+// [NEW] Many-to-many: Voucher applies to specific products
+// If no records exist for a voucher → voucher applies to ALL products
+model VoucherProduct {
+  id        String  @id @default(cuid())
+  voucherId String
+  voucher   Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([voucherId, productId])
+  @@map("voucher_products")
 }
 
 model Order {
@@ -314,6 +378,7 @@ model Order {
   items            OrderItem[]
   payment          Payment?
   statusHistory    OrderStatusHistory[]
+  voucherUsage     VoucherUsage?        // [NEW] Link to voucher usage record
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
@@ -462,4 +527,22 @@ model AuditLog {
   @@index([entity])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// [NEW] In-app notification system
+// Supports: order updates, new order alerts, low stock warnings, promotions
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  linkUrl   String?          // Deep link to related resource (e.g., /orders/xxx)
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
 }
