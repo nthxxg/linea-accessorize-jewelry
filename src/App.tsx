@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -5,6 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ScrollToTop from "./components/ScrollToTop";
+import DevHealthCheck from "./components/DevHealthCheck";
+import { useAuthStore } from "@/stores/authStore";
 import Index from "./pages/Index";
 import Category from "./pages/Category";
 import ProductDetail from "./pages/ProductDetail";
@@ -21,9 +24,23 @@ import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import ResetPassWord from "./pages/ResetPassWord";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,     // Data stays fresh for 5 minutes
+      retry: 1,                       // Retry failed requests once
+      refetchOnWindowFocus: false,    // Don't refetch on tab switch
+    },
+  },
+});
 
-const App = () => (
+const App = () => {
+  // Hydrate auth state on app startup
+  // Checks if there's a valid access token in localStorage
+  const hydrate = useAuthStore((s) => s.hydrate);
+  useEffect(() => { hydrate(); }, [hydrate]);
+
+  return (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
       <TooltipProvider>
@@ -58,9 +75,12 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        {/* Dev-only: shows backend connection status dot */}
+        <DevHealthCheck />
       </TooltipProvider>
     </ThemeProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

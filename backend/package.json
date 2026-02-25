@@ -2,16 +2,17 @@
   "name": "linea-jewelry-backend",
   "version": "1.0.0",
   "description": "Backend API for Linea Jewelry E-Commerce",
+  "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:reset": "prisma migrate reset",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node-dev prisma/seed.ts",
+    "prisma:seed": "tsx prisma/seed.ts",
     "prisma:push": "prisma db push"
   },
   "dependencies": {
@@ -37,7 +38,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.16.5",
     "prisma": "6.15.0",
-    "ts-node-dev": "^2.0.0",
+    "tsx": "^4.21.0",
     "typescript": "^5.8.3"
   }
 }

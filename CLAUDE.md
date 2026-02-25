@@ -32,9 +32,11 @@ npm run preview    # Preview production build
 
 **Styling:** Tailwind CSS with CSS custom properties (HSL) for theming. Light/dark mode via `next-themes` with a pill-shaped toggle. Theme variables defined in `src/index.css`.
 
-**State:** Local React state for UI. React Query available for server state. React Hook Form + Zod for form validation (checkout). No global store.
+**State:** Zustand for global state (`src/stores/authStore.ts`, `src/stores/cartStore.ts`). React Query for server state. React Hook Form + Zod for form validation (checkout). Local React state for UI.
 
-**Data:** Currently uses mock/inline product data within components. No external API integration yet.
+**API Layer:** `src/services/apiClient.ts` (Axios instance), `src/services/authService.ts`, `src/services/productService.ts`, `src/services/orderService.ts`, `src/services/healthService.ts`. Config in `src/config/env.ts`.
+
+**Backend:** Express + Prisma in `backend/`. Deployed separately. Schema in `backend/prisma/schema.prisma`.
 
 ## React Performance Rules
 

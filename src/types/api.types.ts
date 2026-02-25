@@ -1,0 +1,255 @@
+/**
+ * API Type Definitions
+ *
+ * TypeScript interfaces that mirror the Prisma schema models.
+ * Used by services, stores, and components for type safety.
+ *
+ * These are the "client-side" versions of Prisma models —
+ * they represent what the API returns (serialized JSON).
+ *
+ * Note: Prisma uses Decimal for prices; the API serializes them as numbers.
+ *       Prisma uses DateTime; the API serializes them as ISO strings.
+ */
+
+// ─── Enums (matching Prisma schema) ─────────────────────────
+
+export type Role = 'CUSTOMER' | 'STAFF' | 'ADMIN';
+
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PACKAGING'
+  | 'SHIPPING'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'RETURN_REQUESTED'
+  | 'RETURNED';
+
+export type PaymentMethod = 'COD' | 'VNPAY' | 'BANK_TRANSFER';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type ProductStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
+export type VoucherType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
+
+// ─── User & Auth ────────────────────────────────────────────
+
+export interface User {
+  id: string;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  role: Role;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface UserAddress {
+  id: string;
+  recipientName: string;
+  phone: string;
+  province: string;
+  district: string;
+  ward: string;
+  addressDetail: string;
+  isDefault: boolean;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: User;
+}
+
+export interface LoginPayload {
+  username: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  email: string;
+  username: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+}
+
+// ─── Product ────────────────────────────────────────────────
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  altText?: string | null;
+  isPrimary: boolean;
+  displayOrder: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  shortDescription?: string | null;
+  price: number;
+  discountPrice?: number | null;
+  costPrice?: number | null;
+  stockQuantity: number;
+  minStockLevel: number;
+  sku?: string | null;
+  material?: string | null;
+  color?: string | null;
+  weight?: number | null;
+  status: ProductStatus;
+  isFeatured: boolean;
+  categoryId: string;
+  brandId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  // Relations (populated when included)
+  category?: Category;
+  brand?: Brand | null;
+  images?: ProductImage[];
+  reviews?: Review[];
+}
+
+/** Lightweight product for listing pages (API returns less data) */
+export interface ProductListItem {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  discountPrice?: number | null;
+  stockQuantity: number;
+  isFeatured: boolean;
+  status: ProductStatus;
+  category: { id: string; name: string; slug: string };
+  brand?: { id: string; name: string } | null;
+  images: { url: string; altText?: string | null; isPrimary: boolean }[];
+}
+
+// ─── Category & Brand ───────────────────────────────────────
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  parentId?: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface Brand {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl?: string | null;
+  description?: string | null;
+  isActive: boolean;
+}
+
+// ─── Cart (Client-side only — persisted in Zustand) ─────────
+
+export interface CartItem {
+  productId: string;
+  name: string;
+  slug: string;
+  price: number;
+  discountPrice?: number | null;
+  image: string;
+  category: string;
+  quantity: number;
+  maxStock: number;
+}
+
+// ─── Order ──────────────────────────────────────────────────
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  productImage?: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+}
+
+export interface Order {
+  id: string;
+  orderCode: string;
+  totalAmount: number;
+  discountAmount: number;
+  shippingFee: number;
+  finalAmount: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  recipientName: string;
+  recipientPhone: string;
+  shippingAddress: string;
+  trackingNumber?: string | null;
+  customerNote?: string | null;
+  staffNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItem[];
+}
+
+export interface CreateOrderPayload {
+  items: { productId: string; quantity: number }[];
+  recipientName: string;
+  recipientPhone: string;
+  shippingAddress: string;
+  paymentMethod: PaymentMethod;
+  customerNote?: string;
+  voucherCode?: string;
+}
+
+// ─── Review ─────────────────────────────────────────────────
+
+export interface Review {
+  id: string;
+  rating: number;
+  comment?: string | null;
+  images: string[];
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+  user: { firstName: string; lastName: string; avatarUrl?: string | null };
+}
+
+// ─── Voucher ────────────────────────────────────────────────
+
+export interface Voucher {
+  id: string;
+  code: string;
+  type: VoucherType;
+  value: number;
+  minOrderValue?: number | null;
+  maxDiscount?: number | null;
+  usageLimit?: number | null;
+  usedCount: number;
+  validFrom: string;
+  validTo: string;
+  isActive: boolean;
+}
+
+// ─── API Response Wrappers ──────────────────────────────────
+
+export interface ApiSuccessResponse<T> {
+  success: true;
+  data: T;
+  message?: string;
+}
+
+export interface PaginatedResponse<T> {
+  success: true;
+  data: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
