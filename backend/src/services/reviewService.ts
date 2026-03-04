@@ -1,0 +1,151 @@
+import prisma from '../config/database.js';
+import { ApiError } from '../utils/ApiError.js';
+import { parsePagination } from '../utils/pagination.js';
+import { Prisma } from '@prisma/client';
+
+export const createReview = async (
+  userId: string,
+  data: { productId: string; rating: number; comment?: string; images?: string[] },
+) => {
+  const product = await prisma.product.findUnique({ where: { id: data.productId } });
+  if (!product) throw ApiError.notFound('Product not found');
+
+  // Check for existing review (unique constraint: productId + userId)
+  const existing = await prisma.review.findUnique({
+    where: { productId_userId: { productId: data.productId, userId } },
+  });
+  if (existing) throw ApiError.badRequest('You have already reviewed this product');
+
+  // Check if user has purchased this product (verified purchase)
+  const hasPurchased = await prisma.orderItem.findFirst({
+    where: {
+      productId: data.productId,
+      order: { userId, status: 'DELIVERED' },
+    },
+  });
+
+  return prisma.review.create({
+    data: {
+      productId: data.productId,
+      userId,
+      rating: data.rating,
+      comment: data.comment,
+      images: data.images ?? [],
+      isVerifiedPurchase: !!hasPurchased,
+    },
+    include: {
+      user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+    },
+  });
+};
+
+export const updateReview = async (
+  userId: string,
+  reviewId: string,
+  data: { rating?: number; comment?: string; images?: string[] },
+) => {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw ApiError.notFound('Review not found');
+  if (review.userId !== userId) throw ApiError.forbidden('You can only edit your own reviews');
+
+  return prisma.review.update({
+    where: { id: reviewId },
+    data,
+    include: {
+      user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+    },
+  });
+};
+
+export const deleteReview = async (userId: string, reviewId: string, role: string) => {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw ApiError.notFound('Review not found');
+
+  // Owner or admin can delete
+  if (review.userId !== userId && role !== 'ADMIN') {
+    throw ApiError.forbidden('You can only delete your own reviews');
+  }
+
+  return prisma.review.delete({ where: { id: reviewId } });
+};
+
+export const getProductReviews = async (
+  productId: string,
+  query: { page?: string; limit?: string; minRating?: string; maxRating?: string },
+) => {
+  const { page, limit, skip, take } = parsePagination(query);
+
+  const where: Prisma.ReviewWhereInput = { productId };
+  if (query.minRating || query.maxRating) {
+    where.rating = {};
+    if (query.minRating) where.rating.gte = parseInt(query.minRating, 10);
+    if (query.maxRating) where.rating.lte = parseInt(query.maxRating, 10);
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+      include: {
+        user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+      },
+    }),
+    prisma.review.count({ where }),
+  ]);
+
+  // Compute summary stats
+  const allRatings = await prisma.review.aggregate({
+    where: { productId },
+    _avg: { rating: true },
+    _count: { rating: true },
+  });
+
+  return {
+    data,
+    total,
+    page,
+    limit,
+    summary: {
+      averageRating: Math.round((allRatings._avg.rating ?? 0) * 10) / 10,
+      totalReviews: allRatings._count.rating,
+    },
+  };
+};
+
+export const adminListReviews = async (query: {
+  page?: string;
+  limit?: string;
+  productId?: string;
+  userId?: string;
+  minRating?: string;
+  maxRating?: string;
+}) => {
+  const { page, limit, skip, take } = parsePagination(query);
+
+  const where: Prisma.ReviewWhereInput = {};
+  if (query.productId) where.productId = query.productId;
+  if (query.userId) where.userId = query.userId;
+  if (query.minRating || query.maxRating) {
+    where.rating = {};
+    if (query.minRating) where.rating.gte = parseInt(query.minRating, 10);
+    if (query.maxRating) where.rating.lte = parseInt(query.maxRating, 10);
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+      include: {
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
+        product: { select: { id: true, name: true, slug: true } },
+      },
+    }),
+    prisma.review.count({ where }),
+  ]);
+
+  return { data, total, page, limit };
+};

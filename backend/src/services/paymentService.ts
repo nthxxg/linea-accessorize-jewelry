@@ -1,0 +1,173 @@
+import crypto from 'crypto';
+import prisma from '../config/database.js';
+import { ApiError } from '../utils/ApiError.js';
+import { env } from '../config/env.js';
+
+interface VNPayCreateInput {
+  orderId: string;
+  bankCode?: string;
+  language?: string;
+}
+
+/**
+ * Generate VNPay payment URL for an order.
+ * Reference: https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html
+ */
+export const createVNPayUrl = async (userId: string, input: VNPayCreateInput, ipAddr: string) => {
+  const order = await prisma.order.findFirst({
+    where: { id: input.orderId, userId },
+    include: { payment: true },
+  });
+  if (!order) throw ApiError.notFound('Order not found');
+  if (order.payment?.status === 'PAID') throw ApiError.badRequest('Order already paid');
+
+  const vnpUrl = env.VNPAY_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+  const tmnCode = env.VNPAY_TMN_CODE;
+  const secretKey = env.VNPAY_SECRET_KEY;
+  const returnUrl = env.VNPAY_RETURN_URL;
+
+  if (!tmnCode || !secretKey || !returnUrl) {
+    throw ApiError.badRequest('VNPay is not configured');
+  }
+
+  const date = new Date();
+  const createDate = formatVNPayDate(date);
+  const orderId = date.getTime().toString(); // VNPay txn ref
+
+  const amount = Number(order.totalAmount) * 100; // VNPay requires amount in VND * 100
+  const locale = input.language || 'vn';
+
+  const params: Record<string, string> = {
+    vnp_Version: '2.1.0',
+    vnp_Command: 'pay',
+    vnp_TmnCode: tmnCode,
+    vnp_Locale: locale,
+    vnp_CurrCode: 'VND',
+    vnp_TxnRef: orderId,
+    vnp_OrderInfo: `Payment for order ${order.orderCode}`,
+    vnp_OrderType: 'other',
+    vnp_Amount: amount.toString(),
+    vnp_ReturnUrl: returnUrl,
+    vnp_IpAddr: ipAddr,
+    vnp_CreateDate: createDate,
+  };
+
+  if (input.bankCode) {
+    params.vnp_BankCode = input.bankCode;
+  }
+
+  // Store VNPay txn ref in payment record
+  await prisma.payment.update({
+    where: { orderId: order.id },
+    data: { transactionId: orderId },
+  });
+
+  // Sort params and create HMAC-SHA512 signature
+  const sortedParams = sortObject(params);
+  const signData = new URLSearchParams(sortedParams).toString();
+  const hmac = crypto.createHmac('sha512', secretKey);
+  const signed = hmac.update(Buffer.from(signData, 'utf-8')).digest('hex');
+
+  sortedParams.vnp_SecureHash = signed;
+  const paymentUrl = `${vnpUrl}?${new URLSearchParams(sortedParams).toString()}`;
+
+  return { paymentUrl };
+};
+
+/**
+ * Handle VNPay IPN callback.
+ * Verifies signature and updates payment/order status.
+ */
+export const handleVNPayCallback = async (query: Record<string, string>) => {
+  const secureHash = query.vnp_SecureHash;
+  const secretKey = env.VNPAY_SECRET_KEY;
+  if (!secretKey) return { RspCode: '99', Message: 'VNPay not configured' };
+
+  // Remove hash params for verification
+  const verifyParams = { ...query };
+  delete verifyParams.vnp_SecureHash;
+  delete verifyParams.vnp_SecureHashType;
+
+  const sortedParams = sortObject(verifyParams);
+  const signData = new URLSearchParams(sortedParams).toString();
+  const hmac = crypto.createHmac('sha512', secretKey);
+  const checkSum = hmac.update(Buffer.from(signData, 'utf-8')).digest('hex');
+
+  if (secureHash !== checkSum) {
+    return { RspCode: '97', Message: 'Invalid signature' };
+  }
+
+  const rspCode = query.vnp_ResponseCode;
+  const txnRef = query.vnp_TxnRef;
+
+  // Find payment by transaction ID
+  const payment = await prisma.payment.findFirst({
+    where: { transactionId: txnRef },
+    include: { order: true },
+  });
+
+  if (!payment) {
+    return { RspCode: '01', Message: 'Order not found' };
+  }
+
+  if (payment.status === 'PAID') {
+    return { RspCode: '02', Message: 'Already paid' };
+  }
+
+  if (rspCode === '00') {
+    // Payment successful
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'PAID', paidAt: new Date() },
+      });
+      await tx.order.update({
+        where: { id: payment.orderId },
+        data: {
+          status: 'CONFIRMED',
+          statusHistory: {
+            create: {
+              fromStatus: payment.order.status,
+              toStatus: 'CONFIRMED',
+              note: 'VNPay payment confirmed',
+            },
+          },
+        },
+      });
+    });
+
+    return { RspCode: '00', Message: 'Success' };
+  }
+
+  // Payment failed
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: { status: 'FAILED' },
+  });
+
+  return { RspCode: '00', Message: 'Confirm' };
+};
+
+function formatVNPayDate(date: Date): string {
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return (
+    date.getFullYear().toString() +
+    pad(date.getMonth() + 1) +
+    pad(date.getDate()) +
+    pad(date.getHours()) +
+    pad(date.getMinutes()) +
+    pad(date.getSeconds())
+  );
+}
+
+function sortObject(obj: Record<string, string>): Record<string, string> {
+  return Object.keys(obj)
+    .sort()
+    .reduce(
+      (result, key) => {
+        result[key] = obj[key];
+        return result;
+      },
+      {} as Record<string, string>,
+    );
+}
