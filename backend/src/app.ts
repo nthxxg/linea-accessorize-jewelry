@@ -6,34 +6,67 @@ import cookieParser from 'cookie-parser';
 // ESM: All relative imports require .js extensions (Node resolves .js → .ts)
 import { corsOptions } from './config/cors.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import authRoutes from './routes/authRoute.js';
+import categoryRoutes from './routes/categoryRoute.js';
+import brandRoutes from './routes/brandRoute.js';
+import productRoutes from './routes/productRoute.js';
+import userRoutes from './routes/userRoute.js';
+import cartRoutes from './routes/cartRoute.js';
+import wishlistRoutes from './routes/wishlistRoute.js';
+import orderRoutes from './routes/orderRoute.js';
+import reviewRoutes from './routes/reviewRoute.js';
+import paymentRoutes from './routes/paymentRoute.js';
+import notificationRoutes from './routes/notificationRoute.js';
+import voucherRoutes from './routes/voucherRoute.js';
+import reportRoutes from './routes/reportRoute.js';
+import inventoryRoutes from './routes/inventoryRoute.js';
+import bannerRoutes from './routes/bannerRoute.js';
+import systemSettingRoutes from './routes/systemSettingRoute.js';
 
 const app = express();
 
 // --- Global Middleware ---
 // helmet: Sets various HTTP security headers (XSS protection, content-type sniffing, etc.)
 app.use(helmet());
+
 // cors: Enables Cross-Origin Resource Sharing so the frontend (localhost:8080) can call this API
 app.use(cors(corsOptions));
+
 // morgan: HTTP request logger for development debugging
 app.use(morgan('dev'));
+
 // express.json: Parses incoming JSON request bodies (req.body)
 app.use(express.json());
+
 // express.urlencoded: Parses URL-encoded form data
 app.use(express.urlencoded({ extended: true }));
+
 // cookieParser: Parses cookies from request headers (used for refresh tokens)
 app.use(cookieParser());
 
 // --- Health Check Endpoint ---
-// Used by Phase 1D to verify the backend is running and CORS is working
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// --- Routes (will be added in Phase 2) ---
-// app.use('/api/auth', authRoutes);
-// app.use('/api/products', productRoutes);
-// app.use('/api/orders', orderRoutes);
-// app.use('/api/admin', adminRoutes);
+// --- Routes ---
+app.use('/api/auth', authRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/brands', brandRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/vouchers', voucherRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/banners', bannerRoutes);
+app.use('/api/settings', systemSettingRoutes);
 
 // --- Global Error Handler (must be registered LAST) ---
 // Express v5: automatically catches errors thrown in async route handlers
