@@ -26,6 +26,7 @@ import ResetPassWord from "./pages/ResetPassWord";
 import GuestRoute from "./components/auth/GuestRoute";
 import AccountLayout from "./pages/account/AccountLayout";
 import AccountDashboard from "./pages/account/AccountDashboard";
+import EditProfile from "./pages/account/EditProfile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
