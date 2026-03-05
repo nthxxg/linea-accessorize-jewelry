@@ -1,97 +1,89 @@
 
-## Edit Profile Page — /account/profile
 
-### What exists
-- `AccountLayout` + `AccountSidebar` already built and working
-- `AccountSidebar` has "My Profile" → `/account/profile` already in NAV_ITEMS
-- Gold CSS variable `--gold: 36 47% 61%` defined in `index.css`
-- `App.tsx` has `/account` route with nested children — just needs `profile` child added
+## Fix: Lovable Requires Root-Level Project Files
 
-### Files to create/modify
+### The Problem
 
-**1. `src/pages/account/EditProfile.tsx`** — new page
-- Mock data: `MOCK_PROFILE: ProfileFormData = { fullName: "Sophia Laurent", email: "sophia.laurent@email.com", phone: "+84 901 234 567", avatarUrl: undefined }`
-- `useState` for `avatarPreview` (string | null) — updated via `URL.createObjectURL` on file input change
-- `useState` for `saving` (boolean) — drives spinner
-- React Hook Form + Zod schema:
-  - `fullName`: `z.string().min(2, "Name must be at least 2 characters")`
-  - `email`: not in schema (read-only, displayed separately)
-  - `phone`: `z.string().optional()`
-- Submit handler: sets `saving=true`, waits 1.5s, randomly resolves (always success for mock), fires `toast()` from `@/hooks/use-toast`, sets `saving=false`
+Lovable expects these critical files at the **project root** (`/`), but they currently live inside `frontend/`:
 
-**Layout of the page:**
-```
-<div px-10 py-10>
-  <h1 font-serif> Edit Profile </h1>
-  <p muted-foreground> Manage your personal information </p>
-  
-  <Card max-w-[480px] rounded-2xl mt-8>
-    <CardContent pt-8 pb-8 px-8>
-      
-      {/* Avatar upload */}
-      <div flex flex-col items-center mb-8>
-        <div relative>
-          <Avatar h-20 w-20 ring-2 ring-[--gold]>
-            <AvatarImage src={avatarPreview ?? avatarUrl} />
-            <AvatarFallback gold bg>SL</AvatarFallback>
-          </Avatar>
-          <button absolute bottom-0 right-0 h-7 w-7 rounded-full gold bg>
-            <Camera size=14 white />
-          </button>
-          <input type=file accept=image/* hidden ref=fileRef onChange=handleFileChange />
-        </div>
-        <p text-xs muted mt-2> Click to change photo </p>
-      </div>
-      
-      <Form ...>
-        {/* Full Name */}
-        <FormField name=fullName ...>
-          <Label> Full Name </Label>
-          <Input placeholder="Sophia Laurent" />
-          <FormMessage />
-        </FormField>
-        
-        {/* Email — read only */}
-        <div mt-4>
-          <Label> Email Address </Label>
-          <div relative>
-            <Lock icon absolute left-3 muted />
-            <Input value=email disabled pl-9 bg-muted/40 cursor-not-allowed />
-          </div>
-          <p text-xs muted> Email cannot be changed </p>
-        </div>
-        
-        {/* Phone */}
-        <FormField name=phone ...>
-          <Label> Phone Number <span optional> (optional) </span> </Label>
-          <Input placeholder="+84 900 000 000" />
-          <FormMessage />
-        </FormField>
-        
-        {/* Save button */}
-        <Button full-width gold-bg white-text mt-6 disabled=saving>
-          {saving ? <Loader2 spin /> : null} Save Changes
-        </Button>
-        
-        {/* Cancel */}
-        <div text-center mt-3>
-          <button text-sm muted hover:underline onClick=reset> Cancel </button>
-        </div>
-      </Form>
-    </CardContent>
-  </Card>
-</div>
+- `package.json`
+- `index.html`
+- `vite.config.ts`
+- `package-lock.json` (or `bun.lockb`)
+- `tsconfig.json`, `tailwind.config.ts`, `postcss.config.js`, etc.
+
+Since everything is nested under `frontend/`, Lovable cannot find or build your project.
+
+### Solution: Move Frontend Files to the Root
+
+Move all contents of `frontend/` up to the project root so the structure becomes:
+
+```text
+/ (project root)
+  .lovable/
+  backend/
+  public/
+  src/
+  index.html
+  package.json
+  vite.config.ts
+  tailwind.config.ts
+  tsconfig.json
+  ...
 ```
 
-**2. `src/App.tsx`** — add `<Route path="profile" element={<EditProfile />} />` inside the `/account` nested routes
+### How To Do This (Git/Terminal)
 
-### Toast behavior
-- Use `toast()` from `@/hooks/use-toast` (shadcn toast, already wired)
-- Success: `toast({ title: "Profile updated", description: "Your changes have been saved.", variant: "default" })` — add green styling via className
-- Error: `toast({ title: "Something went wrong", description: "Please try again.", variant: "destructive" })`
-- For mock: always succeed (no random failure needed)
+Since Lovable cannot move files between directories, you need to do this locally or via GitHub:
 
-### Spinner
-- `Loader2` from lucide-react with `animate-spin` class inside the Save button when `saving === true`
+1. **Clone your repo locally** (if not already):
+   ```bash
+   git clone <your-repo-url>
+   cd <your-repo>
+   ```
 
-### No new dependencies needed — react-hook-form + zod already installed
+2. **Move everything from `frontend/` to root**:
+   ```bash
+   # Move all files and folders (including hidden ones like .lovable)
+   mv frontend/.lovable .
+   mv frontend/src .
+   mv frontend/public .
+   mv frontend/index.html .
+   mv frontend/package.json .
+   mv frontend/package-lock.json .
+   mv frontend/vite.config.ts .
+   mv frontend/tailwind.config.ts .
+   mv frontend/tsconfig.json .
+   mv frontend/tsconfig.app.json .
+   mv frontend/tsconfig.node.json .
+   mv frontend/postcss.config.js .
+   mv frontend/components.json .
+   mv frontend/eslint.config.js .
+   mv frontend/vitest.config.ts .
+   mv frontend/bun.lockb .
+   mv frontend/CLAUDE.md .
+   mv frontend/README.md .
+   ```
+
+3. **Remove the now-empty `frontend/` folder**:
+   ```bash
+   rmdir frontend
+   ```
+
+4. **Commit and push**:
+   ```bash
+   git add -A
+   git commit -m "Move frontend files to project root for Lovable compatibility"
+   git push
+   ```
+
+5. **Sync in Lovable** -- go to your project settings, GitHub tab, and pull the latest changes.
+
+### About the Backend Folder
+
+The `backend/` folder can stay where it is -- Lovable only needs the frontend files at the root. Your backend (Express/Prisma) is deployed separately anyway.
+
+### Why This Is the Only Way
+
+Lovable is hardcoded to look for `package.json`, `index.html`, and `vite.config.ts` at the project root. There is no configuration option to point it to a subdirectory. Moving the files is the required fix.
+
