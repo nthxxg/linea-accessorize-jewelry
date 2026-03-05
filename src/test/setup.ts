@@ -1,4 +1,5 @@
-import "@testing-library/jest-dom";
+// Vitest setup — jest-dom is not required when using vitest globals
+// import "@testing-library/jest-dom"; // uncomment after: npm i -D @testing-library/jest-dom
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
