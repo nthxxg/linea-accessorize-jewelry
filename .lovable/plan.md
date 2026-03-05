@@ -1,47 +1,89 @@
 
-## Plan
 
-### Build Error Fix
-`src/test/setup.ts` imports `@testing-library/jest-dom` which is not installed. Fix: replace the side-effect import with a type-only comment or remove it, since `vitest` is configured with `globals: true` and doesn't need jest-dom for the existing example test.
+## Fix: Lovable Requires Root-Level Project Files
 
-### Account Dashboard — Files to Create
+### The Problem
 
-1. **`src/pages/account/AccountDashboard.tsx`** — main dashboard page with mock data, welcome header, stats cards, recent orders list with skeleton loader + empty state
+Lovable expects these critical files at the **project root** (`/`), but they currently live inside `frontend/`:
 
-2. **`src/components/account/AccountSidebar.tsx`** — reusable fixed 240px sidebar with gold accent active state, sign out in red hover
+- `package.json`
+- `index.html`
+- `vite.config.ts`
+- `package-lock.json` (or `bun.lockb`)
+- `tsconfig.json`, `tailwind.config.ts`, `postcss.config.js`, etc.
 
-3. **`src/pages/account/AccountLayout.tsx`** — two-column layout wrapper (sidebar + `<Outlet />`) used for all `/account/*` routes
+Since everything is nested under `frontend/`, Lovable cannot find or build your project.
 
-4. **Add routes in `src/App.tsx`** — `/account`, `/account/dashboard` pointing to the new pages
+### Solution: Move Frontend Files to the Root
 
-### Design Tokens (inline Tailwind)
-- Background: `bg-[#FAFAFA]`
-- Gold accent: `text-[#C9A96E]`, `border-[#C9A96E]`, `bg-[#C9A96E]`
-- Dark text: `text-[#1A1A1A]`
-- Heading font: `font-serif`
-- Cards: `rounded-2xl` + `shadow-sm hover:shadow-md transition-shadow`
+Move all contents of `frontend/` up to the project root so the structure becomes:
 
-### Mock Data Shape
-```ts
-// AccountUser
-{ id, fullName: "Sophia Laurent", email, avatarUrl: undefined, memberSince: "2023-03-15", totalOrders: 12, wishlistCount: 5 }
-
-// RecentOrder[] (3 items)
-status: 'delivered' | 'shipping' | 'pending' | 'cancelled'
+```text
+/ (project root)
+  .lovable/
+  backend/
+  public/
+  src/
+  index.html
+  package.json
+  vite.config.ts
+  tailwind.config.ts
+  tsconfig.json
+  ...
 ```
 
-### Badge Color Mapping
-- `pending` → yellow bg/text (custom inline classes)
-- `confirmed` / `shipping` → blue
-- `delivered` → green (outline variant with green text)
-- `cancelled` → destructive (red)
+### How To Do This (Git/Terminal)
 
-### Sidebar Active State
-Use `useLocation()` to compare `pathname` — active link gets `border-l-2 border-[#C9A96E] text-[#C9A96E] bg-[#C9A96E]/5`
+Since Lovable cannot move files between directories, you need to do this locally or via GitHub:
 
-### Skeleton Loader
-Show 3 skeleton rows (ShadcnUI `<Skeleton />`) for 1.5s via `useState` + `useEffect` timeout, then reveal real orders or empty state.
+1. **Clone your repo locally** (if not already):
+   ```bash
+   git clone <your-repo-url>
+   cd <your-repo>
+   ```
 
-### Files Modified
-- `src/test/setup.ts` — remove `@testing-library/jest-dom` import (fix build error)
-- `src/App.tsx` — add `/account/*` routes
+2. **Move everything from `frontend/` to root**:
+   ```bash
+   # Move all files and folders (including hidden ones like .lovable)
+   mv frontend/.lovable .
+   mv frontend/src .
+   mv frontend/public .
+   mv frontend/index.html .
+   mv frontend/package.json .
+   mv frontend/package-lock.json .
+   mv frontend/vite.config.ts .
+   mv frontend/tailwind.config.ts .
+   mv frontend/tsconfig.json .
+   mv frontend/tsconfig.app.json .
+   mv frontend/tsconfig.node.json .
+   mv frontend/postcss.config.js .
+   mv frontend/components.json .
+   mv frontend/eslint.config.js .
+   mv frontend/vitest.config.ts .
+   mv frontend/bun.lockb .
+   mv frontend/CLAUDE.md .
+   mv frontend/README.md .
+   ```
+
+3. **Remove the now-empty `frontend/` folder**:
+   ```bash
+   rmdir frontend
+   ```
+
+4. **Commit and push**:
+   ```bash
+   git add -A
+   git commit -m "Move frontend files to project root for Lovable compatibility"
+   git push
+   ```
+
+5. **Sync in Lovable** -- go to your project settings, GitHub tab, and pull the latest changes.
+
+### About the Backend Folder
+
+The `backend/` folder can stay where it is -- Lovable only needs the frontend files at the root. Your backend (Express/Prisma) is deployed separately anyway.
+
+### Why This Is the Only Way
+
+Lovable is hardcoded to look for `package.json`, `index.html`, and `vite.config.ts` at the project root. There is no configuration option to point it to a subdirectory. Moving the files is the required fix.
+

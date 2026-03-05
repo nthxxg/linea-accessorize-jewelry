@@ -24,6 +24,8 @@ import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import ResetPassWord from "./pages/ResetPassWord";
 import GuestRoute from "./components/auth/GuestRoute";
+import AccountLayout from "./pages/account/AccountLayout";
+import AccountDashboard from "./pages/account/AccountDashboard";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -65,6 +67,12 @@ const App = () => {
             <Route path="/category/:category" element={<Category />} />
             <Route path="/product/:productId" element={<ProductDetail />} />
             <Route path="/checkout" element={<Checkout />} />
+
+            {/* Account routes */}
+            <Route path="/account" element={<AccountLayout />}>
+              <Route index element={<AccountDashboard />} />
+              <Route path="dashboard" element={<AccountDashboard />} />
+            </Route>
 
             {/* About router */}
             <Route path="/about/our-story" element={<OurStory />} />
