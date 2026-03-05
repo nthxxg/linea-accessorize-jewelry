@@ -68,6 +68,12 @@ const App = () => {
             <Route path="/product/:productId" element={<ProductDetail />} />
             <Route path="/checkout" element={<Checkout />} />
 
+            {/* Account routes */}
+            <Route path="/account" element={<AccountLayout />}>
+              <Route index element={<AccountDashboard />} />
+              <Route path="dashboard" element={<AccountDashboard />} />
+            </Route>
+
             {/* About router */}
             <Route path="/about/our-story" element={<OurStory />} />
             <Route path="/about/sustainability" element={<Sustainability />} />
