@@ -72,7 +72,8 @@ const App = () => {
             {/* Account routes */}
             <Route path="/account" element={<AccountLayout />}>
               <Route index element={<AccountDashboard />} />
-              <Route path="dashboard" element={<AccountDashboard />} />
+            <Route path="dashboard" element={<AccountDashboard />} />
+              <Route path="profile" element={<EditProfile />} />
             </Route>
 
             {/* About router */}
