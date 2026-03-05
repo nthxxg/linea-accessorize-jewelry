@@ -1,18 +1,42 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { 
-  Breadcrumb, 
-  BreadcrumbItem, 
-  BreadcrumbLink, 
-  BreadcrumbList, 
-  BreadcrumbPage, 
-  BreadcrumbSeparator 
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator
 } from "@/components/ui/breadcrumb";
 import { Minus, Plus } from "lucide-react";
+import { useCartStore } from "@/stores/cartStore";
+import { useToast } from "@/hooks/use-toast";
 
 const ProductInfo = () => {
   const [quantity, setQuantity] = useState(1);
+  const addItem = useCartStore((state) => state.addItem);
+  const { toast } = useToast();
+
+  const handleAddToBag = () => {
+    // Hardcoded product data — will be replaced with real API data in Phase 2
+    addItem(
+      {
+        productId: "pantheon-earrings-001",
+        name: "Pantheon",
+        slug: "pantheon",
+        price: 2850,
+        image: "/pantheon.jpg",
+        category: "Earrings",
+        maxStock: 10,
+      },
+      quantity,
+    );
+    toast({
+      title: "Added to bag",
+      description: `${quantity}x Pantheon added to your shopping bag.`,
+    });
+  };
 
   const incrementQuantity = () => setQuantity(prev => prev + 1);
   const decrementQuantity = () => setQuantity(prev => Math.max(1, prev - 1));
@@ -105,8 +129,9 @@ const ProductInfo = () => {
           </div>
         </div>
 
-        <Button 
+        <Button
           className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
+          onClick={handleAddToBag}
         >
           Add to Bag
         </Button>

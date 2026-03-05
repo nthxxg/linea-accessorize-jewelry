@@ -1,22 +1,12 @@
 import { ArrowRight, X, Minus, Plus, User } from "lucide-react";
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import ShoppingBag from "./ShoppingBag";
 import ThemeToggle from "@/components/ThemeToggle";
-import pantheonImage from "@/assets/pantheon.jpg";
-import eclipseImage from "@/assets/eclipse.jpg";
-import haloImage from "@/assets/halo.jpg";
-
-interface CartItem {
-  id: number;
-  name: string;
-  price: string;
-  image: string;
-  quantity: number;
-  category: string;
-}
+import { useCartStore, selectCartCount } from "@/stores/cartStore";
+import { useAuthStore } from "@/stores/authStore";
 
 const Navigation = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -24,48 +14,56 @@ const Navigation = () => {
   const [offCanvasType, setOffCanvasType] = useState<'favorites' | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShoppingBagOpen, setIsShoppingBagOpen] = useState(false);
-  
-  // Shopping bag state with 3 mock items
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      id: 1,
-      name: "Pantheon",
-      price: "€2,850",
-      image: pantheonImage,
-      quantity: 1,
-      category: "Earrings"
-    },
-    {
-      id: 2,
-      name: "Eclipse",
-      price: "€3,200", 
-      image: eclipseImage,
-      quantity: 1,
-      category: "Bracelets"
-    },
-    {
-      id: 3,
-      name: "Halo",
-      price: "€1,950",
-      image: haloImage, 
-      quantity: 1,
-      category: "Earrings"
-    }
-  ]);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  
-  const updateQuantity = (id: number, newQuantity: number) => {
-    if (newQuantity <= 0) {
-      setCartItems(items => items.filter(item => item.id !== id));
-    } else {
-      setCartItems(items => 
-        items.map(item => 
-          item.id === id ? { ...item, quantity: newQuantity } : item
-        )
-      );
-    }
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const logout = useAuthStore((s) => s.logout);
+  const navigate = useNavigate();
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    if (isUserMenuOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isUserMenuOpen]);
+
+  const handleLogout = async () => {
+    setIsUserMenuOpen(false);
+
+    // IMPORTANT: Navigate to home page BEFORE calling logout().
+    //
+    // Root cause of the previous bug:
+    //   logout() → authService.logout() [async, takes ~1-2s]
+    //            → finally: set({ isAuthenticated: false })   ← Zustand notifies
+    //                                                           React synchronously
+    //                                                           BEFORE navigate('/') runs
+    //   During that synchronous re-render, GuestRoute (which wraps /signin) sees
+    //   isInitialized=true + isAuthenticated=false and renders <Outlet /> instead
+    //   of <Navigate to="/" replace />, effectively surfacing the sign-in page.
+    //   By the time navigate('/') finally runs, the router state was already
+    //   racing with the GuestRoute re-render.
+    //
+    // Fix: call navigate('/') first, so the URL is committed to the home page
+    // before any state changes trigger component re-renders. The async server-side
+    // cleanup (cookie deletion, DB token removal) then runs in the background —
+    // the home page is public so briefly being "authenticated" there is harmless.
+    navigate('/');
+
+    // Run server-side cleanup after navigation is committed.
+    // logout() clears localStorage and Zustand state (isAuthenticated → false)
+    // in its finally block — safe to do after we've already navigated away.
+    await logout();
   };
+
+  const cartItems = useCartStore((state) => state.items);
+  const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const totalItems = useCartStore(selectCartCount);
   
   // Preload dropdown images for faster display
   useEffect(() => {
@@ -194,15 +192,40 @@ const Navigation = () => {
         {/* Right icons */}
         <div className="flex items-center space-x-2">
           <ThemeToggle />
-          <button 
-            className="hidden lg:block p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-            aria-label="Login"
-          >
-            <Link to="/signin">
-              <User className="w-5 h-5" />
-            </Link>
-            
-          </button>
+          <div className="hidden lg:block relative" ref={userMenuRef}>
+            {isAuthenticated ? (
+              <>
+                <button
+                  className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
+                  aria-label="User menu"
+                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                >
+                  <User className="w-5 h-5" />
+                </button>
+                {isUserMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 w-48 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
+                    <div className="px-4 py-2 text-sm text-nav-foreground border-b border-border">
+                      Hi, {user?.firstName}
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                    >
+                      Đăng xuất
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/signin"
+                className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 block"
+                aria-label="Login"
+              >
+                <User className="w-5 h-5" />
+              </Link>
+            )}
+          </div>
           <button 
             className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
             aria-label="Search"

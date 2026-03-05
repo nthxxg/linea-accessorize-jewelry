@@ -5,8 +5,8 @@
  * Works with the authStore (Zustand) for state management.
  *
  * Endpoints (Phase 2 backend implementation):
- *   POST /api/auth/login
- *   POST /api/auth/register
+ *   POST /api/auth/signin
+ *   POST /api/auth/signup
  *   POST /api/auth/logout
  *   POST /api/auth/refresh-token
  *   POST /api/auth/forgot-password
@@ -29,7 +29,7 @@ export const authService = {
    */
   async login(payload: LoginPayload): Promise<AuthResponse> {
     const { data } = await apiClient.post<ApiSuccessResponse<AuthResponse>>(
-      '/auth/login',
+      '/auth/signin',
       payload,
     );
     return data.data;
@@ -40,7 +40,7 @@ export const authService = {
    */
   async register(payload: RegisterPayload): Promise<AuthResponse> {
     const { data } = await apiClient.post<ApiSuccessResponse<AuthResponse>>(
-      '/auth/register',
+      '/auth/signup',
       payload,
     );
     return data.data;

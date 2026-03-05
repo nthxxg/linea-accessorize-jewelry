@@ -46,7 +46,7 @@ const createTokens = async (user: { id: string; email: string; role: string }, r
 
 // ─── Controllers ─────────────────────────────────────────
 
-/** POST /api/auth/signup — Renamed from register to match frontend route */
+/** POST /api/auth/signup **/
 export const signup = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, username, password, firstName, lastName, phone } = req.body;
@@ -75,7 +75,7 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
   }
 };
 
-/** POST /api/auth/signin — Renamed from login to match frontend route */
+/** POST /api/auth/signin **/
 export const signin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { username, password } = req.body;

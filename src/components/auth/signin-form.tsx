@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +8,10 @@ import {z} from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/stores/authStore";
+import { useToast } from "@/hooks/use-toast";
+import { getErrorMessage } from "@/services/apiClient";
 
 
 
@@ -23,11 +27,23 @@ export function SignInForm({
   ...props
 }: React.ComponentProps<"div">) {
 
+  const login = useAuthStore((s) => s.login);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignInFormValues>({
     resolver: zodResolver(signInSchema),
   });
   const onSubmit = async (data: SignInFormValues) => {
-    // Gọi backend API để đăng nhập người dùng
+    try {
+      setServerError(null);
+      await login({ username: data.username, password: data.password });
+      toast({ title: "Đăng nhập thành công" });
+      navigate('/');
+    } catch (error) {
+      setServerError(getErrorMessage(error));
+    }
   };
   
 return (
@@ -95,14 +111,18 @@ return (
                     )}
                 </div>
                 
+              {serverError && (
+                <p className="text-destructive text-sm text-center">{serverError}</p>
+              )}
+
               {/* nút đăng nhập */}
-              <Button 
+              <Button
                   type="submit"
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  Đăng nhập
-                
+                  {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+
               </Button>
               <div className="text-center text-sm">
                 <Link to="/reset-password" className="underline underline-offset-4">

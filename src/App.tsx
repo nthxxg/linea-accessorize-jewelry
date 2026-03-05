@@ -23,6 +23,7 @@ import TermsOfService from "./pages/TermsOfService";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import ResetPassWord from "./pages/ResetPassWord";
+import GuestRoute from "./components/auth/GuestRoute";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,10 +54,12 @@ const App = () => {
             {/* Home router */}
             <Route path="/" element={<Index />} />
 
-            {/* Auth router */}
-            <Route path="/signin" element={<SignInPage />} />
-            <Route path="/signup" element={<SignUpPage />} />
-            <Route path="/reset-password" element={<ResetPassWord />} />
+            {/* Auth router — redirects to / if already logged in */}
+            <Route element={<GuestRoute />}>
+              <Route path="/signin" element={<SignInPage />} />
+              <Route path="/signup" element={<SignUpPage />} />
+              <Route path="/reset-password" element={<ResetPassWord />} />
+            </Route>
 
             {/*  */}
             <Route path="/category/:category" element={<Category />} />

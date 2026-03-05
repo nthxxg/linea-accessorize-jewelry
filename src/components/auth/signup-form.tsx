@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +8,10 @@ import {z} from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/stores/authStore";
+import { useToast } from "@/hooks/use-toast";
+import { getErrorMessage } from "@/services/apiClient";
 
 
 
@@ -26,11 +30,29 @@ export function SignUpForm({
   ...props
 }: React.ComponentProps<"div">) {
 
+  const registerUser = useAuthStore((s) => s.register);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
   });
   const onSubmit = async (data: SignUpFormValues) => {
-    // Gọi backend API để đăng ký người dùng
+    try {
+      setServerError(null);
+      await registerUser({
+        email: data.email,
+        username: data.username,
+        password: data.password,
+        firstName: data.firstname,
+        lastName: data.lastname,
+      });
+      toast({ title: "Tạo tài khoản thành công" });
+      navigate('/');
+    } catch (error) {
+      setServerError(getErrorMessage(error));
+    }
   };
 
   
@@ -138,14 +160,18 @@ export function SignUpForm({
                     )}
                 </div>
                 
+              {serverError && (
+                <p className="text-destructive text-sm text-center">{serverError}</p>
+              )}
+
               {/* nút đăng ký */}
-              <Button 
+              <Button
                   type="submit"
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  Tạo tài khoản
-                
+                  {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
+
               </Button>
               <div className="text-center text-sm">
                 Bạn đã có tài khoản?{" "}

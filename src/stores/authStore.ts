@@ -76,7 +76,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /**
-   * Logout — clears token + state, calls backend to clear cookie
+   * Logout — clears token + state, calls backend to clear cookie.
+   *
+   * State transition: isInitialized is reset to false during cleanup so that
+   * GuestRoute renders null (a safe blank state) instead of racing between
+   * <Navigate to="/" /> and <Outlet /> during the brief window where
+   * isAuthenticated has flipped to false but navigation hasn't settled yet.
+   * isInitialized is immediately restored to true so GuestRoute doesn't stay
+   * blank — by that point the URL has already moved to the home page.
    */
   logout: async () => {
     try {
@@ -85,7 +92,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Ignore server errors during logout — still clear client state
     } finally {
       localStorage.removeItem('accessToken');
-      set({ user: null, isAuthenticated: false });
+      // Reset isInitialized to false momentarily so GuestRoute renders null
+      // instead of flashing sign-in content during the auth→guest transition.
+      set({ user: null, isAuthenticated: false, isInitialized: false });
+      // Restore isInitialized immediately so components can render correctly
+      // at the home page (which the Navigation has already navigated to).
+      set({ isInitialized: true });
     }
   },
 

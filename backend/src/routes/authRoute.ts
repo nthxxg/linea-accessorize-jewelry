@@ -11,7 +11,7 @@ import {
 
 const router = Router();
 
-// Public routes — /signup and /signin renamed from /register and /login to match frontend page routes
+// Public routes
 router.post('/signup', validate(signupSchema), authController.signup);
 router.post('/signin', validate(signinSchema), authController.signin);
 router.post('/logout', authController.logout);

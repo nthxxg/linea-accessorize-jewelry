@@ -81,7 +81,7 @@ apiClient.interceptors.response.use(
           withCredentials: true,
         });
 
-        const newToken = data.accessToken;
+        const newToken = data.data.accessToken;
         localStorage.setItem('accessToken', newToken);
 
         if (originalRequest.headers) {
@@ -93,10 +93,13 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError as AxiosError, null);
 
-        // Refresh failed → clear auth state and redirect to login
+        // Refresh failed → token is fully expired or revoked.
+        // Clear the stale access token from storage so subsequent requests
+        // don't keep trying to attach an invalid Bearer header.
+        // Navigation is NOT performed here — this module has no access to the
+        // React Router context. Components that consume this error (e.g. via
+        // authStore.hydrate) are responsible for deciding where to redirect.
         localStorage.removeItem('accessToken');
-        // We don't redirect here to avoid circular deps
-        // The auth store will handle redirect logic
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

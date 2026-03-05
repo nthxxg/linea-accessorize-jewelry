@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Renamed from registerSchema → signupSchema to match frontend route /signup
+// signupSchema 
 export const signupSchema = z.object({
   body: z.object({
     email: z.string().email('Invalid email address'),
@@ -12,7 +12,7 @@ export const signupSchema = z.object({
   }),
 });
 
-// Renamed from loginSchema → signinSchema to match frontend route /signin
+// signinSchema
 export const signinSchema = z.object({
   body: z.object({
     username: z.string().min(1, 'Username is required'),
@@ -20,12 +20,14 @@ export const signinSchema = z.object({
   }),
 });
 
+// forgotPasswordSchema
 export const forgotPasswordSchema = z.object({
   body: z.object({
     email: z.string().email('Invalid email address'),
   }),
 });
 
+// resetPasswordSchema
 export const resetPasswordSchema = z.object({
   body: z.object({
     token: z.string().min(1, 'Reset token is required'),
