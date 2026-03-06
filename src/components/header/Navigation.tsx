@@ -7,6 +7,7 @@ import ShoppingBag from "./ShoppingBag";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useCartStore, selectCartCount } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
+import { toast } from "sonner";
 
 const Navigation = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -33,7 +34,7 @@ const Navigation = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isUserMenuOpen]);
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     setIsUserMenuOpen(false);
 
     // IMPORTANT: Navigate to home page BEFORE calling logout().
@@ -58,7 +59,12 @@ const Navigation = () => {
     // Run server-side cleanup after navigation is committed.
     // logout() clears localStorage and Zustand state (isAuthenticated → false)
     // in its finally block — safe to do after we've already navigated away.
-    await logout();
+    const minDelay = new Promise((r) => setTimeout(r, 1000));
+    toast.promise(Promise.all([logout(), minDelay]), {
+      loading: "Đang đăng xuất...",
+      success: "Đăng xuất thành công",
+      error: "Đăng xuất thất bại",
+    });
   };
 
   const cartItems = useCartStore((state) => state.items);

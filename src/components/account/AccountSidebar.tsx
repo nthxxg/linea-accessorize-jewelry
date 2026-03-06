@@ -2,6 +2,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Home, User, MapPin, Package, Lock, LogOut } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
+import { toast } from "sonner";
 
 interface NavItem {
   label: string;
@@ -21,6 +23,17 @@ const NAV_ITEMS: NavItem[] = [
 export function AccountSidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const logout = useAuthStore((s) => s.logout);
+
+  const handleLogout = () => {
+    navigate("/");
+    const minDelay = new Promise((r) => setTimeout(r, 2000));
+    toast.promise(Promise.all([logout(), minDelay]), {
+      loading: "Đang đăng xuất...",
+      success: "Đăng xuất thành công",
+      error: "Đăng xuất thất bại",
+    });
+  };
 
   return (
     <aside className="w-60 shrink-0 min-h-screen bg-card border-r border-border flex flex-col py-8">
@@ -66,7 +79,7 @@ export function AccountSidebar() {
       <div className="px-3 mt-4">
         <Separator className="mb-4" />
         <button
-          onClick={() => navigate("/")}
+          onClick={handleLogout}
           className="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg text-sm font-sans transition-all duration-150 text-muted-foreground hover:text-destructive hover:bg-destructive/8"
         >
           <LogOut size={16} className="shrink-0" />
