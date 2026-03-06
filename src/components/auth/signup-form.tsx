@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
 
 
@@ -32,7 +32,6 @@ export function SignUpForm({
 
   const registerUser = useAuthStore((s) => s.register);
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignUpFormValues>({
@@ -48,7 +47,7 @@ export function SignUpForm({
         firstName: data.firstname,
         lastName: data.lastname,
       });
-      toast({ title: "Tạo tài khoản thành công" });
+      toast.success("Tạo tài khoản thành công");
       navigate('/');
     } catch (error) {
       setServerError(getErrorMessage(error));
