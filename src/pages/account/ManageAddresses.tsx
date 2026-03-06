@@ -488,7 +488,13 @@ export default function ManageAddresses() {
       // Add new
       const newAddress: Address = {
         id: `a${Date.now()}`,
-        ...data,
+        recipientName: data.recipientName,
+        phone: data.phone,
+        street: data.street,
+        ward: data.ward,
+        district: data.district,
+        city: data.city,
+        isDefault: data.isDefault,
       };
       setAddresses((prev) => {
         const list = data.isDefault
