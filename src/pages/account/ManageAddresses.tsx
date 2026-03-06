@@ -473,10 +473,11 @@ export default function ManageAddresses() {
     if (id) {
       // Edit existing
       setAddresses((prev) => {
-        const updated = prev.map((a) =>
-          a.id === id ? { ...a, ...data } : data.isDefault ? { ...a, isDefault: false } : a
-        );
-        return updated;
+        return prev.map((a): Address => {
+          if (a.id === id) return { ...a, ...data };
+          if (data.isDefault) return { ...a, isDefault: false };
+          return a;
+        });
       });
       toast({
         title: "Address updated",
