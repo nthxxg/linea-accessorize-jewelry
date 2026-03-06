@@ -27,6 +27,8 @@ import GuestRoute from "./components/auth/GuestRoute";
 import AccountLayout from "./pages/account/AccountLayout";
 import AccountDashboard from "./pages/account/AccountDashboard";
 import EditProfile from "./pages/account/EditProfile";
+import ManageAddresses from "./pages/account/ManageAddresses";
+import ChangePassword from "./pages/account/ChangePassword";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +76,8 @@ const App = () => {
               <Route index element={<AccountDashboard />} />
             <Route path="dashboard" element={<AccountDashboard />} />
               <Route path="profile" element={<EditProfile />} />
+              <Route path="addresses" element={<ManageAddresses />} />
+              <Route path="password" element={<ChangePassword />} />
             </Route>
 
             {/* About router */}
