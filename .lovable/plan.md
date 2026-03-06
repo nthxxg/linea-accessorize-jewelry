@@ -1,89 +1,98 @@
 
+## Module 3 — Manage Addresses + Module 4 — Change Password
 
-## Fix: Lovable Requires Root-Level Project Files
+### Context
+- `AccountLayout` + `AccountSidebar` are complete; sidebar already has `/account/addresses` and `/account/password` links
+- `App.tsx` needs two new child routes added under `/account`
+- `PasswordInput` component exists at `src/components/ui/password-input.tsx` with eye-toggle — reuse it for Change Password
+- Gold CSS var `--gold: 36 47% 61%` available; `toast` from `@/hooks/use-toast`
+- ShadcnUI: Dialog, Select, Checkbox, Alert, Skeleton, Badge, Separator all installed
 
-### The Problem
+---
 
-Lovable expects these critical files at the **project root** (`/`), but they currently live inside `frontend/`:
+### Files to Create / Modify
 
-- `package.json`
-- `index.html`
-- `vite.config.ts`
-- `package-lock.json` (or `bun.lockb`)
-- `tsconfig.json`, `tailwind.config.ts`, `postcss.config.js`, etc.
+**1. `src/pages/account/ManageAddresses.tsx`** — new page
 
-Since everything is nested under `frontend/`, Lovable cannot find or build your project.
-
-### Solution: Move Frontend Files to the Root
-
-Move all contents of `frontend/` up to the project root so the structure becomes:
-
-```text
-/ (project root)
-  .lovable/
-  backend/
-  public/
-  src/
-  index.html
-  package.json
-  vite.config.ts
-  tailwind.config.ts
-  tsconfig.json
-  ...
+**Mock data:**
+```ts
+const MOCK_ADDRESSES: Address[] = [
+  { id: "a1", recipientName: "Sophia Laurent", phone: "+84 901 234 567", street: "12 Nguyen Hue Blvd", ward: "Ben Nghe Ward", district: "District 1", city: "Ho Chi Minh City", isDefault: true },
+  { id: "a2", recipientName: "Sophia Laurent", phone: "+84 901 234 567", street: "45 Hang Bai Street", ward: "Trang Tien Ward", district: "Hoan Kiem", city: "Hanoi", isDefault: false },
+]
 ```
 
-### How To Do This (Git/Terminal)
+**Address Card layout:**
+- 2-col grid (`grid-cols-1 md:grid-cols-2 gap-4`)
+- Each Card: `rounded-2xl shadow-sm`
+  - Header: bold name + phone, optional "Default" Badge (`bg-[hsl(var(--gold))] text-white text-xs`)
+  - Body: full address lines
+  - Footer (Separator above): "Set as Default" link (gold text) | "Edit" Button (outline, sm) | "Delete" Button (ghost, sm, red text)
+- Delete inline confirmation: `useState<string | null>(confirmDeleteId)` — clicking Delete sets `confirmDeleteId = address.id`; button text becomes "Confirm?" in red; auto-resets after 3s via `setTimeout`; second click executes delete from state
 
-Since Lovable cannot move files between directories, you need to do this locally or via GitHub:
+**Add/Edit Dialog** (`Dialog` from ShadcnUI):
+- `useState<Address | null>(editingAddress)` — null = adding new, non-null = editing
+- Form fields with `react-hook-form` + zod:
+  - recipientName: required string
+  - phone: required string
+  - street: required string
+  - ward: required string  
+  - district: required string
+  - city: required (Select with 5 Vietnamese cities: Ho Chi Minh City, Hanoi, Da Nang, Can Tho, Hai Phong)
+  - isDefault: Checkbox
+- Save = update state array, close dialog, show success toast
 
-1. **Clone your repo locally** (if not already):
-   ```bash
-   git clone <your-repo-url>
-   cd <your-repo>
-   ```
+**Empty state:** centered MapPin icon (gold circle bg) + text + "Add Your First Address" button
 
-2. **Move everything from `frontend/` to root**:
-   ```bash
-   # Move all files and folders (including hidden ones like .lovable)
-   mv frontend/.lovable .
-   mv frontend/src .
-   mv frontend/public .
-   mv frontend/index.html .
-   mv frontend/package.json .
-   mv frontend/package-lock.json .
-   mv frontend/vite.config.ts .
-   mv frontend/tailwind.config.ts .
-   mv frontend/tsconfig.json .
-   mv frontend/tsconfig.app.json .
-   mv frontend/tsconfig.node.json .
-   mv frontend/postcss.config.js .
-   mv frontend/components.json .
-   mv frontend/eslint.config.js .
-   mv frontend/vitest.config.ts .
-   mv frontend/bun.lockb .
-   mv frontend/CLAUDE.md .
-   mv frontend/README.md .
-   ```
+**Page header:** `"My Addresses"` serif h1 + `"Add New Address"` Button top-right (gold bg)
 
-3. **Remove the now-empty `frontend/` folder**:
-   ```bash
-   rmdir frontend
-   ```
+---
 
-4. **Commit and push**:
-   ```bash
-   git add -A
-   git commit -m "Move frontend files to project root for Lovable compatibility"
-   git push
-   ```
+**2. `src/pages/account/ChangePassword.tsx`** — new page
 
-5. **Sync in Lovable** -- go to your project settings, GitHub tab, and pull the latest changes.
+**Layout:** centered card `max-w-[420px]`, page header "Change Password"
 
-### About the Backend Folder
+**Form with react-hook-form + zod:**
+```ts
+z.object({
+  currentPassword: z.string().min(1, "Required"),
+  newPassword: z.string().min(8, "Min 8 characters"),
+  confirmPassword: z.string(),
+}).refine(d => d.newPassword !== d.currentPassword, { message: "New password must differ", path: ["newPassword"] })
+ .refine(d => d.newPassword === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] })
+```
 
-The `backend/` folder can stay where it is -- Lovable only needs the frontend files at the root. Your backend (Express/Prisma) is deployed separately anyway.
+**All 3 fields** use the existing `PasswordInput` component (has eye-toggle built-in), wrapped in `FormField` with `FormMessage`.
 
-### Why This Is the Only Way
+**Password strength bar** (below New Password field, derived during render — no state):
+```ts
+function getStrength(password: string): { level: 0|1|2|3; label: string; color: string; width: string }
+// 0: empty, 1: weak (red 33%), 2: medium (yellow 66%), 3: strong (green 100%)
+// Logic: count char types (lowercase, uppercase, digit, symbol) + length >= 8
+```
+Rendered as: `<div className="h-1 rounded-full transition-all" style={{ width, background: color }}>`
 
-Lovable is hardcoded to look for `package.json`, `index.html`, and `vite.config.ts` at the project root. There is no configuration option to point it to a subdirectory. Moving the files is the required fix.
+**Error Alert:** `useState<string|null>(serverError)` — shown above form with `<Alert variant="destructive">` when set
 
+**Submit:** 1.5s delay → success toast + `form.reset()` + clear serverError. Mock always succeeds.
+
+**Spinner:** `Loader2 animate-spin` inside gold submit button when `saving === true`
+
+---
+
+**3. `src/App.tsx`** — add two child routes:
+```tsx
+<Route path="addresses" element={<ManageAddresses />} />
+<Route path="password" element={<ChangePassword />} />
+```
+
+Note: sidebar uses `/account/password` so the route path must be `password` not `change-password`.
+
+---
+
+### Key Patterns (consistent with existing pages)
+- Page padding: `px-10 py-10`
+- Card style: `rounded-2xl shadow-sm`
+- Gold button: `style={{ background: "hsl(var(--gold))", color: "white" }}`
+- Toast: `toast()` from `@/hooks/use-toast`
+- PasswordInput already handles eye-toggle — just pass `className="rounded-xl h-11"` and forward ref via FormControl
