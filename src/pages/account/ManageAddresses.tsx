@@ -1,0 +1,560 @@
+import { useState, useRef, useEffect } from "react";
+import { MapPin, Plus, Pencil, Trash2, CheckCircle } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "@/hooks/use-toast";
+
+/* ─── Types ─────────────────────────────────────────────── */
+interface Address {
+  id: string;
+  recipientName: string;
+  phone: string;
+  street: string;
+  ward: string;
+  district: string;
+  city: string;
+  isDefault: boolean;
+}
+
+/* ─── Mock data ──────────────────────────────────────────── */
+const MOCK_ADDRESSES: Address[] = [
+  {
+    id: "a1",
+    recipientName: "Sophia Laurent",
+    phone: "+84 901 234 567",
+    street: "12 Nguyen Hue Blvd",
+    ward: "Ben Nghe Ward",
+    district: "District 1",
+    city: "Ho Chi Minh City",
+    isDefault: true,
+  },
+  {
+    id: "a2",
+    recipientName: "Sophia Laurent",
+    phone: "+84 901 234 567",
+    street: "45 Hang Bai Street",
+    ward: "Trang Tien Ward",
+    district: "Hoan Kiem",
+    city: "Hanoi",
+    isDefault: false,
+  },
+];
+
+const CITIES = [
+  "Ho Chi Minh City",
+  "Hanoi",
+  "Da Nang",
+  "Can Tho",
+  "Hai Phong",
+];
+
+/* ─── Address form schema ────────────────────────────────── */
+const addressSchema = z.object({
+  recipientName: z.string().min(1, "Recipient name is required"),
+  phone: z.string().min(1, "Phone number is required"),
+  street: z.string().min(1, "Street address is required"),
+  ward: z.string().min(1, "Ward is required"),
+  district: z.string().min(1, "District is required"),
+  city: z.string().min(1, "City is required"),
+  isDefault: z.boolean(),
+});
+
+type AddressFormValues = z.infer<typeof addressSchema>;
+
+/* ─── Address Form Dialog ────────────────────────────────── */
+interface AddressDialogProps {
+  open: boolean;
+  editing: Address | null;
+  onClose: () => void;
+  onSave: (data: AddressFormValues, id?: string) => void;
+}
+
+function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
+  const form = useForm<AddressFormValues>({
+    resolver: zodResolver(addressSchema),
+    defaultValues: {
+      recipientName: "",
+      phone: "",
+      street: "",
+      ward: "",
+      district: "",
+      city: "",
+      isDefault: false,
+    },
+  });
+
+  // Reset form when dialog opens with new target
+  useEffect(() => {
+    if (open) {
+      form.reset(
+        editing
+          ? {
+              recipientName: editing.recipientName,
+              phone: editing.phone,
+              street: editing.street,
+              ward: editing.ward,
+              district: editing.district,
+              city: editing.city,
+              isDefault: editing.isDefault,
+            }
+          : {
+              recipientName: "",
+              phone: "",
+              street: "",
+              ward: "",
+              district: "",
+              city: "",
+              isDefault: false,
+            }
+      );
+    }
+  }, [open, editing, form]);
+
+  const handleSubmit = (values: AddressFormValues) => {
+    onSave(values, editing?.id);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="sm:max-w-[500px] rounded-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-lg">
+            {editing ? "Edit Address" : "Add New Address"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 pt-1">
+            {/* Row: Name + Phone */}
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                control={form.control}
+                name="recipientName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Full Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Sophia Laurent" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+84 900 000 000" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Street */}
+            <FormField
+              control={form.control}
+              name="street"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Street Address</FormLabel>
+                  <FormControl>
+                    <Input placeholder="12 Nguyen Hue Blvd" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Row: Ward + District */}
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                control={form.control}
+                name="ward"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ward</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Ben Nghe Ward" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="district"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>District</FormLabel>
+                    <FormControl>
+                      <Input placeholder="District 1" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* City */}
+            <FormField
+              control={form.control}
+              name="city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>City</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a city" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CITIES.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Is Default */}
+            <FormField
+              control={form.control}
+              name="isDefault"
+              render={({ field }) => (
+                <FormItem className="flex items-center gap-2.5 space-y-0 pt-1">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      className="data-[state=checked]:bg-[hsl(var(--gold))] data-[state=checked]:border-[hsl(var(--gold))]"
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal text-sm cursor-pointer">
+                    Set as default address
+                  </FormLabel>
+                </FormItem>
+              )}
+            />
+
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={onClose} className="rounded-xl">
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="rounded-xl text-white"
+                style={{ background: "hsl(var(--gold))" }}
+              >
+                Save Address
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ─── Address Card ───────────────────────────────────────── */
+interface AddressCardProps {
+  address: Address;
+  isConfirmingDelete: boolean;
+  onSetDefault: (id: string) => void;
+  onEdit: (address: Address) => void;
+  onDeleteClick: (id: string) => void;
+  onDeleteConfirm: (id: string) => void;
+}
+
+function AddressCard({
+  address,
+  isConfirmingDelete,
+  onSetDefault,
+  onEdit,
+  onDeleteClick,
+  onDeleteConfirm,
+}: AddressCardProps) {
+  return (
+    <Card className="rounded-2xl shadow-sm border border-border overflow-hidden">
+      <CardContent className="p-0">
+        {/* Card header */}
+        <div className="px-5 pt-5 pb-4">
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <span className="font-semibold text-sm text-foreground">
+              {address.recipientName}
+            </span>
+            {address.isDefault && (
+              <Badge
+                className="text-[10px] shrink-0 px-2 py-0.5 rounded-full text-white border-0"
+                style={{ background: "hsl(var(--gold))" }}
+              >
+                Default
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">{address.phone}</p>
+
+          {/* Address lines */}
+          <p className="text-sm text-foreground/80 leading-relaxed">
+            {address.street}
+            <br />
+            {address.ward}, {address.district}
+            <br />
+            {address.city}
+          </p>
+        </div>
+
+        <Separator />
+
+        {/* Card footer */}
+        <div className="px-5 py-3 flex items-center justify-between gap-2">
+          {/* Set as default */}
+          {!address.isDefault ? (
+            <button
+              onClick={() => onSetDefault(address.id)}
+              className="text-xs font-medium transition-colors"
+              style={{ color: "hsl(var(--gold))" }}
+            >
+              Set as Default
+            </button>
+          ) : (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <CheckCircle size={12} style={{ color: "hsl(var(--gold))" }} />
+              Default
+            </span>
+          )}
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 px-3 text-xs rounded-lg"
+              onClick={() => onEdit(address)}
+            >
+              <Pencil size={12} className="mr-1" />
+              Edit
+            </Button>
+
+            {isConfirmingDelete ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 font-semibold"
+                onClick={() => onDeleteConfirm(address.id)}
+              >
+                Confirm?
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => onDeleteClick(address.id)}
+              >
+                <Trash2 size={12} className="mr-1" />
+                Delete
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ─── Empty state ────────────────────────────────────────── */
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div
+        className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
+        style={{ background: "hsl(var(--gold) / 0.12)" }}
+      >
+        <MapPin size={28} style={{ color: "hsl(var(--gold))" }} />
+      </div>
+      <h3 className="font-serif text-lg text-foreground mb-1">No addresses saved yet</h3>
+      <p className="text-sm text-muted-foreground mb-6">
+        Add a delivery address to make checkout faster.
+      </p>
+      <Button
+        className="rounded-xl px-6 text-white"
+        style={{ background: "hsl(var(--gold))" }}
+        onClick={onAdd}
+      >
+        <Plus size={16} className="mr-2" />
+        Add Your First Address
+      </Button>
+    </div>
+  );
+}
+
+/* ─── Main page ──────────────────────────────────────────── */
+export default function ManageAddresses() {
+  const [addresses, setAddresses] = useState<Address[]>(MOCK_ADDRESSES);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /* ── Delete confirmation ── */
+  const handleDeleteClick = (id: string) => {
+    setConfirmDeleteId(id);
+    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+    deleteTimerRef.current = setTimeout(() => setConfirmDeleteId(null), 3000);
+  };
+
+  const handleDeleteConfirm = (id: string) => {
+    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+    setAddresses((prev) => prev.filter((a) => a.id !== id));
+    setConfirmDeleteId(null);
+    toast({ title: "Address removed", description: "The address has been deleted." });
+  };
+
+  /* ── Set default ── */
+  const handleSetDefault = (id: string) => {
+    setAddresses((prev) =>
+      prev.map((a) => ({ ...a, isDefault: a.id === id }))
+    );
+    toast({ title: "Default address updated" });
+  };
+
+  /* ── Open dialog ── */
+  const handleAddNew = () => {
+    setEditingAddress(null);
+    setDialogOpen(true);
+  };
+
+  const handleEdit = (address: Address) => {
+    setEditingAddress(address);
+    setDialogOpen(true);
+  };
+
+  /* ── Save from dialog ── */
+  const handleSave = (data: AddressFormValues, id?: string) => {
+    if (id) {
+      // Edit existing
+      setAddresses((prev) => {
+        const updated = prev.map((a) =>
+          a.id === id ? { ...a, ...data } : data.isDefault ? { ...a, isDefault: false } : a
+        );
+        return updated;
+      });
+      toast({
+        title: "Address updated",
+        description: "Your address has been saved.",
+        className: "border-green-200 bg-green-50 text-green-900",
+      });
+    } else {
+      // Add new
+      const newAddress: Address = {
+        id: `a${Date.now()}`,
+        ...data,
+      };
+      setAddresses((prev) => {
+        const list = data.isDefault
+          ? prev.map((a) => ({ ...a, isDefault: false }))
+          : prev;
+        return [...list, newAddress];
+      });
+      toast({
+        title: "Address added",
+        description: "Your new address has been saved.",
+        className: "border-green-200 bg-green-50 text-green-900",
+      });
+    }
+    setDialogOpen(false);
+  };
+
+  // Cleanup timer on unmount
+  useEffect(() => () => { if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current); }, []);
+
+  return (
+    <div className="px-10 py-10">
+      {/* Page header */}
+      <div className="flex items-start justify-between gap-4 mb-8">
+        <div>
+          <h1 className="font-serif text-2xl text-foreground mb-1">My Addresses</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage your saved delivery addresses.
+          </p>
+        </div>
+        {addresses.length > 0 && (
+          <Button
+            className="shrink-0 rounded-xl text-white"
+            style={{ background: "hsl(var(--gold))" }}
+            onClick={handleAddNew}
+          >
+            <Plus size={16} className="mr-2" />
+            Add New Address
+          </Button>
+        )}
+      </div>
+
+      {/* Empty state or grid */}
+      {addresses.length === 0 ? (
+        <EmptyState onAdd={handleAddNew} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {addresses.map((address) => (
+            <AddressCard
+              key={address.id}
+              address={address}
+              isConfirmingDelete={confirmDeleteId === address.id}
+              onSetDefault={handleSetDefault}
+              onEdit={handleEdit}
+              onDeleteClick={handleDeleteClick}
+              onDeleteConfirm={handleDeleteConfirm}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Add / Edit dialog */}
+      <AddressDialog
+        open={dialogOpen}
+        editing={editingAddress}
+        onClose={() => setDialogOpen(false)}
+        onSave={handleSave}
+      />
+    </div>
+  );
+}
