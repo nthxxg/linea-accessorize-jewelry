@@ -11,13 +11,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Minus, Plus } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const ProductInfo = () => {
   const [quantity, setQuantity] = useState(1);
   const addItem = useCartStore((state) => state.addItem);
-  const { toast } = useToast();
-
   const handleAddToBag = () => {
     // Hardcoded product data — will be replaced with real API data in Phase 2
     addItem(
@@ -32,8 +30,7 @@ const ProductInfo = () => {
       },
       quantity,
     );
-    toast({
-      title: "Added to bag",
+    toast.success("Added to bag", {
       description: `${quantity}x Pantheon added to your shopping bag.`,
     });
   };

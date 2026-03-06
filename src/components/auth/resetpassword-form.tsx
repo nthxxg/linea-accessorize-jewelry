@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { authService } from "@/services/authService";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
 
 
@@ -24,7 +24,6 @@ export function ResetPasswordForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { toast } = useToast();
   const [isSuccess, setIsSuccess] = useState(false);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ResetPasswordFormValues>({
@@ -35,7 +34,7 @@ export function ResetPasswordForm({
       await authService.forgotPassword(data.email);
       setIsSuccess(true);
     } catch (error) {
-      toast({ title: "Có lỗi xảy ra", description: getErrorMessage(error), variant: "destructive" });
+      toast.error("Có lỗi xảy ra", { description: getErrorMessage(error) });
     }
   };
 

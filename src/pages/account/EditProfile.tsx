@@ -15,7 +15,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 interface ProfileFormData {
   fullName: string;
@@ -70,11 +70,8 @@ export default function EditProfile() {
     setSaving(true);
     await new Promise((r) => setTimeout(r, 1500));
     setSaving(false);
-    toast({
-      title: "Profile updated",
+    toast.success("Profile updated", {
       description: "Your changes have been saved.",
-      className:
-        "border-green-200 bg-green-50 text-green-900 [&>div]:text-green-700",
     });
   };
 
