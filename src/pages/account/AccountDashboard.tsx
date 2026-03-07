@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,73 +7,16 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-// ── Types ────────────────────────────────────────────────────────────────────
-interface AccountUser {
-  id: string;
-  fullName: string;
-  email: string;
-  avatarUrl?: string;
-  memberSince: string;
-  totalOrders: number;
-  wishlistCount: number;
-}
-
-interface RecentOrder {
-  id: string;
-  orderNumber: string;
-  date: string;
-  status: "pending" | "confirmed" | "shipping" | "delivered" | "cancelled";
-  total: number;
-  itemCount: number;
-}
-
-// ── Mock data ────────────────────────────────────────────────────────────────
-const MOCK_USER: AccountUser = {
-  id: "u-001",
-  fullName: "Sophia Laurent",
-  email: "sophia.laurent@email.com",
-  avatarUrl: undefined,
-  memberSince: "2023-03-15",
-  totalOrders: 12,
-  wishlistCount: 5,
-};
-
-const MOCK_ORDERS: RecentOrder[] = [
-  {
-    id: "o-001",
-    orderNumber: "LNJ-20240301",
-    date: "2024-03-01",
-    status: "delivered",
-    total: 348.0,
-    itemCount: 2,
-  },
-  {
-    id: "o-002",
-    orderNumber: "LNJ-20240218",
-    date: "2024-02-18",
-    status: "shipping",
-    total: 179.0,
-    itemCount: 1,
-  },
-  {
-    id: "o-003",
-    orderNumber: "LNJ-20240105",
-    date: "2024-01-05",
-    status: "pending",
-    total: 520.0,
-    itemCount: 3,
-  },
-];
+import { useAuthStore } from "@/stores/authStore";
+import { useMyOrders } from "@/hooks/useAccountQueries";
+import { toast } from "sonner";
+import { useEffect } from "react";
+import type { OrderStatus } from "@/types/api.types";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+
+function getInitials(firstName: string, lastName: string) {
+  return ((firstName[0] ?? "") + (lastName[0] ?? "")).toUpperCase();
 }
 
 function formatDate(iso: string) {
@@ -92,33 +34,22 @@ function formatMemberSince(iso: string) {
   });
 }
 
-function StatusBadge({ status }: { status: RecentOrder["status"] }) {
-  const map: Record<RecentOrder["status"], { label: string; className: string }> = {
-    pending: {
-      label: "Pending",
-      className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50",
-    },
-    confirmed: {
-      label: "Confirmed",
-      className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50",
-    },
-    shipping: {
-      label: "Shipping",
-      className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50",
-    },
-    delivered: {
-      label: "Delivered",
-      className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50",
-    },
-    cancelled: {
-      label: "Cancelled",
-      className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50",
-    },
-  };
-  const { label, className } = map[status];
+const STATUS_STYLE: Record<string, { label: string; className: string }> = {
+  PENDING: { label: "Pending", className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
+  CONFIRMED: { label: "Confirmed", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  PACKAGING: { label: "Packaging", className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50" },
+  SHIPPING: { label: "Shipping", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  DELIVERED: { label: "Delivered", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
+  CANCELLED: { label: "Cancelled", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
+  RETURN_REQUESTED: { label: "Return Requested", className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50" },
+  RETURNED: { label: "Returned", className: "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50" },
+};
+
+function StatusBadge({ status }: { status: OrderStatus }) {
+  const style = STATUS_STYLE[status] ?? { label: status, className: "" };
   return (
-    <Badge variant="outline" className={cn("text-xs font-medium", className)}>
-      {label}
+    <Badge variant="outline" className={cn("text-xs font-medium", style.className)}>
+      {style.label}
     </Badge>
   );
 }
@@ -142,27 +73,25 @@ function OrderSkeleton() {
 
 // ── Main component ───────────────────────────────────────────────────────────
 export default function AccountDashboard() {
-  const user = MOCK_USER;
-  const [loading, setLoading] = useState(true);
-  const [orders, setOrders] = useState<RecentOrder[]>([]);
+  const user = useAuthStore((s) => s.user);
+  const { data: ordersData, isLoading, error } = useMyOrders({ page: 1, limit: 3 });
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setOrders(MOCK_ORDERS);
-      setLoading(false);
-    }, 1500);
-    return () => clearTimeout(t);
-  }, []);
+    if (error) toast.error("Failed to load recent orders");
+  }, [error]);
 
-  const goldRing =
-    "ring-2 ring-offset-2 ring-[hsl(var(--gold))]";
+  const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
+  const orders = ordersData?.data ?? [];
+  const totalOrders = ordersData?.pagination?.total ?? 0;
+
+  const goldRing = "ring-2 ring-offset-2 ring-[hsl(var(--gold))]";
 
   return (
     <div className="px-10 py-10 max-w-4xl">
       {/* ── Welcome header ── */}
       <div className="flex items-center gap-4 mb-10">
         <Avatar className={cn("h-12 w-12", goldRing)}>
-          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.fullName} />}
+          {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt={fullName} />}
           <AvatarFallback
             className="font-serif text-base font-semibold"
             style={{
@@ -170,20 +99,19 @@ export default function AccountDashboard() {
               color: "hsl(var(--gold))",
             }}
           >
-            {getInitials(user.fullName)}
+            {user ? getInitials(user.firstName, user.lastName) : ""}
           </AvatarFallback>
         </Avatar>
         <div>
           <h1 className="font-serif text-2xl text-foreground leading-tight">
-            Welcome back, {user.fullName.split(" ")[0]}
+            Welcome back, {user?.firstName ?? ""}
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{user.email}</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{user?.email}</p>
         </div>
       </div>
 
       {/* ── Stats row ── */}
       <div className="grid grid-cols-3 gap-4 mb-10">
-        {/* Total Orders */}
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
@@ -191,12 +119,11 @@ export default function AccountDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
-            <p className="font-serif text-3xl text-foreground">{user.totalOrders}</p>
+            <p className="font-serif text-3xl text-foreground">{totalOrders}</p>
             <p className="text-xs text-muted-foreground mt-1">orders placed</p>
           </CardContent>
         </Card>
 
-        {/* Wishlist */}
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
@@ -204,12 +131,11 @@ export default function AccountDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
-            <p className="font-serif text-3xl text-foreground">{user.wishlistCount}</p>
+            <p className="font-serif text-3xl text-foreground">0</p>
             <p className="text-xs text-muted-foreground mt-1">saved items</p>
           </CardContent>
         </Card>
 
-        {/* Member Since */}
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
@@ -218,7 +144,7 @@ export default function AccountDashboard() {
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <p className="font-serif text-2xl text-foreground leading-tight">
-              {formatMemberSince(user.memberSince)}
+              {user?.createdAt ? formatMemberSince(user.createdAt) : "—"}
             </p>
             <p className="text-xs text-muted-foreground mt-1">loyalty member</p>
           </CardContent>
@@ -232,7 +158,7 @@ export default function AccountDashboard() {
             <CardTitle className="font-serif text-lg text-foreground font-normal">
               Recent Orders
             </CardTitle>
-            {!loading && orders.length > 0 && (
+            {!isLoading && orders.length > 0 && (
               <Link
                 to="/account/orders"
                 className="text-xs font-sans text-muted-foreground underline-offset-4 hover:underline hover:text-foreground transition-colors"
@@ -245,8 +171,7 @@ export default function AccountDashboard() {
         </CardHeader>
 
         <CardContent className="px-6 pb-6">
-          {/* Skeleton state */}
-          {loading && (
+          {isLoading && (
             <div className="divide-y divide-border">
               {[1, 2, 3].map((i) => (
                 <OrderSkeleton key={i} />
@@ -254,8 +179,7 @@ export default function AccountDashboard() {
             </div>
           )}
 
-          {/* Empty state */}
-          {!loading && orders.length === 0 && (
+          {!isLoading && orders.length === 0 && (
             <div className="flex flex-col items-center py-14 gap-4 text-center">
               <div
                 className="h-16 w-16 rounded-full flex items-center justify-center"
@@ -280,8 +204,7 @@ export default function AccountDashboard() {
             </div>
           )}
 
-          {/* Orders list */}
-          {!loading && orders.length > 0 && (
+          {!isLoading && orders.length > 0 && (
             <div className="divide-y divide-border">
               {orders.map((order) => (
                 <div
@@ -290,18 +213,18 @@ export default function AccountDashboard() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-sans font-medium text-foreground truncate">
-                      {order.orderNumber}
+                      {order.orderCode}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatDate(order.date)} &middot; {order.itemCount}{" "}
-                      {order.itemCount === 1 ? "item" : "items"}
+                      {formatDate(order.createdAt)} &middot; {order.items.length}{" "}
+                      {order.items.length === 1 ? "item" : "items"}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0">
-                    <StatusBadge status={order.status} />
+                    <StatusBadge status={order.orderStatus} />
                     <p className="text-sm font-sans text-foreground w-16 text-right">
-                      ${order.total.toFixed(2)}
+                      ${order.finalAmount.toFixed(2)}
                     </p>
                     <Link
                       to={`/account/orders/${order.id}`}

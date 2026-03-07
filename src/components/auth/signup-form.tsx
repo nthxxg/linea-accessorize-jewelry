@@ -16,11 +16,11 @@ import { getErrorMessage } from "@/services/apiClient";
 
 
 const signUpSchema = z.object({
-  firstname: z.string().min(1, { message: "Bắt buộc nhập tên" }),
-  lastname: z.string().min(1, { message: "Bắt buộc nhập họ" }),
-  username: z.string().min(3, { message: "Tên đăng nhập phải có ít nhất 3 ký tự" }),
-  email: z.string().email({ message: "Địa chỉ email không hợp lệ" }),
-  password: z.string().min(6, { message: "Mật khẩu phải có ít nhất 6 ký tự" }),
+  firstname: z.string().min(1, { message: "First name is required" }),
+  lastname: z.string().min(1, { message: "Last name is required" }),
+  username: z.string().min(3, { message: "Username must be at least 3 characters" }),
+  email: z.string().email({ message: "Invalid email address" }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
 });
 
 type SignUpFormValues = z.infer<typeof signUpSchema>;
@@ -47,8 +47,8 @@ export function SignUpForm({
         firstName: data.firstname,
         lastName: data.lastname,
       });
-      toast.success("Tạo tài khoản thành công");
-      navigate('/');
+      toast.success("Account created successfully");
+      navigate('/signin');
     } catch (error) {
       setServerError(getErrorMessage(error));
     }
@@ -70,22 +70,22 @@ export function SignUpForm({
                   <img src="/LINEA_JEWELRY_INC.svg" alt="logo" />
                 </Link>
                 <hr />
-                <h1 className="text-2xl ">Bắt đầu ngay</h1>
+                <h1 className="text-2xl ">Get started</h1>
                 <p className="text-muted-foreground text-balance">
-                  Điền thông tin bên dưới để bắt đầu
+                  Fill in the information below to get started
                 </p>
               </div>
-              {/* Họ và tên  */}
+              {/* Name fields */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label 
                     htmlFor="lastname"
                     className="block text-sm"
-                    >Họ</Label>
+                    >Last name</Label>
                   <Input
                     type="text"
                     id="lastname" 
-                    placeholder="Họ của bạn"
+                    placeholder="Your last name"
                     {...register("lastname")} />
                     {errors.lastname && (
                       <p className="text-destructive text-sm">{errors.lastname.message}</p>
@@ -95,11 +95,11 @@ export function SignUpForm({
                   <Label 
                     htmlFor="firstname"
                     className="block text-sm"
-                    >Tên</Label>
+                    >First name</Label>
                   <Input 
                     type="text"
                     id="firstname" 
-                    placeholder="Tên của bạn" 
+                    placeholder="Your first name" 
                     {...register("firstname")} />
                     {errors.firstname && (
                       <p className="text-destructive text-sm">{errors.firstname.message}</p>
@@ -112,13 +112,13 @@ export function SignUpForm({
                       htmlFor="username" 
                       className="block text-sm"
                     >
-                      Tên đăng nhập
+                      Username
                     
                   </Label>
                   <Input 
                     type="text"
                     id="username" 
-                    placeholder="Tên đăng nhập"
+                    placeholder="Username"
                     {...register("username")} />
                     {errors.username && (
                       <p className="text-destructive text-sm">{errors.username.message}</p>
@@ -148,11 +148,11 @@ export function SignUpForm({
                       htmlFor="password" 
                       className="block text-sm"
                     >
-                      Mật khẩu
+                      Password
                   </Label>
                   <PasswordInput
                     id="password"
-                    placeholder="Mật khẩu" 
+                    placeholder="Password" 
                     {...register("password")} />
                     {errors.password && (
                       <p className="text-destructive text-sm">{errors.password.message}</p>
@@ -163,19 +163,19 @@ export function SignUpForm({
                 <p className="text-destructive text-sm text-center">{serverError}</p>
               )}
 
-              {/* nút đăng ký */}
+              {/* sign up button */}
               <Button
                   type="submit"
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
+                  {isSubmitting ? "Creating account..." : "Create account"}
 
               </Button>
               <div className="text-center text-sm">
-                Bạn đã có tài khoản?{" "}
+                Already have an account?{" "}
                 <Link to="/signin" className="underline underline-offset-4">
-                  Đăng nhập
+                  Sign in
                 </Link>
               </div>
             </div>
@@ -191,8 +191,8 @@ export function SignUpForm({
         </CardContent>
       </Card>
       <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
-        Bằng cách tiếp tục, bạn đồng ý với <a href="#">Điều khoản Dịch vụ</a> và{" "}
-        <a href="#">Chính sách Bảo mật</a>.
+        By continuing, you agree to our <a href="#">Terms of Service</a> and{" "}
+        <a href="#">Privacy Policy</a>.
       </div>
     </div>
   );

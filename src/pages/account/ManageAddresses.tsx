@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { MapPin, Plus, Pencil, Trash2, CheckCircle } from "lucide-react";
+import { MapPin, Plus, Pencil, Trash2, CheckCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -32,45 +33,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import {
+  useAddresses,
+  useCreateAddress,
+  useUpdateAddress,
+  useDeleteAddress,
+  useSetDefaultAddress,
+} from "@/hooks/useAccountQueries";
+import { getErrorMessage } from "@/services/apiClient";
+import type { UserAddress } from "@/types/api.types";
 
-/* ─── Types ─────────────────────────────────────────────── */
-interface Address {
-  id: string;
-  recipientName: string;
-  phone: string;
-  street: string;
-  ward: string;
-  district: string;
-  city: string;
-  isDefault: boolean;
-}
-
-/* ─── Mock data ──────────────────────────────────────────── */
-const MOCK_ADDRESSES: Address[] = [
-  {
-    id: "a1",
-    recipientName: "Sophia Laurent",
-    phone: "+84 901 234 567",
-    street: "12 Nguyen Hue Blvd",
-    ward: "Ben Nghe Ward",
-    district: "District 1",
-    city: "Ho Chi Minh City",
-    isDefault: true,
-  },
-  {
-    id: "a2",
-    recipientName: "Sophia Laurent",
-    phone: "+84 901 234 567",
-    street: "45 Hang Bai Street",
-    ward: "Trang Tien Ward",
-    district: "Hoan Kiem",
-    city: "Hanoi",
-    isDefault: false,
-  },
-];
-
-const CITIES = [
+const PROVINCES = [
   "Ho Chi Minh City",
   "Hanoi",
   "Da Nang",
@@ -82,10 +56,10 @@ const CITIES = [
 const addressSchema = z.object({
   recipientName: z.string().min(1, "Recipient name is required"),
   phone: z.string().min(1, "Phone number is required"),
-  street: z.string().min(1, "Street address is required"),
+  addressDetail: z.string().min(1, "Street address is required"),
   ward: z.string().min(1, "Ward is required"),
   district: z.string().min(1, "District is required"),
-  city: z.string().min(1, "City is required"),
+  province: z.string().min(1, "City/Province is required"),
   isDefault: z.boolean(),
 });
 
@@ -94,26 +68,26 @@ type AddressFormValues = z.infer<typeof addressSchema>;
 /* ─── Address Form Dialog ────────────────────────────────── */
 interface AddressDialogProps {
   open: boolean;
-  editing: Address | null;
+  editing: UserAddress | null;
   onClose: () => void;
   onSave: (data: AddressFormValues, id?: string) => void;
+  saving: boolean;
 }
 
-function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
+function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialogProps) {
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       recipientName: "",
       phone: "",
-      street: "",
+      addressDetail: "",
       ward: "",
       district: "",
-      city: "",
+      province: "",
       isDefault: false,
     },
   });
 
-  // Reset form when dialog opens with new target
   useEffect(() => {
     if (open) {
       form.reset(
@@ -121,19 +95,19 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
           ? {
               recipientName: editing.recipientName,
               phone: editing.phone,
-              street: editing.street,
+              addressDetail: editing.addressDetail,
               ward: editing.ward,
               district: editing.district,
-              city: editing.city,
+              province: editing.province,
               isDefault: editing.isDefault,
             }
           : {
               recipientName: "",
               phone: "",
-              street: "",
+              addressDetail: "",
               ward: "",
               district: "",
-              city: "",
+              province: "",
               isDefault: false,
             }
       );
@@ -185,10 +159,10 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
               />
             </div>
 
-            {/* Street */}
+            {/* Street Address */}
             <FormField
               control={form.control}
-              name="street"
+              name="addressDetail"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Street Address</FormLabel>
@@ -230,13 +204,13 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
               />
             </div>
 
-            {/* City */}
+            {/* Province / City */}
             <FormField
               control={form.control}
-              name="city"
+              name="province"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>City</FormLabel>
+                  <FormLabel>City / Province</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -244,9 +218,9 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {CITIES.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {city}
+                      {PROVINCES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -282,9 +256,11 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
               </Button>
               <Button
                 type="submit"
+                disabled={saving}
                 className="rounded-xl text-white"
                 style={{ background: "hsl(var(--gold))" }}
               >
+                {saving && <Loader2 size={14} className="mr-2 animate-spin" />}
                 Save Address
               </Button>
             </DialogFooter>
@@ -297,10 +273,10 @@ function AddressDialog({ open, editing, onClose, onSave }: AddressDialogProps) {
 
 /* ─── Address Card ───────────────────────────────────────── */
 interface AddressCardProps {
-  address: Address;
+  address: UserAddress;
   isConfirmingDelete: boolean;
   onSetDefault: (id: string) => void;
-  onEdit: (address: Address) => void;
+  onEdit: (address: UserAddress) => void;
   onDeleteClick: (id: string) => void;
   onDeleteConfirm: (id: string) => void;
 }
@@ -316,7 +292,6 @@ function AddressCard({
   return (
     <Card className="rounded-2xl shadow-sm border border-border overflow-hidden">
       <CardContent className="p-0">
-        {/* Card header */}
         <div className="px-5 pt-5 pb-4">
           <div className="flex items-start justify-between gap-2 mb-1">
             <span className="font-semibold text-sm text-foreground">
@@ -333,21 +308,18 @@ function AddressCard({
           </div>
           <p className="text-xs text-muted-foreground mb-3">{address.phone}</p>
 
-          {/* Address lines */}
           <p className="text-sm text-foreground/80 leading-relaxed">
-            {address.street}
+            {address.addressDetail}
             <br />
             {address.ward}, {address.district}
             <br />
-            {address.city}
+            {address.province}
           </p>
         </div>
 
         <Separator />
 
-        {/* Card footer */}
         <div className="px-5 py-3 flex items-center justify-between gap-2">
-          {/* Set as default */}
           {!address.isDefault ? (
             <button
               onClick={() => onSetDefault(address.id)}
@@ -427,13 +399,51 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
   );
 }
 
+/* ─── Loading skeleton ───────────────────────────────────── */
+function AddressSkeleton() {
+  return (
+    <Card className="rounded-2xl shadow-sm border border-border overflow-hidden">
+      <CardContent className="p-0">
+        <div className="px-5 pt-5 pb-4 space-y-3">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-24" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-3 w-36" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+        <Separator />
+        <div className="px-5 py-3 flex items-center justify-between">
+          <Skeleton className="h-3 w-20" />
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-16 rounded-lg" />
+            <Skeleton className="h-7 w-16 rounded-lg" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 /* ─── Main page ──────────────────────────────────────────── */
 export default function ManageAddresses() {
-  const [addresses, setAddresses] = useState<Address[]>(MOCK_ADDRESSES);
+  const { data: addresses = [], isLoading, error } = useAddresses();
+  const createAddress = useCreateAddress();
+  const updateAddress = useUpdateAddress();
+  const deleteAddress = useDeleteAddress();
+  const setDefaultAddress = useSetDefaultAddress();
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  const [editingAddress, setEditingAddress] = useState<UserAddress | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (error) toast.error("Failed to load addresses");
+  }, [error]);
+
+  const isSaving = createAddress.isPending || updateAddress.isPending;
 
   /* ── Delete confirmation ── */
   const handleDeleteClick = (id: string) => {
@@ -444,17 +454,19 @@ export default function ManageAddresses() {
 
   const handleDeleteConfirm = (id: string) => {
     if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-    setAddresses((prev) => prev.filter((a) => a.id !== id));
     setConfirmDeleteId(null);
-    toast({ title: "Address removed", description: "The address has been deleted." });
+    deleteAddress.mutate(id, {
+      onSuccess: () => toast.success("Address removed", { description: "The address has been deleted." }),
+      onError: (err) => toast.error(getErrorMessage(err)),
+    });
   };
 
   /* ── Set default ── */
   const handleSetDefault = (id: string) => {
-    setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id }))
-    );
-    toast({ title: "Default address updated" });
+    setDefaultAddress.mutate(id, {
+      onSuccess: () => toast.success("Default address updated"),
+      onError: (err) => toast.error(getErrorMessage(err)),
+    });
   };
 
   /* ── Open dialog ── */
@@ -463,52 +475,43 @@ export default function ManageAddresses() {
     setDialogOpen(true);
   };
 
-  const handleEdit = (address: Address) => {
+  const handleEdit = (address: UserAddress) => {
     setEditingAddress(address);
     setDialogOpen(true);
   };
 
   /* ── Save from dialog ── */
   const handleSave = (data: AddressFormValues, id?: string) => {
+    const payload = {
+      recipientName: data.recipientName,
+      phone: data.phone,
+      addressDetail: data.addressDetail,
+      ward: data.ward,
+      district: data.district,
+      province: data.province,
+      isDefault: data.isDefault,
+    };
+
     if (id) {
-      // Edit existing
-      setAddresses((prev) => {
-        return prev.map((a): Address => {
-          if (a.id === id) return { ...a, ...data };
-          if (data.isDefault) return { ...a, isDefault: false };
-          return a;
-        });
-      });
-      toast({
-        title: "Address updated",
-        description: "Your address has been saved.",
-        className: "border-green-200 bg-green-50 text-green-900",
-      });
+      updateAddress.mutate(
+        { id, payload },
+        {
+          onSuccess: () => {
+            toast.success("Address updated", { description: "Your address has been saved." });
+            setDialogOpen(false);
+          },
+          onError: (err) => toast.error(getErrorMessage(err)),
+        }
+      );
     } else {
-      // Add new
-      const newAddress: Address = {
-        id: `a${Date.now()}`,
-        recipientName: data.recipientName,
-        phone: data.phone,
-        street: data.street,
-        ward: data.ward,
-        district: data.district,
-        city: data.city,
-        isDefault: data.isDefault,
-      };
-      setAddresses((prev) => {
-        const list = data.isDefault
-          ? prev.map((a) => ({ ...a, isDefault: false }))
-          : prev;
-        return [...list, newAddress];
-      });
-      toast({
-        title: "Address added",
-        description: "Your new address has been saved.",
-        className: "border-green-200 bg-green-50 text-green-900",
+      createAddress.mutate(payload, {
+        onSuccess: () => {
+          toast.success("Address added", { description: "Your new address has been saved." });
+          setDialogOpen(false);
+        },
+        onError: (err) => toast.error(getErrorMessage(err)),
       });
     }
-    setDialogOpen(false);
   };
 
   // Cleanup timer on unmount
@@ -524,7 +527,7 @@ export default function ManageAddresses() {
             Manage your saved delivery addresses.
           </p>
         </div>
-        {addresses.length > 0 && (
+        {!isLoading && addresses.length > 0 && (
           <Button
             className="shrink-0 rounded-xl text-white"
             style={{ background: "hsl(var(--gold))" }}
@@ -536,10 +539,17 @@ export default function ManageAddresses() {
         )}
       </div>
 
+      {/* Loading state */}
+      {isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[1, 2].map((i) => <AddressSkeleton key={i} />)}
+        </div>
+      )}
+
       {/* Empty state or grid */}
-      {addresses.length === 0 ? (
+      {!isLoading && addresses.length === 0 ? (
         <EmptyState onAdd={handleAddNew} />
-      ) : (
+      ) : !isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {addresses.map((address) => (
             <AddressCard
@@ -553,7 +563,7 @@ export default function ManageAddresses() {
             />
           ))}
         </div>
-      )}
+      ) : null}
 
       {/* Add / Edit dialog */}
       <AddressDialog
@@ -561,6 +571,7 @@ export default function ManageAddresses() {
         editing={editingAddress}
         onClose={() => setDialogOpen(false)}
         onSave={handleSave}
+        saving={isSaving}
       />
     </div>
   );

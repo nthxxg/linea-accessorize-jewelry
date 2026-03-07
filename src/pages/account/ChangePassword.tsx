@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +17,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { PasswordInput } from "@/components/ui/password-input";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { useChangePassword } from "@/hooks/useAccountQueries";
+import { useAuthStore } from "@/stores/authStore";
+import { getErrorMessage } from "@/services/apiClient";
 
 /* ─── Password strength helper ───────────────────────────── */
 interface StrengthResult {
@@ -66,8 +70,10 @@ type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
 /* ─── Page ───────────────────────────────────────────────── */
 export default function ChangePassword() {
-  const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const changePassword = useChangePassword();
+  const logout = useAuthStore((s) => s.logout);
+  const navigate = useNavigate();
 
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
@@ -81,23 +87,26 @@ export default function ChangePassword() {
   const newPasswordValue = form.watch("newPassword");
   const strength = getStrength(newPasswordValue);
 
-  const onSubmit = async (_values: ChangePasswordValues) => {
-    setSaving(true);
+  const onSubmit = (values: ChangePasswordValues) => {
     setServerError(null);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      // Mock: always succeeds
-      toast({
-        title: "Password changed successfully",
-        description: "Your new password is now active.",
-        className: "border-green-200 bg-green-50 text-green-900",
-      });
-      form.reset();
-    } catch {
-      setServerError("Something went wrong. Please try again.");
-    } finally {
-      setSaving(false);
-    }
+    changePassword.mutate(
+      { currentPassword: values.currentPassword, newPassword: values.newPassword },
+      {
+        onSuccess: async () => {
+          toast.success("Password changed successfully", {
+            description: "Please sign in with your new password.",
+          });
+          form.reset();
+          await logout();
+          navigate("/signin", { replace: true });
+        },
+        onError: (error) => {
+          const msg = getErrorMessage(error);
+          setServerError(msg);
+          toast.error(msg);
+        },
+      }
+    );
   };
 
   return (
@@ -216,10 +225,10 @@ export default function ChangePassword() {
                 type="submit"
                 className="w-full rounded-xl h-11 text-white mt-2"
                 style={{ background: "hsl(var(--gold))" }}
-                disabled={saving}
+                disabled={changePassword.isPending}
               >
-                {saving && <Loader2 size={16} className="mr-2 animate-spin" />}
-                {saving ? "Saving…" : "Save New Password"}
+                {changePassword.isPending && <Loader2 size={16} className="mr-2 animate-spin" />}
+                {changePassword.isPending ? "Saving…" : "Save New Password"}
               </Button>
 
               {/* Cancel */}

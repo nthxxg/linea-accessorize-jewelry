@@ -12,12 +12,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
+import axios from "axios";
 
 
 
 const signInSchema = z.object({
-  username: z.string().min(3, { message: "Tên đăng nhập phải có ít nhất 3 ký tự" }),
-  password: z.string().min(6, { message: "Mật khẩu phải có ít nhất 6 ký tự" }),
+  username: z.string().min(3, { message: "Username must be at least 3 characters" }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
 });
 
 type SignInFormValues = z.infer<typeof signInSchema>;
@@ -38,10 +39,14 @@ export function SignInForm({
     try {
       setServerError(null);
       await login({ username: data.username, password: data.password });
-      toast.success("Đăng nhập thành công");
+      toast.success("Signed in successfully");
       navigate('/');
     } catch (error) {
-      setServerError(getErrorMessage(error));
+      if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+        setServerError("Incorrect account information");
+      } else {
+        setServerError(getErrorMessage(error));
+      }
     }
   };
   
@@ -67,9 +72,9 @@ return (
                 </Link>
                 <hr />
                 <hr />
-                <h1 className="text-2xl ">Chào mừng bạn quay lại!</h1>
+                <h1 className="text-2xl ">Welcome back!</h1>
                 <p className="text-muted-foreground text-balance">
-                  Vui lòng đăng nhập để tiếp tục
+                  Please sign in to continue
                 </p>
               </div>
             
@@ -80,13 +85,13 @@ return (
                       htmlFor="username" 
                       className="block text-sm"
                     >
-                      Tên đăng nhập
+                      Username
                     
                   </Label>
                   <Input 
                     type="text"
                     id="username" 
-                    placeholder="Tên đăng nhập"
+                    placeholder="Username"
                     {...register("username")} />
                     {errors.username && (
                       <p className="text-destructive text-sm">{errors.username.message}</p>
@@ -99,11 +104,11 @@ return (
                       htmlFor="password" 
                       className="block text-sm"
                     >
-                      Mật khẩu
+                      Password
                   </Label>
                   <PasswordInput
                     id="password"
-                    placeholder="Mật khẩu" 
+                    placeholder="Password" 
                     {...register("password")} />
                     {errors.password && (
                       <p className="text-destructive text-sm">{errors.password.message}</p>
@@ -114,24 +119,24 @@ return (
                 <p className="text-destructive text-sm text-center">{serverError}</p>
               )}
 
-              {/* nút đăng nhập */}
+              {/* sign in button */}
               <Button
                   type="submit"
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                  {isSubmitting ? "Signing in..." : "Sign in"}
 
               </Button>
               <div className="text-center text-sm">
                 <Link to="/reset-password" className="underline underline-offset-4">
-                  Quên mật khẩu?
+                  Forgot password?
                 </Link>
               </div>
               <div className="text-center text-sm">
-                Chưa có tài khoản?{" "}
+                Don't have an account?{" "}
                 <Link to="/signup" className="underline underline-offset-4">
-                  Đăng ký
+                  Sign up
                 </Link>
               </div>
             </div>
@@ -139,8 +144,8 @@ return (
         </CardContent>
       </Card>
       <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
-        Bằng cách tiếp tục, bạn đồng ý với <a href="#">Điều khoản Dịch vụ</a> và{" "}
-        <a href="#">Chính sách Bảo mật</a>.
+        By continuing, you agree to our <a href="#">Terms of Service</a> and{" "}
+        <a href="#">Privacy Policy</a>.
       </div>
     </div>
   );

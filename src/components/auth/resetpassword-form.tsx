@@ -15,7 +15,7 @@ import { getErrorMessage } from "@/services/apiClient";
 
 
 const resetPasswordSchema = z.object({
-  email: z.string().email({ message: "Địa chỉ email không hợp lệ" }),
+  email: z.string().email({ message: "Invalid email address" }),
 });
 
 type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
@@ -34,7 +34,7 @@ export function ResetPasswordForm({
       await authService.forgotPassword(data.email);
       setIsSuccess(true);
     } catch (error) {
-      toast.error("Có lỗi xảy ra", { description: getErrorMessage(error) });
+      toast.error("An error occurred", { description: getErrorMessage(error) });
     }
   };
 
@@ -44,12 +44,12 @@ export function ResetPasswordForm({
         <Card className="overflow-hidden p-0 border-border">
           <CardContent className="p-6 md:p-8">
             <div className="flex flex-col gap-6 items-center text-center">
-              <h1 className="text-2xl font-bold">Kiểm tra email của bạn</h1>
+              <h1 className="text-2xl font-bold">Check your email</h1>
               <p className="text-muted-foreground text-balance">
-                Nếu email tồn tại trong hệ thống, bạn sẽ nhận được link đặt lại mật khẩu.
+                If the email exists in the system, you will receive a password reset link.
               </p>
               <Link to="/signin" className="underline underline-offset-4 text-sm">
-                Quay lại đăng nhập
+                Back to sign in
               </Link>
             </div>
           </CardContent>
@@ -67,9 +67,9 @@ export function ResetPasswordForm({
             <div className="flex flex-col items-center gap-2 text-center">
 
               <hr />
-              <h1 className="text-2xl font-bold">Đặt lại mật khẩu</h1>
+              <h1 className="text-2xl font-bold">Reset password</h1>
               <p className="text-muted-foreground text-balance">
-                Nhập email đã đăng ký để nhận link đặt lại mật khẩu
+                Enter your registered email to receive a password reset link
               </p>
             </div>
 
@@ -89,17 +89,17 @@ export function ResetPasswordForm({
               )}
             </div>
 
-            {/* Nút tiếp theo */}
+            {/* submit button */}
             <Button
               type="submit"
               className="w-full"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Đang gửi..." : "Tiếp theo"}
+              {isSubmitting ? "Sending..." : "Next"}
             </Button>
 
             <div className="text-center text-sm">
-              <Link to="/signin" className="underline underline-offset-4">Quay lại đăng nhập</Link>
+              <Link to="/signin" className="underline underline-offset-4">Back to sign in</Link>
 
             </div>
           </form>

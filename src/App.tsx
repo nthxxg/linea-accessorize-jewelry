@@ -24,11 +24,13 @@ import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import ResetPassWord from "./pages/ResetPassWord";
 import GuestRoute from "./components/auth/GuestRoute";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AccountLayout from "./pages/account/AccountLayout";
 import AccountDashboard from "./pages/account/AccountDashboard";
 import EditProfile from "./pages/account/EditProfile";
 import ManageAddresses from "./pages/account/ManageAddresses";
 import ChangePassword from "./pages/account/ChangePassword";
+import OrderHistory from "./pages/account/OrderHistory";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -71,13 +73,16 @@ const App = () => {
             <Route path="/product/:productId" element={<ProductDetail />} />
             <Route path="/checkout" element={<Checkout />} />
 
-            {/* Account routes */}
-            <Route path="/account" element={<AccountLayout />}>
-              <Route index element={<AccountDashboard />} />
-            <Route path="dashboard" element={<AccountDashboard />} />
-              <Route path="profile" element={<EditProfile />} />
-              <Route path="addresses" element={<ManageAddresses />} />
-              <Route path="password" element={<ChangePassword />} />
+            {/* Account routes — protected, requires authentication */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/account" element={<AccountLayout />}>
+                <Route index element={<AccountDashboard />} />
+                <Route path="dashboard" element={<AccountDashboard />} />
+                <Route path="profile" element={<EditProfile />} />
+                <Route path="addresses" element={<ManageAddresses />} />
+                <Route path="change-password" element={<ChangePassword />} />
+                <Route path="orders" element={<OrderHistory />} />
+              </Route>
             </Route>
 
             {/* About router */}

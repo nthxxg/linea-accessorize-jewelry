@@ -1,4 +1,4 @@
-import { ArrowRight, X, Minus, Plus, User } from "lucide-react";
+import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -61,9 +61,9 @@ const Navigation = () => {
     // in its finally block — safe to do after we've already navigated away.
     const minDelay = new Promise((r) => setTimeout(r, 1000));
     toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Đang đăng xuất...",
-      success: "Đăng xuất thành công",
-      error: "Đăng xuất thất bại",
+      loading: "Signing out...",
+      success: "Signed out successfully",
+      error: "Sign out failed. Please try again.",
     });
   };
 
@@ -209,15 +209,24 @@ const Navigation = () => {
                   <User className="w-5 h-5" />
                 </button>
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
+                  <div className="absolute right-0 top-full mt-1 w-56 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
                     <div className="px-4 py-2 text-sm text-nav-foreground border-b border-border">
                       Hi, {user?.firstName}
                     </div>
+                    <Link
+                      to="/account"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                    >
+                      <UserCircle className="w-4 h-4" />
+                      Profile
+                    </Link>
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
-                      Đăng xuất
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
                     </button>
                   </div>
                 )}
@@ -393,6 +402,28 @@ const Navigation = () => {
                    </div>
                 </div>
               ))}
+              {isAuthenticated && (
+                <div className="border-t border-border pt-6 space-y-2">
+                  <Link
+                    to="/account"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
+                  >
+                    <UserCircle className="w-5 h-5" />
+                    Profile
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

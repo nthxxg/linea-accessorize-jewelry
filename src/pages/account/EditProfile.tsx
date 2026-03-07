@@ -16,23 +16,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "sonner";
-
-interface ProfileFormData {
-  fullName: string;
-  email: string;
-  phone?: string;
-  avatarUrl?: string;
-}
-
-const MOCK_PROFILE: ProfileFormData = {
-  fullName: "Sophia Laurent",
-  email: "sophia.laurent@email.com",
-  phone: "+84 901 234 567",
-  avatarUrl: undefined,
-};
+import { useAuthStore } from "@/stores/authStore";
+import { useUpdateProfile } from "@/hooks/useAccountQueries";
+import { getErrorMessage } from "@/services/apiClient";
 
 const profileSchema = z.object({
-  fullName: z.string().min(2, "Name must be at least 2 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
   phone: z
     .string()
     .optional()
@@ -45,17 +35,19 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function EditProfile() {
+  const user = useAuthStore((s) => s.user);
   const fileRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
-    MOCK_PROFILE.avatarUrl ?? null
+    user?.avatarUrl ?? null
   );
-  const [saving, setSaving] = useState(false);
+  const updateProfile = useUpdateProfile();
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      fullName: MOCK_PROFILE.fullName,
-      phone: MOCK_PROFILE.phone ?? "",
+      firstName: user?.firstName ?? "",
+      lastName: user?.lastName ?? "",
+      phone: user?.phone ?? "",
     },
   });
 
@@ -64,32 +56,40 @@ export default function EditProfile() {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setAvatarPreview(url);
+    // TODO: upload avatar when backend endpoint is available
   };
 
-  const handleSubmit = async (_values: ProfileFormValues) => {
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setSaving(false);
-    toast.success("Profile updated", {
-      description: "Your changes have been saved.",
-    });
+  const handleSubmit = (values: ProfileFormValues) => {
+    updateProfile.mutate(
+      { firstName: values.firstName, lastName: values.lastName, phone: values.phone },
+      {
+        onSuccess: () => {
+          toast.success("Profile updated", {
+            description: "Your changes have been saved.",
+          });
+        },
+        onError: (error) => {
+          toast.error(getErrorMessage(error));
+        },
+      }
+    );
   };
 
   const handleCancel = () => {
-    form.reset();
-    setAvatarPreview(MOCK_PROFILE.avatarUrl ?? null);
+    form.reset({
+      firstName: user?.firstName ?? "",
+      lastName: user?.lastName ?? "",
+      phone: user?.phone ?? "",
+    });
+    setAvatarPreview(user?.avatarUrl ?? null);
   };
 
-  const initials = MOCK_PROFILE.fullName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = user
+    ? ((user.firstName[0] ?? "") + (user.lastName[0] ?? "")).toUpperCase()
+    : "";
 
   return (
     <div className="px-10 py-10 flex-1">
-      {/* Page header */}
       <h1 className="font-serif text-2xl text-foreground tracking-tight">
         Edit Profile
       </h1>
@@ -97,7 +97,6 @@ export default function EditProfile() {
         Manage your personal information
       </p>
 
-      {/* Form card */}
       <Card className="mt-8 max-w-[480px] rounded-2xl shadow-sm">
         <CardContent className="px-8 pt-8 pb-8">
           {/* Avatar upload */}
@@ -119,7 +118,6 @@ export default function EditProfile() {
                 </AvatarFallback>
               </Avatar>
 
-              {/* Camera overlay button */}
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
@@ -148,26 +146,47 @@ export default function EditProfile() {
               onSubmit={form.handleSubmit(handleSubmit)}
               className="space-y-5"
             >
-              {/* Full Name */}
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">
-                      Full Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Sophia Laurent"
-                        className="rounded-xl h-11"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* First Name + Last Name */}
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        First Name
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Sophia"
+                          className="rounded-xl h-11"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        Last Name
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Laurent"
+                          className="rounded-xl h-11"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               {/* Email — read only */}
               <div className="space-y-2">
@@ -180,7 +199,7 @@ export default function EditProfile() {
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                   <Input
-                    value={MOCK_PROFILE.email}
+                    value={user?.email ?? ""}
                     readOnly
                     disabled
                     className="pl-9 rounded-xl h-11 bg-muted/40 cursor-not-allowed text-muted-foreground"
@@ -218,17 +237,17 @@ export default function EditProfile() {
               {/* Save button */}
               <Button
                 type="submit"
-                disabled={saving}
+                disabled={updateProfile.isPending}
                 className="w-full h-11 rounded-xl font-medium text-sm mt-2"
                 style={{
                   background: "hsl(var(--gold))",
                   color: "white",
                 }}
               >
-                {saving && (
+                {updateProfile.isPending && (
                   <Loader2 size={16} className="animate-spin mr-2" />
                 )}
-                {saving ? "Saving…" : "Save Changes"}
+                {updateProfile.isPending ? "Saving…" : "Save Changes"}
               </Button>
 
               {/* Cancel */}

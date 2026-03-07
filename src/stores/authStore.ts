@@ -61,14 +61,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /**
-   * Register new account, then auto-login
+   * Register new account (does not auto-login; redirects to sign-in)
    */
   register: async (payload: RegisterPayload) => {
     set({ isLoading: true });
     try {
-      const { accessToken, user } = await authService.register(payload);
-      localStorage.setItem('accessToken', accessToken);
-      set({ user, isAuthenticated: true, isLoading: false });
+      await authService.register(payload);
+      set({ isLoading: false });
     } catch (error) {
       set({ isLoading: false });
       throw error;

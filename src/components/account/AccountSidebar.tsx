@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, User, MapPin, Package, Lock, LogOut } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "My Profile",      href: "/account/profile",   icon: User },
   { label: "My Addresses",    href: "/account/addresses", icon: MapPin },
   { label: "My Orders",       href: "/account/orders",    icon: Package },
-  { label: "Change Password", href: "/account/password",  icon: Lock },
+  { label: "Change Password", href: "/account/change-password",  icon: Lock },
 ];
 
 export function AccountSidebar() {
@@ -29,9 +29,9 @@ export function AccountSidebar() {
     navigate("/");
     const minDelay = new Promise((r) => setTimeout(r, 2000));
     toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Đang đăng xuất...",
-      success: "Đăng xuất thành công",
-      error: "Đăng xuất thất bại",
+      loading: "Signing out...",
+      success: "Signed out successfully",
+      error: "Sign out failed. Please try again.",
     });
   };
 
@@ -39,6 +39,13 @@ export function AccountSidebar() {
     <aside className="w-60 shrink-0 min-h-screen bg-card border-r border-border flex flex-col py-8">
       {/* Brand mark */}
       <div className="px-6 mb-8">
+        <Link to="/" className="block mb-4">
+          <img 
+            src="/LINEA-1.svg" 
+            alt="LINEA" 
+            className="h-5 w-auto"
+          />
+        </Link>
         <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground font-sans">
           My Account
         </p>

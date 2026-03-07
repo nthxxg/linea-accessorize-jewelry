@@ -39,7 +39,7 @@ export const orderService = {
     limit?: number;
     status?: string;
   }): Promise<PaginatedResponse<Order>> {
-    const { data } = await apiClient.get<PaginatedResponse<Order>>('/orders', {
+    const { data } = await apiClient.get<PaginatedResponse<Order>>('/orders/me', {
       params,
     });
     return data;
@@ -50,7 +50,7 @@ export const orderService = {
    */
   async getOrder(orderId: string): Promise<Order> {
     const { data } = await apiClient.get<ApiSuccessResponse<Order>>(
-      `/orders/${orderId}`,
+      `/orders/me/${orderId}`,
     );
     return data.data;
   },
@@ -59,8 +59,8 @@ export const orderService = {
    * Cancel an order (only if status is PENDING)
    */
   async cancelOrder(orderId: string): Promise<Order> {
-    const { data } = await apiClient.post<ApiSuccessResponse<Order>>(
-      `/orders/${orderId}/cancel`,
+    const { data } = await apiClient.put<ApiSuccessResponse<Order>>(
+      `/orders/me/${orderId}/cancel`,
     );
     return data.data;
   },
