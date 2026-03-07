@@ -10,6 +10,14 @@ export const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '15m',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:8080',
+  // SMTP email
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: parseInt(process.env.SMTP_PORT || '587'),
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  SMTP_FROM: process.env.SMTP_FROM || '',
+  // Frontend URL for email links
+  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:8080',
   // VNPay payment gateway
   VNPAY_TMN_CODE: process.env.VNPAY_TMN_CODE || '',
   VNPAY_SECRET_KEY: process.env.VNPAY_SECRET_KEY || '',

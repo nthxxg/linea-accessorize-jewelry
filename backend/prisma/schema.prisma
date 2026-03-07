@@ -151,30 +151,33 @@ model Supplier {
 // --- Group 2: User & Auth ---
 
 model User {
-  id                    String                 @id @default(cuid())
-  email                 String                 @unique
-  username              String                 @unique
-  passwordHash          String
-  firstName             String
-  lastName              String
-  phone                 String?
-  avatarUrl             String?
-  role                  Role                   @default(CUSTOMER)
-  isActive              Boolean                @default(true)
+  id                      String                  @id @default(cuid())
+  email                   String                  @unique
+  username                String                  @unique
+  passwordHash            String
+  firstName               String
+  lastName                String
+  phone                   String?
+  avatarUrl               String?
+  role                    Role                    @default(CUSTOMER)
+  isActive                Boolean                 @default(true)
+  emailVerifiedAt         DateTime?
   // Relations
-  addresses             UserAddress[]
-  refreshTokens         RefreshToken[]
-  orders                Order[]
-  reviews               Review[]
-  wishlistItems         WishlistItem[]
-  cartItems             CartItem[]
-  inventoryTransactions InventoryTransaction[] @relation("StaffTransactions")
-  orderStatusHistories  OrderStatusHistory[]
-  auditLogs             AuditLog[]
-  voucherUsages         VoucherUsage[]         // [NEW] Track voucher usage per user
-  notifications         Notification[]         // [NEW] User's notifications
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  addresses               UserAddress[]
+  refreshTokens           RefreshToken[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  orders                  Order[]
+  reviews                 Review[]
+  wishlistItems           WishlistItem[]
+  cartItems               CartItem[]
+  inventoryTransactions   InventoryTransaction[]  @relation("StaffTransactions")
+  orderStatusHistories    OrderStatusHistory[]
+  auditLogs               AuditLog[]
+  voucherUsages           VoucherUsage[]          // [NEW] Track voucher usage per user
+  notifications           Notification[]          // [NEW] User's notifications
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
 
   @@map("users")
 }
@@ -205,6 +208,30 @@ model RefreshToken {
   createdAt DateTime @default(now())
 
   @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("email_verification_tokens")
 }
 
 // --- Group 3: Product ---

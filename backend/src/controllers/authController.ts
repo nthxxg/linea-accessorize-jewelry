@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
 import prisma from '../config/database.js';
 import { hashPassword, comparePassword } from '../utils/hash.js';
 import {
@@ -10,6 +9,9 @@ import {
 } from '../utils/jwt.js';
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
+import { generateSecureToken } from '../utils/tokenGenerator.js';
+import { sendEmail } from '../services/emailService.js';
+import { passwordResetEmail, emailVerificationEmail } from '../utils/emailTemplates.js';
 
 // ─── Helpers ─────────────────────────────────────────────
 
@@ -63,6 +65,20 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
     const user = await prisma.user.create({
       data: { email, username, passwordHash, firstName, lastName, phone },
     });
+
+    // Send verification email
+    const verifyToken = generateSecureToken();
+    await prisma.emailVerificationToken.create({
+      data: {
+        token: verifyToken,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+      },
+    });
+    const template = emailVerificationEmail(verifyToken);
+    sendEmail({ to: user.email, ...template }).catch((err) =>
+      console.error('Failed to send verification email:', err),
+    );
 
     const accessToken = await createTokens(user, res);
 
@@ -166,12 +182,22 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      const resetToken = jwt.sign(
-        { userId: user.id, email: user.email },
-        env.JWT_SECRET,
-        { expiresIn: '15m' } as any,
+      // Delete existing reset tokens for this user
+      await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
+
+      const token = generateSecureToken();
+      await prisma.passwordResetToken.create({
+        data: {
+          token,
+          userId: user.id,
+          expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
+        },
+      });
+
+      const template = passwordResetEmail(token);
+      sendEmail({ to: user.email, ...template }).catch((err) =>
+        console.error('Failed to send reset email:', err),
       );
-      console.log('Reset URL:', `http://localhost:8080/reset-password?token=${resetToken}`);
     }
 
     // Always return success (don't reveal if email exists)
@@ -188,24 +214,87 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
   try {
     const { token, newPassword } = req.body;
 
-    let decoded: { userId: string; email: string };
-    try {
-      decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string; email: string };
-    } catch {
+    const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+
+    if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
       throw ApiError.badRequest('Invalid or expired reset token');
     }
 
     const passwordHash = await hashPassword(newPassword);
 
-    await prisma.user.update({
-      where: { id: decoded.userId },
-      data: { passwordHash },
-    });
-
-    // Force re-login on all devices
-    await prisma.refreshToken.deleteMany({ where: { userId: decoded.userId } });
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash },
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() },
+      }),
+      // Force re-login on all devices
+      prisma.refreshToken.deleteMany({ where: { userId: resetToken.userId } }),
+    ]);
 
     res.json({ success: true, message: 'Password has been reset' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { token } = req.body;
+
+    const verificationToken = await prisma.emailVerificationToken.findUnique({ where: { token } });
+
+    if (!verificationToken || verificationToken.usedAt || verificationToken.expiresAt < new Date()) {
+      throw ApiError.badRequest('Invalid or expired verification token');
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: verificationToken.userId },
+        data: { emailVerifiedAt: new Date() },
+      }),
+      prisma.emailVerificationToken.update({
+        where: { id: verificationToken.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    res.json({ success: true, message: 'Email verified successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerification = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId } = req.user as JwtPayload;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw ApiError.notFound('User not found');
+
+    if (user.emailVerifiedAt) {
+      return res.json({ success: true, message: 'Email is already verified' });
+    }
+
+    // Delete old verification tokens
+    await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
+
+    const token = generateSecureToken();
+    await prisma.emailVerificationToken.create({
+      data: {
+        token,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+      },
+    });
+
+    const template = emailVerificationEmail(token);
+    await sendEmail({ to: user.email, ...template });
+
+    res.json({ success: true, message: 'Verification email sent' });
   } catch (error) {
     next(error);
   }

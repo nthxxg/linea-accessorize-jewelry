@@ -34,3 +34,10 @@ export const resetPasswordSchema = z.object({
     newPassword: z.string().min(6, 'Password must be at least 6 characters'),
   }),
 });
+
+// verifyEmailSchema
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    token: z.string().min(1, 'Verification token is required'),
+  }),
+});
