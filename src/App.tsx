@@ -70,10 +70,11 @@ const App = () => {
               <Route path="/reset-password" element={<ResetPassWord />} />
             </Route>
 
-            {/*  */}
+            {/* Category / Product / Checkout */}
             <Route path="/category/:category" element={<Category />} />
             <Route path="/product/:productId" element={<ProductDetail />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/search" element={<SearchResults />} />
 
             {/* Account routes — protected, requires authentication */}
             <Route element={<ProtectedRoute />}>
@@ -84,6 +85,7 @@ const App = () => {
                 <Route path="addresses" element={<ManageAddresses />} />
                 <Route path="change-password" element={<ChangePassword />} />
                 <Route path="orders" element={<OrderHistory />} />
+                <Route path="orders/:orderId" element={<OrderDetail />} />
               </Route>
             </Route>
 
