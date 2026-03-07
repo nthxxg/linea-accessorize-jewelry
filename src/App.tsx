@@ -31,6 +31,8 @@ import EditProfile from "./pages/account/EditProfile";
 import ManageAddresses from "./pages/account/ManageAddresses";
 import ChangePassword from "./pages/account/ChangePassword";
 import OrderHistory from "./pages/account/OrderHistory";
+import OrderDetail from "./pages/account/OrderDetail";
+import SearchResults from "./pages/SearchResults";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,10 +70,11 @@ const App = () => {
               <Route path="/reset-password" element={<ResetPassWord />} />
             </Route>
 
-            {/*  */}
+            {/* Category / Product / Checkout */}
             <Route path="/category/:category" element={<Category />} />
             <Route path="/product/:productId" element={<ProductDetail />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/search" element={<SearchResults />} />
 
             {/* Account routes — protected, requires authentication */}
             <Route element={<ProtectedRoute />}>
@@ -82,6 +85,7 @@ const App = () => {
                 <Route path="addresses" element={<ManageAddresses />} />
                 <Route path="change-password" element={<ChangePassword />} />
                 <Route path="orders" element={<OrderHistory />} />
+                <Route path="orders/:orderId" element={<OrderDetail />} />
               </Route>
             </Route>
 
