@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { MapPin, Plus, Pencil, Trash2, CheckCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -33,6 +33,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   useAddresses,
@@ -274,20 +285,16 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
 /* ─── Address Card ───────────────────────────────────────── */
 interface AddressCardProps {
   address: UserAddress;
-  isConfirmingDelete: boolean;
   onSetDefault: (id: string) => void;
   onEdit: (address: UserAddress) => void;
-  onDeleteClick: (id: string) => void;
-  onDeleteConfirm: (id: string) => void;
+  onDelete: (id: string) => void;
 }
 
 function AddressCard({
   address,
-  isConfirmingDelete,
   onSetDefault,
   onEdit,
-  onDeleteClick,
-  onDeleteConfirm,
+  onDelete,
 }: AddressCardProps) {
   return (
     <Card className="rounded-2xl shadow-sm border border-border overflow-hidden">
@@ -346,26 +353,36 @@ function AddressCard({
               Edit
             </Button>
 
-            {isConfirmingDelete ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 font-semibold"
-                onClick={() => onDeleteConfirm(address.id)}
-              >
-                Confirm?
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
-                onClick={() => onDeleteClick(address.id)}
-              >
-                <Trash2 size={12} className="mr-1" />
-                Delete
-              </Button>
-            )}
+            {/* AlertDialog confirmation for destructive delete action */}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 size={12} className="mr-1" />
+                  Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this address?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to remove this address? This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => onDelete(address.id)}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Yes, Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </CardContent>
@@ -436,8 +453,6 @@ export default function ManageAddresses() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<UserAddress | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (error) toast.error("Failed to load addresses");
@@ -445,19 +460,11 @@ export default function ManageAddresses() {
 
   const isSaving = createAddress.isPending || updateAddress.isPending;
 
-  /* ── Delete confirmation ── */
-  const handleDeleteClick = (id: string) => {
-    setConfirmDeleteId(id);
-    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-    deleteTimerRef.current = setTimeout(() => setConfirmDeleteId(null), 3000);
-  };
-
-  const handleDeleteConfirm = (id: string) => {
-    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-    setConfirmDeleteId(null);
+  /* ── Delete handler — called after AlertDialog confirmation ── */
+  const handleDelete = (id: string) => {
     deleteAddress.mutate(id, {
       onSuccess: () => toast.success("Address removed", { description: "The address has been deleted." }),
-      onError: (err) => toast.error(getErrorMessage(err)),
+      onError: (err) => toast.error("Delete failed", { description: getErrorMessage(err) }),
     });
   };
 
@@ -514,9 +521,6 @@ export default function ManageAddresses() {
     }
   };
 
-  // Cleanup timer on unmount
-  useEffect(() => () => { if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current); }, []);
-
   return (
     <div className="px-10 py-10">
       {/* Page header */}
@@ -555,11 +559,9 @@ export default function ManageAddresses() {
             <AddressCard
               key={address.id}
               address={address}
-              isConfirmingDelete={confirmDeleteId === address.id}
               onSetDefault={handleSetDefault}
               onEdit={handleEdit}
-              onDeleteClick={handleDeleteClick}
-              onDeleteConfirm={handleDeleteConfirm}
+              onDelete={handleDelete}
             />
           ))}
         </div>
