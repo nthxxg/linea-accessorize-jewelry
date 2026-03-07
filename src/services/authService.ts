@@ -74,4 +74,18 @@ export const authService = {
   async resetPassword(token: string, newPassword: string): Promise<void> {
     await apiClient.post('/auth/reset-password', { token, newPassword });
   },
+
+  /**
+   * Verify email with token from verification email
+   */
+  async verifyEmail(token: string): Promise<void> {
+    await apiClient.post('/auth/verify-email', { token });
+  },
+
+  /**
+   * Resend verification email (requires authentication)
+   */
+  async resendVerification(): Promise<void> {
+    await apiClient.post('/auth/resend-verification');
+  },
 };
