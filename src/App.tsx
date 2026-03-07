@@ -31,6 +31,8 @@ import EditProfile from "./pages/account/EditProfile";
 import ManageAddresses from "./pages/account/ManageAddresses";
 import ChangePassword from "./pages/account/ChangePassword";
 import OrderHistory from "./pages/account/OrderHistory";
+import OrderDetail from "./pages/account/OrderDetail";
+import SearchResults from "./pages/SearchResults";
 
 const queryClient = new QueryClient({
   defaultOptions: {

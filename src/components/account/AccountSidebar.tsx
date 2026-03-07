@@ -54,7 +54,10 @@ export function AccountSidebar() {
       {/* Nav links */}
       <nav className="flex flex-col gap-0.5 px-3 flex-1">
         {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-          const isActive = pathname === href || (href === "/account/dashboard" && pathname === "/account");
+          const isActive =
+            pathname === href ||
+            (href === "/account/dashboard" && pathname === "/account") ||
+            (href === "/account/orders" && pathname.startsWith("/account/orders/"));
           return (
             <button
               key={href}
