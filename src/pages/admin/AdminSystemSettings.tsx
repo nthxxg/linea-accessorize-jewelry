@@ -24,7 +24,11 @@ import { ShippingConfig } from "@/components/admin/ShippingConfig";
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
 
 interface EmailTemplate {
-
+  id: string;
+  event: string;
+  subject: string;
+  isActive: boolean;
+}
 const INITIAL_TEMPLATES: EmailTemplate[] = [
   { id: "t1", event: "Order Confirmation",     subject: "Your Linea order has been confirmed ✓",    isActive: true },
   { id: "t2", event: "Shipping Notification",  subject: "Your order is on its way 🚚",              isActive: true },
