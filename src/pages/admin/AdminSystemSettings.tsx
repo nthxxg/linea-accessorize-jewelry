@@ -252,44 +252,7 @@ export default function AdminSystemSettings() {
 
           {/* ── EMAIL ───────────────────────────────────────────────────── */}
           {activeTab === "email" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Email Templates</h2>
-                <p className="text-sm text-muted-foreground">Manage automated email notifications.</p>
-              </div>
-              <Separator />
-
-              <div className="border rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/40">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">Event</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">Subject Preview</th>
-                      <th className="text-center px-4 py-3 font-medium text-muted-foreground">Status</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {templates.map((t, i) => (
-                      <tr key={t.id} className={i > 0 ? "border-t" : ""}>
-                        <td className="px-4 py-3 font-medium">{t.event}</td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs max-w-[200px] truncate">{t.subject}</td>
-                        <td className="px-4 py-3 text-center">
-                          <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-0">
-                            Active
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button variant="outline" size="sm" onClick={() => openCustomize(t)}>
-                            Customize
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <EmailTemplateManager />
           )}
 
           {/* ── SEO ─────────────────────────────────────────────────────── */}
