@@ -20,13 +20,6 @@ import { EmailTemplateManager } from "@/components/admin/EmailTemplateManager";
 
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
 
-interface EmailTemplate {
-  id: string;
-  event: string;
-  subject: string;
-  isActive: boolean;
-}
-
 // ─── Nav items ────────────────────────────────────────────────────────────────
 
 const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -36,14 +29,6 @@ const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ cl
   { id: "email",    label: "Email",    icon: Mail       },
   { id: "seo",      label: "SEO",      icon: Search     },
   { id: "policy",   label: "Policy",   icon: FileText   },
-];
-
-const INITIAL_TEMPLATES: EmailTemplate[] = [
-  { id: "t1", event: "Order Confirmation",     subject: "Your Linea order has been confirmed ✓",    isActive: true },
-  { id: "t2", event: "Shipping Notification",  subject: "Your order is on its way 🚚",              isActive: true },
-  { id: "t3", event: "Delivery Confirmed",     subject: "Your order has been delivered",            isActive: true },
-  { id: "t4", event: "Password Reset",         subject: "Reset your Linea account password",        isActive: true },
-  { id: "t5", event: "Welcome Email",          subject: "Welcome to Linea Jewelry ✨",              isActive: true },
 ];
 
 // ─── Section wrapper ──────────────────────────────────────────────────────────
