@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useMyOrders } from "@/hooks/useAccountQueries";
 import type { Order, OrderStatus } from "@/types/api.types";
+import { ReorderButton } from "@/components/account/ReorderButton";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
