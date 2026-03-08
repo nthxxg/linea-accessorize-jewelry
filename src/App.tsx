@@ -88,6 +88,7 @@ const App = () => {
             {/* Admin routes */}
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboard />} />
+              <Route path="products" element={<AdminProducts />} />
             </Route>
 
             {/* Account routes — protected, requires authentication */}
