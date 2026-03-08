@@ -49,6 +49,7 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminSuppliers from "./pages/admin/AdminSuppliers";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
+import AdminContent from "./pages/admin/AdminContent";
 
 const queryClient = new QueryClient({
   defaultOptions: {
