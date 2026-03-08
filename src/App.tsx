@@ -110,6 +110,7 @@ const App = () => {
               <Route path="suppliers" element={<AdminSuppliers />} />
               <Route path="staff" element={<AdminStaff />} />
               <Route path="settings" element={<AdminSystemSettings />} />
+              <Route path="content" element={<AdminContent />} />
             </Route>
 
             {/* Account routes — protected, requires authentication */}
