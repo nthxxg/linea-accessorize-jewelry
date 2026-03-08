@@ -50,6 +50,7 @@ import AdminSuppliers from "./pages/admin/AdminSuppliers";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
 import AdminContent from "./pages/admin/AdminContent";
+import Compare from "./pages/Compare";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -135,6 +136,7 @@ const App = () => {
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             {/* Not Found router */}
+            <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

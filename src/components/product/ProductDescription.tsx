@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
+import ReportReviewDialog from "./ReportReviewDialog";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
   <svg 
@@ -154,16 +155,21 @@ const ProductDescription = () => {
             {/* Reviews List */}
             <div className="space-y-6">
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <CustomStar
-                        key={star}
-                        filled={true}
-                      />
-                    ))}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <CustomStar key={star} filled={true} />
+                      ))}
+                    </div>
+                    <span className="text-sm font-light text-muted-foreground">Sarah M.</span>
                   </div>
-                  <span className="text-sm font-light text-muted-foreground">Sarah M.</span>
+                  <ReportReviewDialog
+                    reviewId="review-1"
+                    reviewerName="Sarah M."
+                    rating={5}
+                    reviewText="Absolutely stunning earrings! The quality is exceptional and they go with everything. The architectural design is so unique and I get compliments every time I wear them."
+                  />
                 </div>
                 <p className="text-sm font-light text-muted-foreground leading-relaxed">
                   "Absolutely stunning earrings! The quality is exceptional and they go with everything. 
@@ -172,16 +178,21 @@ const ProductDescription = () => {
               </div>
 
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <CustomStar
-                        key={star}
-                        filled={star <= 4}
-                      />
-                    ))}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <CustomStar key={star} filled={star <= 4} />
+                      ))}
+                    </div>
+                    <span className="text-sm font-light text-muted-foreground">Emma T.</span>
                   </div>
-                  <span className="text-sm font-light text-muted-foreground">Emma T.</span>
+                  <ReportReviewDialog
+                    reviewId="review-2"
+                    reviewerName="Emma T."
+                    rating={4}
+                    reviewText="Beautiful craftsmanship and comfortable to wear all day. The gold plating has held up perfectly after months of regular wear. Highly recommend!"
+                  />
                 </div>
                 <p className="text-sm font-light text-muted-foreground leading-relaxed">
                   "Beautiful craftsmanship and comfortable to wear all day. The gold plating has held up 
@@ -190,16 +201,21 @@ const ProductDescription = () => {
               </div>
 
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <CustomStar
-                        key={star}
-                        filled={true}
-                      />
-                    ))}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <CustomStar key={star} filled={true} />
+                      ))}
+                    </div>
+                    <span className="text-sm font-light text-muted-foreground">Jessica R.</span>
                   </div>
-                  <span className="text-sm font-light text-muted-foreground">Jessica R.</span>
+                  <ReportReviewDialog
+                    reviewId="review-3"
+                    reviewerName="Jessica R."
+                    rating={5}
+                    reviewText="These earrings are a work of art. The minimalist design is elegant and sophisticated. Perfect weight and the packaging was beautiful too."
+                  />
                 </div>
                 <p className="text-sm font-light text-muted-foreground leading-relaxed">
                   "These earrings are a work of art. The minimalist design is elegant and sophisticated. 
