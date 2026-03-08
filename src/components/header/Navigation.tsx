@@ -1,4 +1,5 @@
 import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut } from "lucide-react";
+import SearchAutocomplete from "./SearchAutocomplete";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
