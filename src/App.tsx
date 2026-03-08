@@ -35,6 +35,9 @@ import OrderDetail from "./pages/account/OrderDetail";
 import SearchResults from "./pages/SearchResults";
 import VerifyEmail from "./pages/VerifyEmail";
 import Wishlist from "./pages/Wishlist";
+import Notifications from "./pages/Notifications";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 const queryClient = new QueryClient({
   defaultOptions: {
