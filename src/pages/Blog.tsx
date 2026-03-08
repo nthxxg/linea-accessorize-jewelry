@@ -68,7 +68,7 @@ export const MOCK_POSTS: BlogPost[] = [
     slug: 'behind-the-scenes-ateliers',
     title: 'Inside Our Hanoi Atelier: Where Every Piece Begins',
     excerpt:
-      'Step inside the quiet workshop where Linea's master craftspeople translate sketches into wearable art. From wax carving to final polish — a behind-the-scenes look.',
+      "Step inside the quiet workshop where Linea's master craftspeople translate sketches into wearable art. From wax carving to final polish — a behind-the-scenes look.",
     category: 'behind-the-scenes',
     heroImageUrl: eclipseImg,
     author: { name: 'Thu Nguyen', avatarInitials: 'TN', avatarColor: 'bg-sky-200', title: 'Lead Artisan' },
