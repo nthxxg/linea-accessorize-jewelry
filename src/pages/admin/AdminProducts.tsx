@@ -13,6 +13,7 @@ import {
   X,
   Upload,
 } from "lucide-react";
+import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -493,7 +494,34 @@ export default function AdminProducts() {
 
   return (
     <div className="space-y-4">
-      {/* ── Toolbar ── */}
+      {/* ── Page Tabs ── */}
+      <Tabs defaultValue="all" className="space-y-4">
+        <div className="flex items-center gap-3">
+          <TabsList className="rounded-none h-9 bg-transparent border-b border-border w-full justify-start gap-0 p-0">
+            <TabsTrigger
+              value="all"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:bg-transparent px-4 h-9 text-sm"
+            >
+              All Products
+            </TabsTrigger>
+            <TabsTrigger
+              value="pending"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:bg-transparent px-4 h-9 text-sm gap-2"
+            >
+              Pending Approval
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
+                style={{ background: "hsl(var(--gold))" }}
+              >
+                5
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="all" className="mt-0">
+          {/* ── Toolbar ── */}
+          <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <h2 className="font-semibold text-foreground text-base whitespace-nowrap">Products</h2>
@@ -717,6 +745,14 @@ export default function AdminProducts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+          </div>{/* close space-y-4 inner content */}
+        </TabsContent>
+
+        {/* ── Pending Approval Tab ── */}
+        <TabsContent value="pending" className="mt-0">
+          <ProductApprovalWorkflow />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

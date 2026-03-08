@@ -19,6 +19,7 @@ import {
   Menu,
   Search,
   Bell,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -61,9 +62,10 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "COMMERCE",
     items: [
-      { label: "Orders", icon: ShoppingBag, href: "/admin/orders" },
-      { label: "Customers", icon: Users, href: "/admin/customers" },
-      { label: "Vouchers", icon: Ticket, href: "/admin/vouchers" },
+      { label: "Orders",    icon: ShoppingBag, href: "/admin/orders" },
+      { label: "Customers", icon: Users,       href: "/admin/customers" },
+      { label: "Vouchers",  icon: Ticket,      href: "/admin/vouchers" },
+      { label: "Marketing", icon: Megaphone,   href: "/admin/marketing" },
     ],
   },
   {
@@ -101,6 +103,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/reports": "Reports",
   "/admin/settings": "System Settings",
   "/admin/content": "Content",
+  "/admin/marketing": "Marketing",
 };
 
 // ─── Sidebar nav list (shared between desktop & mobile sheet) ─────────────────
