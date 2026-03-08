@@ -13,6 +13,7 @@ import {
   X,
   Upload,
 } from "lucide-react";
+import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

@@ -50,6 +50,7 @@ import AdminSuppliers from "./pages/admin/AdminSuppliers";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
 import AdminContent from "./pages/admin/AdminContent";
+import AdminMarketing from "./pages/admin/AdminMarketing";
 import Compare from "./pages/Compare";
 import FAQ from "./pages/about/FAQ";
 import ShoppingGuide from "./pages/about/ShoppingGuide";
