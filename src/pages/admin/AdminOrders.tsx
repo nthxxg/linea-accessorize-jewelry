@@ -8,6 +8,8 @@ import {
   ChevronRight,
   CalendarIcon,
 } from "lucide-react";
+import { PrintDocuments } from "@/components/admin/PrintDocuments";
+import type { PrintableOrder } from "@/components/admin/PrintDocuments";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

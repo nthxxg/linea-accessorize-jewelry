@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { ReportExportDialog } from "@/components/admin/ReportExportDialog";
 
 // ─── Chart style constants ──────────────────────────────────────────────────
 const GOLD = "#C9A96E";
