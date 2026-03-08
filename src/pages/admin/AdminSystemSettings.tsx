@@ -292,117 +292,12 @@ export default function AdminSystemSettings() {
 
           {/* ── PAYMENT ─────────────────────────────────────────────────── */}
           {activeTab === "payment" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Payment Methods</h2>
-                <p className="text-sm text-muted-foreground">Enable and configure accepted payment options.</p>
-              </div>
-              <Separator />
-
-              <div className="space-y-4">
-                <PaymentMethod title="Cash on Delivery (COD)" desc="Customers pay when the order arrives"
-                  enabled={codEnabled} onToggle={setCodEnabled}>
-                  <div className="space-y-1.5">
-                    <Label>Additional COD Fee (₫)</Label>
-                    <Input value={codFee} onChange={e => setCodFee(e.target.value)} placeholder="20000" />
-                  </div>
-                </PaymentMethod>
-
-                <PaymentMethod title="VNPay" desc="Accept payments via VNPay gateway"
-                  enabled={vnpayEnabled} onToggle={setVnpayEnabled}>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label>Merchant ID</Label>
-                      <Input value={vnpayMerchant} onChange={e => setVnpayMerchant(e.target.value)} placeholder="MERCHANT_ID" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Secret Key</Label>
-                      <SecretInput value={vnpaySecret} onChange={setVnpaySecret} placeholder="vnpay_secret_key" />
-                    </div>
-                  </div>
-                </PaymentMethod>
-
-                <PaymentMethod title="Stripe" desc="Accept international credit & debit cards"
-                  enabled={stripeEnabled} onToggle={setStripeEnabled}>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label>Publishable Key</Label>
-                      <Input value={stripePubKey} onChange={e => setStripePubKey(e.target.value)} placeholder="pk_live_xxxx" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Secret Key</Label>
-                      <SecretInput value={stripeSecKey} onChange={setStripeSecKey} placeholder="sk_live_xxxx" />
-                    </div>
-                  </div>
-                </PaymentMethod>
-              </div>
-
-              <SaveButton saving={!!saving.payment} onClick={() => save("payment")} />
-            </div>
+            <PaymentGatewayConfig />
           )}
 
           {/* ── SHIPPING ────────────────────────────────────────────────── */}
           {activeTab === "shipping" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Shipping Settings</h2>
-                <p className="text-sm text-muted-foreground">Configure delivery rates and zones.</p>
-              </div>
-              <Separator />
-
-              <Section title="Flat Rate">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Base Shipping Fee (₫)</Label>
-                    <Input value={baseFee} onChange={e => setBaseFee(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Free Shipping Threshold (₫)</Label>
-                    <Input value={freeThresh} onChange={e => setFreeThresh(e.target.value)} />
-                  </div>
-                </div>
-              </Section>
-
-              <Section title="Shipping Zones" desc="Override the base rate for specific regions.">
-                <div className="border rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/40">
-                      <tr>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Zone Name</th>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Rate (₫)</th>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Est. Days</th>
-                        <th className="w-8" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {zones.map((z, i) => (
-                        <tr key={z.id} className={i > 0 ? "border-t" : ""}>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.name} onChange={e => updateZone(z.id, "name", e.target.value)} className="h-8" />
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.rate} onChange={e => updateZone(z.id, "rate", e.target.value)} className="h-8" />
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.days} onChange={e => updateZone(z.id, "days", e.target.value)} placeholder="e.g. 2-3" className="h-8" />
-                          </td>
-                          <td className="pr-2">
-                            <button onClick={() => removeZone(z.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <Button variant="outline" size="sm" onClick={addZone} className="mt-2">
-                  <Plus className="h-4 w-4" /> Add Zone
-                </Button>
-              </Section>
-
-              <SaveButton saving={!!saving.shipping} onClick={() => save("shipping")} />
-            </div>
+            <ShippingConfig />
           )}
 
           {/* ── EMAIL ───────────────────────────────────────────────────── */}
