@@ -393,6 +393,19 @@ export default function OrderDetail() {
 
           {/* ── Conditional Actions ── */}
           <div className="flex flex-wrap gap-3">
+            <ReorderButton
+              orderId={order.id}
+              orderNumber={order.orderNumber}
+              items={order.items.map((item) => ({
+                productId: item.productId,
+                productName: item.productName,
+                variant: item.variant,
+                imageUrl: item.imageUrl,
+                quantity: item.quantity,
+                price: item.unitPrice,
+                maxStock: item.productId === "p1" ? 0 : 5,
+              }))}
+            />
             {canCancel && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>

@@ -261,9 +261,23 @@ export default function OrderHistory() {
                       <StatusBadge status={order.orderStatus} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild className="text-xs">
-                        <Link to={`/account/orders/${order.id}`}>View Details</Link>
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <ReorderButton
+                          orderId={order.id}
+                          orderNumber={order.orderCode}
+                          items={order.items.map((item) => ({
+                            productId: item.productId ?? item.id,
+                            productName: item.productName,
+                            imageUrl: item.imageUrl ?? "/placeholder.svg",
+                            quantity: item.quantity,
+                            price: item.unitPrice ?? item.price,
+                            maxStock: 5,
+                          }))}
+                        />
+                        <Button variant="outline" size="sm" asChild className="text-xs">
+                          <Link to={`/account/orders/${order.id}`}>View Details</Link>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
