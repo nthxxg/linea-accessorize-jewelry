@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
+import ReportReviewDialog from "./ReportReviewDialog";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
   <svg 
