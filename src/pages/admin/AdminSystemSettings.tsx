@@ -29,6 +29,18 @@ interface EmailTemplate {
   subject: string;
   isActive: boolean;
 }
+
+// ─── Nav items ────────────────────────────────────────────────────────────────
+
+const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "general",  label: "General",  icon: Settings2  },
+  { id: "payment",  label: "Payment",  icon: CreditCard },
+  { id: "shipping", label: "Shipping", icon: Truck      },
+  { id: "email",    label: "Email",    icon: Mail       },
+  { id: "seo",      label: "SEO",      icon: Search     },
+  { id: "policy",   label: "Policy",   icon: FileText   },
+];
+
 const INITIAL_TEMPLATES: EmailTemplate[] = [
   { id: "t1", event: "Order Confirmation",     subject: "Your Linea order has been confirmed ✓",    isActive: true },
   { id: "t2", event: "Shipping Notification",  subject: "Your order is on its way 🚚",              isActive: true },
