@@ -1,4 +1,5 @@
 import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut } from "lucide-react";
+import SearchAutocomplete from "./SearchAutocomplete";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -335,43 +336,7 @@ const Navigation = () => {
 
       {/* Search overlay */}
       {isSearchOpen && (
-        <div 
-          className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50"
-        >
-          <div className="px-6 py-8">
-            <div className="max-w-2xl mx-auto">
-              {/* Search input */}
-              <div className="relative mb-8">
-                <div className="flex items-center border-b border-border pb-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5 text-nav-foreground mr-3">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                  </svg>
-                  <input
-                    type="text"
-                    placeholder="Search for jewelry..."
-                    className="flex-1 bg-transparent text-nav-foreground placeholder:text-nav-foreground/60 outline-none text-lg"
-                    autoFocus
-                  />
-                </div>
-              </div>
-
-              {/* Popular searches */}
-              <div>
-                <h3 className="text-nav-foreground text-sm font-light mb-4">Popular Searches</h3>
-                <div className="flex flex-wrap gap-3">
-                  {popularSearches.map((search, index) => (
-                    <button
-                      key={index}
-                      className="text-nav-foreground hover:text-nav-hover text-sm font-light py-2 px-4 border border-border rounded-full transition-colors duration-200 hover:border-nav-hover"
-                    >
-                      {search}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <SearchAutocomplete onClose={() => setIsSearchOpen(false)} />
       )}
 
       {/* Mobile navigation menu */}
