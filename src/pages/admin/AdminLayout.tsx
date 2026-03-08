@@ -62,9 +62,10 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "COMMERCE",
     items: [
-      { label: "Orders", icon: ShoppingBag, href: "/admin/orders" },
-      { label: "Customers", icon: Users, href: "/admin/customers" },
-      { label: "Vouchers", icon: Ticket, href: "/admin/vouchers" },
+      { label: "Orders",    icon: ShoppingBag, href: "/admin/orders" },
+      { label: "Customers", icon: Users,       href: "/admin/customers" },
+      { label: "Vouchers",  icon: Ticket,      href: "/admin/vouchers" },
+      { label: "Marketing", icon: Megaphone,   href: "/admin/marketing" },
     ],
   },
   {
