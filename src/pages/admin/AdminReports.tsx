@@ -234,8 +234,13 @@ export default function AdminReports() {
           So sánh kỳ trước
         </label>
         <div className="ml-auto">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <Download className="h-4 w-4" /> Xuất báo cáo
+          <Button
+            size="sm"
+            className="gap-2 rounded-none"
+            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            onClick={() => setExportOpen(true)}
+          >
+            <Download size={14} /> Export Report
           </Button>
         </div>
       </div>
