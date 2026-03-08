@@ -6,6 +6,7 @@ const aboutPages = [
   { name: 'Size Guide', path: '/about/size-guide' },
   { name: 'Customer Care', path: '/about/customer-care' },
   { name: 'FAQ', path: '/about/faq' },
+  { name: 'Shopping Guide', path: '/about/shopping-guide' },
   { name: 'Store Locator', path: '/about/store-locator' },
 ];
 
@@ -21,7 +22,7 @@ const AboutSidebar = () => {
             className={({ isActive }) =>
               `block py-2 text-sm font-light transition-all ${
                 isActive
-                  ? 'text-primary underline decoration-2 underline-offset-4'
+                  ? 'text-[hsl(var(--gold))] underline decoration-2 underline-offset-4'
                   : 'text-muted-foreground hover:text-foreground hover:underline hover:decoration-1 hover:underline-offset-4'
               }`
             }
