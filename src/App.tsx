@@ -49,6 +49,7 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminSuppliers from "./pages/admin/AdminSuppliers";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
+import AdminContent from "./pages/admin/AdminContent";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -109,6 +110,7 @@ const App = () => {
               <Route path="suppliers" element={<AdminSuppliers />} />
               <Route path="staff" element={<AdminStaff />} />
               <Route path="settings" element={<AdminSystemSettings />} />
+              <Route path="content" element={<AdminContent />} />
             </Route>
 
             {/* Account routes — protected, requires authentication */}
