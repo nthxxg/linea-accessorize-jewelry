@@ -52,6 +52,9 @@ import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
 import AdminContent from "./pages/admin/AdminContent";
 import Compare from "./pages/Compare";
 import FAQ from "./pages/about/FAQ";
+import ShoppingGuide from "./pages/about/ShoppingGuide";
+import Blog from "./pages/Blog";
+import BlogDetail from "./pages/BlogDetail";
 
 const queryClient = new QueryClient({
   defaultOptions: {
