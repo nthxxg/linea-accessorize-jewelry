@@ -51,6 +51,7 @@ import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
 import AdminContent from "./pages/admin/AdminContent";
 import Compare from "./pages/Compare";
+import FAQ from "./pages/about/FAQ";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -133,6 +134,7 @@ const App = () => {
             <Route path="/about/size-guide" element={<SizeGuide />} />
             <Route path="/about/customer-care" element={<CustomerCare />} />
             <Route path="/about/store-locator" element={<StoreLocator />} />
+            <Route path="/about/faq" element={<FAQ />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             {/* Not Found router */}
