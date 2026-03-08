@@ -535,6 +535,12 @@ export default function AdminReports() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ReportExportDialog
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        currentTab={activeTab}
+      />
     </div>
   );
 }
