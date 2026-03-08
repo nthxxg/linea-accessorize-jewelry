@@ -184,6 +184,8 @@ export default function AdminReports() {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(subDays(new Date(), 29));
   const [dateTo, setDateTo] = useState<Date | undefined>(new Date());
   const [comparePrev, setComparePrev] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("revenue");
 
   const dailyData = useMemo(() => DAILY_DATA_90.slice(-30), []);
 
