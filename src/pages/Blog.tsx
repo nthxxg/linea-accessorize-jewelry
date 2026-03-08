@@ -120,7 +120,7 @@ export const MOCK_POSTS: BlogPost[] = [
     slug: 'summer-jewelry-guide-2026',
     title: 'Your Summer 2026 Jewelry Wardrobe: What to Wear & When',
     excerpt:
-      'From beach-side bangles to rooftop-dinner necklaces, we've curated the ultimate guide to dressing your jewels through every summer occasion.',
+      "From beach-side bangles to rooftop-dinner necklaces, we've curated the ultimate guide to dressing your jewels through every summer occasion.",
     category: 'style-tips',
     heroImageUrl: heroImg,
     author: { name: 'Mia Chen', avatarInitials: 'MC', avatarColor: 'bg-rose-200', title: 'Stylist' },
