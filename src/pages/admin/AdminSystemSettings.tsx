@@ -9,26 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PaymentGatewayConfig } from "@/components/admin/PaymentGatewayConfig";
 import { ShippingConfig } from "@/components/admin/ShippingConfig";
+import { EmailTemplateManager } from "@/components/admin/EmailTemplateManager";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
-
-interface EmailTemplate {
-  id: string;
-  event: string;
-  subject: string;
-  isActive: boolean;
-}
 
 // ─── Nav items ────────────────────────────────────────────────────────────────
 
@@ -39,14 +29,6 @@ const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ cl
   { id: "email",    label: "Email",    icon: Mail       },
   { id: "seo",      label: "SEO",      icon: Search     },
   { id: "policy",   label: "Policy",   icon: FileText   },
-];
-
-const INITIAL_TEMPLATES: EmailTemplate[] = [
-  { id: "t1", event: "Order Confirmation",     subject: "Your Linea order has been confirmed ✓",    isActive: true },
-  { id: "t2", event: "Shipping Notification",  subject: "Your order is on its way 🚚",              isActive: true },
-  { id: "t3", event: "Delivery Confirmed",     subject: "Your order has been delivered",            isActive: true },
-  { id: "t4", event: "Password Reset",         subject: "Reset your Linea account password",        isActive: true },
-  { id: "t5", event: "Welcome Email",          subject: "Welcome to Linea Jewelry ✨",              isActive: true },
 ];
 
 // ─── Section wrapper ──────────────────────────────────────────────────────────
@@ -127,21 +109,6 @@ export default function AdminSystemSettings() {
   const [storeAddress, setStoreAddress] = useState("123 Đồng Khởi, Quận 1, TP. Hồ Chí Minh");
   const [currency,     setCurrency]     = useState("VND");
   const [timezone,     setTimezone]     = useState("Asia/Ho_Chi_Minh");
-
-  // ── Email ──────────────────────────────────────────────────────────────────
-  const [templates,          setTemplates]          = useState<EmailTemplate[]>(INITIAL_TEMPLATES);
-  const [customizeTemplate,  setCustomizeTemplate]  = useState<EmailTemplate | null>(null);
-  const [editSubject,        setEditSubject]        = useState("");
-
-  function openCustomize(t: EmailTemplate) {
-    setCustomizeTemplate(t);
-    setEditSubject(t.subject);
-  }
-  function saveCustomize() {
-    if (!customizeTemplate) return;
-    setTemplates(p => p.map(t => t.id === customizeTemplate.id ? { ...t, subject: editSubject } : t));
-    setCustomizeTemplate(null);
-  }
 
   // ── SEO ────────────────────────────────────────────────────────────────────
   const [metaTitle,   setMetaTitle]   = useState("Linea Jewelry — Timeless Women's Jewelry");
@@ -285,44 +252,7 @@ export default function AdminSystemSettings() {
 
           {/* ── EMAIL ───────────────────────────────────────────────────── */}
           {activeTab === "email" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Email Templates</h2>
-                <p className="text-sm text-muted-foreground">Manage automated email notifications.</p>
-              </div>
-              <Separator />
-
-              <div className="border rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/40">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">Event</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">Subject Preview</th>
-                      <th className="text-center px-4 py-3 font-medium text-muted-foreground">Status</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {templates.map((t, i) => (
-                      <tr key={t.id} className={i > 0 ? "border-t" : ""}>
-                        <td className="px-4 py-3 font-medium">{t.event}</td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs max-w-[200px] truncate">{t.subject}</td>
-                        <td className="px-4 py-3 text-center">
-                          <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-0">
-                            Active
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button variant="outline" size="sm" onClick={() => openCustomize(t)}>
-                            Customize
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <EmailTemplateManager />
           )}
 
           {/* ── SEO ─────────────────────────────────────────────────────── */}
@@ -395,47 +325,6 @@ export default function AdminSystemSettings() {
           )}
         </div>
       </div>
-
-      {/* Email Customize Dialog */}
-      <Dialog open={!!customizeTemplate} onOpenChange={open => !open && setCustomizeTemplate(null)}>
-        <DialogContent className="max-w-[560px]">
-          <DialogHeader>
-            <DialogTitle>Customize — {customizeTemplate?.event}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>Subject Line</Label>
-              <Input value={editSubject} onChange={e => setEditSubject(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Template Preview</Label>
-              <div className="border rounded-lg p-4 bg-muted/20 text-xs text-muted-foreground space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-16 bg-[hsl(var(--gold)/0.3)] rounded" />
-                  <span className="font-semibold text-foreground text-sm">Linea Jewelry</span>
-                </div>
-                <Separator />
-                <p className="font-medium text-foreground">Hi {"{{customer_name}}"},</p>
-                <p>Thank you for your order. Here are your order details:</p>
-                <div className="border rounded p-2 bg-background space-y-1">
-                  <p>Order #{"{{order_number}}"} — {"{{order_date}}"}</p>
-                  <p>Total: {"{{order_total}}"}</p>
-                </div>
-                <p>If you have any questions, reply to this email or contact our support team.</p>
-                <p className="text-muted-foreground">— The Linea Jewelry Team</p>
-              </div>
-              <p className="text-xs text-muted-foreground">Variables: {"{{customer_name}}"}, {"{{order_number}}"}, {"{{order_total}}"}</p>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCustomizeTemplate(null)}>Cancel</Button>
-            <Button onClick={saveCustomize}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90">
-              Save Template
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
