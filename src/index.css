@@ -124,3 +124,24 @@
     @apply bg-background text-foreground font-light;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-document-root,
+  #print-document-root * {
+    visibility: visible;
+  }
+  #print-document-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+  }
+  [style*="--gold"] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

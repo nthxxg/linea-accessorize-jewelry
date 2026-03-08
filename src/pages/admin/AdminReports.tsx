@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { ReportExportDialog } from "@/components/admin/ReportExportDialog";
 
 // ─── Chart style constants ──────────────────────────────────────────────────
 const GOLD = "#C9A96E";
@@ -183,6 +184,8 @@ export default function AdminReports() {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(subDays(new Date(), 29));
   const [dateTo, setDateTo] = useState<Date | undefined>(new Date());
   const [comparePrev, setComparePrev] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("revenue");
 
   const dailyData = useMemo(() => DAILY_DATA_90.slice(-30), []);
 
@@ -231,13 +234,18 @@ export default function AdminReports() {
           So sánh kỳ trước
         </label>
         <div className="ml-auto">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <Download className="h-4 w-4" /> Xuất báo cáo
+          <Button
+            size="sm"
+            className="gap-2 rounded-none"
+            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            onClick={() => setExportOpen(true)}
+          >
+            <Download size={14} /> Export Report
           </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="revenue">
+      <Tabs defaultValue="revenue" onValueChange={setActiveTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="revenue">Doanh thu</TabsTrigger>
           <TabsTrigger value="products">Sản phẩm</TabsTrigger>
@@ -527,6 +535,12 @@ export default function AdminReports() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ReportExportDialog
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        currentTab={activeTab}
+      />
     </div>
   );
 }
