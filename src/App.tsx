@@ -34,6 +34,7 @@ import OrderHistory from "./pages/account/OrderHistory";
 import OrderDetail from "./pages/account/OrderDetail";
 import SearchResults from "./pages/SearchResults";
 import VerifyEmail from "./pages/VerifyEmail";
+import Wishlist from "./pages/Wishlist";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -77,6 +78,7 @@ const App = () => {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/wishlist" element={<Wishlist />} />
 
             {/* Account routes — protected, requires authentication */}
             <Route element={<ProtectedRoute />}>
