@@ -325,47 +325,6 @@ export default function AdminSystemSettings() {
           )}
         </div>
       </div>
-
-      {/* Email Customize Dialog */}
-      <Dialog open={!!customizeTemplate} onOpenChange={open => !open && setCustomizeTemplate(null)}>
-        <DialogContent className="max-w-[560px]">
-          <DialogHeader>
-            <DialogTitle>Customize — {customizeTemplate?.event}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>Subject Line</Label>
-              <Input value={editSubject} onChange={e => setEditSubject(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Template Preview</Label>
-              <div className="border rounded-lg p-4 bg-muted/20 text-xs text-muted-foreground space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-16 bg-[hsl(var(--gold)/0.3)] rounded" />
-                  <span className="font-semibold text-foreground text-sm">Linea Jewelry</span>
-                </div>
-                <Separator />
-                <p className="font-medium text-foreground">Hi {"{{customer_name}}"},</p>
-                <p>Thank you for your order. Here are your order details:</p>
-                <div className="border rounded p-2 bg-background space-y-1">
-                  <p>Order #{"{{order_number}}"} — {"{{order_date}}"}</p>
-                  <p>Total: {"{{order_total}}"}</p>
-                </div>
-                <p>If you have any questions, reply to this email or contact our support team.</p>
-                <p className="text-muted-foreground">— The Linea Jewelry Team</p>
-              </div>
-              <p className="text-xs text-muted-foreground">Variables: {"{{customer_name}}"}, {"{{order_number}}"}, {"{{order_total}}"}</p>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCustomizeTemplate(null)}>Cancel</Button>
-            <Button onClick={saveCustomize}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90">
-              Save Template
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
