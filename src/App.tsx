@@ -134,6 +134,7 @@ const App = () => {
             <Route path="/about/size-guide" element={<SizeGuide />} />
             <Route path="/about/customer-care" element={<CustomerCare />} />
             <Route path="/about/store-locator" element={<StoreLocator />} />
+            <Route path="/about/faq" element={<FAQ />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             {/* Not Found router */}
