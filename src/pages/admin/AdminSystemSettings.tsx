@@ -1,13 +1,11 @@
 import { useState, useRef } from "react";
 import {
   Settings2, CreditCard, Truck, Mail, Search, FileText,
-  Plus, X, Loader2, Eye, EyeOff,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -16,18 +14,14 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { PaymentGatewayConfig } from "@/components/admin/PaymentGatewayConfig";
+import { ShippingConfig } from "@/components/admin/ShippingConfig";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
-
-interface ShippingZone {
-  id: string;
-  name: string;
-  rate: string;
-  days: string;
-}
 
 interface EmailTemplate {
   id: string;
@@ -45,16 +39,6 @@ const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ cl
   { id: "email",    label: "Email",    icon: Mail       },
   { id: "seo",      label: "SEO",      icon: Search     },
   { id: "policy",   label: "Policy",   icon: FileText   },
-];
-
-// ─── Mock initial state ───────────────────────────────────────────────────────
-
-const INITIAL_ZONES: ShippingZone[] = [
-  { id: "z1", name: "Hà Nội",          rate: "25000",  days: "1-2"  },
-  { id: "z2", name: "TP. Hồ Chí Minh", rate: "25000",  days: "1-2"  },
-  { id: "z3", name: "Miền Bắc",        rate: "35000",  days: "2-3"  },
-  { id: "z4", name: "Miền Nam",        rate: "35000",  days: "2-3"  },
-  { id: "z5", name: "Miền Trung",      rate: "45000",  days: "3-5"  },
 ];
 
 const INITIAL_TEMPLATES: EmailTemplate[] = [
@@ -109,21 +93,6 @@ function UploadZone({
   );
 }
 
-// ─── Password field with show/hide ────────────────────────────────────────────
-
-function SecretInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <Input type={show ? "text" : "password"} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="pr-9" />
-      <button type="button" tabIndex={-1} onClick={() => setShow(p => !p)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
-  );
-}
-
 // ─── Save button ──────────────────────────────────────────────────────────────
 
 function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void }) {
@@ -133,33 +102,6 @@ function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void 
       {saving && <Loader2 className="h-4 w-4 animate-spin" />}
       Save Changes
     </Button>
-  );
-}
-
-// ─── Payment method card ──────────────────────────────────────────────────────
-
-function PaymentMethod({
-  title, desc, enabled, onToggle, children,
-}: {
-  title: string; desc: string; enabled: boolean;
-  onToggle: (v: boolean) => void; children?: React.ReactNode;
-}) {
-  return (
-    <div className={cn("rounded-lg border p-4 space-y-4 transition-colors", enabled && "border-[hsl(var(--gold)/0.5)] bg-[hsl(var(--gold)/0.03)]")}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-medium text-sm">{title}</p>
-          <p className="text-xs text-muted-foreground">{desc}</p>
-        </div>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
-      </div>
-      {enabled && children && (
-        <>
-          <Separator />
-          <div className="space-y-3">{children}</div>
-        </>
-      )}
-    </div>
   );
 }
 
@@ -185,31 +127,6 @@ export default function AdminSystemSettings() {
   const [storeAddress, setStoreAddress] = useState("123 Đồng Khởi, Quận 1, TP. Hồ Chí Minh");
   const [currency,     setCurrency]     = useState("VND");
   const [timezone,     setTimezone]     = useState("Asia/Ho_Chi_Minh");
-
-  // ── Payment ────────────────────────────────────────────────────────────────
-  const [codEnabled,     setCodEnabled]     = useState(true);
-  const [codFee,         setCodFee]         = useState("20000");
-  const [vnpayEnabled,   setVnpayEnabled]   = useState(true);
-  const [vnpayMerchant,  setVnpayMerchant]  = useState("LINEAJEWELRY");
-  const [vnpaySecret,    setVnpaySecret]    = useState("sk_vnpay_xxxx");
-  const [stripeEnabled,  setStripeEnabled]  = useState(false);
-  const [stripePubKey,   setStripePubKey]   = useState("");
-  const [stripeSecKey,   setStripeSecKey]   = useState("");
-
-  // ── Shipping ───────────────────────────────────────────────────────────────
-  const [baseFee,     setBaseFee]     = useState("30000");
-  const [freeThresh,  setFreeThresh]  = useState("500000");
-  const [zones,       setZones]       = useState<ShippingZone[]>(INITIAL_ZONES);
-
-  function addZone() {
-    setZones(p => [...p, { id: `z${Date.now()}`, name: "", rate: "", days: "" }]);
-  }
-  function updateZone(id: string, field: keyof ShippingZone, val: string) {
-    setZones(p => p.map(z => z.id === id ? { ...z, [field]: val } : z));
-  }
-  function removeZone(id: string) {
-    setZones(p => p.filter(z => z.id !== id));
-  }
 
   // ── Email ──────────────────────────────────────────────────────────────────
   const [templates,          setTemplates]          = useState<EmailTemplate[]>(INITIAL_TEMPLATES);
@@ -358,117 +275,12 @@ export default function AdminSystemSettings() {
 
           {/* ── PAYMENT ─────────────────────────────────────────────────── */}
           {activeTab === "payment" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Payment Methods</h2>
-                <p className="text-sm text-muted-foreground">Enable and configure accepted payment options.</p>
-              </div>
-              <Separator />
-
-              <div className="space-y-4">
-                <PaymentMethod title="Cash on Delivery (COD)" desc="Customers pay when the order arrives"
-                  enabled={codEnabled} onToggle={setCodEnabled}>
-                  <div className="space-y-1.5">
-                    <Label>Additional COD Fee (₫)</Label>
-                    <Input value={codFee} onChange={e => setCodFee(e.target.value)} placeholder="20000" />
-                  </div>
-                </PaymentMethod>
-
-                <PaymentMethod title="VNPay" desc="Accept payments via VNPay gateway"
-                  enabled={vnpayEnabled} onToggle={setVnpayEnabled}>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label>Merchant ID</Label>
-                      <Input value={vnpayMerchant} onChange={e => setVnpayMerchant(e.target.value)} placeholder="MERCHANT_ID" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Secret Key</Label>
-                      <SecretInput value={vnpaySecret} onChange={setVnpaySecret} placeholder="vnpay_secret_key" />
-                    </div>
-                  </div>
-                </PaymentMethod>
-
-                <PaymentMethod title="Stripe" desc="Accept international credit & debit cards"
-                  enabled={stripeEnabled} onToggle={setStripeEnabled}>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label>Publishable Key</Label>
-                      <Input value={stripePubKey} onChange={e => setStripePubKey(e.target.value)} placeholder="pk_live_xxxx" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Secret Key</Label>
-                      <SecretInput value={stripeSecKey} onChange={setStripeSecKey} placeholder="sk_live_xxxx" />
-                    </div>
-                  </div>
-                </PaymentMethod>
-              </div>
-
-              <SaveButton saving={!!saving.payment} onClick={() => save("payment")} />
-            </div>
+            <PaymentGatewayConfig />
           )}
 
           {/* ── SHIPPING ────────────────────────────────────────────────── */}
           {activeTab === "shipping" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Shipping Settings</h2>
-                <p className="text-sm text-muted-foreground">Configure delivery rates and zones.</p>
-              </div>
-              <Separator />
-
-              <Section title="Flat Rate">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Base Shipping Fee (₫)</Label>
-                    <Input value={baseFee} onChange={e => setBaseFee(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Free Shipping Threshold (₫)</Label>
-                    <Input value={freeThresh} onChange={e => setFreeThresh(e.target.value)} />
-                  </div>
-                </div>
-              </Section>
-
-              <Section title="Shipping Zones" desc="Override the base rate for specific regions.">
-                <div className="border rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/40">
-                      <tr>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Zone Name</th>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Rate (₫)</th>
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Est. Days</th>
-                        <th className="w-8" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {zones.map((z, i) => (
-                        <tr key={z.id} className={i > 0 ? "border-t" : ""}>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.name} onChange={e => updateZone(z.id, "name", e.target.value)} className="h-8" />
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.rate} onChange={e => updateZone(z.id, "rate", e.target.value)} className="h-8" />
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <Input value={z.days} onChange={e => updateZone(z.id, "days", e.target.value)} placeholder="e.g. 2-3" className="h-8" />
-                          </td>
-                          <td className="pr-2">
-                            <button onClick={() => removeZone(z.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <Button variant="outline" size="sm" onClick={addZone} className="mt-2">
-                  <Plus className="h-4 w-4" /> Add Zone
-                </Button>
-              </Section>
-
-              <SaveButton saving={!!saving.shipping} onClick={() => save("shipping")} />
-            </div>
+            <ShippingConfig />
           )}
 
           {/* ── EMAIL ───────────────────────────────────────────────────── */}
