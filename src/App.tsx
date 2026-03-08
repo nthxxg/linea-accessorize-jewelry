@@ -34,6 +34,7 @@ import OrderHistory from "./pages/account/OrderHistory";
 import OrderDetail from "./pages/account/OrderDetail";
 import SearchResults from "./pages/SearchResults";
 import VerifyEmail from "./pages/VerifyEmail";
+import Wishlist from "./pages/Wishlist";
 
 const queryClient = new QueryClient({
   defaultOptions: {
