@@ -110,21 +110,6 @@ function UploadZone({
   );
 }
 
-// ─── Password field with show/hide ────────────────────────────────────────────
-
-function SecretInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <Input type={show ? "text" : "password"} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="pr-9" />
-      <button type="button" tabIndex={-1} onClick={() => setShow(p => !p)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
-  );
-}
-
 // ─── Save button ──────────────────────────────────────────────────────────────
 
 function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void }) {
@@ -134,33 +119,6 @@ function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void 
       {saving && <Loader2 className="h-4 w-4 animate-spin" />}
       Save Changes
     </Button>
-  );
-}
-
-// ─── Payment method card ──────────────────────────────────────────────────────
-
-function PaymentMethod({
-  title, desc, enabled, onToggle, children,
-}: {
-  title: string; desc: string; enabled: boolean;
-  onToggle: (v: boolean) => void; children?: React.ReactNode;
-}) {
-  return (
-    <div className={cn("rounded-lg border p-4 space-y-4 transition-colors", enabled && "border-[hsl(var(--gold)/0.5)] bg-[hsl(var(--gold)/0.03)]")}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-medium text-sm">{title}</p>
-          <p className="text-xs text-muted-foreground">{desc}</p>
-        </div>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
-      </div>
-      {enabled && children && (
-        <>
-          <Separator />
-          <div className="space-y-3">{children}</div>
-        </>
-      )}
-    </div>
   );
 }
 
@@ -186,31 +144,6 @@ export default function AdminSystemSettings() {
   const [storeAddress, setStoreAddress] = useState("123 Đồng Khởi, Quận 1, TP. Hồ Chí Minh");
   const [currency,     setCurrency]     = useState("VND");
   const [timezone,     setTimezone]     = useState("Asia/Ho_Chi_Minh");
-
-  // ── Payment ────────────────────────────────────────────────────────────────
-  const [codEnabled,     setCodEnabled]     = useState(true);
-  const [codFee,         setCodFee]         = useState("20000");
-  const [vnpayEnabled,   setVnpayEnabled]   = useState(true);
-  const [vnpayMerchant,  setVnpayMerchant]  = useState("LINEAJEWELRY");
-  const [vnpaySecret,    setVnpaySecret]    = useState("sk_vnpay_xxxx");
-  const [stripeEnabled,  setStripeEnabled]  = useState(false);
-  const [stripePubKey,   setStripePubKey]   = useState("");
-  const [stripeSecKey,   setStripeSecKey]   = useState("");
-
-  // ── Shipping ───────────────────────────────────────────────────────────────
-  const [baseFee,     setBaseFee]     = useState("30000");
-  const [freeThresh,  setFreeThresh]  = useState("500000");
-  const [zones,       setZones]       = useState<ShippingZone[]>(INITIAL_ZONES);
-
-  function addZone() {
-    setZones(p => [...p, { id: `z${Date.now()}`, name: "", rate: "", days: "" }]);
-  }
-  function updateZone(id: string, field: keyof ShippingZone, val: string) {
-    setZones(p => p.map(z => z.id === id ? { ...z, [field]: val } : z));
-  }
-  function removeZone(id: string) {
-    setZones(p => p.filter(z => z.id !== id));
-  }
 
   // ── Email ──────────────────────────────────────────────────────────────────
   const [templates,          setTemplates]          = useState<EmailTemplate[]>(INITIAL_TEMPLATES);
