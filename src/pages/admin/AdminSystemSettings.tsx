@@ -23,40 +23,7 @@ import { ShippingConfig } from "@/components/admin/ShippingConfig";
 
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
 
-interface ShippingZone {
-  id: string;
-  name: string;
-  rate: string;
-  days: string;
-}
-
 interface EmailTemplate {
-  id: string;
-  event: string;
-  subject: string;
-  isActive: boolean;
-}
-
-// ─── Nav items ────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "general",  label: "General",  icon: Settings2  },
-  { id: "payment",  label: "Payment",  icon: CreditCard },
-  { id: "shipping", label: "Shipping", icon: Truck      },
-  { id: "email",    label: "Email",    icon: Mail       },
-  { id: "seo",      label: "SEO",      icon: Search     },
-  { id: "policy",   label: "Policy",   icon: FileText   },
-];
-
-// ─── Mock initial state ───────────────────────────────────────────────────────
-
-const INITIAL_ZONES: ShippingZone[] = [
-  { id: "z1", name: "Hà Nội",          rate: "25000",  days: "1-2"  },
-  { id: "z2", name: "TP. Hồ Chí Minh", rate: "25000",  days: "1-2"  },
-  { id: "z3", name: "Miền Bắc",        rate: "35000",  days: "2-3"  },
-  { id: "z4", name: "Miền Nam",        rate: "35000",  days: "2-3"  },
-  { id: "z5", name: "Miền Trung",      rate: "45000",  days: "3-5"  },
-];
 
 const INITIAL_TEMPLATES: EmailTemplate[] = [
   { id: "t1", event: "Order Confirmation",     subject: "Your Linea order has been confirmed ✓",    isActive: true },
