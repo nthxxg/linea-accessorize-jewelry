@@ -602,14 +602,47 @@ export default function AdminOrders() {
                     </span>
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedOrder(order)}
-                      className="h-7 px-3 rounded-none text-xs"
-                    >
-                      View
-                    </Button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedOrder(order)}
+                        className="h-7 px-3 rounded-none text-xs"
+                      >
+                        View
+                      </Button>
+                      <PrintDocuments
+                        order={{
+                          id: order.id,
+                          orderNumber: order.orderNumber,
+                          orderedAt: order.date,
+                          customer: {
+                            fullName: order.customerName,
+                            email: order.customerEmail,
+                            phone: order.phone,
+                            address: order.shippingAddress,
+                          },
+                          items: order.items.map((i) => ({
+                            productName: i.name,
+                            variant: i.variant,
+                            quantity: i.qty,
+                            unitPrice: i.price,
+                            subtotal: i.price * i.qty,
+                          })),
+                          subtotal: order.subtotal,
+                          shippingFee: order.shippingFee,
+                          discount: order.discount,
+                          total: order.total,
+                          paymentMethod: order.paymentMethod as PrintableOrder["paymentMethod"],
+                          paymentStatus:
+                            order.status === "delivered"
+                              ? "paid"
+                              : order.status === "cancelled"
+                              ? "refunded"
+                              : "pending",
+                        }}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
