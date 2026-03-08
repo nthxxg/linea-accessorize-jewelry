@@ -138,8 +138,12 @@ const App = () => {
             <Route path="/about/customer-care" element={<CustomerCare />} />
             <Route path="/about/store-locator" element={<StoreLocator />} />
             <Route path="/about/faq" element={<FAQ />} />
+            <Route path="/about/shopping-guide" element={<ShoppingGuide />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
+            {/* Blog routes */}
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<BlogDetail />} />
             {/* Not Found router */}
             <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<NotFound />} />
