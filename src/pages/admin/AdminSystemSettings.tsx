@@ -1,13 +1,11 @@
 import { useState, useRef } from "react";
 import {
   Settings2, CreditCard, Truck, Mail, Search, FileText,
-  Plus, X, Loader2, Eye, EyeOff,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -16,7 +14,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { PaymentGatewayConfig } from "@/components/admin/PaymentGatewayConfig";
+import { ShippingConfig } from "@/components/admin/ShippingConfig";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
