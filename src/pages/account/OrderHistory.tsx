@@ -266,11 +266,11 @@ export default function OrderHistory() {
                           orderId={order.id}
                           orderNumber={order.orderCode}
                           items={order.items.map((item) => ({
-                            productId: item.productId ?? item.id,
+                            productId: item.productId,
                             productName: item.productName,
-                            imageUrl: item.imageUrl ?? "/placeholder.svg",
+                            imageUrl: item.productImage ?? "/placeholder.svg",
                             quantity: item.quantity,
-                            price: item.unitPrice ?? item.price,
+                            price: item.unitPrice,
                             maxStock: 5,
                           }))}
                         />
