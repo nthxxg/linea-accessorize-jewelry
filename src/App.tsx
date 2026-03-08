@@ -41,6 +41,8 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminCategories from "./pages/admin/AdminCategories";
+import AdminBrands from "./pages/admin/AdminBrands";
+import AdminCustomers from "./pages/admin/AdminCustomers";
 
 const queryClient = new QueryClient({
   defaultOptions: {
