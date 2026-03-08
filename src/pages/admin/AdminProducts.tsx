@@ -745,6 +745,13 @@ export default function AdminProducts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </TabsContent>
+
+        {/* ── Pending Approval Tab ── */}
+        <TabsContent value="pending" className="mt-0">
+          <ProductApprovalWorkflow />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
