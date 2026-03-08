@@ -110,21 +110,6 @@ export default function AdminSystemSettings() {
   const [currency,     setCurrency]     = useState("VND");
   const [timezone,     setTimezone]     = useState("Asia/Ho_Chi_Minh");
 
-  // ── Email ──────────────────────────────────────────────────────────────────
-  const [templates,          setTemplates]          = useState<EmailTemplate[]>(INITIAL_TEMPLATES);
-  const [customizeTemplate,  setCustomizeTemplate]  = useState<EmailTemplate | null>(null);
-  const [editSubject,        setEditSubject]        = useState("");
-
-  function openCustomize(t: EmailTemplate) {
-    setCustomizeTemplate(t);
-    setEditSubject(t.subject);
-  }
-  function saveCustomize() {
-    if (!customizeTemplate) return;
-    setTemplates(p => p.map(t => t.id === customizeTemplate.id ? { ...t, subject: editSubject } : t));
-    setCustomizeTemplate(null);
-  }
-
   // ── SEO ────────────────────────────────────────────────────────────────────
   const [metaTitle,   setMetaTitle]   = useState("Linea Jewelry — Timeless Women's Jewelry");
   const [metaDesc,    setMetaDesc]    = useState("Discover premium rings, necklaces, earrings and bracelets. Handcrafted with elegance for the modern woman.");
