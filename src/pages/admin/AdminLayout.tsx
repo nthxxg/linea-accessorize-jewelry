@@ -102,6 +102,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/reports": "Reports",
   "/admin/settings": "System Settings",
   "/admin/content": "Content",
+  "/admin/marketing": "Marketing",
 };
 
 // ─── Sidebar nav list (shared between desktop & mobile sheet) ─────────────────
