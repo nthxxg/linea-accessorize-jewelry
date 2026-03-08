@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Search, X, Truck, Gem, CreditCard, User } from "lucide-react";
-import { Header } from "@/components/header/Header";
-import { Footer } from "@/components/footer/Footer";
+import Header from "@/components/header/Header";
+import Footer from "@/components/footer/Footer";
 import AboutSidebar from "@/components/about/AboutSidebar";
 import { Input } from "@/components/ui/input";
 import {
