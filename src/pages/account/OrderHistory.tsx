@@ -304,9 +304,23 @@ export default function OrderHistory() {
                   </p>
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium">{formatCurrency(order.finalAmount)}</p>
-                    <Button variant="outline" size="sm" asChild className="text-xs">
-                      <Link to={`/account/orders/${order.id}`}>View Details</Link>
-                    </Button>
+                    <div className="flex gap-2">
+                      <ReorderButton
+                        orderId={order.id}
+                        orderNumber={order.orderCode}
+                        items={order.items.map((item) => ({
+                          productId: item.productId,
+                          productName: item.productName,
+                          imageUrl: item.productImage ?? "/placeholder.svg",
+                          quantity: item.quantity,
+                          price: item.unitPrice,
+                          maxStock: 5,
+                        }))}
+                      />
+                      <Button variant="outline" size="sm" asChild className="text-xs">
+                        <Link to={`/account/orders/${order.id}`}>View Details</Link>
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
