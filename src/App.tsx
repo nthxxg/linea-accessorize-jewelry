@@ -78,6 +78,7 @@ const App = () => {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/wishlist" element={<Wishlist />} />
 
             {/* Account routes — protected, requires authentication */}
             <Route element={<ProtectedRoute />}>
