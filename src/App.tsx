@@ -38,6 +38,7 @@ import Wishlist from "./pages/Wishlist";
 import Notifications from "./pages/Notifications";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminProducts from "./pages/admin/AdminProducts";
 
 const queryClient = new QueryClient({
   defaultOptions: {
