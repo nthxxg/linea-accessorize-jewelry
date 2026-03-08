@@ -245,7 +245,7 @@ export default function AdminReports() {
         </div>
       </div>
 
-      <Tabs defaultValue="revenue">
+      <Tabs defaultValue="revenue" onValueChange={setActiveTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="revenue">Doanh thu</TabsTrigger>
           <TabsTrigger value="products">Sản phẩm</TabsTrigger>
