@@ -14,6 +14,7 @@ import {
   BarChart2,
   Settings,
   FileText,
+  Shield,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -84,7 +85,8 @@ const NAV_SECTIONS: NavSection[] = [
     label: "SETTINGS",
     items: [
       { label: "System Settings", icon: Settings, href: "/admin/settings" },
-      { label: "Content", icon: FileText, href: "/admin/content" },
+      { label: "Content",         icon: FileText,  href: "/admin/content" },
+      { label: "Audit Logs",      icon: Shield,    href: "/admin/audit-logs" },
     ],
   },
 ];
@@ -104,6 +106,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/settings": "System Settings",
   "/admin/content": "Content",
   "/admin/marketing": "Marketing",
+  "/admin/audit-logs": "Audit Logs",
 };
 
 // ─── Sidebar nav list (shared between desktop & mobile sheet) ─────────────────

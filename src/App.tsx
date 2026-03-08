@@ -56,6 +56,7 @@ import FAQ from "./pages/about/FAQ";
 import ShoppingGuide from "./pages/about/ShoppingGuide";
 import Blog from "./pages/Blog";
 import BlogDetail from "./pages/BlogDetail";
+import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
 
 const queryClient = new QueryClient({
   defaultOptions: {
