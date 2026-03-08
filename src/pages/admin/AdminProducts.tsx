@@ -745,6 +745,7 @@ export default function AdminProducts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+          </div>{/* close space-y-4 inner content */}
         </TabsContent>
 
         {/* ── Pending Approval Tab ── */}
