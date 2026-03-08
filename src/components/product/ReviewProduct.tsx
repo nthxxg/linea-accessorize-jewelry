@@ -1,83 +1,346 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Camera, Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
-const CustomStar = ({ filled, onClick, className }: { filled: boolean; onClick: () => void; className?: string }) => (
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    viewBox="0 0 20 20" 
-    fill="currentColor" 
-    className={`w-5 h-5 cursor-pointer ${filled ? 'text-foreground' : 'text-muted-foreground/30'} ${className}`}
+interface ReviewProductProps {
+  productName?: string;
+  productImage?: string;
+}
+
+const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
+
+const StarIcon = ({
+  filled,
+  onMouseEnter,
+  onMouseLeave,
+  onClick,
+}: {
+  filled: boolean;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onClick: () => void;
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 20 20"
+    className="w-10 h-10 cursor-pointer transition-transform duration-100 hover:scale-110"
+    fill={filled ? "hsl(var(--gold))" : "none"}
+    stroke={filled ? "hsl(var(--gold))" : "hsl(var(--muted-foreground))"}
+    strokeWidth="1"
+    onMouseEnter={onMouseEnter}
+    onMouseLeave={onMouseLeave}
     onClick={onClick}
   >
-    <path 
-      fillRule="evenodd" 
-      d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z" 
-      clipRule="evenodd" 
+    <path
+      fillRule="evenodd"
+      d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"
+      clipRule="evenodd"
     />
   </svg>
 );
 
-const ReviewProduct = () => {
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState("");
+const ReviewProduct = ({
+  productName = "Pantheon Earrings",
+  productImage,
+}: ReviewProductProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [ratingError, setRatingError] = useState("");
+  const [textError, setTextError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const submitReview = () => {
-    // Simple submission logic - in a real app this would send to backend
-    console.log("Review submitted:", { rating, review });
-    setIsOpen(false);
+  // Auto-close after success
+  useEffect(() => {
+    if (!submitted) return;
+    const closeTimer = setTimeout(() => setIsOpen(false), 2000);
+    return () => clearTimeout(closeTimer);
+  }, [submitted]);
+
+  // Reset state after dialog fully closes
+  const resetAll = useCallback(() => {
     setRating(0);
-    setReview("");
+    setHoverRating(0);
+    setTitle("");
+    setText("");
+    setPhotos((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.preview));
+      return [];
+    });
+    setSubmitting(false);
+    setSubmitted(false);
+    setRatingError("");
+    setTextError("");
+  }, []);
+
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setTimeout(resetAll, 300);
+    }
   };
 
+  const handleSubmit = async () => {
+    let valid = true;
+    if (rating === 0) {
+      setRatingError("Please select a rating");
+      valid = false;
+    } else {
+      setRatingError("");
+    }
+    if (text.trim().length < 20) {
+      setTextError("Review must be at least 20 characters");
+      valid = false;
+    } else {
+      setTextError("");
+    }
+    if (!valid) return;
+
+    setSubmitting(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    setSubmitting(false);
+    setSubmitted(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    const valid = files.filter((f) => f.size <= 5 * 1024 * 1024);
+    const newPhotos = valid.map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+    setPhotos((prev) => [...prev, ...newPhotos].slice(0, 5));
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const removePhoto = (idx: number) => {
+    setPhotos((prev) => {
+      URL.revokeObjectURL(prev[idx].preview);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const displayRating = hoverRating || rating;
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button 
-          variant="outline" 
-          className="w-full h-12 font-light rounded-none border-foreground text-foreground hover:bg-foreground hover:text-background"
-        >
-          Review product
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md !rounded-none">
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <Button
+        variant="outline"
+        onClick={() => setIsOpen(true)}
+        className="w-full h-12 font-light rounded-none border-foreground text-foreground hover:bg-foreground hover:text-background"
+      >
+        Write a Review
+      </Button>
+
+      <DialogContent className="sm:max-w-lg !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-light text-xl">Review product</DialogTitle>
+          <DialogTitle className="font-serif text-xl font-light">
+            Write a Review
+          </DialogTitle>
+          <div className="flex items-center gap-3 mt-2">
+            {productImage && (
+              <img
+                src={productImage}
+                alt={productName}
+                className="w-12 h-12 rounded object-cover flex-shrink-0"
+              />
+            )}
+            <p className="text-sm text-muted-foreground font-light">
+              {productName}
+            </p>
+          </div>
         </DialogHeader>
-        <div className="space-y-6">
-          <div className="space-y-3">
-            <label className="text-sm font-light text-foreground">Rating</label>
-            <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <CustomStar
-                  key={star}
-                  filled={star <= rating}
-                  onClick={() => setRating(star)}
+
+        {submitted ? (
+          /* ── Success state ── */
+          <div className="flex flex-col items-center py-10 gap-3">
+            <div className="rounded-full bg-green-100 p-4">
+              <Check size={32} className="text-green-600" />
+            </div>
+            <h3 className="font-serif text-lg mt-2">
+              Thank you for your review!
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Your review is pending approval
+            </p>
+          </div>
+        ) : (
+          /* ── Review form ── */
+          <div className="space-y-5 py-1">
+            {/* 1. Star rating */}
+            <div className="space-y-2">
+              <label className="text-sm font-light text-foreground">
+                Rating <span className="text-destructive">*</span>
+              </label>
+              <div
+                className="flex gap-1"
+                onMouseLeave={() => setHoverRating(0)}
+              >
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <StarIcon
+                    key={star}
+                    filled={star <= displayRating}
+                    onMouseEnter={() => setHoverRating(star)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onClick={() => {
+                      setRating(star);
+                      setRatingError("");
+                    }}
+                  />
+                ))}
+              </div>
+              {displayRating > 0 && (
+                <p className="text-sm font-light text-[hsl(var(--gold))]">
+                  {RATING_LABELS[displayRating]}
+                </p>
+              )}
+              {ratingError && (
+                <p className="text-sm text-destructive">{ratingError}</p>
+              )}
+            </div>
+
+            {/* 2. Verified purchase badge */}
+            <Badge className="bg-green-100 text-green-700 border-green-200 font-light text-xs px-2 py-0.5 rounded-full w-fit">
+              ✓ Verified Purchase
+            </Badge>
+
+            {/* 3. Review title */}
+            <div className="space-y-1.5">
+              <label className="text-sm font-light text-foreground">
+                Review Title{" "}
+                <span className="text-muted-foreground">(optional)</span>
+              </label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Summarize your experience"
+                className="rounded-none font-light h-10"
+              />
+            </div>
+
+            {/* 4. Review text */}
+            <div className="space-y-1.5">
+              <label className="text-sm font-light text-foreground">
+                Review <span className="text-destructive">*</span>
+              </label>
+              <div className="relative">
+                <Textarea
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (e.target.value.trim().length >= 20) setTextError("");
+                  }}
+                  placeholder="Tell others what you think about this product..."
+                  maxLength={500}
+                  rows={4}
+                  className="resize-none rounded-none font-light pb-6"
                 />
-              ))}
+                <span className="absolute bottom-2 right-3 text-xs text-muted-foreground pointer-events-none">
+                  {text.length} / 500
+                </span>
+              </div>
+              {textError && (
+                <p className="text-sm text-destructive">{textError}</p>
+              )}
+            </div>
+
+            {/* 5. Photo upload */}
+            <div className="space-y-2">
+              <label className="text-sm font-light text-foreground">
+                Photos{" "}
+                <span className="text-muted-foreground">(optional)</span>
+              </label>
+              <div className="flex gap-2 flex-wrap">
+                {/* Filled photo previews */}
+                {photos.map((p, i) => (
+                  <div
+                    key={i}
+                    className="relative w-20 h-20 rounded-md overflow-hidden flex-shrink-0 border border-border"
+                  >
+                    <img
+                      src={p.preview}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      onClick={() => removePhoto(i)}
+                      className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center hover:bg-black/80 transition-colors"
+                      aria-label="Remove photo"
+                    >
+                      <X size={10} className="text-white" />
+                    </button>
+                  </div>
+                ))}
+
+                {/* Add photo box */}
+                {photos.length < 5 && (
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className={cn(
+                      "w-20 h-20 rounded-md border-2 border-dashed border-border",
+                      "flex flex-col items-center justify-center gap-1",
+                      "text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))]",
+                      "transition-colors duration-150 flex-shrink-0"
+                    )}
+                  >
+                    <Camera size={18} />
+                    <span className="text-[10px] font-light">Add Photo</span>
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleFileChange}
+              />
             </div>
           </div>
-          
-          <div className="space-y-3">
-            <label className="text-sm font-light text-foreground">Your review</label>
-            <Textarea
-              value={review}
-              onChange={(e) => setReview(e.target.value)}
-              placeholder="Share your thoughts about this product..."
-              className="min-h-24 resize-none rounded-none font-light"
-            />
-          </div>
-          
-          <Button 
-            onClick={submitReview}
-            disabled={rating === 0 || review.trim() === ""}
-            className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
-          >
-            Submit review
-          </Button>
-        </div>
+        )}
+
+        {!submitted && (
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              variant="ghost"
+              onClick={() => handleOpenChange(false)}
+              className="font-light rounded-none"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="h-10 px-6 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 font-light rounded-none min-w-[130px]"
+            >
+              {submitting ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 size={14} className="animate-spin" />
+                  Submitting…
+                </span>
+              ) : (
+                "Submit Review"
+              )}
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
