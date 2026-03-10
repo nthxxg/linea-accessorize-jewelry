@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -23,39 +24,26 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { useToast } from "@/hooks/use-toast";
+// Migrated from useToast to Sonner for consistent toast notifications
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import type { Banner } from "@/services/adminService";
+import {
+  useAdminBanners,
+  useCreateBanner,
+  useUpdateBanner,
+  useDeleteBanner,
+  useAdminProducts,
+} from "@/hooks/useAdminQueries";
 
 /* ─────────────────────────── Types ─────────────────────────── */
-
-interface Banner {
-  id: string;
-  title: string;
-  subtitle?: string;
-  desktopImageUrl: string;
-  mobileImageUrl?: string;
-  linkUrl?: string;
-  buttonLabel?: string;
-  displayOrder: number;
-  isActive: boolean;
-  startDate?: string;
-  endDate?: string;
-}
 
 interface FeaturedSection {
   sectionId: "featured" | "new_arrivals" | "best_sellers";
   label: string;
   maxCount: number;
   productIds: string[];
-}
-
-interface MockProduct {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  thumbnailUrl: string;
 }
 
 interface Announcement {
@@ -65,57 +53,15 @@ interface Announcement {
   isActive: boolean;
 }
 
-/* ─────────────────────────── Mock data ─────────────────────────── */
-
-const MOCK_BANNERS: Banner[] = [
-  {
-    id: "b1", title: "Summer Collection 2025", subtitle: "Radiant pieces for the season",
-    desktopImageUrl: "/hero-image.png", mobileImageUrl: "",
-    linkUrl: "/category/rings", buttonLabel: "Shop Now",
-    displayOrder: 1, isActive: true, startDate: "2025-06-01", endDate: "2025-08-31",
-  },
-  {
-    id: "b2", title: "New Arrivals", subtitle: "Discover our latest designs",
-    desktopImageUrl: "/earrings-collection.png", mobileImageUrl: "",
-    linkUrl: "/category/earrings", buttonLabel: "Explore",
-    displayOrder: 2, isActive: true,
-  },
-  {
-    id: "b3", title: "Limited Edition Arcus", subtitle: "Handcrafted in 18k gold",
-    desktopImageUrl: "/arcus-bracelet.png", mobileImageUrl: "",
-    linkUrl: "/product/arcus-bracelet", buttonLabel: "View Collection",
-    displayOrder: 3, isActive: false,
-  },
-  {
-    id: "b4", title: "Free Shipping Promotion", subtitle: "On all orders over ₫500,000",
-    desktopImageUrl: "/span-bracelet.png", mobileImageUrl: "",
-    linkUrl: "/category/bracelets", buttonLabel: "Shop Bracelets",
-    displayOrder: 4, isActive: true,
-  },
-];
-
-const MOCK_PRODUCTS: MockProduct[] = [
-  { id: "p1",  name: "Arcus Bracelet",         sku: "ARB-001", category: "Bracelets", thumbnailUrl: "/arcus-bracelet.png" },
-  { id: "p2",  name: "Span Bracelet",           sku: "SPB-002", category: "Bracelets", thumbnailUrl: "/span-bracelet.png" },
-  { id: "p3",  name: "Organic Drop Earrings",   sku: "ODE-003", category: "Earrings",  thumbnailUrl: "/earrings-collection.png" },
-  { id: "p4",  name: "Eclipse Ring",            sku: "ECR-004", category: "Rings",     thumbnailUrl: "/rings-collection.png" },
-  { id: "p5",  name: "Circular Pendant",        sku: "CIP-005", category: "Necklaces", thumbnailUrl: "/placeholder.svg" },
-  { id: "p6",  name: "Halo Solitaire Ring",     sku: "HSR-006", category: "Rings",     thumbnailUrl: "/rings-collection.png" },
-  { id: "p7",  name: "Link Bracelet",           sku: "LKB-007", category: "Bracelets", thumbnailUrl: "/placeholder.svg" },
-  { id: "p8",  name: "Shadowline Earrings",     sku: "SHE-008", category: "Earrings",  thumbnailUrl: "/earrings-collection.png" },
-  { id: "p9",  name: "Lintel Necklace",         sku: "LTN-009", category: "Necklaces", thumbnailUrl: "/placeholder.svg" },
-  { id: "p10", name: "Pantheon Ring",           sku: "PTR-010", category: "Rings",     thumbnailUrl: "/rings-collection.png" },
-  { id: "p11", name: "Oblique Pendant",         sku: "OBP-011", category: "Necklaces", thumbnailUrl: "/placeholder.svg" },
-  { id: "p12", name: "Circular Statement Ring", sku: "CSR-012", category: "Rings",     thumbnailUrl: "/rings-collection.png" },
-];
+/* ─────────────────────────── Client-side constants ─────────────────────────── */
 
 const INITIAL_SECTIONS: FeaturedSection[] = [
-  { sectionId: "featured",     label: "Homepage Featured",  maxCount: 8,  productIds: ["p1","p3","p4","p6","p8"] },
-  { sectionId: "new_arrivals", label: "New Arrivals",       maxCount: 12, productIds: ["p2","p5","p7"] },
-  { sectionId: "best_sellers", label: "Best Sellers",       maxCount: 12, productIds: ["p4","p6","p10","p12"] },
+  { sectionId: "featured",     label: "Homepage Featured",  maxCount: 8,  productIds: [] },
+  { sectionId: "new_arrivals", label: "New Arrivals",       maxCount: 12, productIds: [] },
+  { sectionId: "best_sellers", label: "Best Sellers",       maxCount: 12, productIds: [] },
 ];
 
-const MOCK_ANNOUNCEMENT: Announcement = {
+const INITIAL_ANNOUNCEMENT: Announcement = {
   message: "Free shipping on orders over ₫500,000 — Limited time offer",
   bgColor: "#C9A96E",
   textColor: "white",
@@ -133,8 +79,8 @@ const BG_PRESETS = [
 /* ─────────────────────────── Helpers ─────────────────────────── */
 
 const emptyBannerForm = (): Omit<Banner, "id"> => ({
-  title: "", subtitle: "", desktopImageUrl: "", mobileImageUrl: "",
-  linkUrl: "", buttonLabel: "Shop Now", displayOrder: 1,
+  title: "", subtitle: "", imageUrl: "",
+  linkUrl: "", displayOrder: 1,
   isActive: true, startDate: "", endDate: "",
 });
 
@@ -207,27 +153,58 @@ function DatePickerButton({ value, onChange, placeholder }: { value?: string; on
   );
 }
 
+/* ─────────────────────────── BannerRowSkeleton ─────────────────────────── */
+
+function BannerRowSkeleton() {
+  return (
+    <div className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card">
+      <Skeleton className="w-[18px] h-[18px] shrink-0" />
+      <Skeleton className="w-[120px] h-[60px] rounded-md shrink-0" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-3 w-32" />
+      </div>
+      <Skeleton className="w-16 h-8" />
+      <Skeleton className="w-9 h-5 rounded-full" />
+      <Skeleton className="w-8 h-8" />
+    </div>
+  );
+}
+
 /* ══════════════════════════════════════════════════════════════ */
 /*                       MAIN COMPONENT                          */
 /* ══════════════════════════════════════════════════════════════ */
 
 export default function AdminContent() {
-  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"banners" | "featured" | "announcements">("banners");
 
-  /* ── Banners state ── */
-  const [banners, setBanners] = useState<Banner[]>(MOCK_BANNERS);
+  /* ── Banner API hooks ── */
+  const { data: banners = [], isLoading: bannersLoading } = useAdminBanners();
+  const createBannerMut = useCreateBanner();
+  const updateBannerMut = useUpdateBanner();
+  const deleteBannerMut = useDeleteBanner();
+
+  /* ── Products API hook (for featured picker) ── */
+  const { data: productsData, isLoading: productsLoading } = useAdminProducts({ limit: 50 });
+  const allProducts = useMemo(() => {
+    const items = productsData?.data ?? [];
+    return items.map(p => ({
+      id: p.id,
+      name: p.name,
+      sku: p.slug,
+      category: p.category?.name ?? "",
+      thumbnailUrl: p.images?.[0]?.url ?? "/placeholder.svg",
+    }));
+  }, [productsData]);
+
+  /* ── Banner dialog state ── */
   const [bannerDialog, setBannerDialog] = useState(false);
   const [editingBanner, setEditingBanner] = useState<Banner | null>(null);
-  const [deleteBannerTarget, setDeleteBannerTarget] = useState<Banner | null>(null);
-  const [bannerSaving, setBannerSaving] = useState(false);
 
   const [fTitle, setFTitle]               = useState("");
   const [fSubtitle, setFSubtitle]         = useState("");
-  const [fDesktopImg, setFDesktopImg]     = useState("");
-  const [fMobileImg, setFMobileImg]       = useState("");
+  const [fImageUrl, setFImageUrl]         = useState("");
   const [fLink, setFLink]                 = useState("");
-  const [fBtnLabel, setFBtnLabel]         = useState("Shop Now");
   const [fOrder, setFOrder]               = useState(1);
   const [fIsActive, setFIsActive]         = useState(true);
   const [fStartDate, setFStartDate]       = useState("");
@@ -239,16 +216,21 @@ export default function AdminContent() {
   const [featuredSaving, setFeaturedSaving] = useState<string | null>(null);
 
   /* ── Announcement state ── */
-  const [announcement, setAnnouncement]       = useState<Announcement>(MOCK_ANNOUNCEMENT);
+  const [announcement, setAnnouncement]       = useState<Announcement>(INITIAL_ANNOUNCEMENT);
   const [announcementSaving, setAnnouncementSaving] = useState(false);
+
+  /* ── Delete confirm state ── */
+  const [deleteBannerTarget, setDeleteBannerTarget] = useState<Banner | null>(null);
+
+  const bannerSaving = createBannerMut.isPending || updateBannerMut.isPending;
 
   /* ────────────── Banner helpers ────────────── */
 
   function openAddBanner() {
     const d = emptyBannerForm();
     setFTitle(d.title); setFSubtitle(d.subtitle ?? "");
-    setFDesktopImg(d.desktopImageUrl); setFMobileImg(d.mobileImageUrl ?? "");
-    setFLink(d.linkUrl ?? ""); setFBtnLabel(d.buttonLabel ?? "Shop Now");
+    setFImageUrl(d.imageUrl);
+    setFLink(d.linkUrl ?? "");
     setFOrder(banners.length + 1); setFIsActive(d.isActive);
     setFStartDate(d.startDate ?? ""); setFEndDate(d.endDate ?? "");
     setEditingBanner(null);
@@ -257,8 +239,8 @@ export default function AdminContent() {
 
   function openEditBanner(b: Banner) {
     setFTitle(b.title); setFSubtitle(b.subtitle ?? "");
-    setFDesktopImg(b.desktopImageUrl); setFMobileImg(b.mobileImageUrl ?? "");
-    setFLink(b.linkUrl ?? ""); setFBtnLabel(b.buttonLabel ?? "Shop Now");
+    setFImageUrl(b.imageUrl);
+    setFLink(b.linkUrl ?? "");
     setFOrder(b.displayOrder); setFIsActive(b.isActive);
     setFStartDate(b.startDate ?? ""); setFEndDate(b.endDate ?? "");
     setEditingBanner(b);
@@ -266,41 +248,62 @@ export default function AdminContent() {
   }
 
   function saveBanner() {
-    if (!fTitle.trim()) { toast({ title: "Title is required", variant: "destructive" }); return; }
-    setBannerSaving(true);
-    setTimeout(() => {
-      const payload: Banner = {
-        id: editingBanner?.id ?? `b${Date.now()}`,
-        title: fTitle, subtitle: fSubtitle,
-        desktopImageUrl: fDesktopImg, mobileImageUrl: fMobileImg,
-        linkUrl: fLink, buttonLabel: fBtnLabel,
-        displayOrder: fOrder, isActive: fIsActive,
-        startDate: fStartDate, endDate: fEndDate,
-      };
-      setBanners(prev =>
-        editingBanner
-          ? prev.map(b => b.id === editingBanner.id ? payload : b)
-          : [...prev, payload]
+    if (!fTitle.trim()) { toast.error("Title is required"); return; }
+    const payload: Omit<Banner, "id"> = {
+      title: fTitle, subtitle: fSubtitle,
+      imageUrl: fImageUrl,
+      linkUrl: fLink,
+      displayOrder: fOrder, isActive: fIsActive,
+      startDate: fStartDate || undefined, endDate: fEndDate || undefined,
+    };
+
+    if (editingBanner) {
+      updateBannerMut.mutate(
+        { id: editingBanner.id, payload },
+        {
+          onSuccess: () => {
+            setBannerDialog(false);
+            toast.success("Banner updated", { description: payload.title });
+          },
+          onError: () => toast.error("Failed to update banner"),
+        }
       );
-      setBannerSaving(false);
-      setBannerDialog(false);
-      toast({ title: editingBanner ? "Banner updated" : "Banner added", description: payload.title });
-    }, 500);
+    } else {
+      createBannerMut.mutate(payload, {
+        onSuccess: () => {
+          setBannerDialog(false);
+          toast.success("Banner added", { description: payload.title });
+        },
+        onError: () => toast.error("Failed to create banner"),
+      });
+    }
   }
 
   function deleteBanner() {
     if (!deleteBannerTarget) return;
-    setBanners(prev => prev.filter(b => b.id !== deleteBannerTarget.id));
-    setDeleteBannerTarget(null);
-    toast({ title: "Banner deleted" });
+    deleteBannerMut.mutate(deleteBannerTarget.id, {
+      onSuccess: () => {
+        setDeleteBannerTarget(null);
+        toast.success("Banner deleted");
+      },
+      onError: () => toast.error("Failed to delete banner"),
+    });
   }
 
   function toggleBannerActive(id: string) {
-    setBanners(prev => prev.map(b => b.id === id ? { ...b, isActive: !b.isActive } : b));
+    const banner = banners.find(b => b.id === id);
+    if (!banner) return;
+    updateBannerMut.mutate(
+      { id, payload: { isActive: !banner.isActive } },
+      { onError: () => toast.error("Failed to toggle banner") }
+    );
   }
 
   function updateBannerOrder(id: string, order: number) {
-    setBanners(prev => prev.map(b => b.id === id ? { ...b, displayOrder: order } : b));
+    updateBannerMut.mutate(
+      { id, payload: { displayOrder: order } },
+      { onError: () => toast.error("Failed to update order") }
+    );
   }
 
   /* ────────────── Featured helpers ────────────── */
@@ -309,7 +312,7 @@ export default function AdminContent() {
     const sec = sections.find(s => s.sectionId === sectionId);
     if (!sec) return;
     if (sec.productIds.length >= sec.maxCount) {
-      toast({ title: `Maximum ${sec.maxCount} products reached`, variant: "destructive" });
+      toast.error(`Maximum ${sec.maxCount} products reached`);
       return;
     }
     setSections(prev => prev.map(s =>
@@ -328,7 +331,7 @@ export default function AdminContent() {
     setFeaturedSaving(sectionId);
     setTimeout(() => {
       setFeaturedSaving(null);
-      toast({ title: "Featured products saved", description: sections.find(s => s.sectionId === sectionId)?.label });
+      toast.success("Featured products saved", { description: sections.find(s => s.sectionId === sectionId)?.label });
     }, 500);
   }
 
@@ -336,7 +339,7 @@ export default function AdminContent() {
     setAnnouncementSaving(true);
     setTimeout(() => {
       setAnnouncementSaving(false);
-      toast({ title: "Announcement saved" });
+      toast.success("Announcement saved");
     }, 500);
   }
 
@@ -398,67 +401,79 @@ export default function AdminContent() {
           </div>
 
           <div className="space-y-3">
-            {banners
-              .sort((a, b) => a.displayOrder - b.displayOrder)
-              .map(banner => (
-                <div key={banner.id} className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card hover:bg-accent/30 transition-colors">
-                  {/* Drag handle */}
-                  <GripVertical size={18} className="text-muted-foreground cursor-grab shrink-0" />
+            {bannersLoading ? (
+              <>
+                <BannerRowSkeleton />
+                <BannerRowSkeleton />
+                <BannerRowSkeleton />
+              </>
+            ) : banners.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground text-sm">
+                No banners yet. Click "Add Banner" to create one.
+              </div>
+            ) : (
+              [...banners]
+                .sort((a, b) => a.displayOrder - b.displayOrder)
+                .map(banner => (
+                  <div key={banner.id} className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card hover:bg-accent/30 transition-colors">
+                    {/* Drag handle */}
+                    <GripVertical size={18} className="text-muted-foreground cursor-grab shrink-0" />
 
-                  {/* Thumbnail */}
-                  <img
-                    src={banner.desktopImageUrl || "/placeholder.svg"}
-                    alt={banner.title}
-                    className="w-[120px] h-[60px] object-cover rounded-md border shrink-0"
-                  />
-
-                  {/* Text info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">{banner.title}</p>
-                    {banner.subtitle && <p className="text-xs text-muted-foreground truncate">{banner.subtitle}</p>}
-                    {banner.linkUrl && <p className="text-xs text-muted-foreground truncate mt-0.5">🔗 {banner.linkUrl}</p>}
-                  </div>
-
-                  {/* Display order */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-xs text-muted-foreground">Order</span>
-                    <Input
-                      type="number"
-                      value={banner.displayOrder}
-                      onChange={e => updateBannerOrder(banner.id, Number(e.target.value))}
-                      className="w-16 h-8 text-xs text-center"
-                      min={1}
+                    {/* Thumbnail */}
+                    <img
+                      src={banner.imageUrl || "/placeholder.svg"}
+                      alt={banner.title}
+                      className="w-[120px] h-[60px] object-cover rounded-md border shrink-0"
                     />
+
+                    {/* Text info */}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{banner.title}</p>
+                      {banner.subtitle && <p className="text-xs text-muted-foreground truncate">{banner.subtitle}</p>}
+                      {banner.linkUrl && <p className="text-xs text-muted-foreground truncate mt-0.5">🔗 {banner.linkUrl}</p>}
+                    </div>
+
+                    {/* Display order */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-xs text-muted-foreground">Order</span>
+                      <Input
+                        type="number"
+                        value={banner.displayOrder}
+                        onChange={e => updateBannerOrder(banner.id, Number(e.target.value))}
+                        className="w-16 h-8 text-xs text-center"
+                        min={1}
+                      />
+                    </div>
+
+                    {/* Active toggle */}
+                    <Switch
+                      checked={banner.isActive}
+                      onCheckedChange={() => toggleBannerActive(banner.id)}
+                      className="shrink-0"
+                    />
+
+                    {/* Actions */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                          <MoreHorizontal size={16} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openEditBanner(banner)}>
+                          <Pencil size={14} className="mr-2" /> Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setDeleteBannerTarget(banner)}
+                        >
+                          <Trash2 size={14} className="mr-2" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-
-                  {/* Active toggle */}
-                  <Switch
-                    checked={banner.isActive}
-                    onCheckedChange={() => toggleBannerActive(banner.id)}
-                    className="shrink-0"
-                  />
-
-                  {/* Actions */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-                        <MoreHorizontal size={16} />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openEditBanner(banner)}>
-                        <Pencil size={14} className="mr-2" /> Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onClick={() => setDeleteBannerTarget(banner)}
-                      >
-                        <Trash2 size={14} className="mr-2" /> Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              ))}
+                ))
+            )}
           </div>
         </div>
       )}
@@ -470,7 +485,8 @@ export default function AdminContent() {
             <FeaturedSectionCard
               key={section.sectionId}
               section={section}
-              allProducts={MOCK_PRODUCTS}
+              allProducts={allProducts}
+              productsLoading={productsLoading}
               search={productSearch[section.sectionId] ?? ""}
               onSearchChange={val => setProductSearch(prev => ({ ...prev, [section.sectionId]: val }))}
               onAdd={productId => addProductToSection(section.sectionId, productId)}
@@ -602,28 +618,16 @@ export default function AdminContent() {
               <Input value={fSubtitle} onChange={e => setFSubtitle(e.target.value)} placeholder="e.g. Radiant pieces for the season" />
             </div>
 
-            {/* Desktop image */}
+            {/* Image */}
             <div className="space-y-1.5">
-              <Label>Desktop Image <span className="text-xs text-muted-foreground">— 16:5 ratio recommended</span></Label>
-              <ImageDropZone value={fDesktopImg} onChange={setFDesktopImg} hint="Click to add image or paste URL below" previewHeight="h-32" />
+              <Label>Image <span className="text-xs text-muted-foreground">— 16:5 ratio recommended</span></Label>
+              <ImageDropZone value={fImageUrl} onChange={setFImageUrl} hint="Click to add image or paste URL below" previewHeight="h-32" />
             </div>
 
-            {/* Mobile image */}
+            {/* Link URL */}
             <div className="space-y-1.5">
-              <Label>Mobile Image <span className="text-xs text-muted-foreground">— 4:3 ratio recommended (optional)</span></Label>
-              <ImageDropZone value={fMobileImg} onChange={setFMobileImg} hint="Click to add image or paste URL below" previewHeight="h-24" />
-            </div>
-
-            {/* Link URL + Button label */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Link URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                <Input value={fLink} onChange={e => setFLink(e.target.value)} placeholder="/category/rings" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Button Label</Label>
-                <Input value={fBtnLabel} onChange={e => setFBtnLabel(e.target.value)} placeholder="Shop Now" />
-              </div>
+              <Label>Link URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Input value={fLink} onChange={e => setFLink(e.target.value)} placeholder="/category/rings" />
             </div>
 
             {/* Display order + Active */}
@@ -693,9 +697,18 @@ export default function AdminContent() {
 /*              FEATURED SECTION CARD (extracted)                */
 /* ══════════════════════════════════════════════════════════════ */
 
+interface ProductItem {
+  id: string;
+  name: string;
+  sku: string;
+  category: string;
+  thumbnailUrl: string;
+}
+
 interface FeaturedSectionCardProps {
   section: FeaturedSection;
-  allProducts: MockProduct[];
+  allProducts: ProductItem[];
+  productsLoading: boolean;
   search: string;
   onSearchChange: (v: string) => void;
   onAdd: (productId: string) => void;
@@ -705,7 +718,7 @@ interface FeaturedSectionCardProps {
 }
 
 function FeaturedSectionCard({
-  section, allProducts, search, onSearchChange, onAdd, onRemove, onSave, saving
+  section, allProducts, productsLoading, search, onSearchChange, onAdd, onRemove, onSave, saving
 }: FeaturedSectionCardProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -744,11 +757,12 @@ function FeaturedSectionCard({
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search product by name or SKU…"
+            placeholder={productsLoading ? "Loading products…" : "Search product by name or SKU…"}
             value={search}
             onChange={e => { onSearchChange(e.target.value); setDropdownOpen(!!e.target.value); }}
             onFocus={() => search && setDropdownOpen(true)}
             onBlur={() => setTimeout(() => setDropdownOpen(false), 150)}
+            disabled={productsLoading}
           />
           {dropdownOpen && filteredProducts.length > 0 && (
             <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-md shadow-lg max-h-48 overflow-y-auto">
@@ -772,7 +786,16 @@ function FeaturedSectionCard({
         </div>
 
         {/* Selected grid */}
-        {selectedProducts.length > 0 || placeholderCount > 0 ? (
+        {productsLoading ? (
+          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={`skel-${i}`} className="space-y-1">
+                <Skeleton className="w-full aspect-square rounded-lg" />
+                <Skeleton className="h-3 w-3/4" />
+              </div>
+            ))}
+          </div>
+        ) : selectedProducts.length > 0 || placeholderCount > 0 ? (
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
             {selectedProducts.map(p => (
               <div key={p.id} className="relative group">

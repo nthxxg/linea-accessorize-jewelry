@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useRef } from "react";
 import {
   Plus,
   Search,
@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -55,22 +56,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import {
+  useAdminProducts,
+  useCreateProduct,
+  useUpdateProduct,
+  useDeleteProduct,
+} from "@/hooks/useAdminQueries";
+import { useCategories, useBrands } from "@/hooks/useProductQueries";
+import type { ProductListItem } from "@/types/api.types";
+import type { AdminProductParams, CreateProductPayload } from "@/services/adminService";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Product {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  brand: string;
-  price: number;
-  salePrice?: number;
-  stock: number;
-  status: "active" | "inactive" | "out_of_stock";
-  imageUrl: string;
-  description: string;
-}
 
 interface Variant {
   id: string;
@@ -80,38 +76,39 @@ interface Variant {
   stock: string;
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────
 
-const MOCK_PRODUCTS: Product[] = [
-  { id: "1", name: "Pantheon Earrings",       sku: "LJE-001", category: "Earrings",  brand: "Linea",  price: 2_850_000, stock: 2,  status: "active",       imageUrl: "/earrings-collection.png", description: "Architectural gold earrings inspired by ancient temples." },
-  { id: "2", name: "Eclipse Necklace",         sku: "LJN-002", category: "Necklaces", brand: "Linea",  price: 4_200_000, salePrice: 3_780_000, stock: 15, status: "active",  imageUrl: "/rings-collection.png",    description: "Minimalist eclipse pendant with 18K gold fill." },
-  { id: "3", name: "Halo Ring",                sku: "LJR-003", category: "Rings",     brand: "Linea",  price: 2_850_000, stock: 7,  status: "active",       imageUrl: "/rings-collection.png",    description: "Delicate halo setting with pavé diamonds." },
-  { id: "4", name: "Shadowline Bracelet",      sku: "LJB-004", category: "Bracelets", brand: "Linea",  price: 2_250_000, stock: 0,  status: "out_of_stock", imageUrl: "/arcus-bracelet.png",      description: "Sleek linear bracelet with shadow-casting design." },
-  { id: "5", name: "Lintel Pendant",           sku: "LJN-005", category: "Necklaces", brand: "Arcos",  price: 3_000_000, stock: 18, status: "active",       imageUrl: "/span-bracelet.png",       description: "Geometric pendant inspired by architectural lintels." },
-  { id: "6", name: "Oblique Cuff",             sku: "LJB-006", category: "Bracelets", brand: "Arcos",  price: 1_950_000, stock: 3,  status: "active",       imageUrl: "/arcus-bracelet.png",      description: "Bold oblique-cut cuff bracelet." },
-  { id: "7", name: "Organic Drop Earrings",    sku: "LJE-007", category: "Earrings",  brand: "Linea",  price: 1_650_000, stock: 22, status: "active",       imageUrl: "/earrings-collection.png", description: "Free-form organic drop earrings." },
-  { id: "8", name: "Circular Pendant",         sku: "LJN-008", category: "Necklaces", brand: "Linea",  price: 2_400_000, stock: 0,  status: "inactive",     imageUrl: "/rings-collection.png",    description: "Perfect circle pendant, 18K gold vermeil." },
-  { id: "9", name: "Link Chain Bracelet",      sku: "LJB-009", category: "Bracelets", brand: "Arcos",  price: 2_100_000, stock: 11, status: "active",       imageUrl: "/arcus-bracelet.png",      description: "Classic link chain bracelet, elongated oval links." },
-  { id: "10",name: "Pantheon Ring",            sku: "LJR-010", category: "Rings",     brand: "Linea",  price: 3_150_000, stock: 4,  status: "active",       imageUrl: "/rings-collection.png",    description: "Architectural ring with column-inspired detailing." },
-  { id: "11",name: "Eclipse Stud Earrings",    sku: "LJE-011", category: "Earrings",  brand: "Arcos",  price: 1_350_000, stock: 30, status: "active",       imageUrl: "/earrings-collection.png", description: "Classic eclipse stud earrings." },
-  { id: "12",name: "Halo Necklace",            sku: "LJN-012", category: "Necklaces", brand: "Linea",  price: 5_100_000, stock: 6,  status: "active",       imageUrl: "/rings-collection.png",    description: "Full halo necklace with diamond pavé." },
-];
-
-const CATEGORIES = ["All", "Earrings", "Necklaces", "Rings", "Bracelets"];
-const BRANDS = ["Linea", "Arcos"];
 const STATUS_OPTIONS = ["All", "Active", "Inactive", "Out of Stock"];
 
-const STATUS_CONFIG: Record<Product["status"], { label: string; className: string }> = {
-  active:       { label: "Active",       className: "bg-green-100 text-green-700 border-green-200" },
-  inactive:     { label: "Inactive",     className: "bg-gray-100 text-gray-500 border-gray-200" },
-  out_of_stock: { label: "Out of Stock", className: "bg-red-100 text-red-600 border-red-200" },
+const STATUS_MAP: Record<string, string> = {
+  Active: "ACTIVE",
+  Inactive: "INACTIVE",
+  "Out of Stock": "ACTIVE",
+};
+
+const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
+  ACTIVE:           { label: "Active",       className: "bg-green-100 text-green-700 border-green-200" },
+  INACTIVE:         { label: "Inactive",     className: "bg-gray-100 text-gray-500 border-gray-200" },
+  DRAFT:            { label: "Draft",        className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+  PENDING_APPROVAL: { label: "Pending",      className: "bg-blue-100 text-blue-600 border-blue-200" },
+  DELETED:          { label: "Deleted",      className: "bg-red-100 text-red-600 border-red-200" },
 };
 
 function formatVND(n: number) {
-  return "₫ " + n.toLocaleString("vi-VN");
+  return `₫${n.toLocaleString("vi-VN")}`;
 }
 
 // ─── Sort icon helper ─────────────────────────────────────────────────────────
+
+type SortField = "name" | "category" | "price" | "stockQuantity" | "status";
+
+const SORT_FIELD_API: Record<SortField, string> = {
+  name: "name",
+  category: "category",
+  price: "price",
+  stockQuantity: "stockQuantity",
+  status: "status",
+};
 
 function SortIcon({ col, sortCol, sortDir }: { col: string; sortCol: string; sortDir: "asc" | "desc" }) {
   if (sortCol !== col) return <ChevronsUpDown size={13} className="text-muted-foreground/50 ml-1" />;
@@ -120,31 +117,60 @@ function SortIcon({ col, sortCol, sortDir }: { col: string; sortCol: string; sor
     : <ChevronDown size={13} className="ml-1" style={{ color: "hsl(var(--gold))" }} />;
 }
 
+// ─── Table Loading Skeleton ──────────────────────────────────────────────────
+
+function TableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <tr key={i} className="border-b border-border">
+          <td className="py-3 pl-5"><Skeleton className="h-4 w-4" /></td>
+          <td className="py-3 pr-3"><Skeleton className="h-10 w-10 rounded-md" /></td>
+          <td className="py-3 pr-4">
+            <Skeleton className="h-4 w-32 mb-1" />
+            <Skeleton className="h-3 w-20" />
+          </td>
+          <td className="py-3 pr-4 hidden sm:table-cell"><Skeleton className="h-5 w-16" /></td>
+          <td className="py-3 text-right"><Skeleton className="h-4 w-24 ml-auto" /></td>
+          <td className="py-3 text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+          <td className="py-3"><Skeleton className="h-5 w-16" /></td>
+          <td className="py-3 pr-5 text-right"><Skeleton className="h-6 w-6 ml-auto" /></td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
 // ─── Product Dialog ───────────────────────────────────────────────────────────
 
 interface ProductDialogProps {
   open: boolean;
-  product: Product | null;
+  product: ProductListItem | null;
+  categories: { id: string; name: string }[];
+  brands: { id: string; name: string }[];
   onClose: () => void;
-  onSave: (p: Product) => void;
+  onSave: (payload: CreateProductPayload, id?: string) => void;
+  saving: boolean;
 }
 
-function ProductDialog({ open, product, onClose, onSave }: ProductDialogProps) {
+function ProductDialog({ open, product, categories, brands, onClose, onSave, saving }: ProductDialogProps) {
   const isEdit = !!product;
   const [name, setName] = useState(product?.name ?? "");
-  const [description, setDescription] = useState(product?.description ?? "");
-  const [category, setCategory] = useState(product?.category ?? "");
-  const [brand, setBrand] = useState(product?.brand ?? "");
-  const [active, setActive] = useState(product?.status === "active");
+  const [description, setDescription] = useState("");
+  const [categoryId, setCategoryId] = useState(product?.category?.id ?? "");
+  const [brandId, setBrandId] = useState(product?.brand?.id ?? "");
+  const [active, setActive] = useState(product?.status === "ACTIVE");
   const [price, setPrice] = useState(product ? String(product.price) : "");
-  const [salePrice, setSalePrice] = useState(product?.salePrice ? String(product.salePrice) : "");
+  const [salePrice, setSalePrice] = useState(product?.discountPrice ? String(product.discountPrice) : "");
+  const [stockQuantity, setStockQuantity] = useState(product ? String(product.stockQuantity) : "0");
+  const [sku, setSku] = useState("");
   const [variants, setVariants] = useState<Variant[]>([]);
   const [metaTitle, setMetaTitle] = useState(product?.name ?? "");
-  const [metaDesc, setMetaDesc] = useState(product?.description ?? "");
-  const [slug, setSlug] = useState(product ? product.name.toLowerCase().replace(/\s+/g, "-") : "");
-  const [saving, setSaving] = useState(false);
+  const [metaDesc, setMetaDesc] = useState("");
+  const [slug, setSlug] = useState(product?.slug ?? (product ? product.name.toLowerCase().replace(/\s+/g, "-") : ""));
   const mainImageRef = useRef<HTMLInputElement>(null);
-  const [mainPreview, setMainPreview] = useState<string | null>(product?.imageUrl ?? null);
+  const primaryImage = product?.images?.find((img) => img.isPrimary);
+  const [mainPreview, setMainPreview] = useState<string | null>(primaryImage?.url ?? null);
   const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
   const galleryRef = useRef<HTMLInputElement>(null);
 
@@ -177,24 +203,21 @@ function ProductDialog({ open, product, onClose, onSave }: ProductDialogProps) {
   const removeGallery = (i: number) =>
     setGalleryPreviews((p) => p.filter((_, idx) => idx !== i));
 
-  const handleSave = async () => {
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setSaving(false);
-    const saved: Product = {
-      id: product?.id ?? Date.now().toString(),
+  const handleSave = () => {
+    const payload: CreateProductPayload = {
       name,
-      sku: product?.sku ?? `LJ-${Date.now()}`,
-      category,
-      brand,
-      price: parseFloat(price) || 0,
-      salePrice: salePrice ? parseFloat(salePrice) : undefined,
-      stock: product?.stock ?? 0,
-      status: active ? "active" : "inactive",
-      imageUrl: mainPreview ?? "/placeholder.svg",
+      slug,
       description,
+      price: parseFloat(price) || 0,
+      discountPrice: salePrice ? parseFloat(salePrice) : undefined,
+      stockQuantity: parseInt(stockQuantity) || 0,
+      sku: sku || undefined,
+      status: active ? "ACTIVE" : "INACTIVE",
+      isFeatured: product?.isFeatured ?? false,
+      categoryId,
+      brandId: brandId || undefined,
     };
-    onSave(saved);
+    onSave(payload, product?.id);
   };
 
   return (
@@ -232,21 +255,31 @@ function ProductDialog({ open, product, onClose, onSave }: ProductDialogProps) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-sm font-light">Category</Label>
-                <Select value={category} onValueChange={setCategory}>
+                <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger className="rounded-none"><SelectValue placeholder="Select category" /></SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.filter((c) => c !== "All").map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-sm font-light">Brand</Label>
-                <Select value={brand} onValueChange={setBrand}>
+                <Select value={brandId} onValueChange={setBrandId}>
                   <SelectTrigger className="rounded-none"><SelectValue placeholder="Select brand" /></SelectTrigger>
                   <SelectContent>
-                    {BRANDS.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                    {brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-light">SKU</Label>
+                <Input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. LJE-001" className="rounded-none" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-light">Stock Quantity</Label>
+                <Input value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="0" type="number" className="rounded-none" />
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -401,12 +434,9 @@ function ProductDialog({ open, product, onClose, onSave }: ProductDialogProps) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type SortField = "name" | "category" | "price" | "stock" | "status";
-
 export default function AdminProducts() {
-  const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
   const [search, setSearch] = useState("");
-  const [filterCategory, setFilterCategory] = useState("All");
+  const [filterCategoryId, setFilterCategoryId] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sortCol, setSortCol] = useState<SortField>("name");
@@ -415,32 +445,34 @@ export default function AdminProducts() {
   const PER_PAGE = 10;
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editProduct, setEditProduct] = useState<Product | null>(null);
+  const [editProduct, setEditProduct] = useState<ProductListItem | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  // ── Filter + sort ──
-  const filtered = useMemo(() => {
-    let list = products;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
-    }
-    if (filterCategory !== "All") list = list.filter((p) => p.category === filterCategory);
-    if (filterStatus !== "All") {
-      const map: Record<string, Product["status"]> = { Active: "active", Inactive: "inactive", "Out of Stock": "out_of_stock" };
-      list = list.filter((p) => p.status === map[filterStatus]);
-    }
-    return [...list].sort((a, b) => {
-      let av: string | number = a[sortCol] as string | number;
-      let bv: string | number = b[sortCol] as string | number;
-      if (sortDir === "desc") [av, bv] = [bv, av];
-      return typeof av === "number" ? av - (bv as number) : String(av).localeCompare(String(bv));
-    });
-  }, [products, search, filterCategory, filterStatus, sortCol, sortDir]);
+  const params: AdminProductParams = {
+    page,
+    limit: PER_PAGE,
+    search: search.trim() || undefined,
+    categoryId: filterCategoryId !== "All" ? filterCategoryId : undefined,
+    status: filterStatus !== "All" ? STATUS_MAP[filterStatus] : undefined,
+    sort: SORT_FIELD_API[sortCol],
+    order: sortDir,
+  };
 
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const { data: productsData, isLoading } = useAdminProducts(params);
+  const { data: categoriesData } = useCategories();
+  const { data: brandsData } = useBrands();
+  const createProduct = useCreateProduct();
+  const updateProduct = useUpdateProduct();
+  const deleteProduct = useDeleteProduct();
+
+  const products = productsData?.data ?? [];
+  const pagination = productsData?.pagination;
+  const totalPages = pagination?.totalPages ?? 1;
+  const totalCount = pagination?.total ?? 0;
+
+  const categories = categoriesData ?? [];
+  const brands = brandsData ?? [];
 
   const toggleSort = (col: SortField) => {
     if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -452,34 +484,45 @@ export default function AdminProducts() {
     setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const toggleAll = () =>
-    setSelected(selected.size === paginated.length ? new Set() : new Set(paginated.map((p) => p.id)));
+    setSelected(selected.size === products.length ? new Set() : new Set(products.map((p) => p.id)));
 
-  const handleSave = (p: Product) => {
-    setProducts((prev) =>
-      prev.find((x) => x.id === p.id) ? prev.map((x) => (x.id === p.id ? p : x)) : [p, ...prev]
-    );
-    setDialogOpen(false);
-    setEditProduct(null);
+  const handleSave = (payload: CreateProductPayload, id?: string) => {
+    if (id) {
+      updateProduct.mutate({ id, payload }, {
+        onSuccess: () => { setDialogOpen(false); setEditProduct(null); },
+      });
+    } else {
+      createProduct.mutate(payload, {
+        onSuccess: () => { setDialogOpen(false); setEditProduct(null); },
+      });
+    }
   };
 
   const handleDelete = (id: string) => {
-    setProducts((p) => p.filter((x) => x.id !== id));
-    setSelected((s) => { const n = new Set(s); n.delete(id); return n; });
-    setDeleteId(null);
+    deleteProduct.mutate(id, {
+      onSuccess: () => {
+        setSelected((s) => { const n = new Set(s); n.delete(id); return n; });
+        setDeleteId(null);
+      },
+    });
   };
 
   const handleBulkDelete = () => {
-    setProducts((p) => p.filter((x) => !selected.has(x.id)));
-    setSelected(new Set());
-    setBulkDeleteOpen(false);
+    const ids = Array.from(selected);
+    Promise.all(ids.map((id) => deleteProduct.mutateAsync(id))).then(() => {
+      setSelected(new Set());
+      setBulkDeleteOpen(false);
+    });
   };
 
   const openAdd = () => { setEditProduct(null); setDialogOpen(true); };
-  const openEdit = (p: Product) => { setEditProduct(p); setDialogOpen(true); };
-  const openDuplicate = (p: Product) => {
-    setEditProduct({ ...p, id: Date.now().toString(), name: p.name + " (Copy)", sku: p.sku + "-C" });
+  const openEdit = (p: ProductListItem) => { setEditProduct(p); setDialogOpen(true); };
+  const openDuplicate = (p: ProductListItem) => {
+    setEditProduct({ ...p, id: "", name: p.name + " (Copy)", slug: p.slug + "-copy" });
     setDialogOpen(true);
   };
+
+  const isMutating = createProduct.isPending || updateProduct.isPending;
 
   const SortTh = ({ col, label, className }: { col: SortField; label: string; className?: string }) => (
     <th
@@ -525,7 +568,7 @@ export default function AdminProducts() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <h2 className="font-semibold text-foreground text-base whitespace-nowrap">Products</h2>
-          <Badge variant="secondary" className="text-xs font-normal">{filtered.length}</Badge>
+          <Badge variant="secondary" className="text-xs font-normal">{totalCount}</Badge>
         </div>
 
         <div className="relative w-56">
@@ -538,10 +581,11 @@ export default function AdminProducts() {
           />
         </div>
 
-        <Select value={filterCategory} onValueChange={(v) => { setFilterCategory(v); setPage(1); }}>
+        <Select value={filterCategoryId} onValueChange={(v) => { setFilterCategoryId(v); setPage(1); }}>
           <SelectTrigger className="h-9 w-36 rounded-none text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c === "All" ? "All Categories" : c}</SelectItem>)}
+            <SelectItem value="All">All Categories</SelectItem>
+            {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
 
@@ -587,53 +631,57 @@ export default function AdminProducts() {
               <tr className="text-left">
                 <th className="pb-3 pl-5 pt-4 w-10">
                   <Checkbox
-                    checked={paginated.length > 0 && selected.size === paginated.length}
+                    checked={products.length > 0 && selected.size === products.length}
                     onCheckedChange={toggleAll}
                     aria-label="Select all"
                   />
                 </th>
                 <th className="pb-3 pt-4 pr-3 w-14 text-xs font-medium text-muted-foreground">Image</th>
-                <SortTh col="name"     label="Name"     className="pt-4" />
-                <SortTh col="category" label="Category" className="pt-4 hidden sm:table-cell" />
-                <SortTh col="price"    label="Price"    className="pt-4 text-right" />
-                <SortTh col="stock"    label="Stock"    className="pt-4 text-center" />
-                <SortTh col="status"   label="Status"   className="pt-4" />
+                <SortTh col="name"          label="Name"     className="pt-4" />
+                <SortTh col="category"      label="Category" className="pt-4 hidden sm:table-cell" />
+                <SortTh col="price"         label="Price"    className="pt-4 text-right" />
+                <SortTh col="stockQuantity" label="Stock"    className="pt-4 text-center" />
+                <SortTh col="status"        label="Status"   className="pt-4" />
                 <th className="pb-3 pt-4 pr-5 text-xs font-medium text-muted-foreground text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {paginated.length === 0 ? (
+              {isLoading ? (
+                <TableSkeleton />
+              ) : products.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-16 text-center text-muted-foreground text-sm">
                     No products found
                   </td>
                 </tr>
-              ) : paginated.map((product) => {
-                const s = STATUS_CONFIG[product.status];
+              ) : products.map((product) => {
+                const s = STATUS_CONFIG[product.status] ?? STATUS_CONFIG.ACTIVE;
+                const primaryImg = product.images?.find((img) => img.isPrimary);
+                const imgUrl = primaryImg?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
                 return (
                   <tr key={product.id} className={cn("hover:bg-muted/20 transition-colors", selected.has(product.id) && "bg-[hsl(var(--gold)/0.05)]")}>
                     <td className="py-3 pl-5">
                       <Checkbox checked={selected.has(product.id)} onCheckedChange={() => toggleRow(product.id)} />
                     </td>
                     <td className="py-3 pr-3">
-                      <img src={product.imageUrl} alt={product.name} className="w-10 h-10 rounded-md object-cover bg-muted" />
+                      <img src={imgUrl} alt={product.name} className="w-10 h-10 rounded-md object-cover bg-muted" />
                     </td>
                     <td className="py-3 pr-4">
                       <p className="font-medium text-foreground text-sm">{product.name}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{product.sku}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{product.slug}</p>
                     </td>
                     <td className="py-3 pr-4 hidden sm:table-cell">
-                      <Badge variant="outline" className="text-xs font-normal">{product.category}</Badge>
+                      <Badge variant="outline" className="text-xs font-normal">{product.category?.name}</Badge>
                     </td>
                     <td className="py-3 text-right whitespace-nowrap">
                       <span className="text-sm font-medium text-foreground">{formatVND(product.price)}</span>
-                      {product.salePrice && (
-                        <p className="text-xs text-muted-foreground line-through">{formatVND(product.salePrice)}</p>
+                      {product.discountPrice != null && (
+                        <p className="text-xs text-muted-foreground line-through">{formatVND(product.discountPrice)}</p>
                       )}
                     </td>
                     <td className="py-3 text-center">
-                      <span className={cn("text-sm font-medium", product.stock < 5 && product.stock > 0 ? "text-destructive" : "text-foreground")}>
-                        {product.stock}
+                      <span className={cn("text-sm font-medium", product.stockQuantity < 5 && product.stockQuantity > 0 ? "text-destructive" : "text-foreground")}>
+                        {product.stockQuantity}
                       </span>
                     </td>
                     <td className="py-3">
@@ -676,7 +724,7 @@ export default function AdminProducts() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-5 py-3 border-t border-border">
             <p className="text-xs text-muted-foreground">
-              Showing {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, filtered.length)} of {filtered.length}
+              Showing {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, totalCount)} of {totalCount}
             </p>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 px-2 rounded-none text-xs">Prev</Button>
@@ -702,8 +750,11 @@ export default function AdminProducts() {
         <ProductDialog
           open={dialogOpen}
           product={editProduct}
+          categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+          brands={brands.map((b) => ({ id: b.id, name: b.name }))}
           onClose={() => { setDialogOpen(false); setEditProduct(null); }}
           onSave={handleSave}
+          saving={isMutating}
         />
       )}
 

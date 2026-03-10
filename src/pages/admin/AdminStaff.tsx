@@ -28,46 +28,14 @@ import {
   Collapsible, CollapsibleContent, CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Label } from "@/components/ui/label";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface StaffMember {
-  id: string;
-  fullName: string;
-  email: string;
-  role: "admin" | "staff";
-  department?: string;
-  isActive: boolean;
-  lastActiveAt?: string;
-}
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const now = new Date();
-const daysAgo = (d: number) =>
-  new Date(now.getTime() - d * 86_400_000).toISOString();
-const hoursAgo = (h: number) =>
-  new Date(now.getTime() - h * 3_600_000).toISOString();
-
-const INITIAL_STAFF: StaffMember[] = [
-  { id: "s1",  fullName: "Nguyễn Thị Lan",    email: "lan.nguyen@linea.vn",    role: "admin", department: "Management",        isActive: true,  lastActiveAt: hoursAgo(1)   },
-  { id: "s2",  fullName: "Trần Văn Minh",      email: "minh.tran@linea.vn",     role: "admin", department: "Finance",           isActive: true,  lastActiveAt: hoursAgo(3)   },
-  { id: "s3",  fullName: "Phạm Thị Hoa",       email: "hoa.pham@linea.vn",      role: "staff", department: "Sales",             isActive: true,  lastActiveAt: daysAgo(1)    },
-  { id: "s4",  fullName: "Lê Quang Huy",       email: "huy.le@linea.vn",        role: "staff", department: "Warehouse",         isActive: true,  lastActiveAt: daysAgo(2)    },
-  { id: "s5",  fullName: "Đỗ Thị Mai",         email: "mai.do@linea.vn",        role: "staff", department: "Customer Support",  isActive: true,  lastActiveAt: hoursAgo(5)   },
-  { id: "s6",  fullName: "Vũ Hoàng Nam",       email: "nam.vu@linea.vn",        role: "staff", department: "Marketing",         isActive: true,  lastActiveAt: daysAgo(3)    },
-  { id: "s7",  fullName: "Bùi Thị Thu",        email: "thu.bui@linea.vn",       role: "staff", department: "Sales",             isActive: false, lastActiveAt: daysAgo(14)   },
-  { id: "s8",  fullName: "Hoàng Minh Tuấn",    email: "tuan.hoang@linea.vn",    role: "staff", department: "Warehouse",         isActive: true,  lastActiveAt: daysAgo(0)    },
-  { id: "s9",  fullName: "Nguyễn Văn Đức",     email: "duc.nguyen@linea.vn",    role: "admin", department: "IT",                isActive: true,  lastActiveAt: hoursAgo(2)   },
-  { id: "s10", fullName: "Trần Thị Bích",      email: "bich.tran@linea.vn",     role: "staff", department: "Customer Support",  isActive: false, lastActiveAt: daysAgo(30)   },
-  { id: "s11", fullName: "Lê Thị Hương",       email: "huong.le@linea.vn",      role: "staff", department: "Marketing",         isActive: true,  lastActiveAt: daysAgo(5)    },
-  { id: "s12", fullName: "Phạm Đình Khoa",     email: "khoa.pham@linea.vn",     role: "staff", department: "Warehouse",         isActive: true,  lastActiveAt: daysAgo(1)    },
-];
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminUsers, useCreateUser, useUpdateUser } from "@/hooks/useAdminQueries";
+import type { User } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function relativeTime(iso?: string): string {
-  if (!iso) return "—";
+  if (!iso) return "\u2014";
   const diff = Date.now() - new Date(iso).getTime();
   const mins  = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
@@ -81,6 +49,10 @@ function relativeTime(iso?: string): string {
 
 function initials(name: string) {
   return name.split(" ").slice(-2).map(w => w[0]).join("").toUpperCase();
+}
+
+function fullName(user: User) {
+  return [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || user.email;
 }
 
 function computeStrength(pw: string): 0 | 1 | 2 | 3 | 4 {
@@ -103,9 +75,9 @@ const STRENGTH_COLOR = [
 ];
 
 const EMPTY_FORM = {
-  fName: "", fEmail: "", fPassword: "",
-  fRole: "staff" as "admin" | "staff",
-  fDepartment: "", fIsActive: true,
+  fFirstName: "", fLastName: "", fUsername: "", fEmail: "", fPassword: "",
+  fRole: "STAFF" as "ADMIN" | "STAFF",
+  fIsActive: true,
 };
 
 const PAGE_SIZE = 10;
@@ -113,35 +85,40 @@ const PAGE_SIZE = 10;
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AdminStaff() {
-  const [staff, setStaff]               = useState<StaffMember[]>(INITIAL_STAFF);
   const [search, setSearch]             = useState("");
-  const [roleFilter, setRoleFilter]     = useState<"all" | "admin" | "staff">("all");
+  const [roleFilter, setRoleFilter]     = useState<"all" | "ADMIN" | "STAFF">("all");
   const [page, setPage]                 = useState(1);
   const [dialogOpen, setDialogOpen]     = useState(false);
-  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
-  const [deactivateTarget, setDeactivateTarget] = useState<StaffMember | null>(null);
-  const [saving, setSaving]             = useState(false);
+  const [editingStaff, setEditingStaff] = useState<User | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
   const [permOpen, setPermOpen]         = useState(false);
   const [form, setForm]                 = useState(EMPTY_FORM);
 
   const strength = computeStrength(form.fPassword);
 
-  // ── Filtered / paged ──────────────────────────────────────────────────────
+  // ── Queries ──────────────────────────────────────────────────────────────
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return staff.filter(s => {
-      const matchSearch = !q ||
-        s.fullName.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
-        (s.department ?? "").toLowerCase().includes(q);
-      const matchRole = roleFilter === "all" || s.role === roleFilter;
-      return matchSearch && matchRole;
-    });
-  }, [staff, search, roleFilter]);
+  const staffQuery = useAdminUsers({
+    role: roleFilter !== "all" ? roleFilter : undefined,
+    search: search || undefined,
+    page,
+    limit: PAGE_SIZE,
+  });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const createUser = useCreateUser();
+  const updateUser = useUpdateUser();
+
+  const users = staffQuery.data?.data ?? [];
+  const pagination = staffQuery.data?.pagination;
+  const totalCount = pagination?.total ?? 0;
+  const totalPages = pagination?.totalPages ?? 1;
+  const isLoading = staffQuery.isLoading;
+
+  // Filter to only staff & admin roles client-side (API may return all if role param not supported for filtering)
+  const staffUsers = useMemo(() =>
+    users.filter(u => u.role === "STAFF" || u.role === "ADMIN"),
+    [users]
+  );
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -152,54 +129,69 @@ export default function AdminStaff() {
     setDialogOpen(true);
   }
 
-  function openEdit(s: StaffMember) {
+  function openEdit(s: User) {
     setEditingStaff(s);
-    setForm({ fName: s.fullName, fEmail: s.email, fPassword: "", fRole: s.role, fDepartment: s.department ?? "", fIsActive: s.isActive });
+    setForm({
+      fFirstName: s.firstName ?? "",
+      fLastName: s.lastName ?? "",
+      fUsername: s.username ?? "",
+      fEmail: s.email,
+      fPassword: "",
+      fRole: s.role as "ADMIN" | "STAFF",
+      fIsActive: s.isActive,
+    });
     setPermOpen(false);
     setDialogOpen(true);
   }
 
   function handleSave() {
-    setSaving(true);
-    setTimeout(() => {
-      if (editingStaff) {
-        setStaff(prev => prev.map(s =>
-          s.id === editingStaff.id
-            ? { ...s, fullName: form.fName, role: form.fRole, department: form.fDepartment || undefined, isActive: form.fIsActive }
-            : s
-        ));
-      } else {
-        const newMember: StaffMember = {
-          id: `s${Date.now()}`,
-          fullName: form.fName,
+    if (editingStaff) {
+      updateUser.mutate(
+        {
+          id: editingStaff.id,
+          payload: {
+            firstName: form.fFirstName,
+            lastName: form.fLastName,
+            role: form.fRole,
+            isActive: form.fIsActive,
+          },
+        },
+        { onSuccess: () => setDialogOpen(false) }
+      );
+    } else {
+      createUser.mutate(
+        {
           email: form.fEmail,
+          username: form.fUsername,
+          password: form.fPassword,
+          firstName: form.fFirstName,
+          lastName: form.fLastName,
           role: form.fRole,
-          department: form.fDepartment || undefined,
-          isActive: form.fIsActive,
-          lastActiveAt: undefined,
-        };
-        setStaff(prev => [newMember, ...prev]);
-      }
-      setSaving(false);
-      setDialogOpen(false);
-    }, 600);
+        },
+        { onSuccess: () => setDialogOpen(false) }
+      );
+    }
   }
 
   function handleDeactivate() {
     if (!deactivateTarget) return;
-    setStaff(prev => prev.map(s => s.id === deactivateTarget.id ? { ...s, isActive: false } : s));
-    setDeactivateTarget(null);
+    updateUser.mutate(
+      { id: deactivateTarget.id, payload: { isActive: false } },
+      { onSuccess: () => setDeactivateTarget(null) }
+    );
   }
 
-  function handleReactivate(s: StaffMember) {
-    setStaff(prev => prev.map(m => m.id === s.id ? { ...m, isActive: true } : m));
+  function handleReactivate(s: User) {
+    updateUser.mutate({ id: s.id, payload: { isActive: true } });
   }
 
   function setF<K extends keyof typeof EMPTY_FORM>(key: K, val: (typeof EMPTY_FORM)[K]) {
     setForm(prev => ({ ...prev, [key]: val }));
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  const saving = createUser.isPending || updateUser.isPending;
+
+  // ── Render ──────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
@@ -207,13 +199,13 @@ export default function AdminStaff() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-semibold text-foreground">Staff Management</h1>
-          <Badge variant="secondary">{staff.length}</Badge>
+          <Badge variant="secondary">{totalCount}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search staff…"
+              placeholder="Search staff\u2026"
               className="pl-8 w-52"
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
@@ -225,8 +217,8 @@ export default function AdminStaff() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="staff">Staff</SelectItem>
+              <SelectItem value="ADMIN">Admin</SelectItem>
+              <SelectItem value="STAFF">Staff</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -246,30 +238,49 @@ export default function AdminStaff() {
             <TableRow>
               <TableHead>Staff Member</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Last Active</TableHead>
+              <TableHead>Username</TableHead>
+              <TableHead>Joined</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paged.length === 0 ? (
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-8 w-8 rounded-full" />
+                      <div className="space-y-1">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-40" />
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell><Skeleton className="h-5 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-16" /></TableCell>
+                  <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                </TableRow>
+              ))
+            ) : staffUsers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                   No staff members found.
                 </TableCell>
               </TableRow>
-            ) : paged.map(s => (
+            ) : staffUsers.map(s => (
               <TableRow key={s.id}>
                 {/* Avatar + name */}
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0
                       bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]">
-                      {initials(s.fullName)}
+                      {initials(fullName(s))}
                     </div>
                     <div>
-                      <p className="font-medium text-sm leading-none">{s.fullName}</p>
+                      <p className="font-medium text-sm leading-none">{fullName(s)}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{s.email}</p>
                     </div>
                   </div>
@@ -277,7 +288,7 @@ export default function AdminStaff() {
 
                 {/* Role */}
                 <TableCell>
-                  {s.role === "admin" ? (
+                  {s.role === "ADMIN" ? (
                     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
                       bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))] border border-[hsl(var(--gold)/0.3)]">
                       Admin
@@ -289,14 +300,14 @@ export default function AdminStaff() {
                   )}
                 </TableCell>
 
-                {/* Department */}
+                {/* Username */}
                 <TableCell className="text-sm text-muted-foreground">
-                  {s.department ?? "—"}
+                  {s.username ?? "\u2014"}
                 </TableCell>
 
-                {/* Last active */}
+                {/* Joined / created */}
                 <TableCell className="text-sm text-muted-foreground">
-                  {relativeTime(s.lastActiveAt)}
+                  {relativeTime(s.createdAt)}
                 </TableCell>
 
                 {/* Status */}
@@ -351,7 +362,7 @@ export default function AdminStaff() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
+          <span>Showing {(page - 1) * PAGE_SIZE + 1}\u2013{Math.min(page * PAGE_SIZE, totalCount)} of {totalCount}</span>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === 1} onClick={() => setPage(p => p - 1)}>
               <ChevronLeft className="h-4 w-4" />
@@ -372,15 +383,37 @@ export default function AdminStaff() {
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            {/* Full Name */}
+            {/* First Name */}
             <div className="space-y-1.5">
-              <Label>Full Name</Label>
+              <Label>First Name</Label>
               <Input
-                placeholder="Nguyễn Thị Lan"
-                value={form.fName}
-                onChange={e => setF("fName", e.target.value)}
+                placeholder="Th\u1ECB Lan"
+                value={form.fFirstName}
+                onChange={e => setF("fFirstName", e.target.value)}
               />
             </div>
+
+            {/* Last Name */}
+            <div className="space-y-1.5">
+              <Label>Last Name</Label>
+              <Input
+                placeholder="Nguy\u1EC5n"
+                value={form.fLastName}
+                onChange={e => setF("fLastName", e.target.value)}
+              />
+            </div>
+
+            {/* Username (add only) */}
+            {!editingStaff && (
+              <div className="space-y-1.5">
+                <Label>Username</Label>
+                <Input
+                  placeholder="lan.nguyen"
+                  value={form.fUsername}
+                  onChange={e => setF("fUsername", e.target.value)}
+                />
+              </div>
+            )}
 
             {/* Email */}
             <div className="space-y-1.5">
@@ -425,13 +458,13 @@ export default function AdminStaff() {
             {/* Role */}
             <div className="space-y-1.5">
               <Label>Role</Label>
-              <Select value={form.fRole} onValueChange={v => setF("fRole", v as "admin" | "staff")}>
+              <Select value={form.fRole} onValueChange={v => setF("fRole", v as "ADMIN" | "STAFF")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="staff">Staff</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="STAFF">Staff</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -468,16 +501,6 @@ export default function AdminStaff() {
               </Collapsible>
             </div>
 
-            {/* Department */}
-            <div className="space-y-1.5">
-              <Label>Department <span className="text-muted-foreground">(optional)</span></Label>
-              <Input
-                placeholder="e.g. Warehouse, Sales, Marketing"
-                value={form.fDepartment}
-                onChange={e => setF("fDepartment", e.target.value)}
-              />
-            </div>
-
             {/* Status */}
             <div className="flex items-center justify-between rounded-md border px-3 py-2.5">
               <div>
@@ -491,7 +514,7 @@ export default function AdminStaff() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button
-              disabled={saving || !form.fName || !form.fEmail}
+              disabled={saving || !form.fFirstName || !form.fEmail || (!editingStaff && !form.fPassword)}
               onClick={handleSave}
               className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
             >
@@ -509,7 +532,7 @@ export default function AdminStaff() {
             <AlertDialogTitle>Deactivate Staff Account</AlertDialogTitle>
             <AlertDialogDescription>
               Deactivating this account will prevent{" "}
-              <strong>{deactivateTarget?.fullName}</strong> from logging in. Continue?
+              <strong>{deactivateTarget ? fullName(deactivateTarget) : ""}</strong> from logging in. Continue?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -518,6 +541,7 @@ export default function AdminStaff() {
               onClick={handleDeactivate}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
+              {updateUser.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
               Deactivate
             </AlertDialogAction>
           </AlertDialogFooter>

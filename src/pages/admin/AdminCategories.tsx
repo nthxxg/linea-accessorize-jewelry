@@ -47,39 +47,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCategories } from "@/hooks/useProductQueries";
+import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hooks/useAdminQueries";
+import type { Category } from "@/types/api.types";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Category {
-  id: string;
-  name: string;
-  parentId?: string;
-  parentName?: string;
-  iconUrl?: string;
-  bannerUrl?: string;
-  description?: string;
-  productCount: number;
-  isActive: boolean;
-  displayOrder: number;
-}
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const MOCK_CATEGORIES: Category[] = [
-  { id: "1", name: "Earrings",         productCount: 48, isActive: true,  displayOrder: 1 },
-  { id: "2", name: "Stud Earrings",    parentId: "1", parentName: "Earrings",  productCount: 22, isActive: true,  displayOrder: 1 },
-  { id: "3", name: "Drop Earrings",    parentId: "1", parentName: "Earrings",  productCount: 18, isActive: true,  displayOrder: 2 },
-  { id: "4", name: "Hoop Earrings",    parentId: "1", parentName: "Earrings",  productCount: 8,  isActive: false, displayOrder: 3 },
-  { id: "5", name: "Necklaces",        productCount: 35, isActive: true,  displayOrder: 2 },
-  { id: "6", name: "Pendants",         parentId: "5", parentName: "Necklaces", productCount: 20, isActive: true,  displayOrder: 1 },
-  { id: "7", name: "Chains",           parentId: "5", parentName: "Necklaces", productCount: 15, isActive: true,  displayOrder: 2 },
-  { id: "8", name: "Rings",            productCount: 29, isActive: true,  displayOrder: 3 },
-  { id: "9", name: "Stacking Rings",   parentId: "8", parentName: "Rings",     productCount: 16, isActive: true,  displayOrder: 1 },
-  { id: "10",name: "Statement Rings",  parentId: "8", parentName: "Rings",     productCount: 13, isActive: true,  displayOrder: 2 },
-  { id: "11",name: "Bracelets",        productCount: 22, isActive: true,  displayOrder: 4 },
-  { id: "12",name: "Cuffs",            parentId: "11", parentName: "Bracelets", productCount: 10, isActive: true,  displayOrder: 1 },
-  { id: "13",name: "Chain Bracelets",  parentId: "11", parentName: "Bracelets", productCount: 12, isActive: false, displayOrder: 2 },
-];
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 // Ordered list: top-level categories interleaved with their children
 function buildOrderedList(cats: Category[]): Category[] {
@@ -101,53 +74,39 @@ interface CategoryDialogProps {
   categories: Category[];
   defaultParentId?: string;
   onClose: () => void;
-  onSave: (cat: Category) => void;
+  onSave: (data: Partial<Category> & { id?: string }) => void;
+  saving: boolean;
 }
 
-function CategoryDialog({ open, category, categories, defaultParentId, onClose, onSave }: CategoryDialogProps) {
+function CategoryDialog({ open, category, categories, defaultParentId, onClose, onSave, saving }: CategoryDialogProps) {
   const isEdit = !!category;
   const [name, setName] = useState(category?.name ?? "");
   const [parentId, setParentId] = useState<string>(category?.parentId ?? defaultParentId ?? "none");
   const [description, setDescription] = useState(category?.description ?? "");
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [displayOrder, setDisplayOrder] = useState(String(category?.displayOrder ?? "1"));
-  const [iconPreview, setIconPreview] = useState<string | null>(category?.iconUrl ?? null);
-  const [bannerPreview, setBannerPreview] = useState<string | null>(category?.bannerUrl ?? null);
-  const [saving, setSaving] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(category?.imageUrl ?? null);
 
-  const iconRef = useRef<HTMLInputElement>(null);
-  const bannerRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
 
   const topLevelCats = categories.filter((c) => !c.parentId && c.id !== category?.id);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!name.trim()) return;
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setSaving(false);
-    const parent = topLevelCats.find((c) => c.id === parentId);
     onSave({
-      id: category?.id ?? Date.now().toString(),
+      ...(category?.id ? { id: category.id } : {}),
       name: name.trim(),
       parentId: parentId === "none" ? undefined : parentId,
-      parentName: parent?.name,
       description: description || undefined,
-      iconUrl: iconPreview ?? undefined,
-      bannerUrl: bannerPreview ?? undefined,
-      productCount: category?.productCount ?? 0,
+      imageUrl: imagePreview ?? undefined,
       isActive,
       displayOrder: parseInt(displayOrder) || 1,
     });
   };
 
-  const handleIcon = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) setIconPreview(URL.createObjectURL(f));
-  };
-
-  const handleBanner = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) setBannerPreview(URL.createObjectURL(f));
+    if (f) setImagePreview(URL.createObjectURL(f));
   };
 
   return (
@@ -201,63 +160,32 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
             />
           </div>
 
-          {/* Icon + Banner uploads */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Icon */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-light">Category Icon</Label>
-              <div
-                onClick={() => iconRef.current?.click()}
-                className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--gold))] transition-colors overflow-hidden"
-                style={{ height: "80px" }}
-              >
-                {iconPreview ? (
-                  <div className="relative w-full h-full group">
-                    <img src={iconPreview} alt="icon" className="w-full h-full object-contain" />
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setIconPreview(null); }}
-                      className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X size={10} className="text-white" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <Upload size={18} className="text-muted-foreground mb-1" />
-                    <span className="text-[10px] text-muted-foreground">80 × 80px</span>
-                  </>
-                )}
-              </div>
-              <input ref={iconRef} type="file" accept="image/*" className="hidden" onChange={handleIcon} />
+          {/* Image upload */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-light">Category Image</Label>
+            <div
+              onClick={() => imageRef.current?.click()}
+              className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--gold))] transition-colors overflow-hidden"
+              style={{ height: "80px", maxWidth: "200px" }}
+            >
+              {imagePreview ? (
+                <div className="relative w-full h-full group">
+                  <img src={imagePreview} alt="category" className="w-full h-full object-contain" />
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setImagePreview(null); }}
+                    className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X size={10} className="text-white" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <Upload size={18} className="text-muted-foreground mb-1" />
+                  <span className="text-[10px] text-muted-foreground">Upload image</span>
+                </>
+              )}
             </div>
-
-            {/* Banner */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-light">Banner Image</Label>
-              <div
-                onClick={() => bannerRef.current?.click()}
-                className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--gold))] transition-colors overflow-hidden"
-                style={{ height: "80px" }}
-              >
-                {bannerPreview ? (
-                  <div className="relative w-full h-full group">
-                    <img src={bannerPreview} alt="banner" className="w-full h-full object-cover" />
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setBannerPreview(null); }}
-                      className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X size={10} className="text-white" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <Upload size={18} className="text-muted-foreground mb-1" />
-                    <span className="text-[10px] text-muted-foreground">160 × 60px</span>
-                  </>
-                )}
-              </div>
-              <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBanner} />
-            </div>
+            <input ref={imageRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
           </div>
 
           {/* Status + Display Order */}
@@ -300,7 +228,11 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminCategories() {
-  const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
+  const { data: categories = [], isLoading } = useCategories();
+  const createCategory = useCreateCategory();
+  const updateCategory = useUpdateCategory();
+  const deleteCategory = useDeleteCategory();
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editCat, setEditCat] = useState<Category | null>(null);
   const [defaultParent, setDefaultParent] = useState<string | undefined>();
@@ -308,23 +240,40 @@ export default function AdminCategories() {
 
   const ordered = useMemo(() => buildOrderedList(categories), [categories]);
 
-  const handleSave = (cat: Category) => {
-    setCategories((prev) =>
-      prev.find((c) => c.id === cat.id) ? prev.map((c) => (c.id === cat.id ? cat : c)) : [...prev, cat]
-    );
-    setDialogOpen(false);
-    setEditCat(null);
-    setDefaultParent(undefined);
+  const isMutating = createCategory.isPending || updateCategory.isPending;
+
+  const handleSave = (data: Partial<Category> & { id?: string }) => {
+    const { id, ...payload } = data;
+    if (id) {
+      updateCategory.mutate(
+        { id, payload },
+        {
+          onSuccess: () => {
+            setDialogOpen(false);
+            setEditCat(null);
+            setDefaultParent(undefined);
+          },
+        }
+      );
+    } else {
+      createCategory.mutate(payload, {
+        onSuccess: () => {
+          setDialogOpen(false);
+          setEditCat(null);
+          setDefaultParent(undefined);
+        },
+      });
+    }
   };
 
-  const handleToggleActive = (id: string) => {
-    setCategories((prev) => prev.map((c) => c.id === id ? { ...c, isActive: !c.isActive } : c));
+  const handleToggleActive = (cat: Category) => {
+    updateCategory.mutate({ id: cat.id, payload: { isActive: !cat.isActive } });
   };
 
   const handleDelete = (id: string) => {
-    // Also remove children
-    setCategories((prev) => prev.filter((c) => c.id !== id && c.parentId !== id));
-    setDeleteId(null);
+    deleteCategory.mutate(id, {
+      onSuccess: () => setDeleteId(null),
+    });
   };
 
   const openAdd = () => { setEditCat(null); setDefaultParent(undefined); setDialogOpen(true); };
@@ -333,6 +282,22 @@ export default function AdminCategories() {
 
   const deleteName = categories.find((c) => c.id === deleteId)?.name ?? "";
   const hasChildren = !!categories.find((c) => c.parentId === deleteId);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-9 w-36" />
+        </div>
+        <div className="bg-background rounded-2xl shadow-sm border border-border overflow-hidden p-4 space-y-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -361,7 +326,6 @@ export default function AdminCategories() {
                 <th className="px-3 py-3.5 w-12 text-xs font-medium text-muted-foreground">Icon</th>
                 <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">Name</th>
                 <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Parent</th>
-                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground text-center hidden sm:table-cell">Products</th>
                 <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
                 <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Actions</th>
               </tr>
@@ -369,6 +333,7 @@ export default function AdminCategories() {
             <tbody className="divide-y divide-border">
               {ordered.map((cat, i) => {
                 const isChild = !!cat.parentId;
+                const parentName = isChild ? categories.find((c) => c.id === cat.parentId)?.name : undefined;
                 return (
                   <tr
                     key={cat.id}
@@ -388,8 +353,8 @@ export default function AdminCategories() {
                         className="w-8 h-8 rounded-md flex items-center justify-center overflow-hidden"
                         style={{ background: "hsl(var(--gold) / 0.1)" }}
                       >
-                        {cat.iconUrl ? (
-                          <img src={cat.iconUrl} alt={cat.name} className="w-full h-full object-cover rounded-md" />
+                        {cat.imageUrl ? (
+                          <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover rounded-md" />
                         ) : (
                           isChild
                             ? <Tag size={14} style={{ color: "hsl(var(--gold))" }} />
@@ -410,21 +375,14 @@ export default function AdminCategories() {
 
                     {/* Parent */}
                     <td className="px-3 py-3 text-xs text-muted-foreground hidden md:table-cell">
-                      {cat.parentName ?? "—"}
-                    </td>
-
-                    {/* Products count */}
-                    <td className="px-3 py-3 text-center hidden sm:table-cell">
-                      <Badge variant="secondary" className="text-xs font-normal">
-                        {cat.productCount}
-                      </Badge>
+                      {parentName ?? "—"}
                     </td>
 
                     {/* Status toggle */}
                     <td className="px-3 py-3">
                       <Switch
                         checked={cat.isActive}
-                        onCheckedChange={() => handleToggleActive(cat.id)}
+                        onCheckedChange={() => handleToggleActive(cat)}
                         aria-label={`Toggle ${cat.name}`}
                       />
                     </td>
@@ -479,6 +437,7 @@ export default function AdminCategories() {
           defaultParentId={defaultParent}
           onClose={() => { setDialogOpen(false); setEditCat(null); setDefaultParent(undefined); }}
           onSave={handleSave}
+          saving={isMutating}
         />
       )}
 
@@ -497,9 +456,10 @@ export default function AdminCategories() {
             <AlertDialogCancel className="rounded-none font-light">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteId && handleDelete(deleteId)}
+              disabled={deleteCategory.isPending}
               className="rounded-none font-light bg-destructive hover:bg-destructive/90"
             >
-              Delete
+              {deleteCategory.isPending ? <><Loader2 size={14} className="animate-spin mr-2" />Deleting…</> : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

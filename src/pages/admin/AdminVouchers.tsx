@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
 import { format, isPast } from "date-fns";
 import {
   Search, Plus, Copy, Edit2, Trash2, ChevronLeft, ChevronRight,
@@ -30,45 +30,48 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+// Migrated from useToast to Sonner for consistent toast notifications
+import { toast } from "sonner";
+import {
+  useAdminVouchers,
+  useCreateVoucher,
+  useUpdateVoucher,
+  useDeleteVoucher,
+} from "@/hooks/useAdminQueries";
+import type { Voucher, VoucherType } from "@/types/api.types";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Type mapping helpers ────────────────────────────────────────────────────
 
-interface Voucher {
-  id: string; code: string;
-  type: "percentage" | "fixed" | "free_shipping";
-  value: number; maxCap?: number; minOrderValue: number;
-  validFrom: string; validTo: string;
-  usageLimit: number; usedCount: number; perUserLimit: number;
-  categoryIds?: string[]; isActive: boolean; description?: string;
+type FormType = "percentage" | "fixed" | "free_shipping";
+
+const toApiType = (t: FormType): VoucherType => {
+  if (t === "percentage") return "PERCENTAGE";
+  if (t === "fixed") return "FIXED_AMOUNT";
+  return "FREE_SHIPPING";
+};
+
+const toFormType = (t: VoucherType): FormType => {
+  if (t === "PERCENTAGE") return "percentage";
+  if (t === "FIXED_AMOUNT") return "fixed";
+  return "free_shipping";
+};
+
+// ─── Form type ───────────────────────────────────────────────────────────────
+
+interface VoucherForm {
+  code: string;
+  type: FormType;
+  value: number;
+  maxDiscount?: number;
+  minOrderValue: number;
+  validFrom: string;
+  validTo: string;
+  usageLimit: number;
+  isActive: boolean;
+  description?: string;
 }
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
-const MOCK_CATEGORIES = [
-  { id: "c1", name: "Rings" },
-  { id: "c2", name: "Necklaces" },
-  { id: "c3", name: "Earrings" },
-  { id: "c4", name: "Bracelets" },
-  { id: "c5", name: "Sets" },
-];
-
-const MOCK_VOUCHERS: Voucher[] = [
-  { id: "v1",  code: "GOLD20OFF",    type: "percentage",    value: 20, maxCap: 200000, minOrderValue: 500000,  validFrom: "2026-01-01", validTo: "2026-12-31", usageLimit: 100,  usedCount: 45, perUserLimit: 1, isActive: true, description: "20% off for gold collection" },
-  { id: "v2",  code: "WELCOME50K",   type: "fixed",         value: 50000,              minOrderValue: 300000,  validFrom: "2026-01-01", validTo: "2026-06-30", usageLimit: 500,  usedCount: 123, perUserLimit: 1, isActive: true },
-  { id: "v3",  code: "FREESHIP",     type: "free_shipping", value: 0,                  minOrderValue: 200000,  validFrom: "2026-02-01", validTo: "2026-04-30", usageLimit: 0,    usedCount: 88,  perUserLimit: 2, isActive: true, categoryIds: ["c2", "c3"] },
-  { id: "v4",  code: "NEWRING15",    type: "percentage",    value: 15,                 minOrderValue: 1000000, validFrom: "2026-03-01", validTo: "2026-03-31", usageLimit: 200,  usedCount: 67, perUserLimit: 1, isActive: true, categoryIds: ["c1"] },
-  { id: "v5",  code: "SUMMER2025",   type: "percentage",    value: 25, maxCap: 500000, minOrderValue: 800000,  validFrom: "2025-06-01", validTo: "2025-08-31", usageLimit: 300,  usedCount: 300, perUserLimit: 1, isActive: false },
-  { id: "v6",  code: "VIP100K",      type: "fixed",         value: 100000,             minOrderValue: 1000000, validFrom: "2026-01-15", validTo: "2026-07-15", usageLimit: 50,   usedCount: 12, perUserLimit: 1, isActive: true },
-  { id: "v7",  code: "BIRTHDAY30",   type: "percentage",    value: 30, maxCap: 300000, minOrderValue: 500000,  validFrom: "2026-03-01", validTo: "2026-03-08", usageLimit: 100,  usedCount: 9,  perUserLimit: 1, isActive: false },
-  { id: "v8",  code: "FREESHIPVIP",  type: "free_shipping", value: 0,                  minOrderValue: 500000,  validFrom: "2026-04-01", validTo: "2026-12-31", usageLimit: 0,    usedCount: 0,  perUserLimit: 5, isActive: true },
-  { id: "v9",  code: "XMAS2025",     type: "fixed",         value: 200000,             minOrderValue: 2000000, validFrom: "2025-12-01", validTo: "2025-12-31", usageLimit: 150,  usedCount: 150, perUserLimit: 1, isActive: false },
-  { id: "v10", code: "EARRINGS10",   type: "percentage",    value: 10,                 minOrderValue: 300000,  validFrom: "2026-02-14", validTo: "2026-05-14", usageLimit: 0,    usedCount: 34, perUserLimit: 3, isActive: true, categoryIds: ["c3"] },
-  { id: "v11", code: "BDAY2026",     type: "fixed",         value: 150000,             minOrderValue: 700000,  validFrom: "2026-03-08", validTo: "2026-03-15", usageLimit: 30,   usedCount: 5,  perUserLimit: 1, isActive: true },
-  { id: "v12", code: "NEWYEAR2025",  type: "percentage",    value: 15,                 minOrderValue: 400000,  validFrom: "2025-01-01", validTo: "2025-01-15", usageLimit: 500,  usedCount: 412, perUserLimit: 1, isActive: false },
-];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -82,11 +85,10 @@ const getVoucherStatus = (v: Voucher): "expired" | "active" | "inactive" => {
 const generateCode = () =>
   Math.random().toString(36).substring(2, 10).toUpperCase();
 
-const EMPTY_FORM = (): Omit<Voucher, "id"> => ({
-  code: "", type: "percentage", value: 0, maxCap: undefined,
+const EMPTY_FORM = (): VoucherForm => ({
+  code: "", type: "percentage", value: 0, maxDiscount: undefined,
   minOrderValue: 0, validFrom: format(new Date(), "yyyy-MM-dd"),
-  validTo: "", usageLimit: 0, usedCount: 0, perUserLimit: 1,
-  categoryIds: [], isActive: true, description: "",
+  validTo: "", usageLimit: 0, isActive: true, description: "",
 });
 
 const PAGE_SIZE = 10;
@@ -100,11 +102,32 @@ const VoucherStatusBadge = ({ v }: { v: Voucher }) => {
   return <Badge variant="secondary">Inactive</Badge>;
 };
 
-const TypeBadge = ({ type }: { type: Voucher["type"] }) => {
-  if (type === "percentage")   return <Badge className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50">Percentage</Badge>;
-  if (type === "fixed")        return <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50">Fixed Amount</Badge>;
+const TypeBadge = ({ type }: { type: VoucherType }) => {
+  if (type === "PERCENTAGE")   return <Badge className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50">Percentage</Badge>;
+  if (type === "FIXED_AMOUNT") return <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50">Fixed Amount</Badge>;
   return <Badge className="bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-50">Free Shipping</Badge>;
 };
+
+// ─── Loading Skeleton ────────────────────────────────────────────────────────
+
+function TableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-24" /></TableCell>
+          <TableCell className="text-right"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
+          <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+          <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded" /></TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
 
 // ─── Date Picker Helper ───────────────────────────────────────────────────────
 
@@ -138,38 +161,42 @@ function MiniDatePicker({ value, onChange, placeholder = "Pick a date" }: MiniDa
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminVouchers() {
-  const { toast } = useToast();
-
-  const [vouchers, setVouchers] = useState<Voucher[]>(MOCK_VOUCHERS);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
+  // ── API hooks ──────────────────────────────────────────────────────────────
+  const { data: vouchersResponse, isLoading } = useAdminVouchers({ page, limit: PAGE_SIZE });
+  const createVoucher = useCreateVoucher();
+  const updateVoucher = useUpdateVoucher();
+  const deleteVoucher = useDeleteVoucher();
+
+  const vouchers = vouchersResponse?.data ?? [];
+  const pagination = vouchersResponse?.pagination;
+
   // ── Dialog state ──────────────────────────────────────────────────────────
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Voucher | null>(null);
-  const [saving, setSaving] = useState(false);
 
   // ── Form state ────────────────────────────────────────────────────────────
-  const [form, setForm] = useState<Omit<Voucher, "id">>(EMPTY_FORM());
-  const [catPopOpen, setCatPopOpen] = useState(false);
+  const [form, setForm] = useState<VoucherForm>(EMPTY_FORM());
 
   // ── Filtered + paged ──────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return vouchers.filter(v => {
-      const matchSearch = !q || v.code.toLowerCase().includes(q) || (v.description ?? "").toLowerCase().includes(q);
-      const matchType = typeFilter === "all" || v.type === typeFilter;
+      const matchSearch = !q || v.code.toLowerCase().includes(q);
+      const matchType = typeFilter === "all" || toFormType(v.type) === typeFilter;
       const s = getVoucherStatus(v);
       const matchStatus = statusFilter === "all" || s === statusFilter;
       return matchSearch && matchType && matchStatus;
     });
   }, [vouchers, search, typeFilter, statusFilter]);
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = pagination?.totalPages ?? Math.ceil(filtered.length / PAGE_SIZE);
+  const paged = filtered;
 
   // ── Open dialog ───────────────────────────────────────────────────────────
   const openAdd = () => {
@@ -180,49 +207,82 @@ export default function AdminVouchers() {
 
   const openEdit = (v: Voucher) => {
     setEditingVoucher(v);
-    const { id, ...rest } = v;
-    setForm({ ...rest });
+    setForm({
+      code: v.code,
+      type: toFormType(v.type),
+      value: v.value,
+      maxDiscount: v.maxDiscount ?? undefined,
+      minOrderValue: v.minOrderValue ?? 0,
+      validFrom: v.validFrom,
+      validTo: v.validTo,
+      usageLimit: v.usageLimit ?? 0,
+      isActive: v.isActive,
+    });
     setDialogOpen(true);
   };
 
   // ── Save ──────────────────────────────────────────────────────────────────
+  const saving = createVoucher.isPending || updateVoucher.isPending;
+
   const handleSave = () => {
     if (!form.code.trim()) return;
-    setSaving(true);
-    setTimeout(() => {
-      if (editingVoucher) {
-        setVouchers(vs => vs.map(v => v.id === editingVoucher.id ? { ...form, id: editingVoucher.id } : v));
-        toast({ title: "Voucher updated" });
-      } else {
-        setVouchers(vs => [{ ...form, id: `v${Date.now()}`, usedCount: 0 }, ...vs]);
-        toast({ title: "Voucher created" });
-      }
-      setSaving(false);
-      setDialogOpen(false);
-    }, 700);
+    const payload: Partial<Voucher> = {
+      code: form.code,
+      type: toApiType(form.type),
+      value: form.value,
+      maxDiscount: form.maxDiscount ?? null,
+      minOrderValue: form.minOrderValue,
+      usageLimit: form.usageLimit,
+      validFrom: form.validFrom,
+      validTo: form.validTo,
+      isActive: form.isActive,
+    };
+
+    if (editingVoucher) {
+      updateVoucher.mutate(
+        { id: editingVoucher.id, payload },
+        {
+          onSuccess: () => {
+            toast.success("Voucher updated");
+            setDialogOpen(false);
+          },
+          onError: () => toast.error("Failed to update voucher"),
+        },
+      );
+    } else {
+      createVoucher.mutate(payload, {
+        onSuccess: () => {
+          toast.success("Voucher created");
+          setDialogOpen(false);
+        },
+        onError: () => toast.error("Failed to create voucher"),
+      });
+    }
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = () => {
     if (!deleteTarget) return;
-    setVouchers(vs => vs.filter(v => v.id !== deleteTarget.id));
-    toast({ title: "Voucher deleted" });
-    setDeleteTarget(null);
+    deleteVoucher.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        toast.success("Voucher deleted");
+        setDeleteTarget(null);
+      },
+      onError: () => {
+        toast.error("Failed to delete voucher");
+        setDeleteTarget(null);
+      },
+    });
   };
 
   // ── Copy code ─────────────────────────────────────────────────────────────
   const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code).then(() => toast({ title: `Copied: ${code}` }));
+    navigator.clipboard.writeText(code).then(() => toast.success(`Copied: ${code}`));
   };
 
   // ── Form helpers ──────────────────────────────────────────────────────────
-  const setF = <K extends keyof typeof form>(key: K, val: (typeof form)[K]) =>
+  const setF = <K extends keyof VoucherForm>(key: K, val: VoucherForm[K]) =>
     setForm(f => ({ ...f, [key]: val }));
-
-  const toggleCategory = (id: string) => {
-    const cur = form.categoryIds ?? [];
-    setF("categoryIds", cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
-  };
 
   return (
     <div className="p-6 space-y-6">
@@ -230,11 +290,11 @@ export default function AdminVouchers() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Vouchers</h1>
-          <Badge variant="secondary" className="font-normal">{vouchers.length} total</Badge>
+          <Badge variant="secondary" className="font-normal">{pagination?.total ?? vouchers.length} total</Badge>
         </div>
         <div className="relative w-60">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search vouchers…" className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+          <Input placeholder="Search vouchers..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         </div>
         <Select value={typeFilter} onValueChange={v => { setTypeFilter(v); setPage(1); }}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -275,7 +335,9 @@ export default function AdminVouchers() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paged.length === 0 ? (
+            {isLoading ? (
+              <TableSkeleton />
+            ) : paged.length === 0 ? (
               <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-12">No vouchers found.</TableCell></TableRow>
             ) : paged.map(v => (
               <TableRow key={v.id}>
@@ -284,16 +346,16 @@ export default function AdminVouchers() {
                 </TableCell>
                 <TableCell><TypeBadge type={v.type} /></TableCell>
                 <TableCell className="font-medium">
-                  {v.type === "percentage" ? `${v.value}%${v.maxCap ? ` (cap ${vnd(v.maxCap)})` : ""}` :
-                   v.type === "fixed" ? vnd(v.value) : "Free"}
+                  {v.type === "PERCENTAGE" ? `${v.value}%${v.maxDiscount ? ` (cap ${vnd(v.maxDiscount)})` : ""}` :
+                   v.type === "FIXED_AMOUNT" ? vnd(v.value) : "Free"}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{vnd(v.minOrderValue)}</TableCell>
+                <TableCell className="text-muted-foreground">{vnd(v.minOrderValue ?? 0)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
-                  {v.validFrom}<br /><span className="text-xs">→ {v.validTo}</span>
+                  {v.validFrom}<br /><span className="text-xs">{"\u2192"} {v.validTo}</span>
                 </TableCell>
                 <TableCell className="text-right text-sm">
                   <span className="font-medium">{v.usedCount}</span>
-                  <span className="text-muted-foreground"> / {v.usageLimit === 0 ? "∞" : v.usageLimit}</span>
+                  <span className="text-muted-foreground"> / {(v.usageLimit ?? 0) === 0 ? "\u221E" : v.usageLimit}</span>
                 </TableCell>
                 <TableCell><VoucherStatusBadge v={v} /></TableCell>
                 <TableCell className="text-right">
@@ -318,7 +380,7 @@ export default function AdminVouchers() {
       {/* ── Pagination ── */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
+          <span>Showing {(page - 1) * PAGE_SIZE + 1}{"\u2013"}{Math.min(page * PAGE_SIZE, pagination?.total ?? filtered.length)} of {pagination?.total ?? filtered.length}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="icon" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></Button>
             <Button variant="outline" size="icon" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></Button>
@@ -357,7 +419,7 @@ export default function AdminVouchers() {
               <Label>Discount Type</Label>
               <RadioGroup
                 value={form.type}
-                onValueChange={v => setF("type", v as Voucher["type"])}
+                onValueChange={v => setF("type", v as FormType)}
                 className="flex flex-wrap gap-4"
               >
                 <div className="flex items-center gap-2">
@@ -383,21 +445,21 @@ export default function AdminVouchers() {
                   <Input type="number" min={1} max={100} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder="e.g. 20" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Max Cap (₫) <span className="text-muted-foreground font-normal">(optional)</span></Label>
-                  <Input type="number" min={0} value={form.maxCap ?? ""} onChange={e => setF("maxCap", e.target.value === "" ? undefined : Number(e.target.value))} placeholder="e.g. 200000" />
+                  <Label>Max Cap ({"\u20AB"}) <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                  <Input type="number" min={0} value={form.maxDiscount ?? ""} onChange={e => setF("maxDiscount", e.target.value === "" ? undefined : Number(e.target.value))} placeholder="e.g. 200000" />
                 </div>
               </div>
             )}
             {form.type === "fixed" && (
               <div className="space-y-1.5">
-                <Label>Discount Amount (₫) <span className="text-destructive">*</span></Label>
+                <Label>Discount Amount ({"\u20AB"}) <span className="text-destructive">*</span></Label>
                 <Input type="number" min={0} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder="e.g. 50000" />
               </div>
             )}
 
             {/* Min Order */}
             <div className="space-y-1.5">
-              <Label>Minimum Order Value (₫)</Label>
+              <Label>Minimum Order Value ({"\u20AB"})</Label>
               <Input type="number" min={0} value={form.minOrderValue} onChange={e => setF("minOrderValue", Number(e.target.value))} placeholder="e.g. 500000" />
             </div>
 
@@ -413,44 +475,11 @@ export default function AdminVouchers() {
               </div>
             </div>
 
-            {/* Usage limits */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Usage Limit</Label>
-                <Input type="number" min={0} value={form.usageLimit} onChange={e => setF("usageLimit", Number(e.target.value))} />
-                <p className="text-xs text-muted-foreground">0 = unlimited</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Per User Limit</Label>
-                <Input type="number" min={1} value={form.perUserLimit} onChange={e => setF("perUserLimit", Number(e.target.value))} />
-              </div>
-            </div>
-
-            {/* Applicable Categories */}
+            {/* Usage limit */}
             <div className="space-y-1.5">
-              <Label>Applicable Categories <span className="text-muted-foreground font-normal">(empty = all)</span></Label>
-              <Popover open={catPopOpen} onOpenChange={setCatPopOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start font-normal text-left">
-                    {(form.categoryIds?.length ?? 0) === 0
-                      ? <span className="text-muted-foreground">All categories</span>
-                      : MOCK_CATEGORIES.filter(c => form.categoryIds?.includes(c.id)).map(c => c.name).join(", ")}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-2 z-[200]" align="start">
-                  <div className="space-y-1">
-                    {MOCK_CATEGORIES.map(cat => (
-                      <label key={cat.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-muted cursor-pointer text-sm">
-                        <Checkbox
-                          checked={form.categoryIds?.includes(cat.id) ?? false}
-                          onCheckedChange={() => toggleCategory(cat.id)}
-                        />
-                        {cat.name}
-                      </label>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
+              <Label>Usage Limit</Label>
+              <Input type="number" min={0} value={form.usageLimit} onChange={e => setF("usageLimit", Number(e.target.value))} />
+              <p className="text-xs text-muted-foreground">0 = unlimited</p>
             </div>
 
             {/* Status switch */}
@@ -465,7 +494,7 @@ export default function AdminVouchers() {
             {/* Description */}
             <div className="space-y-1.5">
               <Label>Description / Note <span className="text-muted-foreground font-normal">(optional)</span></Label>
-              <Textarea placeholder="Internal note about this voucher…" value={form.description ?? ""} onChange={e => setF("description", e.target.value)} rows={2} />
+              <Textarea placeholder="Internal note about this voucher..." value={form.description ?? ""} onChange={e => setF("description", e.target.value)} rows={2} />
             </div>
           </div>
 
@@ -477,7 +506,7 @@ export default function AdminVouchers() {
               className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.85)] text-white border-0 gap-2"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-              {saving ? "Saving…" : "Save"}
+              {saving ? "Saving\u2026" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -496,6 +525,7 @@ export default function AdminVouchers() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {deleteVoucher.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

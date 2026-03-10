@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -19,43 +20,24 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-interface Brand {
-  id: string;
-  name: string;
-  country?: string;
-  websiteUrl?: string;
-  logoUrl?: string;
-  description?: string;
-  productCount: number;
-  isActive: boolean;
-}
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const INITIAL_BRANDS: Brand[] = [
-  { id: "1", name: "Linea",        country: "Vietnam",     productCount: 48, isActive: true,  description: "Our in-house jewelry line." },
-  { id: "2", name: "Pandora",      country: "Denmark",     productCount: 32, isActive: true,  websiteUrl: "https://pandora.net",   description: "Customisable charm jewelry." },
-  { id: "3", name: "Swarovski",    country: "Austria",     productCount: 27, isActive: true,  websiteUrl: "https://swarovski.com", description: "Crystal jewelry & accessories." },
-  { id: "4", name: "Tiffany & Co", country: "USA",         productCount: 19, isActive: true,  websiteUrl: "https://tiffany.com" },
-  { id: "5", name: "Cartier",      country: "France",      productCount: 15, isActive: true,  websiteUrl: "https://cartier.com" },
-  { id: "6", name: "Bulgari",      country: "Italy",       productCount: 12, isActive: true,  websiteUrl: "https://bulgari.com" },
-  { id: "7", name: "Van Cleef",    country: "France",      productCount: 9,  isActive: false, websiteUrl: "https://vancleefarpels.com" },
-  { id: "8", name: "Chopard",      country: "Switzerland", productCount: 7,  isActive: true,  description: "Luxury watches & jewelry." },
-  { id: "9", name: "Harry Winston",country: "USA",         productCount: 5,  isActive: false },
-  { id: "10",name: "Mikimoto",     country: "Japan",       productCount: 11, isActive: true,  description: "Finest cultured pearl jewelry." },
-];
+import { useBrands } from "@/hooks/useProductQueries";
+import { useCreateBrand, useUpdateBrand, useDeleteBrand } from "@/hooks/useAdminQueries";
+import type { Brand } from "@/types/api.types";
 
 const PAGE_SIZE = 10;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-const emptyForm = (): Omit<Brand, "id" | "productCount"> & { logoPreview: string } => ({
-  name: "", country: "", websiteUrl: "", description: "", logoUrl: "", logoPreview: "", isActive: true,
+const emptyForm = (): { name: string; slug: string; logoUrl: string; logoPreview: string; description: string; isActive: boolean } => ({
+  name: "", slug: "", logoUrl: "", logoPreview: "", description: "", isActive: true,
 });
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminBrands() {
-  const [brands, setBrands] = useState<Brand[]>(INITIAL_BRANDS);
+  const { data: brands = [], isLoading } = useBrands();
+  const createBrand = useCreateBrand();
+  const updateBrand = useUpdateBrand();
+  const deleteBrand = useDeleteBrand();
+
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -63,19 +45,20 @@ export default function AdminBrands() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
   const [form, setForm] = useState(emptyForm());
-  const [saving, setSaving] = useState(false);
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<Brand | null>(null);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
 
+  const saving = createBrand.isPending || updateBrand.isPending;
+
   // ── Filtering & pagination ──────────────────────────────────────────────────
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return brands.filter(b =>
       b.name.toLowerCase().includes(q) ||
-      (b.country ?? "").toLowerCase().includes(q)
+      (b.slug ?? "").toLowerCase().includes(q)
     );
   }, [brands, search]);
 
@@ -93,8 +76,7 @@ export default function AdminBrands() {
     setEditingBrand(brand);
     setForm({
       name: brand.name,
-      country: brand.country ?? "",
-      websiteUrl: brand.websiteUrl ?? "",
+      slug: brand.slug ?? "",
       description: brand.description ?? "",
       logoUrl: brand.logoUrl ?? "",
       logoPreview: brand.logoUrl ?? "",
@@ -106,35 +88,25 @@ export default function AdminBrands() {
   // ── Save ────────────────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!form.name.trim()) return;
-    setSaving(true);
-    await new Promise(r => setTimeout(r, 600));
+    const payload: Partial<Brand> = {
+      name: form.name,
+      slug: form.slug || undefined,
+      description: form.description || undefined,
+      logoUrl: form.logoPreview || undefined,
+      isActive: form.isActive,
+    };
     if (editingBrand) {
-      setBrands(prev => prev.map(b =>
-        b.id === editingBrand.id
-          ? { ...b, name: form.name, country: form.country || undefined, websiteUrl: form.websiteUrl || undefined, description: form.description || undefined, logoUrl: form.logoPreview || undefined, isActive: form.isActive }
-          : b
-      ));
+      await updateBrand.mutateAsync({ id: editingBrand.id, payload });
     } else {
-      const newBrand: Brand = {
-        id: String(Date.now()),
-        name: form.name,
-        country: form.country || undefined,
-        websiteUrl: form.websiteUrl || undefined,
-        description: form.description || undefined,
-        logoUrl: form.logoPreview || undefined,
-        productCount: 0,
-        isActive: form.isActive,
-      };
-      setBrands(prev => [newBrand, ...prev]);
+      await createBrand.mutateAsync(payload);
     }
-    setSaving(false);
     setDialogOpen(false);
   };
 
   // ── Delete ──────────────────────────────────────────────────────────────────
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    setBrands(prev => prev.filter(b => b.id !== deleteTarget.id));
+    await deleteBrand.mutateAsync(deleteTarget.id);
     setDeleteTarget(null);
   };
 
@@ -144,6 +116,45 @@ export default function AdminBrands() {
     reader.onload = (e) => setForm(f => ({ ...f, logoPreview: e.target?.result as string }));
     reader.readAsDataURL(file);
   };
+
+  // ── Loading skeleton ────────────────────────────────────────────────────────
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Skeleton className="h-8 w-32" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-9 w-28" />
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="w-14">Logo</TableHead>
+                <TableHead>Brand Name</TableHead>
+                <TableHead>Slug</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="w-10 h-10 rounded-full" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -181,8 +192,7 @@ export default function AdminBrands() {
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="w-14">Logo</TableHead>
               <TableHead>Brand Name</TableHead>
-              <TableHead>Country</TableHead>
-              <TableHead>Products</TableHead>
+              <TableHead>Slug</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-12" />
             </TableRow>
@@ -190,7 +200,7 @@ export default function AdminBrands() {
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-16 text-muted-foreground text-sm">
+                <TableCell colSpan={5} className="text-center py-16 text-muted-foreground text-sm">
                   No brands found.
                 </TableCell>
               </TableRow>
@@ -213,21 +223,16 @@ export default function AdminBrands() {
                 {/* Name */}
                 <TableCell>
                   <div className="font-semibold text-foreground">{brand.name}</div>
-                  {brand.websiteUrl && (
-                    <a href={brand.websiteUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mt-0.5 transition-colors">
-                      <Globe size={11} /> {brand.websiteUrl.replace(/^https?:\/\//, "")}
-                    </a>
+                  {brand.description && (
+                    <span className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                      {brand.description}
+                    </span>
                   )}
                 </TableCell>
 
-                {/* Country */}
+                {/* Slug */}
                 <TableCell className="text-muted-foreground text-sm">
-                  {brand.country ?? "—"}
-                </TableCell>
-
-                {/* Products */}
-                <TableCell>
-                  <Badge variant="outline" className="text-xs font-medium">{brand.productCount}</Badge>
+                  {brand.slug ?? "—"}
                 </TableCell>
 
                 {/* Status */}
@@ -307,25 +312,14 @@ export default function AdminBrands() {
               />
             </div>
 
-            {/* Country */}
+            {/* Slug */}
             <div className="space-y-1.5">
-              <Label htmlFor="brand-country">Country of Origin</Label>
+              <Label htmlFor="brand-slug">Slug</Label>
               <Input
-                id="brand-country"
-                placeholder="e.g. Denmark"
-                value={form.country}
-                onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
-              />
-            </div>
-
-            {/* Website */}
-            <div className="space-y-1.5">
-              <Label htmlFor="brand-website">Website URL</Label>
-              <Input
-                id="brand-website"
-                placeholder="https://example.com"
-                value={form.websiteUrl}
-                onChange={e => setForm(f => ({ ...f, websiteUrl: e.target.value }))}
+                id="brand-slug"
+                placeholder="e.g. pandora"
+                value={form.slug}
+                onChange={e => setForm(f => ({ ...f, slug: e.target.value }))}
               />
             </div>
 

@@ -1,9 +1,10 @@
-import { useState, useMemo } from "react";
-import { Search, Download, Lock, LockOpen, Star } from "lucide-react";
+import { useState } from "react";
+import { Search, Download, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -13,235 +14,43 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-interface CustomerAddress { fullAddress: string; isDefault: boolean; }
-interface CustomerOrder { orderNumber: string; date: string; total: number; status: string; }
-interface CustomerReview { productName: string; rating: number; comment: string; date: string; }
-interface Customer {
-  id: string; fullName: string; email: string; phone?: string;
-  avatarUrl?: string; status: "active" | "locked";
-  registeredAt: string; lastLoginAt?: string;
-  totalOrders: number; totalSpent: number;
-  addresses: CustomerAddress[];
-  recentOrders: CustomerOrder[];
-  reviews: CustomerReview[];
-}
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const MOCK_CUSTOMERS: Customer[] = [
-  {
-    id: "1", fullName: "Nguyễn Thị Lan", email: "lan.nguyen@email.com", phone: "0912 345 678",
-    status: "active", registeredAt: "2024-01-15", lastLoginAt: "2025-03-05",
-    totalOrders: 12, totalSpent: 8400000,
-    addresses: [
-      { fullAddress: "123 Lê Lợi, Quận 1, TP.HCM", isDefault: true },
-      { fullAddress: "456 Nguyễn Huệ, Quận 1, TP.HCM", isDefault: false },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-001", date: "2025-03-01", total: 1200000, status: "delivered" },
-      { orderNumber: "ORD-2025-002", date: "2025-02-14", total: 850000, status: "delivered" },
-      { orderNumber: "ORD-2024-098", date: "2024-12-25", total: 2100000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Arcus Bracelet", rating: 5, comment: "Vòng tay rất đẹp, chất lượng tốt!", date: "2025-03-02" },
-      { productName: "Eclipse Ring", rating: 4, comment: "Mẫu nhẫn tinh tế, giao hàng nhanh.", date: "2025-02-15" },
-    ],
-  },
-  {
-    id: "2", fullName: "Trần Minh Châu", email: "chau.tran@email.com", phone: "0987 654 321",
-    status: "active", registeredAt: "2023-08-22", lastLoginAt: "2025-03-06",
-    totalOrders: 27, totalSpent: 24500000,
-    addresses: [
-      { fullAddress: "789 Trần Hưng Đạo, Quận 5, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-010", date: "2025-03-04", total: 3200000, status: "shipping" },
-      { orderNumber: "ORD-2025-008", date: "2025-02-20", total: 1800000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Lintel Necklace", rating: 5, comment: "Thiết kế tuyệt vời, đúng như mô tả.", date: "2025-02-21" },
-    ],
-  },
-  {
-    id: "3", fullName: "Phạm Hồng Nhung", email: "nhung.pham@gmail.com",
-    status: "locked", registeredAt: "2024-03-10", lastLoginAt: "2024-11-30",
-    totalOrders: 3, totalSpent: 1200000,
-    addresses: [],
-    recentOrders: [
-      { orderNumber: "ORD-2024-045", date: "2024-11-15", total: 450000, status: "cancelled" },
-    ],
-    reviews: [],
-  },
-  {
-    id: "4", fullName: "Lê Thị Mai Anh", email: "maianh.le@email.com", phone: "0909 111 222",
-    status: "active", registeredAt: "2024-06-01", lastLoginAt: "2025-03-07",
-    totalOrders: 8, totalSpent: 5600000,
-    addresses: [
-      { fullAddress: "12 Hoàng Diệu, Quận 4, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-015", date: "2025-03-06", total: 980000, status: "confirmed" },
-      { orderNumber: "ORD-2025-009", date: "2025-02-22", total: 1450000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Span Bracelet", rating: 5, comment: "Mua làm quà tặng, người nhận rất thích.", date: "2025-02-23" },
-      { productName: "Halo Ring", rating: 4, comment: "Nhẫn đẹp nhưng size hơi nhỏ.", date: "2025-02-10" },
-    ],
-  },
-  {
-    id: "5", fullName: "Võ Thu Hương", email: "huong.vo@email.com", phone: "0938 777 999",
-    status: "active", registeredAt: "2022-12-01", lastLoginAt: "2025-03-01",
-    totalOrders: 45, totalSpent: 67200000,
-    addresses: [
-      { fullAddress: "55 Đinh Tiên Hoàng, Quận Bình Thạnh, TP.HCM", isDefault: true },
-      { fullAddress: "101 Phan Văn Trị, Quận Bình Thạnh, TP.HCM", isDefault: false },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-018", date: "2025-03-05", total: 5800000, status: "pending" },
-      { orderNumber: "ORD-2025-012", date: "2025-02-28", total: 3200000, status: "delivered" },
-      { orderNumber: "ORD-2025-007", date: "2025-02-15", total: 2400000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Pantheon Necklace", rating: 5, comment: "Dây chuyền cực kỳ sang trọng và tinh tế.", date: "2025-03-01" },
-    ],
-  },
-  {
-    id: "6", fullName: "Đỗ Quỳnh Trang", email: "trang.do@gmail.com",
-    status: "locked", registeredAt: "2024-05-20", lastLoginAt: "2024-09-12",
-    totalOrders: 1, totalSpent: 350000,
-    addresses: [
-      { fullAddress: "88 Ngô Gia Tự, Quận 10, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2024-033", date: "2024-09-10", total: 350000, status: "delivered" },
-    ],
-    reviews: [],
-  },
-  {
-    id: "7", fullName: "Hoàng Bích Ngọc", email: "ngoc.hoang@email.com", phone: "0971 222 333",
-    status: "active", registeredAt: "2023-04-18", lastLoginAt: "2025-02-28",
-    totalOrders: 16, totalSpent: 11800000,
-    addresses: [
-      { fullAddress: "200 Lý Thường Kiệt, Quận 10, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-005", date: "2025-02-10", total: 1680000, status: "delivered" },
-      { orderNumber: "ORD-2025-003", date: "2025-01-25", total: 920000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Oblique Earrings", rating: 5, comment: "Đôi hoa tai rất tinh tế và sang trọng.", date: "2025-02-11" },
-      { productName: "Circular Bracelet", rating: 3, comment: "Sản phẩm ổn nhưng ảnh đẹp hơn thực tế.", date: "2025-01-26" },
-    ],
-  },
-  {
-    id: "8", fullName: "Bùi Khánh Linh", email: "linh.bui@email.com", phone: "0945 888 000",
-    status: "active", registeredAt: "2024-09-30", lastLoginAt: "2025-03-03",
-    totalOrders: 5, totalSpent: 3100000,
-    addresses: [
-      { fullAddress: "34 Bà Huyện Thanh Quan, Quận 3, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-014", date: "2025-03-02", total: 760000, status: "shipping" },
-    ],
-    reviews: [],
-  },
-  {
-    id: "9", fullName: "Ngô Minh Thư", email: "thu.ngo@email.com",
-    status: "active", registeredAt: "2025-01-10", lastLoginAt: "2025-03-06",
-    totalOrders: 2, totalSpent: 1450000,
-    addresses: [
-      { fullAddress: "67 Võ Thị Sáu, Quận 3, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-016", date: "2025-03-06", total: 850000, status: "confirmed" },
-    ],
-    reviews: [
-      { productName: "Shadowline Ring", rating: 4, comment: "Nhẫn đẹp, đóng gói cẩn thận.", date: "2025-02-28" },
-    ],
-  },
-  {
-    id: "10", fullName: "Đinh Thanh Tuyền", email: "tuyen.dinh@gmail.com", phone: "0903 456 789",
-    status: "active", registeredAt: "2023-11-05", lastLoginAt: "2025-02-20",
-    totalOrders: 19, totalSpent: 16400000,
-    addresses: [
-      { fullAddress: "15 Nguyễn Đình Chiểu, Quận 3, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-004", date: "2025-02-05", total: 2200000, status: "delivered" },
-      { orderNumber: "ORD-2025-001", date: "2025-01-18", total: 1100000, status: "delivered" },
-    ],
-    reviews: [
-      { productName: "Link Bracelet", rating: 5, comment: "Vòng tay chắc chắn, mẫu mã hiện đại.", date: "2025-02-06" },
-    ],
-  },
-  {
-    id: "11", fullName: "Phan Thị Cẩm Tú", email: "camtu.phan@email.com", phone: "0976 123 456",
-    status: "active", registeredAt: "2024-02-14", lastLoginAt: "2025-03-07",
-    totalOrders: 9, totalSpent: 7200000,
-    addresses: [
-      { fullAddress: "22 Cách Mạng Tháng 8, Quận Tân Bình, TP.HCM", isDefault: true },
-    ],
-    recentOrders: [
-      { orderNumber: "ORD-2025-017", date: "2025-03-07", total: 1340000, status: "pending" },
-    ],
-    reviews: [],
-  },
-  {
-    id: "12", fullName: "Trương Ngọc Hân", email: "han.truong@gmail.com",
-    status: "locked", registeredAt: "2024-07-20",
-    totalOrders: 0, totalSpent: 0,
-    addresses: [],
-    recentOrders: [],
-    reviews: [],
-  },
-];
+import { useAdminUsers, useUpdateUser } from "@/hooks/useAdminQueries";
+import type { User } from "@/types/api.types";
 
 const PAGE_SIZE = 15;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-const formatVND = (val: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
-
 const formatDate = (d: string) =>
   new Date(d).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-const getInitials = (name: string) =>
-  name.split(" ").map(n => n[0]).join("").slice(-2).toUpperCase();
-
-const ORDER_STATUS_MAP: Record<string, { label: string; className: string }> = {
-  pending:    { label: "Pending",    className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  confirmed:  { label: "Confirmed",  className: "bg-blue-100 text-blue-700 border-blue-200" },
-  shipping:   { label: "Shipping",   className: "bg-purple-100 text-purple-700 border-purple-200" },
-  delivered:  { label: "Delivered",  className: "bg-green-100 text-green-700 border-green-200" },
-  cancelled:  { label: "Cancelled",  className: "bg-red-100 text-red-700 border-red-200" },
+const getInitials = (firstName: string, lastName: string) => {
+  const f = firstName?.[0] ?? "";
+  const l = lastName?.[0] ?? "";
+  return (f + l).toUpperCase() || "?";
 };
 
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <span className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map(i => (
-        <Star
-          key={i}
-          size={13}
-          className={i <= rating ? "fill-current" : "fill-none"}
-          style={{ color: i <= rating ? "hsl(var(--gold))" : "hsl(var(--border))" }}
-        />
-      ))}
-    </span>
-  );
-}
+const getFullName = (user: User) =>
+  [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || user.email;
 
-function CustomerAvatar({ customer, size = 32 }: { customer: Customer; size?: number }) {
+function UserAvatar({ user, size = 32 }: { user: User; size?: number }) {
   const isLarge = size >= 64;
+  if (user.avatarUrl) {
+    return (
+      <img
+        src={user.avatarUrl}
+        alt={getFullName(user)}
+        className="rounded-full shrink-0 object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-semibold shrink-0`}
+      className="rounded-full flex items-center justify-center font-semibold shrink-0"
       style={{
         width: size, height: size,
         background: "hsl(var(--gold) / 0.15)",
@@ -249,52 +58,56 @@ function CustomerAvatar({ customer, size = 32 }: { customer: Customer; size?: nu
         fontSize: isLarge ? 22 : 12,
       }}
     >
-      {getInitials(customer.fullName)}
+      {getInitials(user.firstName, user.lastName)}
     </div>
   );
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminCustomers() {
-  const [customers, setCustomers] = useState<Customer[]>(MOCK_CUSTOMERS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
-  const [detailCustomer, setDetailCustomer] = useState<Customer | null>(null);
-  const [lockTarget, setLockTarget] = useState<{ customer: Customer; action: "lock" | "unlock" } | null>(null);
-  const [detailTab, setDetailTab] = useState("overview");
+  const [detailUser, setDetailUser] = useState<User | null>(null);
+  const [lockTarget, setLockTarget] = useState<{ user: User; action: "lock" | "unlock" } | null>(null);
 
-  // ── Filtering ───────────────────────────────────────────────────────────────
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return customers.filter(c => {
-      const matchSearch = c.fullName.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
-      const matchStatus = statusFilter === "all" || c.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [customers, search, statusFilter]);
+  const isActiveParam = statusFilter === "active" ? true : statusFilter === "locked" ? false : undefined;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const { data: usersResponse, isLoading } = useAdminUsers({
+    page,
+    limit: PAGE_SIZE,
+    search: search || undefined,
+    isActive: isActiveParam,
+  });
+
+  const updateUser = useUpdateUser();
+
+  const users = usersResponse?.data ?? [];
+  const pagination = usersResponse?.pagination;
+  const totalPages = pagination?.totalPages ?? 1;
+  const totalCount = pagination?.total ?? 0;
 
   // ── Lock / Unlock ───────────────────────────────────────────────────────────
   const confirmLockToggle = () => {
     if (!lockTarget) return;
-    const { customer, action } = lockTarget;
-    setCustomers(prev => prev.map(c =>
-      c.id === customer.id ? { ...c, status: action === "lock" ? "locked" : "active" } : c
-    ));
-    // Sync detail view if open
-    if (detailCustomer?.id === customer.id) {
-      setDetailCustomer(prev => prev ? { ...prev, status: action === "lock" ? "locked" : "active" } : null);
-    }
-    setLockTarget(null);
+    const { user, action } = lockTarget;
+    const newIsActive = action === "unlock";
+    updateUser.mutate(
+      { id: user.id, payload: { isActive: newIsActive } },
+      {
+        onSuccess: () => {
+          if (detailUser?.id === user.id) {
+            setDetailUser(prev => prev ? { ...prev, isActive: newIsActive } : null);
+          }
+          setLockTarget(null);
+        },
+      },
+    );
   };
 
-  const openDetail = (c: Customer) => {
-    setDetailCustomer(c);
-    setDetailTab("overview");
+  const openDetail = (u: User) => {
+    setDetailUser(u);
   };
 
   return (
@@ -303,7 +116,7 @@ export default function AdminCustomers() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Customers</h1>
-          <Badge variant="secondary" className="text-xs">{customers.length}</Badge>
+          <Badge variant="secondary" className="text-xs">{totalCount}</Badge>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative w-64">
@@ -338,56 +151,69 @@ export default function AdminCustomers() {
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead>Customer</TableHead>
               <TableHead>Phone</TableHead>
+              <TableHead>Role</TableHead>
               <TableHead>Registered</TableHead>
-              <TableHead className="text-right">Orders</TableHead>
-              <TableHead className="text-right">Total Spent</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-28">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginated.length === 0 ? (
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <Skeleton className="h-8 w-8 rounded-full" />
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-3.5 w-32" />
+                        <Skeleton className="h-3 w-44" />
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell><Skeleton className="h-3.5 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-3.5 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-3.5 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
+                  <TableCell><Skeleton className="h-7 w-20" /></TableCell>
+                </TableRow>
+              ))
+            ) : users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-16 text-muted-foreground text-sm">
+                <TableCell colSpan={6} className="text-center py-16 text-muted-foreground text-sm">
                   No customers found.
                 </TableCell>
               </TableRow>
-            ) : paginated.map(customer => (
-              <TableRow key={customer.id} className="hover:bg-muted/30 transition-colors">
+            ) : users.map(user => (
+              <TableRow key={user.id} className="hover:bg-muted/30 transition-colors">
                 {/* Avatar + Name + Email */}
                 <TableCell>
                   <div className="flex items-center gap-2.5">
-                    <CustomerAvatar customer={customer} size={32} />
+                    <UserAvatar user={user} size={32} />
                     <div className="min-w-0">
-                      <p className="font-semibold text-foreground text-sm leading-tight truncate">{customer.fullName}</p>
-                      <p className="text-xs text-muted-foreground truncate">{customer.email}</p>
+                      <p className="font-semibold text-foreground text-sm leading-tight truncate">{getFullName(user)}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                     </div>
                   </div>
                 </TableCell>
 
                 {/* Phone */}
                 <TableCell className="text-sm text-muted-foreground">
-                  {customer.phone ?? "—"}
+                  {user.phone ?? "—"}
+                </TableCell>
+
+                {/* Role */}
+                <TableCell className="text-sm text-muted-foreground capitalize">
+                  {user.role}
                 </TableCell>
 
                 {/* Registered */}
                 <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                  {formatDate(customer.registeredAt)}
-                </TableCell>
-
-                {/* Orders */}
-                <TableCell className="text-right text-sm font-medium">
-                  {customer.totalOrders}
-                </TableCell>
-
-                {/* Total Spent */}
-                <TableCell className="text-right text-sm font-medium">
-                  {formatVND(customer.totalSpent)}
+                  {formatDate(user.createdAt)}
                 </TableCell>
 
                 {/* Status */}
                 <TableCell>
-                  {customer.status === "active"
+                  {user.isActive
                     ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">Active</Badge>
                     : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">Locked</Badge>
                   }
@@ -399,17 +225,17 @@ export default function AdminCustomers() {
                     <Button
                       variant="outline" size="sm"
                       className="h-7 px-2.5 text-xs"
-                      onClick={() => openDetail(customer)}
+                      onClick={() => openDetail(user)}
                     >
                       View
                     </Button>
                     <Button
                       variant="ghost" size="icon"
                       className="h-7 w-7"
-                      title={customer.status === "active" ? "Lock account" : "Unlock account"}
-                      onClick={() => setLockTarget({ customer, action: customer.status === "active" ? "lock" : "unlock" })}
+                      title={user.isActive ? "Lock account" : "Unlock account"}
+                      onClick={() => setLockTarget({ user, action: user.isActive ? "lock" : "unlock" })}
                     >
-                      {customer.status === "active"
+                      {user.isActive
                         ? <Lock size={13} className="text-muted-foreground" />
                         : <LockOpen size={13} style={{ color: "hsl(var(--gold))" }} />
                       }
@@ -426,7 +252,7 @@ export default function AdminCustomers() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
-            Showing {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
+            Showing {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, totalCount)} of {totalCount}
           </span>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="h-8 w-8 p-0">‹</Button>
@@ -446,152 +272,59 @@ export default function AdminCustomers() {
       )}
 
       {/* ── Customer Detail Dialog ── */}
-      <Dialog open={!!detailCustomer} onOpenChange={open => !open && setDetailCustomer(null)}>
+      <Dialog open={!!detailUser} onOpenChange={open => !open && setDetailUser(null)}>
         <DialogContent className="max-w-[600px] max-h-[85vh] overflow-hidden flex flex-col">
-          {detailCustomer && (
+          {detailUser && (
             <>
               <DialogHeader>
                 {/* Header: avatar + name + email + meta */}
                 <div className="flex items-start gap-4 pb-2">
-                  <CustomerAvatar customer={detailCustomer} size={64} />
+                  <UserAvatar user={detailUser} size={64} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <DialogTitle className="text-lg font-semibold">{detailCustomer.fullName}</DialogTitle>
-                      {detailCustomer.status === "active"
+                      <DialogTitle className="text-lg font-semibold">{getFullName(detailUser)}</DialogTitle>
+                      {detailUser.isActive
                         ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">Active</Badge>
                         : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">Locked</Badge>
                       }
                     </div>
-                    <p className="text-sm text-muted-foreground mt-0.5">{detailCustomer.email}</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">{detailUser.email}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Registered {formatDate(detailCustomer.registeredAt)}
+                      Registered {formatDate(detailUser.createdAt)}
                     </p>
                   </div>
                 </div>
               </DialogHeader>
 
-              {/* Tabs */}
-              <Tabs value={detailTab} onValueChange={setDetailTab} className="flex-1 overflow-hidden flex flex-col">
-                <TabsList className="w-full">
-                  <TabsTrigger value="overview" className="flex-1">Overview</TabsTrigger>
-                  <TabsTrigger value="orders" className="flex-1">
-                    Orders ({detailCustomer.recentOrders.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="reviews" className="flex-1">
-                    Reviews ({detailCustomer.reviews.length})
-                  </TabsTrigger>
-                </TabsList>
-
-                <div className="flex-1 overflow-y-auto mt-3 pr-1">
-                  {/* ── Overview Tab ── */}
-                  <TabsContent value="overview" className="mt-0 space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-lg bg-muted/40 p-3">
-                        <Label className="text-xs text-muted-foreground uppercase tracking-wide">Phone</Label>
-                        <p className="text-sm font-medium mt-1">{detailCustomer.phone ?? "—"}</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-3">
-                        <Label className="text-xs text-muted-foreground uppercase tracking-wide">Last Login</Label>
-                        <p className="text-sm font-medium mt-1">
-                          {detailCustomer.lastLoginAt ? formatDate(detailCustomer.lastLoginAt) : "Never"}
-                        </p>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-3">
-                        <Label className="text-xs text-muted-foreground uppercase tracking-wide">Total Orders</Label>
-                        <p className="text-sm font-medium mt-1">{detailCustomer.totalOrders}</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-3">
-                        <Label className="text-xs text-muted-foreground uppercase tracking-wide">Total Spent</Label>
-                        <p className="text-sm font-medium mt-1" style={{ color: "hsl(var(--gold))" }}>
-                          {formatVND(detailCustomer.totalSpent)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Addresses */}
-                    <div>
-                      <Label className="text-xs text-muted-foreground uppercase tracking-wide">Saved Addresses</Label>
-                      {detailCustomer.addresses.length === 0 ? (
-                        <p className="text-sm text-muted-foreground mt-2">No saved addresses.</p>
-                      ) : (
-                        <div className="space-y-2 mt-2">
-                          {detailCustomer.addresses.map((addr, i) => (
-                            <div key={i} className="flex items-start gap-2 rounded-lg border border-border p-2.5">
-                              <p className="text-sm text-foreground flex-1">{addr.fullAddress}</p>
-                              {addr.isDefault && (
-                                <Badge variant="outline" className="text-xs shrink-0" style={{ borderColor: "hsl(var(--gold))", color: "hsl(var(--gold))" }}>
-                                  Default
-                                </Badge>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </TabsContent>
-
-                  {/* ── Orders Tab ── */}
-                  <TabsContent value="orders" className="mt-0">
-                    {detailCustomer.recentOrders.length === 0 ? (
-                      <p className="text-sm text-muted-foreground py-6 text-center">No orders yet.</p>
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="text-xs">Order #</TableHead>
-                            <TableHead className="text-xs">Date</TableHead>
-                            <TableHead className="text-xs text-right">Total</TableHead>
-                            <TableHead className="text-xs">Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {detailCustomer.recentOrders.map(order => {
-                            const s = ORDER_STATUS_MAP[order.status] ?? { label: order.status, className: "bg-muted text-muted-foreground" };
-                            return (
-                              <TableRow key={order.orderNumber}>
-                                <TableCell className="font-mono text-xs font-semibold">{order.orderNumber}</TableCell>
-                                <TableCell className="text-xs text-muted-foreground">{formatDate(order.date)}</TableCell>
-                                <TableCell className="text-xs font-medium text-right">{formatVND(order.total)}</TableCell>
-                                <TableCell>
-                                  <Badge className={`text-xs ${s.className} hover:${s.className}`}>{s.label}</Badge>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </TabsContent>
-
-                  {/* ── Reviews Tab ── */}
-                  <TabsContent value="reviews" className="mt-0">
-                    {detailCustomer.reviews.length === 0 ? (
-                      <p className="text-sm text-muted-foreground py-6 text-center">No reviews yet.</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {detailCustomer.reviews.map((review, i) => (
-                          <div key={i} className="rounded-lg border border-border p-3 space-y-1.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-medium text-foreground">{review.productName}</p>
-                              <span className="text-xs text-muted-foreground shrink-0">{formatDate(review.date)}</span>
-                            </div>
-                            <StarRating rating={review.rating} />
-                            <p className="text-sm text-muted-foreground">{review.comment}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </TabsContent>
+              {/* Detail Fields */}
+              <div className="flex-1 overflow-y-auto mt-3 pr-1 space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Username</Label>
+                    <p className="text-sm font-medium mt-1">{detailUser.username || "—"}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Phone</Label>
+                    <p className="text-sm font-medium mt-1">{detailUser.phone ?? "—"}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Role</Label>
+                    <p className="text-sm font-medium mt-1 capitalize">{detailUser.role}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Status</Label>
+                    <p className="text-sm font-medium mt-1">{detailUser.isActive ? "Active" : "Locked"}</p>
+                  </div>
                 </div>
-              </Tabs>
+              </div>
 
               {/* Footer: Lock/Unlock */}
               <DialogFooter className="pt-3 border-t border-border mt-3">
-                {detailCustomer.status === "active" ? (
+                {detailUser.isActive ? (
                   <Button
                     variant="outline"
                     className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                    onClick={() => setLockTarget({ customer: detailCustomer, action: "lock" })}
+                    onClick={() => setLockTarget({ user: detailUser, action: "lock" })}
                   >
                     <Lock size={14} className="mr-2" /> Lock Account
                   </Button>
@@ -599,7 +332,7 @@ export default function AdminCustomers() {
                   <Button
                     variant="outline"
                     className="border-green-600 text-green-700 hover:bg-green-50"
-                    onClick={() => setLockTarget({ customer: detailCustomer, action: "unlock" })}
+                    onClick={() => setLockTarget({ user: detailUser, action: "unlock" })}
                   >
                     <LockOpen size={14} className="mr-2" /> Unlock Account
                   </Button>
@@ -620,7 +353,7 @@ export default function AdminCustomers() {
             <AlertDialogDescription>
               {lockTarget?.action === "lock"
                 ? "This will prevent the customer from logging in. You can unlock the account at any time."
-                : `This will restore access for ${lockTarget?.customer.fullName}. They will be able to log in again.`
+                : `This will restore access for ${lockTarget ? getFullName(lockTarget.user) : ""}. They will be able to log in again.`
               }
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -628,12 +361,16 @@ export default function AdminCustomers() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmLockToggle}
+              disabled={updateUser.isPending}
               className={lockTarget?.action === "lock"
                 ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 : "bg-green-600 text-white hover:bg-green-700"
               }
             >
-              {lockTarget?.action === "lock" ? "Lock Account" : "Unlock Account"}
+              {updateUser.isPending
+                ? "Updating..."
+                : lockTarget?.action === "lock" ? "Lock Account" : "Unlock Account"
+              }
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

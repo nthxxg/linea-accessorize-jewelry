@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import {
   Search, Plus, Minus, Check, X, Loader2, Eye, Package,
@@ -21,14 +21,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import {
+  useInventory,
+  useLowStock,
+  useCreateInventoryTransaction,
+  useAdminSuppliers,
+} from "@/hooks/useAdminQueries";
+import type { InventoryItem } from "@/services/adminService";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface StockItem {
-  id: string; name: string; sku: string; category: string;
-  stock: number; minThreshold: number; lastUpdated: string;
-}
 
 interface GRNItem {
   id: string; productId: string; variantLabel: string;
@@ -41,120 +44,17 @@ interface GRN {
   totalCost: number; notes?: string; status: "draft" | "confirmed"; createdBy: string;
 }
 
-interface Supplier { id: string; name: string; }
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
-const MOCK_SUPPLIERS: Supplier[] = [
-  { id: "s1", name: "Golden Craft Co." },
-  { id: "s2", name: "Precious Metals Ltd." },
-  { id: "s3", name: "Diamond Source Inc." },
-  { id: "s4", name: "Silver & Gem Traders" },
-];
-
-const MOCK_STOCK: StockItem[] = [
-  { id: "p1",  name: "Eclipse Ring",           sku: "RNG-ECL-001", category: "Rings",     stock: 0,  minThreshold: 5,  lastUpdated: "2026-03-01" },
-  { id: "p2",  name: "Halo Diamond Ring",      sku: "RNG-HAL-002", category: "Rings",     stock: 3,  minThreshold: 8,  lastUpdated: "2026-03-03" },
-  { id: "p3",  name: "Lintel Band Ring",       sku: "RNG-LNT-003", category: "Rings",     stock: 22, minThreshold: 10, lastUpdated: "2026-03-05" },
-  { id: "p4",  name: "Oblique Gold Ring",      sku: "RNG-OBL-004", category: "Rings",     stock: 15, minThreshold: 10, lastUpdated: "2026-02-28" },
-  { id: "p5",  name: "Pantheon Necklace",      sku: "NCK-PAN-001", category: "Necklaces", stock: 7,  minThreshold: 10, lastUpdated: "2026-03-02" },
-  { id: "p6",  name: "Shadowline Pendant",     sku: "NCK-SHL-002", category: "Necklaces", stock: 18, minThreshold: 8,  lastUpdated: "2026-03-04" },
-  { id: "p7",  name: "Circular Chain",         sku: "NCK-CRC-003", category: "Necklaces", stock: 0,  minThreshold: 6,  lastUpdated: "2026-03-01" },
-  { id: "p8",  name: "Organic Drop Earrings",  sku: "ERR-ORG-001", category: "Earrings",  stock: 4,  minThreshold: 10, lastUpdated: "2026-03-06" },
-  { id: "p9",  name: "Arc Stud Earrings",      sku: "ERR-ARC-002", category: "Earrings",  stock: 31, minThreshold: 12, lastUpdated: "2026-03-05" },
-  { id: "p10", name: "Capsule Hoop Earrings",  sku: "ERR-CAP-003", category: "Earrings",  stock: 9,  minThreshold: 10, lastUpdated: "2026-03-03" },
-  { id: "p11", name: "Arcus Bracelet",         sku: "BRC-ARC-001", category: "Bracelets", stock: 14, minThreshold: 8,  lastUpdated: "2026-03-02" },
-  { id: "p12", name: "Span Link Bracelet",     sku: "BRC-SPN-002", category: "Bracelets", stock: 0,  minThreshold: 5,  lastUpdated: "2026-02-27" },
-  { id: "p13", name: "Twist Cuff Bracelet",    sku: "BRC-TWS-003", category: "Bracelets", stock: 2,  minThreshold: 6,  lastUpdated: "2026-03-01" },
-  { id: "p14", name: "Pearl Strand Necklace",  sku: "NCK-PRL-004", category: "Necklaces", stock: 25, minThreshold: 10, lastUpdated: "2026-03-04" },
-  { id: "p15", name: "Solitaire Diamond Ring", sku: "RNG-SOL-005", category: "Rings",     stock: 6,  minThreshold: 8,  lastUpdated: "2026-03-06" },
-];
-
-const MOCK_GRNS: GRN[] = [
-  {
-    id: "g1", grnNumber: "GRN-2026-001", supplierId: "s1", supplierName: "Golden Craft Co.",
-    date: "2026-02-15", referenceNumber: "PO-1001",
-    items: [
-      { id: "i1", productId: "p1", variantLabel: "Size 7 / Gold", qty: 20, unitCost: 1500000 },
-      { id: "i2", productId: "p3", variantLabel: "Size 6 / Silver", qty: 30, unitCost: 980000 },
-    ],
-    totalCost: 59400000, notes: "First batch of Q1 stock.", status: "confirmed", createdBy: "Admin",
-  },
-  {
-    id: "g2", grnNumber: "GRN-2026-002", supplierId: "s2", supplierName: "Precious Metals Ltd.",
-    date: "2026-02-20",
-    items: [
-      { id: "i3", productId: "p5", variantLabel: "45cm / Gold", qty: 15, unitCost: 2200000 },
-    ],
-    totalCost: 33000000, status: "confirmed", createdBy: "Admin",
-  },
-  {
-    id: "g3", grnNumber: "GRN-2026-003", supplierId: "s3", supplierName: "Diamond Source Inc.",
-    date: "2026-03-01", referenceNumber: "PO-1004",
-    items: [
-      { id: "i4", productId: "p2", variantLabel: "Size 5.5 / Platinum", qty: 10, unitCost: 5800000 },
-      { id: "i5", productId: "p15", variantLabel: "Size 6 / Gold", qty: 12, unitCost: 4500000 },
-    ],
-    totalCost: 112000000, notes: "Diamond collection restock.", status: "confirmed", createdBy: "Admin",
-  },
-  {
-    id: "g4", grnNumber: "GRN-2026-004", supplierId: "s4", supplierName: "Silver & Gem Traders",
-    date: "2026-03-05",
-    items: [
-      { id: "i6", productId: "p8", variantLabel: "Default / Gold", qty: 25, unitCost: 890000 },
-      { id: "i7", productId: "p9", variantLabel: "Default / Silver", qty: 40, unitCost: 650000 },
-    ],
-    totalCost: 48250000, status: "draft", createdBy: "Admin",
-  },
-  {
-    id: "g5", grnNumber: "GRN-2026-005", supplierId: "s1", supplierName: "Golden Craft Co.",
-    date: "2026-03-07",
-    items: [
-      { id: "i8", productId: "p11", variantLabel: "S / Gold", qty: 18, unitCost: 1200000 },
-    ],
-    totalCost: 21600000, notes: "Urgent reorder for bracelets.", status: "draft", createdBy: "Admin",
-  },
-  {
-    id: "g6", grnNumber: "GRN-2026-006", supplierId: "s2", supplierName: "Precious Metals Ltd.",
-    date: "2026-01-10", referenceNumber: "PO-0901",
-    items: [
-      { id: "i9",  productId: "p4",  variantLabel: "Size 7 / Gold",  qty: 20, unitCost: 1800000 },
-      { id: "i10", productId: "p6",  variantLabel: "40cm / Gold",    qty: 20, unitCost: 2100000 },
-      { id: "i11", productId: "p14", variantLabel: "45cm / White",   qty: 15, unitCost: 3500000 },
-    ],
-    totalCost: 114000000, status: "confirmed", createdBy: "Admin",
-  },
-  {
-    id: "g7", grnNumber: "GRN-2026-007", supplierId: "s3", supplierName: "Diamond Source Inc.",
-    date: "2026-01-25",
-    items: [
-      { id: "i12", productId: "p12", variantLabel: "S / Silver", qty: 15, unitCost: 780000 },
-      { id: "i13", productId: "p13", variantLabel: "M / Gold",   qty: 12, unitCost: 920000 },
-    ],
-    totalCost: 22740000, status: "confirmed", createdBy: "Admin",
-  },
-  {
-    id: "g8", grnNumber: "GRN-2026-008", supplierId: "s4", supplierName: "Silver & Gem Traders",
-    date: "2026-02-08", referenceNumber: "PO-0980",
-    items: [
-      { id: "i14", productId: "p7",  variantLabel: "40cm / Gold",  qty: 25, unitCost: 1650000 },
-      { id: "i15", productId: "p10", variantLabel: "Default / Gold", qty: 30, unitCost: 720000 },
-    ],
-    totalCost: 63150000, status: "confirmed", createdBy: "Admin",
-  },
-];
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const vnd = (n: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
+const vnd = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
 
-const stockStatus = (item: StockItem) => {
-  if (item.stock === 0) return "out";
-  if (item.stock < item.minThreshold) return "low";
+const stockStatus = (item: InventoryItem) => {
+  if (item.stockQuantity === 0) return "out";
+  if (item.stockQuantity < item.minStockLevel) return "low";
   return "in";
 };
 
-const StatusBadge = ({ item }: { item: StockItem }) => {
+const StatusBadge = ({ item }: { item: InventoryItem }) => {
   const s = stockStatus(item);
   if (s === "out") return <Badge className="bg-destructive/10 text-destructive border-destructive/20 hover:bg-destructive/10">Out of Stock</Badge>;
   if (s === "low") return <Badge className="bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-50">Low Stock</Badge>;
@@ -166,20 +66,80 @@ const GrnStatusBadge = ({ status }: { status: "draft" | "confirmed" }) =>
     ? <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50">Confirmed</Badge>
     : <Badge variant="secondary">Draft</Badge>;
 
-const CATEGORIES = ["All", "Rings", "Necklaces", "Earrings", "Bracelets"];
 const PAGE_SIZE = 10;
+
+// ─── Skeleton Rows ───────────────────────────────────────────────────────────
+
+const StockTableSkeleton = () => (
+  <>
+    {Array.from({ length: 5 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-20 mt-1" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-4 w-8 ml-auto" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-4 w-8 ml-auto" /></TableCell>
+        <TableCell><Skeleton className="h-5 w-16" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-7 w-14 ml-auto" /></TableCell>
+      </TableRow>
+    ))}
+  </>
+);
+
+const KpiSkeleton = () => (
+  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    {Array.from({ length: 4 }).map((_, i) => (
+      <div key={i} className="rounded-lg border border-border bg-card p-4 space-y-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-16" />
+      </div>
+    ))}
+  </div>
+);
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminInventory() {
   // ── Stock tab state ──────────────────────────────────────────────────────
-  const [stockItems, setStockItems] = useState<StockItem[]>(MOCK_STOCK);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [stockPage, setStockPage] = useState(1);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [adjustQty, setAdjustQty] = useState(0);
+
+  // ── API hooks ──────────────────────────────────────────────────────────
+  const { data: inventoryData, isLoading: inventoryLoading } = useInventory({
+    page: stockPage,
+    limit: PAGE_SIZE,
+    search: search || undefined,
+  });
+  const { data: lowStockData, isLoading: lowStockLoading } = useLowStock();
+  const { data: suppliersData, isLoading: suppliersLoading } = useAdminSuppliers({ limit: 100 });
+  const adjustMutation = useCreateInventoryTransaction();
+
+  const stockItems = inventoryData?.data ?? [];
+  const totalSKUs = inventoryData?.pagination?.total ?? 0;
+  const stockPages = inventoryData?.pagination?.totalPages ?? 1;
+
+  const lowStockItems = lowStockData ?? [];
+  const lowStockCount = lowStockItems.filter(i => i.stockQuantity > 0 && i.stockQuantity < i.minStockLevel).length;
+  const outOfStockCount = lowStockItems.filter(i => i.stockQuantity === 0).length;
+  const totalValue = stockItems.reduce((acc, i) => acc + i.stockQuantity * 1200000, 0); // est. cost value
+
+  const suppliers = suppliersData?.data ?? [];
+
+  // ── Filtered stock (status filter is client-side on current page) ──────
+  const filteredStock = useMemo(() => {
+    return stockItems.filter(i => {
+      const s = stockStatus(i);
+      const matchStatus =
+        statusFilter === "All" ||
+        (statusFilter === "In Stock" && s === "in") ||
+        (statusFilter === "Low Stock" && s === "low") ||
+        (statusFilter === "Out of Stock" && s === "out");
+      return matchStatus;
+    });
+  }, [stockItems, statusFilter]);
 
   // ── GRN form state ───────────────────────────────────────────────────────
   const [grnSupplier, setGrnSupplier] = useState("");
@@ -192,35 +152,10 @@ export default function AdminInventory() {
   ]);
   const [submittingGrn, setSubmittingGrn] = useState(false);
 
-  // ── History tab state ────────────────────────────────────────────────────
-  const [grnHistory, setGrnHistory] = useState<GRN[]>(MOCK_GRNS);
+  // ── History tab state (client-side for now) ────────────────────────────
+  const [grnHistory, setGrnHistory] = useState<GRN[]>([]);
   const [historySearch, setHistorySearch] = useState("");
   const [viewingGrn, setViewingGrn] = useState<GRN | null>(null);
-
-  // ── KPIs ─────────────────────────────────────────────────────────────────
-  const totalSKUs = stockItems.length;
-  const lowStockCount = stockItems.filter(i => stockStatus(i) === "low").length;
-  const outOfStockCount = stockItems.filter(i => stockStatus(i) === "out").length;
-  const totalValue = stockItems.reduce((acc, i) => acc + i.stock * 1200000, 0); // mock unit price
-
-  // ── Filtered stock ───────────────────────────────────────────────────────
-  const filteredStock = useMemo(() => {
-    const q = search.toLowerCase();
-    return stockItems.filter(i => {
-      const matchSearch = !q || i.name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q);
-      const matchCat = categoryFilter === "All" || i.category === categoryFilter;
-      const s = stockStatus(i);
-      const matchStatus =
-        statusFilter === "All" ||
-        (statusFilter === "In Stock" && s === "in") ||
-        (statusFilter === "Low Stock" && s === "low") ||
-        (statusFilter === "Out of Stock" && s === "out");
-      return matchSearch && matchCat && matchStatus;
-    });
-  }, [stockItems, search, categoryFilter, statusFilter]);
-
-  const stockPages = Math.ceil(filteredStock.length / PAGE_SIZE);
-  const pagedStock = filteredStock.slice((stockPage - 1) * PAGE_SIZE, stockPage * PAGE_SIZE);
 
   // ── GRN items helpers ─────────────────────────────────────────────────────
   const addGrnRow = () =>
@@ -233,14 +168,29 @@ export default function AdminInventory() {
 
   const grnTotal = grnItems.reduce((acc, r) => acc + r.qty * r.unitCost, 0);
 
-  const handleSubmitGrn = () => {
+  const handleSubmitGrn = async () => {
     setSubmittingGrn(true);
-    setTimeout(() => {
+    try {
+      // Create inventory transactions for each GRN item (stock IN)
+      const txPromises = grnItems
+        .filter(r => r.productId && r.qty > 0)
+        .map(r =>
+          adjustMutation.mutateAsync({
+            productId: r.productId,
+            type: "IN",
+            quantity: r.qty,
+            reason: `GRN receipt${grnReference ? ` (${grnReference})` : ""}`,
+          })
+        );
+      await Promise.all(txPromises);
+
+      // Record GRN locally
+      const supplierObj = suppliers.find(s => s.id === grnSupplier);
       const newGrn: GRN = {
         id: `g${Date.now()}`,
         grnNumber: `GRN-2026-${String(grnHistory.length + 1).padStart(3, "0")}`,
         supplierId: grnSupplier,
-        supplierName: MOCK_SUPPLIERS.find(s => s.id === grnSupplier)?.name ?? "Unknown",
+        supplierName: supplierObj?.name ?? "Unknown",
         date: grnDate ? format(grnDate, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
         referenceNumber: grnReference || undefined,
         items: grnItems,
@@ -252,18 +202,28 @@ export default function AdminInventory() {
       setGrnHistory(h => [newGrn, ...h]);
       setGrnItems([{ id: "row1", productId: "", variantLabel: "", qty: 1, unitCost: 0 }]);
       setGrnSupplier(""); setGrnReference(""); setGrnNotes("");
+    } finally {
       setSubmittingGrn(false);
-    }, 1000);
+    }
   };
 
   // ── Inline adjust ─────────────────────────────────────────────────────────
   const startAdjust = (id: string) => { setAdjustingId(id); setAdjustQty(0); };
   const confirmAdjust = () => {
     if (adjustingId === null) return;
-    setStockItems(items =>
-      items.map(i => i.id === adjustingId ? { ...i, stock: Math.max(0, i.stock + adjustQty), lastUpdated: format(new Date(), "yyyy-MM-dd") } : i)
+    const item = stockItems.find(i => i.id === adjustingId);
+    if (!item) return;
+
+    const type = adjustQty > 0 ? "IN" as const : adjustQty < 0 ? "OUT" as const : "ADJUSTMENT" as const;
+    adjustMutation.mutate(
+      {
+        productId: item.productId,
+        type,
+        quantity: Math.abs(adjustQty),
+        reason: "Manual stock adjustment",
+      },
+      { onSuccess: () => setAdjustingId(null) }
     );
-    setAdjustingId(null);
   };
 
   // ── History filter ────────────────────────────────────────────────────────
@@ -278,7 +238,9 @@ export default function AdminInventory() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
-          <Badge variant="secondary" className="font-normal">{totalSKUs} SKUs</Badge>
+          <Badge variant="secondary" className="font-normal">
+            {inventoryLoading ? "..." : `${totalSKUs} SKUs`}
+          </Badge>
         </div>
       </div>
 
@@ -295,38 +257,38 @@ export default function AdminInventory() {
         <TabsContent value="stock" className="space-y-5">
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-lg border border-border bg-card p-4 space-y-1">
-              <div className="flex items-center gap-2 text-muted-foreground text-sm"><Package size={15} /> Total SKUs</div>
-              <p className="text-2xl font-bold text-foreground">{totalSKUs}</p>
+          {inventoryLoading || lowStockLoading ? (
+            <KpiSkeleton />
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-lg border border-border bg-card p-4 space-y-1">
+                <div className="flex items-center gap-2 text-muted-foreground text-sm"><Package size={15} /> Total SKUs</div>
+                <p className="text-2xl font-bold text-foreground">{totalSKUs}</p>
+              </div>
+              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 space-y-1">
+                <div className="flex items-center gap-2 text-yellow-700 text-sm"><AlertTriangle size={15} /> Low Stock</div>
+                <p className="text-2xl font-bold text-yellow-700">{lowStockCount}</p>
+                <p className="text-xs text-yellow-600">Below threshold</p>
+              </div>
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 space-y-1">
+                <div className="flex items-center gap-2 text-destructive text-sm"><TrendingDown size={15} /> Out of Stock</div>
+                <p className="text-2xl font-bold text-destructive">{outOfStockCount}</p>
+                <p className="text-xs text-destructive/70">Needs reorder</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4 space-y-1">
+                <div className="flex items-center gap-2 text-muted-foreground text-sm"><DollarSign size={15} /> Inventory Value</div>
+                <p className="text-lg font-bold text-foreground">{vnd(totalValue)}</p>
+                <p className="text-xs text-muted-foreground">Est. cost value</p>
+              </div>
             </div>
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 space-y-1">
-              <div className="flex items-center gap-2 text-yellow-700 text-sm"><AlertTriangle size={15} /> Low Stock</div>
-              <p className="text-2xl font-bold text-yellow-700">{lowStockCount}</p>
-              <p className="text-xs text-yellow-600">Below threshold</p>
-            </div>
-            <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 space-y-1">
-              <div className="flex items-center gap-2 text-destructive text-sm"><TrendingDown size={15} /> Out of Stock</div>
-              <p className="text-2xl font-bold text-destructive">{outOfStockCount}</p>
-              <p className="text-xs text-destructive/70">Needs reorder</p>
-            </div>
-            <div className="rounded-lg border border-border bg-card p-4 space-y-1">
-              <div className="flex items-center gap-2 text-muted-foreground text-sm"><DollarSign size={15} /> Inventory Value</div>
-              <p className="text-lg font-bold text-foreground">{vnd(totalValue)}</p>
-              <p className="text-xs text-muted-foreground">Est. cost value</p>
-            </div>
-          </div>
+          )}
 
           {/* Filters */}
           <div className="flex flex-wrap gap-3">
             <div className="relative flex-1 min-w-[200px]">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search by name or SKU…" className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setStockPage(1); }} />
+              <Input placeholder="Search by name or SKU..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setStockPage(1); }} />
             </div>
-            <Select value={categoryFilter} onValueChange={v => { setCategoryFilter(v); setStockPage(1); }}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-            </Select>
             <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setStockPage(1); }}>
               <SelectTrigger className="w-44"><SelectValue placeholder="All Statuses" /></SelectTrigger>
               <SelectContent>
@@ -341,32 +303,30 @@ export default function AdminInventory() {
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead>Product / SKU</TableHead>
-                  <TableHead>Category</TableHead>
                   <TableHead className="text-right">Current Stock</TableHead>
                   <TableHead className="text-right">Min Threshold</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Last Updated</TableHead>
                   <TableHead className="text-right">Adjust</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pagedStock.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-10">No items found.</TableCell></TableRow>
-                ) : pagedStock.map(item => (
+                {inventoryLoading ? (
+                  <StockTableSkeleton />
+                ) : filteredStock.length === 0 ? (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-10">No items found.</TableCell></TableRow>
+                ) : filteredStock.map(item => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <p className="font-medium text-foreground">{item.name}</p>
+                      <p className="font-medium text-foreground">{item.productName}</p>
                       <p className="text-xs text-muted-foreground font-mono">{item.sku}</p>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{item.category}</TableCell>
                     <TableCell className="text-right">
-                      <span className={cn("font-semibold", item.stock === 0 ? "text-destructive" : item.stock < item.minThreshold ? "text-yellow-600" : "text-green-600")}>
-                        {item.stock}
+                      <span className={cn("font-semibold", item.stockQuantity === 0 ? "text-destructive" : item.stockQuantity < item.minStockLevel ? "text-yellow-600" : "text-green-600")}>
+                        {item.stockQuantity}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground">{item.minThreshold}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{item.minStockLevel}</TableCell>
                     <TableCell><StatusBadge item={item} /></TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{item.lastUpdated}</TableCell>
                     <TableCell className="text-right">
                       {adjustingId === item.id ? (
                         <div className="flex items-center justify-end gap-1">
@@ -377,7 +337,14 @@ export default function AdminInventory() {
                             className="h-7 w-14 text-center text-sm px-1"
                           />
                           <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setAdjustQty(q => q + 1)}><Plus size={12} /></Button>
-                          <Button size="icon" className="h-7 w-7 bg-green-600 hover:bg-green-700 text-white border-0" onClick={confirmAdjust}><Check size={12} /></Button>
+                          <Button
+                            size="icon"
+                            className="h-7 w-7 bg-green-600 hover:bg-green-700 text-white border-0"
+                            onClick={confirmAdjust}
+                            disabled={adjustMutation.isPending || adjustQty === 0}
+                          >
+                            {adjustMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                          </Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setAdjustingId(null)}><X size={12} /></Button>
                         </div>
                       ) : (
@@ -393,7 +360,7 @@ export default function AdminInventory() {
           {/* Pagination */}
           {stockPages > 1 && (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>Showing {(stockPage - 1) * PAGE_SIZE + 1}–{Math.min(stockPage * PAGE_SIZE, filteredStock.length)} of {filteredStock.length}</span>
+              <span>Showing {(stockPage - 1) * PAGE_SIZE + 1}–{Math.min(stockPage * PAGE_SIZE, totalSKUs)} of {totalSKUs}</span>
               <div className="flex gap-2">
                 <Button variant="outline" size="icon" disabled={stockPage === 1} onClick={() => setStockPage(p => p - 1)}><ChevronLeft size={16} /></Button>
                 <Button variant="outline" size="icon" disabled={stockPage === stockPages} onClick={() => setStockPage(p => p + 1)}><ChevronRight size={16} /></Button>
@@ -414,8 +381,14 @@ export default function AdminInventory() {
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground">Supplier <span className="text-destructive">*</span></label>
                 <Select value={grnSupplier} onValueChange={setGrnSupplier}>
-                  <SelectTrigger><SelectValue placeholder="Select supplier…" /></SelectTrigger>
-                  <SelectContent>{MOCK_SUPPLIERS.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                  <SelectTrigger><SelectValue placeholder="Select supplier..." /></SelectTrigger>
+                  <SelectContent>
+                    {suppliersLoading ? (
+                      <div className="p-2"><Skeleton className="h-4 w-full" /></div>
+                    ) : suppliers.map(s => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
@@ -458,8 +431,14 @@ export default function AdminInventory() {
                       <TableRow key={row.id}>
                         <TableCell>
                           <Select value={row.productId} onValueChange={v => updateGrnRow(row.id, "productId", v)}>
-                            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Select product…" /></SelectTrigger>
-                            <SelectContent>{MOCK_STOCK.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Select product..." /></SelectTrigger>
+                            <SelectContent>
+                              {inventoryLoading ? (
+                                <div className="p-2"><Skeleton className="h-4 w-full" /></div>
+                              ) : stockItems.map(p => (
+                                <SelectItem key={p.id} value={p.productId}>{p.productName}</SelectItem>
+                              ))}
+                            </SelectContent>
                           </Select>
                         </TableCell>
                         <TableCell>
@@ -491,7 +470,7 @@ export default function AdminInventory() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground">Notes <span className="text-muted-foreground font-normal">(optional)</span></label>
-                <Textarea placeholder="Additional notes…" value={grnNotes} onChange={e => setGrnNotes(e.target.value)} rows={3} />
+                <Textarea placeholder="Additional notes..." value={grnNotes} onChange={e => setGrnNotes(e.target.value)} rows={3} />
               </div>
               <div className="flex flex-col justify-end">
                 <div className="rounded-lg border border-border bg-muted/30 p-4 text-right">
@@ -509,7 +488,7 @@ export default function AdminInventory() {
                 className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.85)] text-white border-0 gap-2"
               >
                 {submittingGrn ? <Loader2 size={15} className="animate-spin" /> : null}
-                {submittingGrn ? "Creating…" : "Create GRN"}
+                {submittingGrn ? "Creating..." : "Create GRN"}
               </Button>
             </div>
           </div>
@@ -521,7 +500,7 @@ export default function AdminInventory() {
         <TabsContent value="history" className="space-y-4">
           <div className="relative max-w-xs">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search GRN # or supplier…" className="pl-9" value={historySearch} onChange={e => setHistorySearch(e.target.value)} />
+            <Input placeholder="Search GRN # or supplier..." className="pl-9" value={historySearch} onChange={e => setHistorySearch(e.target.value)} />
           </div>
 
           <div className="rounded-lg border border-border overflow-hidden">
@@ -577,7 +556,7 @@ export default function AdminInventory() {
               <div className="grid grid-cols-3 gap-4 text-muted-foreground">
                 <div><span className="text-foreground font-medium">Supplier:</span><br />{viewingGrn.supplierName}</div>
                 <div><span className="text-foreground font-medium">Date:</span><br />{viewingGrn.date}</div>
-                <div><span className="text-foreground font-medium">Reference:</span><br />{viewingGrn.referenceNumber ?? "—"}</div>
+                <div><span className="text-foreground font-medium">Reference:</span><br />{viewingGrn.referenceNumber ?? "\u2014"}</div>
               </div>
 
               <div className="rounded-md border border-border overflow-hidden">
@@ -593,11 +572,11 @@ export default function AdminInventory() {
                   </TableHeader>
                   <TableBody>
                     {viewingGrn.items.map((item, idx) => {
-                      const prod = MOCK_STOCK.find(p => p.id === item.productId);
+                      const prod = stockItems.find(p => p.productId === item.productId);
                       return (
                         <TableRow key={idx}>
-                          <TableCell className="font-medium">{prod?.name ?? item.productId}</TableCell>
-                          <TableCell className="text-muted-foreground">{item.variantLabel || "—"}</TableCell>
+                          <TableCell className="font-medium">{prod?.productName ?? item.productId}</TableCell>
+                          <TableCell className="text-muted-foreground">{item.variantLabel || "\u2014"}</TableCell>
                           <TableCell className="text-right">{item.qty}</TableCell>
                           <TableCell className="text-right">{vnd(item.unitCost)}</TableCell>
                           <TableCell className="text-right font-medium">{vnd(item.qty * item.unitCost)}</TableCell>

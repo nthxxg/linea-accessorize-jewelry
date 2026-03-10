@@ -34,158 +34,70 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminOrders, useUpdateOrderStatus } from "@/hooks/useAdminQueries";
+import type { Order, OrderStatus as ApiOrderStatus, PaymentMethod as ApiPaymentMethod } from "@/types/api.types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "shipping"
-  | "delivered"
-  | "cancelled"
-  | "return_requested";
-
-type PaymentMethod = "COD" | "VNPAY" | "CARD";
-
-interface OrderItem {
-  name: string;
-  variant: string;
-  qty: number;
-  price: number;
-  imageUrl: string;
-}
-
-interface StatusHistoryEntry {
-  status: string;
-  updatedAt: string;
-  updatedBy: string;
-}
-
-interface AdminOrder {
-  id: string;
-  orderNumber: string;
-  customerName: string;
-  customerEmail: string;
-  phone: string;
-  date: string;
-  status: OrderStatus;
-  paymentMethod: PaymentMethod;
-  items: OrderItem[];
-  shippingAddress: string;
-  subtotal: number;
-  shippingFee: number;
-  discount: number;
-  total: number;
-  statusHistory: StatusHistoryEntry[];
-}
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const MOCK_ORDERS: AdminOrder[] = [
-  {
-    id: "1", orderNumber: "ORD-2025-084", customerName: "Nguyễn Thị Lan", customerEmail: "lan.nguyen@email.com", phone: "0901 234 567", date: "2025-01-15T10:23:00Z", status: "shipping", paymentMethod: "VNPAY",
-    items: [{ name: "Pantheon Earrings", variant: "Gold / One Size", qty: 1, price: 2_850_000, imageUrl: "/earrings-collection.png" }, { name: "Eclipse Necklace", variant: "18K Gold / 45cm", qty: 1, price: 4_200_000, imageUrl: "/rings-collection.png" }],
-    shippingAddress: "123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh", subtotal: 7_050_000, shippingFee: 30_000, discount: 0, total: 7_080_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-15T10:23:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-15T11:00:00Z", updatedBy: "Admin" }, { status: "shipping", updatedAt: "2025-01-15T14:00:00Z", updatedBy: "Admin" }],
-  },
-  {
-    id: "2", orderNumber: "ORD-2025-083", customerName: "Trần Minh Châu", customerEmail: "chau.tran@email.com", phone: "0912 345 678", date: "2025-01-14T08:45:00Z", status: "confirmed", paymentMethod: "CARD",
-    items: [{ name: "Halo Ring", variant: "Gold / Size 6", qty: 1, price: 2_850_000, imageUrl: "/rings-collection.png" }],
-    shippingAddress: "45 Lê Lợi, Quận 3, TP. Hồ Chí Minh", subtotal: 2_850_000, shippingFee: 30_000, discount: 285_000, total: 2_595_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-14T08:45:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-14T09:30:00Z", updatedBy: "Admin" }],
-  },
-  {
-    id: "3", orderNumber: "ORD-2025-082", customerName: "Lê Thùy Linh", customerEmail: "linh.le@email.com", phone: "0923 456 789", date: "2025-01-14T07:12:00Z", status: "delivered", paymentMethod: "COD",
-    items: [{ name: "Shadowline Bracelet", variant: "Silver / M", qty: 1, price: 2_250_000, imageUrl: "/arcus-bracelet.png" }, { name: "Oblique Cuff", variant: "Gold / L", qty: 2, price: 1_950_000, imageUrl: "/arcus-bracelet.png" }, { name: "Organic Drop Earrings", variant: "Gold / One Size", qty: 1, price: 1_650_000, imageUrl: "/earrings-collection.png" }],
-    shippingAddress: "78 Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh", subtotal: 7_800_000, shippingFee: 0, discount: 780_000, total: 7_020_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-14T07:12:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-14T08:00:00Z", updatedBy: "Admin" }, { status: "shipping", updatedAt: "2025-01-14T10:00:00Z", updatedBy: "Admin" }, { status: "delivered", updatedAt: "2025-01-14T16:30:00Z", updatedBy: "System" }],
-  },
-  {
-    id: "4", orderNumber: "ORD-2025-081", customerName: "Phạm Hà Phương", customerEmail: "phuong.pham@email.com", phone: "0934 567 890", date: "2025-01-13T15:30:00Z", status: "return_requested", paymentMethod: "VNPAY",
-    items: [{ name: "Eclipse Necklace", variant: "18K Gold / 45cm", qty: 1, price: 4_200_000, imageUrl: "/rings-collection.png" }],
-    shippingAddress: "12 Đinh Tiên Hoàng, Quận Bình Thạnh, TP. Hồ Chí Minh", subtotal: 4_200_000, shippingFee: 30_000, discount: 0, total: 4_230_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-10T08:00:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-10T09:00:00Z", updatedBy: "Admin" }, { status: "shipping", updatedAt: "2025-01-11T10:00:00Z", updatedBy: "Admin" }, { status: "delivered", updatedAt: "2025-01-12T14:00:00Z", updatedBy: "System" }, { status: "return_requested", updatedAt: "2025-01-13T15:30:00Z", updatedBy: "Customer" }],
-  },
-  {
-    id: "5", orderNumber: "ORD-2025-080", customerName: "Vũ Bích Ngọc", customerEmail: "ngoc.vu@email.com", phone: "0945 678 901", date: "2025-01-13T11:20:00Z", status: "cancelled", paymentMethod: "CARD",
-    items: [{ name: "Link Chain Bracelet", variant: "Gold / 18cm", qty: 1, price: 2_100_000, imageUrl: "/arcus-bracelet.png" }],
-    shippingAddress: "56 Pasteur, Quận 3, TP. Hồ Chí Minh", subtotal: 2_100_000, shippingFee: 30_000, discount: 0, total: 2_130_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-13T11:20:00Z", updatedBy: "System" }, { status: "cancelled", updatedAt: "2025-01-13T12:00:00Z", updatedBy: "Customer" }],
-  },
-  {
-    id: "6", orderNumber: "ORD-2025-079", customerName: "Đặng Thị Mai", customerEmail: "mai.dang@email.com", phone: "0956 789 012", date: "2025-01-12T09:05:00Z", status: "pending", paymentMethod: "COD",
-    items: [{ name: "Pantheon Ring", variant: "Gold / Size 7", qty: 1, price: 3_150_000, imageUrl: "/rings-collection.png" }],
-    shippingAddress: "99 Cách Mạng Tháng 8, Quận 10, TP. Hồ Chí Minh", subtotal: 3_150_000, shippingFee: 30_000, discount: 0, total: 3_180_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-12T09:05:00Z", updatedBy: "System" }],
-  },
-  {
-    id: "7", orderNumber: "ORD-2025-078", customerName: "Hoàng Thu Hương", customerEmail: "huong.hoang@email.com", phone: "0967 890 123", date: "2025-01-12T08:00:00Z", status: "confirmed", paymentMethod: "VNPAY",
-    items: [{ name: "Halo Necklace", variant: "Diamond Pavé / 45cm", qty: 1, price: 5_100_000, imageUrl: "/rings-collection.png" }, { name: "Halo Ring", variant: "Gold / Size 5", qty: 1, price: 2_850_000, imageUrl: "/rings-collection.png" }],
-    shippingAddress: "34 Lý Tự Trọng, Quận 1, TP. Hồ Chí Minh", subtotal: 7_950_000, shippingFee: 0, discount: 795_000, total: 7_155_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-12T08:00:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-12T09:00:00Z", updatedBy: "Admin" }],
-  },
-  {
-    id: "8", orderNumber: "ORD-2025-077", customerName: "Bùi Ngọc Anh", customerEmail: "anh.bui@email.com", phone: "0978 901 234", date: "2025-01-11T16:45:00Z", status: "delivered", paymentMethod: "CARD",
-    items: [{ name: "Eclipse Stud Earrings", variant: "Gold / One Size", qty: 1, price: 1_350_000, imageUrl: "/earrings-collection.png" }],
-    shippingAddress: "67 Nguyễn Đình Chiểu, Quận 3, TP. Hồ Chí Minh", subtotal: 1_350_000, shippingFee: 30_000, discount: 0, total: 1_380_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-11T16:45:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-11T17:00:00Z", updatedBy: "Admin" }, { status: "shipping", updatedAt: "2025-01-11T18:00:00Z", updatedBy: "Admin" }, { status: "delivered", updatedAt: "2025-01-11T22:00:00Z", updatedBy: "System" }],
-  },
-  {
-    id: "9", orderNumber: "ORD-2025-076", customerName: "Ngô Thị Hoa", customerEmail: "hoa.ngo@email.com", phone: "0989 012 345", date: "2025-01-10T14:00:00Z", status: "shipping", paymentMethod: "VNPAY",
-    items: [{ name: "Lintel Pendant", variant: "Gold / 45cm", qty: 1, price: 3_000_000, imageUrl: "/span-bracelet.png" }],
-    shippingAddress: "88 Trần Hưng Đạo, Quận 5, TP. Hồ Chí Minh", subtotal: 3_000_000, shippingFee: 30_000, discount: 0, total: 3_030_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-10T14:00:00Z", updatedBy: "System" }, { status: "confirmed", updatedAt: "2025-01-10T15:00:00Z", updatedBy: "Admin" }, { status: "shipping", updatedAt: "2025-01-10T17:00:00Z", updatedBy: "Admin" }],
-  },
-  {
-    id: "10", orderNumber: "ORD-2025-075", customerName: "Đinh Thị Hà", customerEmail: "ha.dinh@email.com", phone: "0990 123 456", date: "2025-01-09T10:30:00Z", status: "pending", paymentMethod: "COD",
-    items: [{ name: "Circular Pendant", variant: "Gold Vermeil / 40cm", qty: 1, price: 2_400_000, imageUrl: "/rings-collection.png" }, { name: "Eclipse Stud Earrings", variant: "Gold / One Size", qty: 1, price: 1_350_000, imageUrl: "/earrings-collection.png" }],
-    shippingAddress: "21 Võ Văn Tần, Quận 3, TP. Hồ Chí Minh", subtotal: 3_750_000, shippingFee: 30_000, discount: 0, total: 3_780_000,
-    statusHistory: [{ status: "pending", updatedAt: "2025-01-09T10:30:00Z", updatedBy: "System" }],
-  },
-];
+type TabStatus =
+  | "all"
+  | "PENDING"
+  | "CONFIRMED"
+  | "PACKAGING"
+  | "SHIPPING"
+  | "DELIVERED"
+  | "CANCELLED"
+  | "RETURN_REQUESTED"
+  | "RETURNED";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<
-  OrderStatus,
+  ApiOrderStatus,
   { label: string; badge: string }
 > = {
-  pending:          { label: "Pending",          badge: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  confirmed:        { label: "Confirmed",        badge: "bg-blue-100 text-blue-700 border-blue-200" },
-  shipping:         { label: "Shipping",         badge: "bg-purple-100 text-purple-700 border-purple-200" },
-  delivered:        { label: "Delivered",        badge: "bg-green-100 text-green-700 border-green-200" },
-  cancelled:        { label: "Cancelled",        badge: "bg-red-100 text-red-600 border-red-200" },
-  return_requested: { label: "Return Requested", badge: "bg-orange-100 text-orange-700 border-orange-200" },
+  PENDING:          { label: "Pending",          badge: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+  CONFIRMED:        { label: "Confirmed",        badge: "bg-blue-100 text-blue-700 border-blue-200" },
+  PACKAGING:        { label: "Packaging",        badge: "bg-indigo-100 text-indigo-700 border-indigo-200" },
+  SHIPPING:         { label: "Shipping",         badge: "bg-purple-100 text-purple-700 border-purple-200" },
+  DELIVERED:        { label: "Delivered",        badge: "bg-green-100 text-green-700 border-green-200" },
+  CANCELLED:        { label: "Cancelled",        badge: "bg-red-100 text-red-600 border-red-200" },
+  RETURN_REQUESTED: { label: "Return Requested", badge: "bg-orange-100 text-orange-700 border-orange-200" },
+  RETURNED:         { label: "Returned",         badge: "bg-gray-100 text-gray-600 border-gray-200" },
 };
 
-const PAYMENT_CONFIG: Record<PaymentMethod, string> = {
-  COD:   "bg-gray-100 text-gray-600 border-gray-200",
-  VNPAY: "bg-sky-100 text-sky-700 border-sky-200",
-  CARD:  "bg-violet-100 text-violet-700 border-violet-200",
+const PAYMENT_CONFIG: Record<ApiPaymentMethod, string> = {
+  COD:           "bg-gray-100 text-gray-600 border-gray-200",
+  VNPAY:         "bg-sky-100 text-sky-700 border-sky-200",
+  BANK_TRANSFER: "bg-violet-100 text-violet-700 border-violet-200",
 };
 
-// Valid next states per status
-const NEXT_STATES: Record<OrderStatus, OrderStatus[]> = {
-  pending:          ["confirmed", "cancelled"],
-  confirmed:        ["shipping", "cancelled"],
-  shipping:         ["delivered"],
-  delivered:        ["return_requested"],
-  cancelled:        [],
-  return_requested: [],
+const NEXT_STATES: Record<ApiOrderStatus, ApiOrderStatus[]> = {
+  PENDING:          ["CONFIRMED", "CANCELLED"],
+  CONFIRMED:        ["PACKAGING", "CANCELLED"],
+  PACKAGING:        ["SHIPPING", "CANCELLED"],
+  SHIPPING:         ["DELIVERED"],
+  DELIVERED:        ["RETURN_REQUESTED"],
+  CANCELLED:        [],
+  RETURN_REQUESTED: ["RETURNED"],
+  RETURNED:         [],
 };
 
-const TABS: { value: OrderStatus | "all"; label: string }[] = [
-  { value: "all",             label: "All" },
-  { value: "pending",         label: "Pending" },
-  { value: "confirmed",       label: "Confirmed" },
-  { value: "shipping",        label: "Shipping" },
-  { value: "delivered",       label: "Delivered" },
-  { value: "cancelled",       label: "Cancelled" },
-  { value: "return_requested",label: "Return Requested" },
+const TABS: { value: TabStatus; label: string }[] = [
+  { value: "all",              label: "All" },
+  { value: "PENDING",          label: "Pending" },
+  { value: "CONFIRMED",        label: "Confirmed" },
+  { value: "PACKAGING",        label: "Packaging" },
+  { value: "SHIPPING",         label: "Shipping" },
+  { value: "DELIVERED",        label: "Delivered" },
+  { value: "CANCELLED",        label: "Cancelled" },
+  { value: "RETURN_REQUESTED", label: "Return Requested" },
+  { value: "RETURNED",         label: "Returned" },
 ];
 
 function formatVND(n: number) {
-  return "₫ " + n.toLocaleString("vi-VN");
+  return `₫${n.toLocaleString("vi-VN")}`;
 }
 
 function formatDate(iso: string) {
@@ -198,20 +110,24 @@ function OrderDetailSheet({
   order,
   onClose,
   onStatusUpdate,
+  isUpdating,
 }: {
-  order: AdminOrder | null;
+  order: Order | null;
   onClose: () => void;
-  onStatusUpdate: (id: string, newStatus: OrderStatus) => void;
+  onStatusUpdate: (id: string, newStatus: ApiOrderStatus) => void;
+  isUpdating: boolean;
 }) {
-  const [nextStatus, setNextStatus] = useState<OrderStatus | "">("");
+  const [nextStatus, setNextStatus] = useState<ApiOrderStatus | "">("");
 
   if (!order) return null;
 
-  const nextStates = NEXT_STATES[order.status];
+  const nextStates = NEXT_STATES[order.orderStatus];
+
+  const subtotal = order.totalAmount;
 
   const handleUpdate = () => {
     if (!nextStatus) return;
-    onStatusUpdate(order.id, nextStatus as OrderStatus);
+    onStatusUpdate(order.id, nextStatus as ApiOrderStatus);
     setNextStatus("");
   };
 
@@ -226,15 +142,15 @@ function OrderDetailSheet({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <SheetTitle className="font-mono text-sm font-semibold truncate">
-                {order.orderNumber}
+                {order.orderCode}
               </SheetTitle>
               <span
                 className={cn(
                   "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0",
-                  STATUS_CONFIG[order.status].badge
+                  STATUS_CONFIG[order.orderStatus].badge
                 )}
               >
-                {STATUS_CONFIG[order.status].label}
+                {STATUS_CONFIG[order.orderStatus].label}
               </span>
             </div>
             <button
@@ -254,9 +170,8 @@ function OrderDetailSheet({
                 Customer
               </h4>
               <div className="space-y-1 text-sm">
-                <p className="font-medium text-foreground">{order.customerName}</p>
-                <p className="text-muted-foreground">{order.customerEmail}</p>
-                <p className="text-muted-foreground">{order.phone}</p>
+                <p className="font-medium text-foreground">{order.recipientName}</p>
+                <p className="text-muted-foreground">{order.recipientPhone}</p>
               </div>
             </section>
             <Separator />
@@ -276,18 +191,18 @@ function OrderDetailSheet({
                 Items ({order.items.length})
               </h4>
               <div className="space-y-3">
-                {order.items.map((item, i) => (
-                  <div key={i} className="flex items-center gap-3">
+                {order.items.map((item) => (
+                  <div key={item.id} className="flex items-center gap-3">
                     <img
-                      src={item.imageUrl}
-                      alt={item.name}
+                      src={item.productImage || "/placeholder.svg"}
+                      alt={item.productName}
                       className="w-12 h-12 rounded-lg object-cover bg-muted shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{item.variant} · Qty {item.qty}</p>
+                      <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">Qty {item.quantity}</p>
                     </div>
-                    <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.price * item.qty)}</p>
+                    <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.totalPrice)}</p>
                   </div>
                 ))}
               </div>
@@ -302,22 +217,22 @@ function OrderDetailSheet({
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span className="text-foreground">{formatVND(order.subtotal)}</span>
+                  <span className="text-foreground">{formatVND(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Shipping</span>
                   <span className="text-foreground">{order.shippingFee === 0 ? "Free" : formatVND(order.shippingFee)}</span>
                 </div>
-                {order.discount > 0 && (
+                {order.discountAmount > 0 && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Discount</span>
-                    <span className="text-green-600">− {formatVND(order.discount)}</span>
+                    <span className="text-green-600">{`\u2212 ${formatVND(order.discountAmount)}`}</span>
                   </div>
                 )}
                 <Separator className="my-2" />
                 <div className="flex justify-between font-semibold">
                   <span className="text-foreground">Total</span>
-                  <span className="text-foreground">{formatVND(order.total)}</span>
+                  <span className="text-foreground">{formatVND(order.finalAmount)}</span>
                 </div>
               </div>
             </section>
@@ -334,22 +249,54 @@ function OrderDetailSheet({
             </section>
             <Separator />
 
-            {/* 6. Status update */}
+            {/* 6. Notes */}
+            {(order.customerNote || order.staffNote || order.trackingNumber) && (
+              <>
+                <section>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                    Notes
+                  </h4>
+                  <div className="space-y-2 text-sm">
+                    {order.trackingNumber && (
+                      <div>
+                        <p className="text-xs text-muted-foreground">Tracking Number</p>
+                        <p className="font-mono text-foreground">{order.trackingNumber}</p>
+                      </div>
+                    )}
+                    {order.customerNote && (
+                      <div>
+                        <p className="text-xs text-muted-foreground">Customer Note</p>
+                        <p className="text-foreground">{order.customerNote}</p>
+                      </div>
+                    )}
+                    {order.staffNote && (
+                      <div>
+                        <p className="text-xs text-muted-foreground">Staff Note</p>
+                        <p className="text-foreground">{order.staffNote}</p>
+                      </div>
+                    )}
+                  </div>
+                </section>
+                <Separator />
+              </>
+            )}
+
+            {/* 7. Status update */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 Status Update
               </h4>
               <div className="mb-3">
                 <p className="text-xs text-muted-foreground mb-1">Current status</p>
-                <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_CONFIG[order.status].badge)}>
-                  {STATUS_CONFIG[order.status].label}
+                <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_CONFIG[order.orderStatus].badge)}>
+                  {STATUS_CONFIG[order.orderStatus].label}
                 </span>
               </div>
               {nextStates.length > 0 ? (
                 <div className="flex gap-2">
-                  <Select value={nextStatus} onValueChange={(v) => setNextStatus(v as OrderStatus)}>
+                  <Select value={nextStatus} onValueChange={(v) => setNextStatus(v as ApiOrderStatus)}>
                     <SelectTrigger className="rounded-none h-9 flex-1 text-sm">
-                      <SelectValue placeholder="Select new status…" />
+                      <SelectValue placeholder="Select new status\u2026" />
                     </SelectTrigger>
                     <SelectContent>
                       {nextStates.map((s) => (
@@ -359,35 +306,16 @@ function OrderDetailSheet({
                   </Select>
                   <Button
                     onClick={handleUpdate}
-                    disabled={!nextStatus}
+                    disabled={!nextStatus || isUpdating}
                     className="rounded-none h-9 px-4 font-light shrink-0"
                     style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
                   >
-                    Update
+                    {isUpdating ? "Updating\u2026" : "Update"}
                   </Button>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground">No further status updates available.</p>
               )}
-
-              {/* Status history */}
-              <div className="mt-4 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">History</p>
-                {[...order.statusHistory].reverse().map((h, i) => (
-                  <div key={i} className="flex items-start gap-2 text-xs">
-                    <div
-                      className="w-1.5 h-1.5 rounded-full mt-1 shrink-0"
-                      style={{ background: i === 0 ? "hsl(var(--gold))" : "hsl(var(--border))" }}
-                    />
-                    <div>
-                      <span className={cn("font-medium", i === 0 ? "text-foreground" : "text-muted-foreground")}>
-                        {STATUS_CONFIG[h.status as OrderStatus]?.label ?? h.status}
-                      </span>
-                      <span className="text-muted-foreground"> · {formatDate(h.updatedAt)} · {h.updatedBy}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </section>
           </div>
         </div>
@@ -396,64 +324,88 @@ function OrderDetailSheet({
   );
 }
 
+// ─── Loading Skeleton ─────────────────────────────────────────────────────────
+
+function OrderTableSkeleton() {
+  return (
+    <div className="bg-background rounded-2xl shadow-sm border border-border overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="border-b border-border">
+            <tr className="text-left">
+              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">Order #</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Customer</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Date</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">Items</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">Total</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">Payment</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
+              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <tr key={i}>
+                <td className="px-5 py-3"><Skeleton className="h-4 w-24" /></td>
+                <td className="px-4 py-3">
+                  <Skeleton className="h-4 w-32 mb-1" />
+                  <Skeleton className="h-3 w-40" />
+                </td>
+                <td className="px-4 py-3 hidden md:table-cell"><Skeleton className="h-4 w-24" /></td>
+                <td className="px-4 py-3 hidden lg:table-cell"><Skeleton className="h-8 w-20" /></td>
+                <td className="px-4 py-3 text-right"><Skeleton className="h-4 w-24 ml-auto" /></td>
+                <td className="px-4 py-3 hidden xl:table-cell"><Skeleton className="h-5 w-16" /></td>
+                <td className="px-4 py-3"><Skeleton className="h-5 w-20" /></td>
+                <td className="px-5 py-3 text-right"><Skeleton className="h-7 w-12 ml-auto" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 const PER_PAGE = 15;
 
 export default function AdminOrders() {
-  const [orders, setOrders] = useState<AdminOrder[]>(MOCK_ORDERS);
-  const [activeTab, setActiveTab] = useState<OrderStatus | "all">("all");
+  const [activeTab, setActiveTab] = useState<TabStatus>("all");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [page, setPage] = useState(1);
-  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
-  const tabCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: orders.length };
-    orders.forEach((o) => {
-      counts[o.status] = (counts[o.status] ?? 0) + 1;
+  const queryParams = useMemo(() => ({
+    page,
+    limit: PER_PAGE,
+    ...(activeTab !== "all" && { status: activeTab }),
+    ...(search.trim() && { search: search.trim() }),
+    ...(dateFrom && { dateFrom: format(dateFrom, "yyyy-MM-dd") }),
+    ...(dateTo && { dateTo: format(dateTo, "yyyy-MM-dd") }),
+  }), [page, activeTab, search, dateFrom, dateTo]);
+
+  const { data: response, isLoading } = useAdminOrders(queryParams);
+  const updateStatusMutation = useUpdateOrderStatus();
+
+  const orders = response?.data ?? [];
+  const pagination = response?.pagination;
+  const totalPages = pagination?.totalPages ?? 1;
+  const totalCount = pagination?.total ?? 0;
+
+  const handleStatusUpdate = (id: string, newStatus: ApiOrderStatus) => {
+    updateStatusMutation.mutate({ id, status: newStatus }, {
+      onSuccess: () => {
+        if (selectedOrder?.id === id) {
+          setSelectedOrder(null);
+        }
+      },
     });
-    return counts;
-  }, [orders]);
-
-  const filtered = useMemo(() => {
-    let list = orders;
-    if (activeTab !== "all") list = list.filter((o) => o.status === activeTab);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((o) => o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.customerEmail.toLowerCase().includes(q));
-    }
-    if (dateFrom) list = list.filter((o) => new Date(o.date) >= dateFrom);
-    if (dateTo) {
-      const end = new Date(dateTo); end.setHours(23, 59, 59);
-      list = list.filter((o) => new Date(o.date) <= end);
-    }
-    return list;
-  }, [orders, activeTab, search, dateFrom, dateTo]);
-
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-
-  const handleStatusUpdate = (id: string, newStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== id) return o;
-        const updated = {
-          ...o,
-          status: newStatus,
-          statusHistory: [
-            ...o.statusHistory,
-            { status: newStatus, updatedAt: new Date().toISOString(), updatedBy: "Admin" },
-          ],
-        };
-        if (selectedOrder?.id === id) setSelectedOrder(updated);
-        return updated;
-      })
-    );
   };
 
-  const handleTabChange = (tab: OrderStatus | "all") => {
+  const handleTabChange = (tab: TabStatus) => {
     setActiveTab(tab);
     setPage(1);
   };
@@ -463,7 +415,6 @@ export default function AdminOrders() {
       {/* ── Status Tabs ── */}
       <div className="flex gap-0 border-b border-border overflow-x-auto">
         {TABS.map((tab) => {
-          const count = tabCounts[tab.value] ?? 0;
           const isActive = activeTab === tab.value;
           return (
             <button
@@ -477,19 +428,6 @@ export default function AdminOrders() {
               )}
             >
               {tab.label}
-              {count > 0 && (
-                <span
-                  className={cn(
-                    "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
-                    isActive
-                      ? "text-white"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                  style={isActive ? { background: "hsl(var(--gold))" } : undefined}
-                >
-                  {count}
-                </span>
-              )}
             </button>
           );
         })}
@@ -516,7 +454,7 @@ export default function AdminOrders() {
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
-            <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className="p-3 pointer-events-auto" />
+            <Calendar mode="single" selected={dateFrom} onSelect={(d) => { setDateFrom(d); setPage(1); }} initialFocus className="p-3 pointer-events-auto" />
           </PopoverContent>
         </Popover>
 
@@ -529,13 +467,13 @@ export default function AdminOrders() {
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
-            <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className="p-3 pointer-events-auto" />
+            <Calendar mode="single" selected={dateTo} onSelect={(d) => { setDateTo(d); setPage(1); }} initialFocus className="p-3 pointer-events-auto" />
           </PopoverContent>
         </Popover>
 
         {(dateFrom || dateTo) && (
           <button
-            onClick={() => { setDateFrom(undefined); setDateTo(undefined); }}
+            onClick={() => { setDateFrom(undefined); setDateTo(undefined); setPage(1); }}
             className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
           >
             <X size={12} /> Clear dates
@@ -548,142 +486,149 @@ export default function AdminOrders() {
       </div>
 
       {/* ── Table ── */}
-      <div className="bg-background rounded-2xl shadow-sm border border-border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border">
-              <tr className="text-left">
-                <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">Order #</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Customer</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Date</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">Items</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">Total</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">Payment</th>
-                <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
-                <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {paginated.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-16 text-center text-muted-foreground text-sm">
-                    No orders found
-                  </td>
+      {isLoading ? (
+        <OrderTableSkeleton />
+      ) : (
+        <div className="bg-background rounded-2xl shadow-sm border border-border overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border">
+                <tr className="text-left">
+                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">Order #</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Customer</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Date</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">Items</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">Total</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">Payment</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
+                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Action</th>
                 </tr>
-              ) : paginated.map((order) => (
-                <tr key={order.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3">
-                    <span className="font-mono text-xs font-semibold text-foreground">{order.orderNumber}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="text-sm text-foreground">{order.customerName}</p>
-                    <p className="text-xs text-muted-foreground">{order.customerEmail}</p>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground hidden md:table-cell whitespace-nowrap">
-                    {formatDate(order.date)}
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <div className="flex items-center gap-2">
-                      <img src={order.items[0].imageUrl} alt="" className="w-8 h-8 rounded object-cover bg-muted" />
-                      <span className="text-xs text-muted-foreground">{order.items.length} item{order.items.length > 1 ? "s" : ""}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm font-medium text-foreground whitespace-nowrap">
-                    {formatVND(order.total)}
-                  </td>
-                  <td className="px-4 py-3 hidden xl:table-cell">
-                    <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", PAYMENT_CONFIG[order.paymentMethod])}>
-                      {order.paymentMethod}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap", STATUS_CONFIG[order.status].badge)}>
-                      {STATUS_CONFIG[order.status].label}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelectedOrder(order)}
-                        className="h-7 px-3 rounded-none text-xs"
-                      >
-                        View
-                      </Button>
-                      <PrintDocuments
-                        order={{
-                          id: order.id,
-                          orderNumber: order.orderNumber,
-                          orderedAt: order.date,
-                          customer: {
-                            fullName: order.customerName,
-                            email: order.customerEmail,
-                            phone: order.phone,
-                            address: order.shippingAddress,
-                          },
-                          items: order.items.map((i) => ({
-                            productName: i.name,
-                            variant: i.variant,
-                            quantity: i.qty,
-                            unitPrice: i.price,
-                            subtotal: i.price * i.qty,
-                          })),
-                          subtotal: order.subtotal,
-                          shippingFee: order.shippingFee,
-                          discount: order.discount,
-                          total: order.total,
-                          paymentMethod: order.paymentMethod as PrintableOrder["paymentMethod"],
-                          paymentStatus:
-                            order.status === "delivered"
-                              ? "paid"
-                              : order.status === "cancelled"
-                              ? "refunded"
-                              : "pending",
-                        }}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-            <p className="text-xs text-muted-foreground">
-              Showing {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, filtered.length)} of {filtered.length}
-            </p>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 w-7 p-0 rounded-none">
-                <ChevronLeft size={13} />
-              </Button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Button
-                  key={p}
-                  variant={p === page ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setPage(p)}
-                  className={cn("h-7 w-7 p-0 rounded-none text-xs", p === page && "bg-foreground text-background")}
-                >
-                  {p}
-                </Button>
-              ))}
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="h-7 w-7 p-0 rounded-none">
-                <ChevronRight size={13} />
-              </Button>
-            </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-16 text-center text-muted-foreground text-sm">
+                      No orders found
+                    </td>
+                  </tr>
+                ) : orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-muted/20 transition-colors">
+                    <td className="px-5 py-3">
+                      <span className="font-mono text-xs font-semibold text-foreground">{order.orderCode}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="text-sm text-foreground">{order.recipientName}</p>
+                      <p className="text-xs text-muted-foreground">{order.recipientPhone}</p>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground hidden md:table-cell whitespace-nowrap">
+                      {formatDate(order.createdAt)}
+                    </td>
+                    <td className="px-4 py-3 hidden lg:table-cell">
+                      <div className="flex items-center gap-2">
+                        {order.items[0]?.productImage && (
+                          <img src={order.items[0].productImage} alt="" className="w-8 h-8 rounded object-cover bg-muted" />
+                        )}
+                        <span className="text-xs text-muted-foreground">{order.items.length} item{order.items.length > 1 ? "s" : ""}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right text-sm font-medium text-foreground whitespace-nowrap">
+                      {formatVND(order.finalAmount)}
+                    </td>
+                    <td className="px-4 py-3 hidden xl:table-cell">
+                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", PAYMENT_CONFIG[order.paymentMethod])}>
+                        {order.paymentMethod}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap", STATUS_CONFIG[order.orderStatus].badge)}>
+                        {STATUS_CONFIG[order.orderStatus].label}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedOrder(order)}
+                          className="h-7 px-3 rounded-none text-xs"
+                        >
+                          View
+                        </Button>
+                        <PrintDocuments
+                          order={{
+                            id: order.id,
+                            orderNumber: order.orderCode,
+                            orderedAt: order.createdAt,
+                            customer: {
+                              fullName: order.recipientName,
+                              email: "",
+                              phone: order.recipientPhone,
+                              address: order.shippingAddress,
+                            },
+                            items: order.items.map((i) => ({
+                              productName: i.productName,
+                              variant: "",
+                              quantity: i.quantity,
+                              unitPrice: i.unitPrice,
+                              subtotal: i.totalPrice,
+                            })),
+                            subtotal: order.totalAmount,
+                            shippingFee: order.shippingFee,
+                            discount: order.discountAmount,
+                            total: order.finalAmount,
+                            paymentMethod: order.paymentMethod as PrintableOrder["paymentMethod"],
+                            paymentStatus:
+                              order.paymentStatus === "PAID"
+                                ? "paid"
+                                : order.paymentStatus === "REFUNDED"
+                                ? "refunded"
+                                : "pending",
+                          }}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-5 py-3 border-t border-border">
+              <p className="text-xs text-muted-foreground">
+                Showing {(page - 1) * PER_PAGE + 1}&ndash;{Math.min(page * PER_PAGE, totalCount)} of {totalCount}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 w-7 p-0 rounded-none">
+                  <ChevronLeft size={13} />
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <Button
+                    key={p}
+                    variant={p === page ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setPage(p)}
+                    className={cn("h-7 w-7 p-0 rounded-none text-xs", p === page && "bg-foreground text-background")}
+                  >
+                    {p}
+                  </Button>
+                ))}
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="h-7 w-7 p-0 rounded-none">
+                  <ChevronRight size={13} />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Detail Sheet ── */}
       <OrderDetailSheet
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
         onStatusUpdate={handleStatusUpdate}
+        isUpdating={updateStatusMutation.isPending}
       />
     </div>
   );
