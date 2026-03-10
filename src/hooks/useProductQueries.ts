@@ -1,0 +1,47 @@
+import { useQuery } from '@tanstack/react-query';
+import { productService } from '@/services/productService';
+import type { ProductQueryParams } from '@/services/productService';
+
+export function useProducts(params?: ProductQueryParams) {
+  return useQuery({
+    queryKey: ['products', params],
+    queryFn: () => productService.getProducts(params),
+  });
+}
+
+export function useProduct(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['product', slug],
+    queryFn: () => productService.getProduct(slug!),
+    enabled: !!slug,
+  });
+}
+
+export function useFeaturedProducts(limit = 8) {
+  return useQuery({
+    queryKey: ['products', 'featured', limit],
+    queryFn: () => productService.getFeaturedProducts(limit),
+  });
+}
+
+export function useRelatedProducts(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['products', 'related', slug],
+    queryFn: () => productService.getRelatedProducts(slug!),
+    enabled: !!slug,
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: productService.getCategories,
+  });
+}
+
+export function useBrands() {
+  return useQuery({
+    queryKey: ['brands'],
+    queryFn: productService.getBrands,
+  });
+}
