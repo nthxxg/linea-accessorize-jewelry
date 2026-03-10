@@ -1,221 +1,96 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "react-router-dom";
 import Pagination from "./Pagination";
-import pantheonImage from "@/assets/pantheon.jpg";
-import eclipseImage from "@/assets/eclipse.jpg";
-import haloImage from "@/assets/halo.jpg";
-import obliqueImage from "@/assets/oblique.jpg";
-import lintelImage from "@/assets/lintel.jpg";
-import shadowlineImage from "@/assets/shadowline.jpg";
-import organicEarring from "@/assets/organic-earring.png";
-import linkBracelet from "@/assets/link-bracelet.png";
+import type { ProductListItem } from "@/types/api.types";
 
-interface Product {
-  id: number;
-  name: string;
-  category: string;
-  price: string;
-  image: string;
-  isNew?: boolean;
+function formatPrice(price: number, discountPrice?: number | null) {
+  const display = discountPrice ?? price;
+  return `₫${display.toLocaleString("vi-VN")}`;
 }
 
-// Extended product list for category page
-const products: Product[] = [
-  {
-    id: 1,
-    name: "Pantheon",
-    category: "Earrings",
-    price: "€2,850",
-    image: pantheonImage,
-    isNew: true,
-  },
-  {
-    id: 2,
-    name: "Eclipse",
-    category: "Bracelets",
-    price: "€3,200",
-    image: eclipseImage,
-  },
-  {
-    id: 3,
-    name: "Halo",
-    category: "Earrings",
-    price: "€1,950",
-    image: haloImage,
-    isNew: true,
-  },
-  {
-    id: 4,
-    name: "Oblique",
-    category: "Earrings",
-    price: "€1,650",
-    image: obliqueImage,
-  },
-  {
-    id: 5,
-    name: "Lintel",
-    category: "Earrings",
-    price: "€2,250",
-    image: lintelImage,
-  },
-  {
-    id: 6,
-    name: "Shadowline",
-    category: "Bracelets",
-    price: "€3,950",
-    image: shadowlineImage,
-  },
-  {
-    id: 7,
-    name: "Meridian",
-    category: "Earrings",
-    price: "€2,450",
-    image: pantheonImage,
-  },
-  {
-    id: 8,
-    name: "Vertex",
-    category: "Bracelets",
-    price: "€2,800",
-    image: eclipseImage,
-  },
-  {
-    id: 9,
-    name: "Apex",
-    category: "Earrings",
-    price: "€1,550",
-    image: haloImage,
-  },
-  {
-    id: 10,
-    name: "Zenith",
-    category: "Earrings",
-    price: "€1,850",
-    image: obliqueImage,
-  },
-  {
-    id: 11,
-    name: "Prism",
-    category: "Earrings",
-    price: "€2,050",
-    image: lintelImage,
-  },
-  {
-    id: 12,
-    name: "Radiant",
-    category: "Bracelets",
-    price: "€3,650",
-    image: shadowlineImage,
-  },
-  {
-    id: 13,
-    name: "Stellar",
-    category: "Earrings",
-    price: "€2,150",
-    image: pantheonImage,
-  },
-  {
-    id: 14,
-    name: "Cosmos",
-    category: "Bracelets",
-    price: "€2,950",
-    image: eclipseImage,
-  },
-  {
-    id: 15,
-    name: "Aurora",
-    category: "Earrings",
-    price: "€1,750",
-    image: haloImage,
-  },
-  {
-    id: 16,
-    name: "Nebula",
-    category: "Earrings",
-    price: "€1,850",
-    image: obliqueImage,
-  },
-  {
-    id: 17,
-    name: "Orbit",
-    category: "Earrings",
-    price: "€2,350",
-    image: lintelImage,
-  },
-  {
-    id: 18,
-    name: "Galaxy",
-    category: "Bracelets",
-    price: "€3,450",
-    image: shadowlineImage,
-  },
-  {
-    id: 19,
-    name: "Lunar",
-    category: "Earrings",
-    price: "€2,050",
-    image: pantheonImage,
-  },
-  {
-    id: 20,
-    name: "Solar",
-    category: "Bracelets",
-    price: "€3,150",
-    image: eclipseImage,
-  },
-  {
-    id: 21,
-    name: "Astral",
-    category: "Earrings",
-    price: "€1,650",
-    image: haloImage,
-  },
-  {
-    id: 22,
-    name: "Cosmic",
-    category: "Earrings",
-    price: "€1,950",
-    image: obliqueImage,
-  },
-  {
-    id: 23,
-    name: "Celestial",
-    category: "Earrings",
-    price: "€2,250",
-    image: lintelImage,
-  },
-  {
-    id: 24,
-    name: "Ethereal",
-    category: "Bracelets",
-    price: "€3,750",
-    image: shadowlineImage,
-  },
-];
+function getPrimaryImage(images: ProductListItem["images"]): string {
+  const primary = images.find((img) => img.isPrimary);
+  return primary?.url ?? images[0]?.url ?? "/placeholder.svg";
+}
 
-const ProductGrid = () => {
+function getSecondaryImage(images: ProductListItem["images"]): string | null {
+  if (images.length < 2) return null;
+  const nonPrimary = images.find((img) => !img.isPrimary);
+  return nonPrimary?.url ?? null;
+}
+
+interface ProductGridProps {
+  products?: ProductListItem[];
+  isLoading?: boolean;
+  pagination?: {
+    page: number;
+    totalPages: number;
+  };
+  onPageChange?: (page: number) => void;
+}
+
+const ProductGridSkeleton = () => (
+  <section className="w-full px-6 mb-16">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i}>
+          <Skeleton className="aspect-square w-full mb-3" />
+          <Skeleton className="h-3 w-16 mb-1" />
+          <div className="flex justify-between">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+const ProductGrid = ({ products, isLoading, pagination, onPageChange }: ProductGridProps) => {
+  if (isLoading) return <ProductGridSkeleton />;
+
+  if (!products || products.length === 0) {
+    return (
+      <section className="w-full px-6 mb-16">
+        <div className="flex flex-col items-center py-20 gap-4 text-center">
+          <p className="font-serif text-lg text-foreground">No products found</p>
+          <p className="text-sm text-muted-foreground">
+            Try adjusting your filters or browse a different category.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="w-full px-6 mb-16">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-          {products.map((product) => (
-            <Link key={product.id} to={`/product/${product.id}`}>
-              <Card 
-                className="border-none shadow-none bg-transparent group cursor-pointer"
-              >
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        {products.map((product) => {
+          const primaryImg = getPrimaryImage(product.images);
+          const secondaryImg = getSecondaryImage(product.images);
+
+          return (
+            <Link key={product.id} to={`/product/${product.slug}`}>
+              <Card className="border-none shadow-none bg-transparent group cursor-pointer">
                 <CardContent className="p-0">
                   <div className="aspect-square mb-3 overflow-hidden bg-muted/10 relative">
                     <img
-                      src={product.image}
+                      src={primaryImg}
                       alt={product.name}
-                      className="w-full h-full object-cover transition-all duration-300 group-hover:opacity-0"
+                      className={`w-full h-full object-cover transition-all duration-300 ${secondaryImg ? "group-hover:opacity-0" : ""}`}
+                      loading="lazy"
                     />
-                    <img
-                      src={product.category === "Earrings" ? organicEarring : linkBracelet}
-                      alt={`${product.name} lifestyle`}
-                      className="absolute inset-0 w-full h-full object-cover transition-all duration-300 opacity-0 group-hover:opacity-100"
-                    />
-                    <div className="absolute inset-0 bg-black/[0.03]"></div>
-                    {product.isNew && (
+                    {secondaryImg && (
+                      <img
+                        src={secondaryImg}
+                        alt={`${product.name} lifestyle`}
+                        className="absolute inset-0 w-full h-full object-cover transition-all duration-300 opacity-0 group-hover:opacity-100"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-black/[0.03]" />
+                    {product.isFeatured && (
                       <div className="absolute top-2 left-2 px-2 py-1 text-xs font-medium text-black">
                         NEW
                       </div>
@@ -223,24 +98,31 @@ const ProductGrid = () => {
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-light text-foreground">
-                      {product.category}
+                      {product.category.name}
                     </p>
                     <div className="flex justify-between items-center">
                       <h3 className="text-sm font-medium text-foreground">
                         {product.name}
                       </h3>
                       <p className="text-sm font-light text-foreground">
-                        {product.price}
+                        {formatPrice(product.price, product.discountPrice)}
                       </p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             </Link>
-          ))}
-        </div>
-      
-      <Pagination />
+          );
+        })}
+      </div>
+
+      {pagination && onPageChange && (
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          onPageChange={onPageChange}
+        />
+      )}
     </section>
   );
 };

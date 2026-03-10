@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -23,13 +22,23 @@ interface FilterSortBarProps {
   filtersOpen: boolean;
   setFiltersOpen: (open: boolean) => void;
   itemCount: number;
+  sortBy?: string;
+  onSortChange?: (value: string) => void;
 }
 
-const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBarProps) => {
-  const [sortBy, setSortBy] = useState("featured");
+const FilterSortBar = ({
+  filtersOpen,
+  setFiltersOpen,
+  itemCount,
+  sortBy: controlledSort,
+  onSortChange,
+}: FilterSortBarProps) => {
+  const [internalSort, setInternalSort] = useState("featured");
+  const sortBy = controlledSort ?? internalSort;
+  const handleSortChange = onSortChange ?? setInternalSort;
 
   const categories = ["Earrings", "Bracelets", "Rings", "Necklaces"];
-  const priceRanges = ["Under €1,000", "€1,000 - €2,000", "€2,000 - €3,000", "Over €3,000"];
+  const priceRanges = ["Under ₫1,000,000", "₫1,000,000 - ₫2,000,000", "₫2,000,000 - ₫3,000,000", "Over ₫3,000,000"];
   const materials = ["Gold", "Silver", "Rose Gold", "Platinum"];
 
   return (
@@ -39,12 +48,12 @@ const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBar
           <p className="text-sm font-light text-muted-foreground">
             {itemCount} items
           </p>
-          
+
           <div className="flex items-center gap-4">
             <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="sm"
                   className="font-light hover:bg-transparent"
                 >
@@ -55,9 +64,8 @@ const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBar
                 <SheetHeader className="mb-6 border-b border-border pb-4">
                   <SheetTitle className="text-lg font-light">Filters</SheetTitle>
                 </SheetHeader>
-                
+
                 <div className="space-y-8">
-                  {/* Category Filter */}
                   <div>
                     <h3 className="text-sm font-light mb-4 text-foreground">Category</h3>
                     <div className="space-y-3">
@@ -74,7 +82,6 @@ const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBar
 
                   <Separator className="border-border" />
 
-                  {/* Price Filter */}
                   <div>
                     <h3 className="text-sm font-light mb-4 text-foreground">Price</h3>
                     <div className="space-y-3">
@@ -91,7 +98,6 @@ const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBar
 
                   <Separator className="border-border" />
 
-                  {/* Material Filter */}
                   <div>
                     <h3 className="text-sm font-light mb-4 text-foreground">Material</h3>
                     <div className="space-y-3">
@@ -120,7 +126,7 @@ const FilterSortBar = ({ filtersOpen, setFiltersOpen, itemCount }: FilterSortBar
               </SheetContent>
             </Sheet>
 
-            <Select value={sortBy} onValueChange={setSortBy}>
+            <Select value={sortBy} onValueChange={handleSortChange}>
               <SelectTrigger className="w-auto border-none bg-transparent text-sm font-light shadow-none rounded-none pr-2">
                 <SelectValue />
               </SelectTrigger>

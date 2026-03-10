@@ -3,59 +3,64 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
 import ReportReviewDialog from "./ReportReviewDialog";
+import type { Product } from "@/types/api.types";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    viewBox="0 0 20 20" 
-    fill="currentColor" 
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 20 20"
+    fill="currentColor"
     className={`w-3 h-3 ${filled ? 'text-foreground' : 'text-muted-foreground/30'} ${className}`}
   >
-    <path 
-      fillRule="evenodd" 
-      d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z" 
-      clipRule="evenodd" 
+    <path
+      fillRule="evenodd"
+      d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"
+      clipRule="evenodd"
     />
   </svg>
 );
 
-const ProductDescription = () => {
+interface ProductDescriptionProps {
+  product: Product;
+}
+
+const ProductDescription = ({ product }: ProductDescriptionProps) => {
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isCareOpen, setIsCareOpen] = useState(false);
   const [isReviewsOpen, setIsReviewsOpen] = useState(false);
 
+  const reviews = product.reviews ?? [];
+  const avgRating = reviews.length > 0
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+    : 0;
+
   return (
     <div className="space-y-0 mt-8 border-t border-border">
       {/* Description */}
-      <div className="border-b border-border">
-        <Button
-          variant="ghost"
-          onClick={() => setIsDescriptionOpen(!isDescriptionOpen)}
-          className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
-        >
-          <span>Description</span>
-          {isDescriptionOpen ? (
-            <ChevronUp className="h-4 w-4" />
-          ) : (
-            <ChevronDown className="h-4 w-4" />
+      {product.description && (
+        <div className="border-b border-border">
+          <Button
+            variant="ghost"
+            onClick={() => setIsDescriptionOpen(!isDescriptionOpen)}
+            className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
+          >
+            <span>Description</span>
+            {isDescriptionOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </Button>
+          {isDescriptionOpen && (
+            <div className="pb-6 space-y-4">
+              <p className="text-sm font-light text-muted-foreground leading-relaxed">
+                {product.description}
+              </p>
+            </div>
           )}
-        </Button>
-        {isDescriptionOpen && (
-          <div className="pb-6 space-y-4">
-            <p className="text-sm font-light text-muted-foreground leading-relaxed">
-              The Pantheon earrings embody architectural elegance with their clean, geometric design. 
-              Inspired by classical Roman architecture, these statement pieces feature a sophisticated 
-              interplay of curves and angles that catch and reflect light beautifully.
-            </p>
-            <p className="text-sm font-light text-muted-foreground leading-relaxed">
-              Each earring is meticulously crafted from premium sterling silver with an 18k gold 
-              plating, ensuring both durability and luxury. The minimalist aesthetic makes them 
-              perfect for both everyday wear and special occasions.
-            </p>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Product Details */}
       <div className="border-b border-border">
@@ -73,22 +78,42 @@ const ProductDescription = () => {
         </Button>
         {isDetailsOpen && (
           <div className="pb-6 space-y-3">
-            <div className="flex justify-between">
-              <span className="text-sm font-light text-muted-foreground">SKU</span>
-              <span className="text-sm font-light text-foreground">LE-PTH-001</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm font-light text-muted-foreground">Collection</span>
-              <span className="text-sm font-light text-foreground">Architectural Series</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm font-light text-muted-foreground">Closure</span>
-              <span className="text-sm font-light text-foreground">Post and butterfly back</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm font-light text-muted-foreground">Hypoallergenic</span>
-              <span className="text-sm font-light text-foreground">Yes</span>
-            </div>
+            {product.sku && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">SKU</span>
+                <span className="text-sm font-light text-foreground">{product.sku}</span>
+              </div>
+            )}
+            {product.material && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">Material</span>
+                <span className="text-sm font-light text-foreground">{product.material}</span>
+              </div>
+            )}
+            {product.color && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">Color</span>
+                <span className="text-sm font-light text-foreground">{product.color}</span>
+              </div>
+            )}
+            {product.weight && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">Weight</span>
+                <span className="text-sm font-light text-foreground">{product.weight}g</span>
+              </div>
+            )}
+            {product.category && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">Category</span>
+                <span className="text-sm font-light text-foreground">{product.category.name}</span>
+              </div>
+            )}
+            {product.brand && (
+              <div className="flex justify-between">
+                <span className="text-sm font-light text-muted-foreground">Brand</span>
+                <span className="text-sm font-light text-foreground">{product.brand.name}</span>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -131,15 +156,22 @@ const ProductDescription = () => {
         >
           <div className="flex items-center gap-3">
             <span>Customer Reviews</span>
-            <div className="flex items-center">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <CustomStar
-                  key={star}
-                  filled={star <= 4.8}
-                />
-              ))}
-              <span className="text-sm font-light text-muted-foreground ml-1">4.8</span>
-            </div>
+            {reviews.length > 0 && (
+              <div className="flex items-center">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <CustomStar
+                    key={star}
+                    filled={star <= Math.round(avgRating)}
+                  />
+                ))}
+                <span className="text-sm font-light text-muted-foreground ml-1">
+                  {avgRating.toFixed(1)}
+                </span>
+              </div>
+            )}
+            {reviews.length === 0 && (
+              <span className="text-sm font-light text-muted-foreground">No reviews yet</span>
+            )}
           </div>
           {isReviewsOpen ? (
             <ChevronUp className="h-4 w-4" />
@@ -149,80 +181,46 @@ const ProductDescription = () => {
         </Button>
         {isReviewsOpen && (
           <div className="pb-6 space-y-6">
-            {/* Review Product Button */}
             <ReviewProduct />
 
-            {/* Reviews List */}
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <CustomStar key={star} filled={true} />
-                      ))}
+            {reviews.length > 0 ? (
+              <div className="space-y-6">
+                {reviews.map((review) => {
+                  const reviewerName = `${review.user.firstName} ${review.user.lastName.charAt(0)}.`;
+                  return (
+                    <div key={review.id} className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <CustomStar key={star} filled={star <= review.rating} />
+                            ))}
+                          </div>
+                          <span className="text-sm font-light text-muted-foreground">
+                            {reviewerName}
+                          </span>
+                        </div>
+                        <ReportReviewDialog
+                          reviewId={review.id}
+                          reviewerName={reviewerName}
+                          rating={review.rating}
+                          reviewText={review.comment ?? ""}
+                        />
+                      </div>
+                      {review.comment && (
+                        <p className="text-sm font-light text-muted-foreground leading-relaxed">
+                          &ldquo;{review.comment}&rdquo;
+                        </p>
+                      )}
                     </div>
-                    <span className="text-sm font-light text-muted-foreground">Sarah M.</span>
-                  </div>
-                  <ReportReviewDialog
-                    reviewId="review-1"
-                    reviewerName="Sarah M."
-                    rating={5}
-                    reviewText="Absolutely stunning earrings! The quality is exceptional and they go with everything. The architectural design is so unique and I get compliments every time I wear them."
-                  />
-                </div>
-                <p className="text-sm font-light text-muted-foreground leading-relaxed">
-                  "Absolutely stunning earrings! The quality is exceptional and they go with everything. 
-                  The architectural design is so unique and I get compliments every time I wear them."
-                </p>
+                  );
+                })}
               </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <CustomStar key={star} filled={star <= 4} />
-                      ))}
-                    </div>
-                    <span className="text-sm font-light text-muted-foreground">Emma T.</span>
-                  </div>
-                  <ReportReviewDialog
-                    reviewId="review-2"
-                    reviewerName="Emma T."
-                    rating={4}
-                    reviewText="Beautiful craftsmanship and comfortable to wear all day. The gold plating has held up perfectly after months of regular wear. Highly recommend!"
-                  />
-                </div>
-                <p className="text-sm font-light text-muted-foreground leading-relaxed">
-                  "Beautiful craftsmanship and comfortable to wear all day. The gold plating has held up 
-                  perfectly after months of regular wear. Highly recommend!"
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <CustomStar key={star} filled={true} />
-                      ))}
-                    </div>
-                    <span className="text-sm font-light text-muted-foreground">Jessica R.</span>
-                  </div>
-                  <ReportReviewDialog
-                    reviewId="review-3"
-                    reviewerName="Jessica R."
-                    rating={5}
-                    reviewText="These earrings are a work of art. The minimalist design is elegant and sophisticated. Perfect weight and the packaging was beautiful too."
-                  />
-                </div>
-                <p className="text-sm font-light text-muted-foreground leading-relaxed">
-                  "These earrings are a work of art. The minimalist design is elegant and sophisticated. 
-                  Perfect weight and the packaging was beautiful too."
-                </p>
-              </div>
-            </div>
+            ) : (
+              <p className="text-sm font-light text-muted-foreground">
+                Be the first to review this product.
+              </p>
+            )}
           </div>
         )}
       </div>
