@@ -19,14 +19,12 @@ interface CartState {
   // State
   items: CartItem[];
 
-  // Computed (implemented as getters via selectors)
-  // Use useCartStore(state => state.items.length) etc.
-
   // Actions
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  replaceItems: (items: CartItem[]) => void;
 }
 
 export const useCartStore = create<CartState>()(
@@ -86,6 +84,11 @@ export const useCartStore = create<CartState>()(
        * Clear all items from cart (after successful order)
        */
       clearCart: () => set({ items: [] }),
+
+      /**
+       * Replace all cart items (used for server cart sync after login)
+       */
+      replaceItems: (items) => set({ items }),
     }),
     {
       name: 'linea-cart', // localStorage key

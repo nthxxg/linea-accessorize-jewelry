@@ -40,6 +40,7 @@ export interface User {
   lastName: string;
   phone?: string | null;
   avatarUrl?: string | null;
+  avatarId?: string | null;
   role: Role;
   isActive: boolean;
   createdAt: string;
@@ -59,6 +60,10 @@ export interface UserAddress {
 export interface AuthResponse {
   accessToken: string;
   user: User;
+  setUser: (user: User | null) => void;
+}
+export interface UserState {
+  updateAvatarUrl: (formData: FormData) => Promise<void>;
 }
 
 export interface LoginPayload {
@@ -126,6 +131,8 @@ export interface ProductListItem {
   category: { id: string; name: string; slug: string };
   brand?: { id: string; name: string } | null;
   images: { url: string; altText?: string | null; isPrimary: boolean }[];
+  averageRating?: number;
+  totalReviews?: number;
 }
 
 // ─── Category & Brand ───────────────────────────────────────

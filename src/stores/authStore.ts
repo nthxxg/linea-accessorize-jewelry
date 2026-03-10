@@ -42,6 +42,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   isInitialized: false,
 
+  setUser: (user: User | null) => {
+    set({ user, isAuthenticated: !!user });
+  },
   // ─── Actions ────────────────────────────────────────────
 
   /**

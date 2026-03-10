@@ -65,6 +65,14 @@ export function useChangePassword() {
   });
 }
 
+export function useUploadAvatar() {
+  const setUser = useAuthStore((s) => s.setUser);
+  return useMutation({
+    mutationFn: (formData: FormData) => userService.uploadAvatar(formData),
+    onSuccess: (updatedUser) => setUser(updatedUser),
+  });
+}
+
 // ── Order Queries ────────────────────────────────────────────
 
 export function useMyOrders(params?: { page?: number; limit?: number; status?: string }) {

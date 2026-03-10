@@ -23,4 +23,13 @@ export const userService = {
       newPassword,
     });
   },
+
+  async uploadAvatar(formData: FormData): Promise<User> {
+    const { data } = await apiClient.post<ApiSuccessResponse<User>>(
+      '/users/me/uploadAvatar',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data.data;
+  }
 };
