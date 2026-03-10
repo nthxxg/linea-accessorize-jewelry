@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -31,18 +31,10 @@ import {
 } from "@/components/ui/accordion";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
+import { useProducts, useCategories, useBrands } from "@/hooks/useProductQueries";
+import type { ProductListItem } from "@/types/api.types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-interface SearchResult {
-  id: string;
-  name: string;
-  brand: string;
-  category: string;
-  price: number;
-  imageUrl: string;
-  material: string;
-}
 
 interface SearchFilters {
   categories: string[];
@@ -54,38 +46,9 @@ interface SearchFilters {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const CATEGORIES = ["Rings", "Necklaces", "Bracelets", "Earrings", "Anklets"];
 const MATERIALS  = ["Gold", "Silver", "Rose Gold", "Stainless Steel", "Pearl"];
-const BRANDS     = ["Linea", "Aurelius", "Lumière", "Soleil"];
 const PRICE_MAX  = 5_000_000;
 const PAGE_SIZE  = 12;
-
-const MOCK_PRODUCTS: SearchResult[] = [
-  { id: "p01", name: "Halo Diamond Ring",        brand: "Linea",    category: "Rings",     price: 2_850_000, imageUrl: "/rings-collection.png",    material: "Gold" },
-  { id: "p02", name: "Eclipse Drop Earrings",    brand: "Aurelius", category: "Earrings",  price: 1_200_000, imageUrl: "/earrings-collection.png",  material: "Silver" },
-  { id: "p03", name: "Arcus Gold Bracelet",      brand: "Linea",    category: "Bracelets", price: 1_650_000, imageUrl: "/arcus-bracelet.png",        material: "Gold" },
-  { id: "p04", name: "Span Link Bracelet",       brand: "Lumière",  category: "Bracelets", price: 980_000,   imageUrl: "/span-bracelet.png",         material: "Stainless Steel" },
-  { id: "p05", name: "Organic Pearl Earrings",   brand: "Soleil",   category: "Earrings",  price: 760_000,   imageUrl: "/earrings-collection.png",   material: "Pearl" },
-  { id: "p06", name: "Solitaire Rose Gold Ring", brand: "Aurelius", category: "Rings",     price: 3_100_000, imageUrl: "/rings-collection.png",       material: "Rose Gold" },
-  { id: "p07", name: "Thin Stack Ring Set",      brand: "Linea",    category: "Rings",     price: 550_000,   imageUrl: "/rings-collection.png",       material: "Gold" },
-  { id: "p08", name: "Serpent Chain Necklace",   brand: "Lumière",  category: "Necklaces", price: 1_450_000, imageUrl: "/earrings-collection.png",   material: "Silver" },
-  { id: "p09", name: "Pavé Diamond Band",        brand: "Linea",    category: "Rings",     price: 4_200_000, imageUrl: "/rings-collection.png",       material: "Gold" },
-  { id: "p10", name: "Circular Coin Necklace",   brand: "Soleil",   category: "Necklaces", price: 890_000,   imageUrl: "/earrings-collection.png",   material: "Gold" },
-  { id: "p11", name: "Tennis Bracelet",          brand: "Aurelius", category: "Bracelets", price: 3_500_000, imageUrl: "/arcus-bracelet.png",         material: "Gold" },
-  { id: "p12", name: "Delicate Anklet Chain",    brand: "Linea",    category: "Anklets",   price: 420_000,   imageUrl: "/span-bracelet.png",          material: "Silver" },
-  { id: "p13", name: "Bezel Set Ring",           brand: "Lumière",  category: "Rings",     price: 1_800_000, imageUrl: "/rings-collection.png",       material: "Rose Gold" },
-  { id: "p14", name: "Chandelier Earrings",      brand: "Soleil",   category: "Earrings",  price: 2_100_000, imageUrl: "/earrings-collection.png",   material: "Gold" },
-  { id: "p15", name: "Link Chain Bracelet",      brand: "Linea",    category: "Bracelets", price: 780_000,   imageUrl: "/span-bracelet.png",          material: "Stainless Steel" },
-  { id: "p16", name: "Infinity Pendant Necklace",brand: "Aurelius", category: "Necklaces", price: 1_350_000, imageUrl: "/earrings-collection.png",   material: "Gold" },
-  { id: "p17", name: "Bar Stud Earrings",        brand: "Lumière",  category: "Earrings",  price: 650_000,   imageUrl: "/earrings-collection.png",   material: "Silver" },
-  { id: "p18", name: "Cuff Ring Silver",         brand: "Soleil",   category: "Rings",     price: 490_000,   imageUrl: "/rings-collection.png",       material: "Silver" },
-  { id: "p19", name: "Gold Anklet Bell",         brand: "Linea",    category: "Anklets",   price: 360_000,   imageUrl: "/span-bracelet.png",          material: "Gold" },
-  { id: "p20", name: "Cluster Pearl Ring",       brand: "Aurelius", category: "Rings",     price: 2_200_000, imageUrl: "/rings-collection.png",       material: "Pearl" },
-  { id: "p21", name: "Snake Chain Necklace",     brand: "Lumière",  category: "Necklaces", price: 1_100_000, imageUrl: "/earrings-collection.png",   material: "Stainless Steel" },
-  { id: "p22", name: "Hoop Earrings Classic",    brand: "Soleil",   category: "Earrings",  price: 870_000,   imageUrl: "/earrings-collection.png",   material: "Gold" },
-  { id: "p23", name: "Twisted Rope Bracelet",    brand: "Linea",    category: "Bracelets", price: 1_290_000, imageUrl: "/arcus-bracelet.png",         material: "Rose Gold" },
-  { id: "p24", name: "Diamond Tennis Necklace",  brand: "Aurelius", category: "Necklaces", price: 4_800_000, imageUrl: "/earrings-collection.png",   material: "Gold" },
-];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -111,6 +74,11 @@ function highlightKeyword(text: string, keyword: string) {
   );
 }
 
+function getPrimaryImage(images: ProductListItem["images"]): string {
+  const primary = images.find((img) => img.isPrimary);
+  return primary?.url ?? images[0]?.url ?? "/placeholder.svg";
+}
+
 // ── Default filters factory ───────────────────────────────────────────────────
 
 const DEFAULT_FILTERS: SearchFilters = {
@@ -127,9 +95,11 @@ interface FilterPanelProps {
   filters: SearchFilters;
   onChange: (f: SearchFilters) => void;
   onClear: () => void;
+  categoryNames: string[];
+  brandNames: string[];
 }
 
-function FilterPanel({ filters, onChange, onClear }: FilterPanelProps) {
+function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: FilterPanelProps) {
   function toggleArr<K extends "categories" | "materials" | "brands">(
     key: K,
     value: string,
@@ -150,7 +120,7 @@ function FilterPanel({ filters, onChange, onClear }: FilterPanelProps) {
             Category
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
-            {CATEGORIES.map((cat) => (
+            {categoryNames.map((cat) => (
               <label key={cat} className="flex items-center gap-2.5 cursor-pointer group">
                 <Checkbox
                   checked={filters.categories.includes(cat)}
@@ -224,7 +194,7 @@ function FilterPanel({ filters, onChange, onClear }: FilterPanelProps) {
             Brand
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
-            {BRANDS.map((brand) => (
+            {brandNames.map((brand) => (
               <label key={brand} className="flex items-center gap-2.5 cursor-pointer group">
                 <Checkbox
                   checked={filters.brands.includes(brand)}
@@ -274,7 +244,7 @@ function SkeletonGrid() {
 // ── Product card ──────────────────────────────────────────────────────────────
 
 interface ProductCardProps {
-  product: SearchResult;
+  product: ProductListItem;
   keyword: string;
   wishlisted: boolean;
   onToggleWishlist: (id: string) => void;
@@ -282,15 +252,18 @@ interface ProductCardProps {
 
 function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: ProductCardProps) {
   const navigate = useNavigate();
+  const imageUrl = getPrimaryImage(product.images);
+  const displayPrice = product.discountPrice ?? product.price;
+
   return (
     <div
       className="group cursor-pointer"
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() => navigate(`/product/${product.slug}`)}
     >
       {/* Image */}
       <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
         <img
-          src={product.imageUrl}
+          src={imageUrl}
           alt={product.name}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
@@ -318,7 +291,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
       {/* Info */}
       <div className="mt-3 space-y-0.5 px-0.5">
         <p className="text-[11px] font-sans uppercase tracking-widest text-muted-foreground">
-          {product.brand}
+          {product.brand?.name ?? product.category.name}
         </p>
         <p className="text-sm font-medium text-foreground leading-snug group-hover:text-[hsl(var(--gold))] transition-colors">
           {highlightKeyword(product.name, keyword)}
@@ -327,7 +300,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
           className="text-sm font-medium mt-1"
           style={{ color: "hsl(var(--gold))" }}
         >
-          {formatVND(product.price)}
+          {formatVND(displayPrice)}
         </p>
       </div>
     </div>
@@ -342,26 +315,51 @@ export default function SearchResults() {
 
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [wishlist, setWishlist] = useState<Set<string>>(new Set());
-  const [loading, setLoading]   = useState(true);
-  const [page, setPage]          = useState(1);
+  const [page, setPage] = useState(1);
   const [inputValue, setInputValue] = useState(query);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Simulate loading on mount / query change
-  useEffect(() => {
-    setLoading(true);
-    setPage(1);
-    const t = setTimeout(() => setLoading(false), 1200);
-    return () => clearTimeout(t);
-  }, [query]);
+  // Fetch categories and brands for filter options
+  const { data: categories } = useCategories();
+  const { data: brands } = useBrands();
 
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [filters]);
+  const categoryNames = categories?.map((c) => c.name) ?? [];
+  const brandNames = brands?.map((b) => b.name) ?? [];
+
+  // Resolve filter names to IDs for API call
+  const categoryId = (() => {
+    if (filters.categories.length === 0 || !categories) return undefined;
+    const found = categories.find((c) => filters.categories.includes(c.name));
+    return found?.id;
+  })();
+
+  const brandId = (() => {
+    if (filters.brands.length === 0 || !brands) return undefined;
+    const found = brands.find((b) => filters.brands.includes(b.name));
+    return found?.id;
+  })();
+
+  const apiSort = filters.sort === "relevance" ? undefined : filters.sort;
+
+  const { data, isLoading } = useProducts({
+    search: query || undefined,
+    page,
+    limit: PAGE_SIZE,
+    categoryId,
+    brandId,
+    minPrice: filters.priceRange[0] > 0 ? filters.priceRange[0] : undefined,
+    maxPrice: filters.priceRange[1] < PRICE_MAX ? filters.priceRange[1] : undefined,
+    material: filters.materials.length > 0 ? filters.materials[0] : undefined,
+    sort: apiSort,
+  });
+
+  const products = data?.data ?? [];
+  const totalItems = data?.pagination.total ?? 0;
+  const totalPages = data?.pagination.totalPages ?? 1;
 
   const handleClearFilters = useCallback(() => {
     setFilters(DEFAULT_FILTERS);
+    setPage(1);
   }, []);
 
   const toggleWishlist = useCallback((id: string) => {
@@ -376,51 +374,9 @@ export default function SearchResults() {
     e.preventDefault();
     if (inputValue.trim()) {
       setSearchParams({ q: inputValue.trim() });
+      setPage(1);
     }
   }
-
-  // ── Derived: filtered + sorted + paginated ─────────────────────────────────
-  const filtered = useMemo(() => {
-    let results = MOCK_PRODUCTS;
-
-    // Keyword filter
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      results = results.filter(
-        (p) => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.category.toLowerCase().includes(q),
-      );
-    }
-
-    // Category
-    if (filters.categories.length > 0) {
-      results = results.filter((p) => filters.categories.includes(p.category));
-    }
-    // Price
-    results = results.filter(
-      (p) => p.price >= filters.priceRange[0] && p.price <= filters.priceRange[1],
-    );
-    // Material
-    if (filters.materials.length > 0) {
-      results = results.filter((p) => filters.materials.includes(p.material));
-    }
-    // Brand
-    if (filters.brands.length > 0) {
-      results = results.filter((p) => filters.brands.includes(p.brand));
-    }
-
-    return results;
-  }, [query, filters]);
-
-  const sorted = useMemo(() => {
-    const arr = [...filtered];
-    if (filters.sort === "price_asc")  return arr.sort((a, b) => a.price - b.price);
-    if (filters.sort === "price_desc") return arr.sort((a, b) => b.price - a.price);
-    if (filters.sort === "newest")     return arr.reverse();
-    return arr; // relevance = original order
-  }, [filtered, filters.sort]);
-
-  const totalPages  = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
-  const paginated   = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
@@ -452,12 +408,12 @@ export default function SearchResults() {
 
           {/* Results count */}
           <p className="text-sm text-muted-foreground whitespace-nowrap shrink-0">
-            {loading ? (
+            {isLoading ? (
               <Skeleton className="h-4 w-40 inline-block" />
             ) : (
               <>
-                <span className="font-medium text-foreground">{filtered.length}</span>{" "}
-                result{filtered.length !== 1 ? "s" : ""}
+                <span className="font-medium text-foreground">{totalItems}</span>{" "}
+                result{totalItems !== 1 ? "s" : ""}
                 {query && <> for &ldquo;<span className="font-medium text-foreground">{query}</span>&rdquo;</>}
               </>
             )}
@@ -466,9 +422,10 @@ export default function SearchResults() {
           {/* Sort */}
           <Select
             value={filters.sort}
-            onValueChange={(v) =>
-              setFilters((f) => ({ ...f, sort: v as SearchFilters["sort"] }))
-            }
+            onValueChange={(v) => {
+              setFilters((f) => ({ ...f, sort: v as SearchFilters["sort"] }));
+              setPage(1);
+            }}
           >
             <SelectTrigger className="h-10 w-48 shrink-0 text-sm">
               <SelectValue placeholder="Sort by" />
@@ -510,8 +467,10 @@ export default function SearchResults() {
               </SheetHeader>
               <FilterPanel
                 filters={filters}
-                onChange={setFilters}
+                onChange={(f) => { setFilters(f); setPage(1); }}
                 onClear={handleClearFilters}
+                categoryNames={categoryNames}
+                brandNames={brandNames}
               />
             </SheetContent>
           </Sheet>
@@ -524,16 +483,18 @@ export default function SearchResults() {
         <aside className="hidden lg:block w-60 shrink-0 border-r border-border px-6 py-6 min-h-[calc(100vh-120px)]">
           <FilterPanel
             filters={filters}
-            onChange={setFilters}
+            onChange={(f) => { setFilters(f); setPage(1); }}
             onClear={handleClearFilters}
+            categoryNames={categoryNames}
+            brandNames={brandNames}
           />
         </aside>
 
         {/* ── Product grid ── */}
         <main className="flex-1 px-4 md:px-8 py-6 min-w-0">
-          {loading ? (
+          {isLoading ? (
             <SkeletonGrid />
-          ) : sorted.length === 0 ? (
+          ) : products.length === 0 ? (
             /* Empty state */
             <div className="flex flex-col items-center py-20 gap-4 text-center">
               <div
@@ -556,6 +517,7 @@ export default function SearchResults() {
                     onClick={() => {
                       setSearchParams({ q: sug });
                       setInputValue(sug);
+                      setPage(1);
                     }}
                     className="px-4 py-1.5 rounded-full border border-border text-sm text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))] transition-colors"
                   >
@@ -567,7 +529,7 @@ export default function SearchResults() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-                {paginated.map((product) => (
+                {products.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}

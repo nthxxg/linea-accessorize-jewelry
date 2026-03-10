@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Minus, Plus, CreditCard, Check } from "lucide-react";
 import CheckoutHeader from "../components/header/CheckoutHeader";
 import Footer from "../components/footer/Footer";
@@ -8,21 +9,38 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
+import { useAuthStore } from "@/stores/authStore";
+import { useAddresses } from "@/hooks/useAccountQueries";
+import { orderService } from "@/services/orderService";
+import { cartService } from "@/services/cartService";
+import { getErrorMessage } from "@/services/apiClient";
+import { toast } from "sonner";
+import type { PaymentMethod, Voucher } from "@/types/api.types";
+
+function formatVND(n: number) {
+  return `₫${n.toLocaleString("vi-VN")}`;
+}
 
 const Checkout = () => {
+  const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [discountCode, setDiscountCode] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
+  const [voucherError, setVoucherError] = useState("");
   const [customerDetails, setCustomerDetails] = useState({
-    email: "",
-    firstName: "",
-    lastName: "",
-    phone: ""
+    email: user?.email ?? "",
+    firstName: user?.firstName ?? "",
+    lastName: user?.lastName ?? "",
+    phone: user?.phone ?? "",
   });
   const [shippingAddress, setShippingAddress] = useState({
     address: "",
     city: "",
     postalCode: "",
-    country: ""
+    country: "",
   });
   const [hasSeparateBilling, setHasSeparateBilling] = useState(false);
   const [billingDetails, setBillingDetails] = useState({
@@ -33,81 +51,149 @@ const Checkout = () => {
     address: "",
     city: "",
     postalCode: "",
-    country: ""
+    country: "",
   });
   const [shippingOption, setShippingOption] = useState("standard");
-  const [paymentDetails, setPaymentDetails] = useState({
-    cardNumber: "",
-    expiryDate: "",
-    cvv: "",
-    cardholderName: ""
-  });
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentComplete, setPaymentComplete] = useState(false);
+  const [orderCode, setOrderCode] = useState("");
+  const [orderError, setOrderError] = useState("");
 
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const clearCart = useCartStore((state) => state.clearCart);
   const subtotal = useCartStore(selectCartSubtotal);
+
+  // Pre-populate default address for logged-in users
+  const { data: addresses } = useAddresses();
+  const defaultAddr = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
+
+  if (defaultAddr && !shippingAddress.address) {
+    // Only set once when data arrives
+    setShippingAddress({
+      address: defaultAddr.addressDetail,
+      city: defaultAddr.district,
+      postalCode: defaultAddr.ward,
+      country: defaultAddr.province,
+    });
+    if (!customerDetails.phone && defaultAddr.phone) {
+      setCustomerDetails((prev) => ({ ...prev, phone: defaultAddr.phone }));
+    }
+  }
 
   const getShippingCost = () => {
     switch (shippingOption) {
-      case "express":
-        return 15;
-      case "overnight":
-        return 35;
-      default:
-        return 0; // Standard shipping is free
+      case "express": return 30_000;
+      case "overnight": return 50_000;
+      default: return 0;
     }
   };
-  
-  const shipping = getShippingCost();
-  const total = subtotal + shipping;
 
-  const handleDiscountSubmit = () => {
-    // Handle discount code submission
-    console.log("Discount code submitted:", discountCode);
-    setShowDiscountInput(false);
+  const shipping = getShippingCost();
+  const discount = appliedVoucher
+    ? appliedVoucher.type === "PERCENTAGE"
+      ? Math.min(subtotal * (appliedVoucher.value / 100), appliedVoucher.maxDiscount ?? Infinity)
+      : appliedVoucher.type === "FREE_SHIPPING"
+        ? shipping
+        : appliedVoucher.value
+    : 0;
+  const total = Math.max(0, subtotal + shipping - discount);
+
+  const handleDiscountSubmit = async () => {
+    if (!discountCode.trim()) return;
+    setVoucherError("");
+    try {
+      const voucher = await orderService.validateVoucher(discountCode.trim());
+      setAppliedVoucher(voucher);
+      setShowDiscountInput(false);
+      toast.success("Voucher applied!");
+    } catch (err) {
+      setVoucherError(getErrorMessage(err));
+      setAppliedVoucher(null);
+    }
   };
 
   const handleCustomerDetailsChange = (field: string, value: string) => {
-    setCustomerDetails(prev => ({ ...prev, [field]: value }));
+    setCustomerDetails((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleShippingAddressChange = (field: string, value: string) => {
-    setShippingAddress(prev => ({ ...prev, [field]: value }));
+    setShippingAddress((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleBillingDetailsChange = (field: string, value: string) => {
-    setBillingDetails(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handlePaymentDetailsChange = (field: string, value: string) => {
-    setPaymentDetails(prev => ({ ...prev, [field]: value }));
+    setBillingDetails((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleCompleteOrder = async () => {
+    if (!isAuthenticated) {
+      navigate(`/signin?redirect=${encodeURIComponent('/checkout')}`);
+      return;
+    }
+
+    if (cartItems.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+
     setIsProcessing(true);
-    
-    // Simulate payment processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    setIsProcessing(false);
-    setPaymentComplete(true);
+    setOrderError("");
+
+    try {
+      const recipientName = `${customerDetails.firstName} ${customerDetails.lastName}`.trim();
+      const shippingAddr = [
+        shippingAddress.address,
+        shippingAddress.city,
+        shippingAddress.postalCode,
+        shippingAddress.country,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      const order = await orderService.createOrder({
+        items: cartItems.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+        recipientName,
+        recipientPhone: customerDetails.phone,
+        shippingAddress: shippingAddr,
+        paymentMethod,
+        customerNote: undefined,
+        voucherCode: appliedVoucher?.code,
+      });
+
+      // Clear cart (both local + server)
+      clearCart();
+      if (isAuthenticated) {
+        cartService.clearCart().catch(() => {});
+      }
+
+      setOrderCode(order.orderCode);
+      setPaymentComplete(true);
+      toast.success("Order placed successfully!");
+    } catch (err) {
+      setOrderError(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-background">
       <CheckoutHeader />
-      
+
       <main className="pt-6 pb-12">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            {/* Order Summary - First on mobile, last on desktop */}
+
+            {/* Order Summary */}
             <div className="lg:col-span-1 lg:order-2">
               <div className="bg-muted/20 p-8 rounded-none sticky top-6">
                 <h2 className="text-lg font-light text-foreground mb-6">Order Summary</h2>
-                
+
                 <div className="space-y-6">
                   {cartItems.map((item) => (
                     <div key={item.productId} className="flex gap-4">
@@ -120,8 +206,6 @@ const Checkout = () => {
                       </div>
                       <div className="flex-1">
                         <h3 className="font-light text-foreground">{item.name}</h3>
-
-                        {/* Quantity controls */}
                         <div className="flex items-center gap-2 mt-2">
                           <Button
                             variant="outline"
@@ -145,23 +229,35 @@ const Checkout = () => {
                         </div>
                       </div>
                       <div className="text-foreground font-medium">
-                        €{(item.discountPrice ?? item.price).toLocaleString()}
+                        {formatVND((item.discountPrice ?? item.price) * item.quantity)}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                {/* Discount Code Section */}
+                {/* Discount Code */}
                 <div className="mt-8 pt-6 border-t border-muted-foreground/20">
-                  {!showDiscountInput ? (
-                    <button 
+                  {appliedVoucher ? (
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-green-600">
+                        Voucher &ldquo;{appliedVoucher.code}&rdquo; applied
+                      </span>
+                      <button
+                        onClick={() => { setAppliedVoucher(null); setDiscountCode(""); }}
+                        className="text-muted-foreground underline hover:no-underline text-xs"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : !showDiscountInput ? (
+                    <button
                       onClick={() => setShowDiscountInput(true)}
                       className="text-sm text-foreground underline hover:no-underline transition-all"
                     >
                       Discount code
                     </button>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <div className="flex gap-2">
                         <Input
                           type="text"
@@ -170,22 +266,37 @@ const Checkout = () => {
                           placeholder="Enter discount code"
                           className="flex-1 rounded-none"
                         />
-                        <button 
+                        <button
                           onClick={handleDiscountSubmit}
                           className="text-sm text-foreground underline hover:no-underline transition-all px-2"
                         >
                           Apply
                         </button>
                       </div>
+                      {voucherError && (
+                        <p className="text-xs text-red-500">{voucherError}</p>
+                      )}
                     </div>
                   )}
                 </div>
 
-                <div className="border-t border-muted-foreground/20 mt-4 pt-6">
+                <div className="border-t border-muted-foreground/20 mt-4 pt-6 space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span className="text-foreground">€{subtotal.toLocaleString()}</span>
+                    <span className="text-foreground">{formatVND(subtotal)}</span>
                   </div>
+                  {shipping > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Shipping</span>
+                      <span className="text-foreground">{formatVND(shipping)}</span>
+                    </div>
+                  )}
+                  {discount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Discount</span>
+                      <span className="text-green-600">-{formatVND(discount)}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -196,7 +307,7 @@ const Checkout = () => {
               {/* Customer Details Form */}
               <div className="bg-muted/20 p-8 rounded-none">
                 <h2 className="text-lg font-light text-foreground mb-6">Customer Details</h2>
-                
+
                 <div className="space-y-6">
                   <div>
                     <Label htmlFor="email" className="text-sm font-light text-foreground">
@@ -243,7 +354,7 @@ const Checkout = () => {
 
                   <div>
                     <Label htmlFor="phone" className="text-sm font-light text-foreground">
-                      Phone Number
+                      Phone Number *
                     </Label>
                     <Input
                       id="phone"
@@ -258,7 +369,7 @@ const Checkout = () => {
                   {/* Shipping Address */}
                   <div className="border-t border-muted-foreground/20 pt-6 mt-8">
                     <h3 className="text-base font-light text-foreground mb-4">Shipping Address</h3>
-                    
+
                     <div className="space-y-4">
                       <div>
                         <Label htmlFor="shippingAddress" className="text-sm font-light text-foreground">
@@ -277,7 +388,7 @@ const Checkout = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="shippingCity" className="text-sm font-light text-foreground">
-                            City *
+                            City / District *
                           </Label>
                           <Input
                             id="shippingCity"
@@ -285,12 +396,12 @@ const Checkout = () => {
                             value={shippingAddress.city}
                             onChange={(e) => handleShippingAddressChange("city", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="City"
+                            placeholder="District"
                           />
                         </div>
                         <div>
                           <Label htmlFor="shippingPostalCode" className="text-sm font-light text-foreground">
-                            Postal Code *
+                            Ward *
                           </Label>
                           <Input
                             id="shippingPostalCode"
@@ -298,14 +409,14 @@ const Checkout = () => {
                             value={shippingAddress.postalCode}
                             onChange={(e) => handleShippingAddressChange("postalCode", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Postal code"
+                            placeholder="Ward"
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="shippingCountry" className="text-sm font-light text-foreground">
-                          Country *
+                          Province *
                         </Label>
                         <Input
                           id="shippingCountry"
@@ -313,7 +424,7 @@ const Checkout = () => {
                           value={shippingAddress.country}
                           onChange={(e) => handleShippingAddressChange("country", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Country"
+                          placeholder="Province"
                         />
                       </div>
                     </div>
@@ -327,8 +438,8 @@ const Checkout = () => {
                         checked={hasSeparateBilling}
                         onCheckedChange={(checked) => setHasSeparateBilling(checked === true)}
                       />
-                      <Label 
-                        htmlFor="separateBilling" 
+                      <Label
+                        htmlFor="separateBilling"
                         className="text-sm font-light text-foreground cursor-pointer"
                       >
                         Other billing address
@@ -336,11 +447,10 @@ const Checkout = () => {
                     </div>
                   </div>
 
-                  {/* Billing Details - shown when checkbox is checked */}
                   {hasSeparateBilling && (
                     <div className="space-y-6 pt-4">
                       <h3 className="text-base font-light text-foreground">Billing Details</h3>
-                      
+
                       <div>
                         <Label htmlFor="billingEmail" className="text-sm font-light text-foreground">
                           Email Address *
@@ -459,173 +569,168 @@ const Checkout = () => {
                 </div>
               </div>
 
-            {/* Shipping Options */}
-            <div className="bg-muted/20 p-8 rounded-none">
-              <h2 className="text-lg font-light text-foreground mb-6">Shipping Options</h2>
-              
-              <RadioGroup 
-                value={shippingOption} 
-                onValueChange={setShippingOption}
-                className="space-y-4"
-              >
-                <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                  <div className="flex items-center space-x-3">
-                    <RadioGroupItem value="standard" id="standard" />
-                    <Label htmlFor="standard" className="font-light text-foreground">
-                      Standard Shipping
-                    </Label>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    Free • 3-5 business days
-                  </div>
-                </div>
+              {/* Shipping Options */}
+              <div className="bg-muted/20 p-8 rounded-none">
+                <h2 className="text-lg font-light text-foreground mb-6">Shipping Options</h2>
 
-                <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                  <div className="flex items-center space-x-3">
-                    <RadioGroupItem value="express" id="express" />
-                    <Label htmlFor="express" className="font-light text-foreground">
-                      Express Shipping
-                    </Label>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    €15 • 1-2 business days
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                  <div className="flex items-center space-x-3">
-                    <RadioGroupItem value="overnight" id="overnight" />
-                    <Label htmlFor="overnight" className="font-light text-foreground">
-                      Overnight Delivery
-                    </Label>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    €35 • Next business day
-                  </div>
-                </div>
-              </RadioGroup>
-            </div>
-
-            {/* Payment Section */}
-            <div className="bg-muted/20 p-8 rounded-none">
-              <h2 className="text-lg font-light text-foreground mb-6">Payment Details</h2>
-              
-              {!paymentComplete ? (
-                <div className="space-y-6">
-                  <div>
-                    <Label htmlFor="cardholderName" className="text-sm font-light text-foreground">
-                      Cardholder Name *
-                    </Label>
-                    <Input
-                      id="cardholderName"
-                      type="text"
-                      value={paymentDetails.cardholderName}
-                      onChange={(e) => handlePaymentDetailsChange("cardholderName", e.target.value)}
-                      className="mt-2 rounded-none"
-                      placeholder="Name on card"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="cardNumber" className="text-sm font-light text-foreground">
-                      Card Number *
-                    </Label>
-                    <div className="relative mt-2">
-                      <Input
-                        id="cardNumber"
-                        type="text"
-                        value={paymentDetails.cardNumber}
-                        onChange={(e) => {
-                          const value = e.target.value.replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim();
-                          if (value.length <= 19) {
-                            handlePaymentDetailsChange("cardNumber", value);
-                          }
-                        }}
-                        className="rounded-none pl-10"
-                        placeholder="4242 4242 4242 4242"
-                        maxLength={19}
-                      />
-                      <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="expiryDate" className="text-sm font-light text-foreground">
-                        Expiry Date *
+                <RadioGroup
+                  value={shippingOption}
+                  onValueChange={setShippingOption}
+                  className="space-y-4"
+                >
+                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem value="standard" id="standard" />
+                      <Label htmlFor="standard" className="font-light text-foreground">
+                        Standard Shipping
                       </Label>
-                      <Input
-                        id="expiryDate"
-                        type="text"
-                        value={paymentDetails.expiryDate}
-                        onChange={(e) => {
-                          const value = e.target.value.replace(/\D/g, '').replace(/(\d{2})(\d{2})/, '$1/$2');
-                          if (value.length <= 5) {
-                            handlePaymentDetailsChange("expiryDate", value);
-                          }
-                        }}
-                        className="mt-2 rounded-none"
-                        placeholder="MM/YY"
-                        maxLength={5}
-                      />
                     </div>
-                    <div>
-                      <Label htmlFor="cvv" className="text-sm font-light text-foreground">
-                        CVV *
+                    <div className="text-sm text-muted-foreground">
+                      Free - 3-5 business days
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem value="express" id="express" />
+                      <Label htmlFor="express" className="font-light text-foreground">
+                        Express Shipping
                       </Label>
-                      <Input
-                        id="cvv"
-                        type="text"
-                        value={paymentDetails.cvv}
-                        onChange={(e) => {
-                          const value = e.target.value.replace(/\D/g, '');
-                          if (value.length <= 3) {
-                            handlePaymentDetailsChange("cvv", value);
-                          }
-                        }}
-                        className="mt-2 rounded-none"
-                        placeholder="123"
-                        maxLength={3}
-                      />
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {formatVND(30_000)} - 1-2 business days
                     </div>
                   </div>
 
-                  {/* Order Total Summary */}
-                  <div className="bg-muted/10 p-6 rounded-none border border-muted-foreground/20 space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="text-foreground">€{subtotal.toLocaleString()}</span>
+                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem value="overnight" id="overnight" />
+                      <Label htmlFor="overnight" className="font-light text-foreground">
+                        Overnight Delivery
+                      </Label>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Shipping</span>
-                      <span className="text-foreground">
-                        {shipping === 0 ? "Free" : `€${shipping}`}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-lg font-medium border-t border-muted-foreground/20 pt-3">
-                      <span className="text-foreground">Total</span>
-                      <span className="text-foreground">€{total.toLocaleString()}</span>
+                    <div className="text-sm text-muted-foreground">
+                      {formatVND(50_000)} - Next business day
                     </div>
                   </div>
+                </RadioGroup>
+              </div>
 
-                  <Button
-                    onClick={handleCompleteOrder}
-                    disabled={isProcessing || !paymentDetails.cardNumber || !paymentDetails.expiryDate || !paymentDetails.cvv || !paymentDetails.cardholderName}
-                    className="w-full rounded-none h-12 text-base"
-                  >
-                    {isProcessing ? "Processing..." : `Complete Order • €${total.toLocaleString()}`}
-                  </Button>
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                    <Check className="h-8 w-8 text-green-600" />
+              {/* Payment Method */}
+              <div className="bg-muted/20 p-8 rounded-none">
+                <h2 className="text-lg font-light text-foreground mb-6">Payment Method</h2>
+
+                {!paymentComplete ? (
+                  <div className="space-y-6">
+                    <RadioGroup
+                      value={paymentMethod}
+                      onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
+                        <RadioGroupItem value="COD" id="cod" />
+                        <Label htmlFor="cod" className="font-light text-foreground">
+                          Cash on Delivery (COD)
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
+                        <RadioGroupItem value="BANK_TRANSFER" id="bank" />
+                        <Label htmlFor="bank" className="font-light text-foreground">
+                          Bank Transfer
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
+                        <RadioGroupItem value="VNPAY" id="vnpay" />
+                        <Label htmlFor="vnpay" className="font-light text-foreground flex items-center gap-2">
+                          <CreditCard className="h-4 w-4" />
+                          VNPay
+                        </Label>
+                      </div>
+                    </RadioGroup>
+
+                    {/* Order Total Summary */}
+                    <div className="bg-muted/10 p-6 rounded-none border border-muted-foreground/20 space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span className="text-foreground">{formatVND(subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Shipping</span>
+                        <span className="text-foreground">
+                          {shipping === 0 ? "Free" : formatVND(shipping)}
+                        </span>
+                      </div>
+                      {discount > 0 && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Discount</span>
+                          <span className="text-green-600">-{formatVND(discount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-lg font-medium border-t border-muted-foreground/20 pt-3">
+                        <span className="text-foreground">Total</span>
+                        <span className="text-foreground">{formatVND(total)}</span>
+                      </div>
+                    </div>
+
+                    {orderError && (
+                      <p className="text-sm text-red-500">{orderError}</p>
+                    )}
+
+                    {!isAuthenticated && (
+                      <p className="text-sm text-muted-foreground">
+                        Please{" "}
+                        <button
+                          onClick={() => navigate(`/signin?redirect=${encodeURIComponent('/checkout')}`)}
+                          className="underline text-foreground hover:no-underline"
+                        >
+                          sign in
+                        </button>{" "}
+                        to complete your order.
+                      </p>
+                    )}
+
+                    <Button
+                      onClick={handleCompleteOrder}
+                      disabled={
+                        isProcessing ||
+                        cartItems.length === 0 ||
+                        !customerDetails.firstName ||
+                        !customerDetails.phone ||
+                        !shippingAddress.address
+                      }
+                      className="w-full rounded-none h-12 text-base"
+                    >
+                      {isProcessing
+                        ? "Processing..."
+                        : !isAuthenticated
+                          ? "Sign in to Complete Order"
+                          : `Complete Order - ${formatVND(total)}`}
+                    </Button>
                   </div>
-                  <h3 className="text-xl font-light text-foreground mb-2">Order Complete!</h3>
-                  <p className="text-muted-foreground">Thank you for your purchase. Your order confirmation has been sent to your email.</p>
-                 </div>
-               )}
-             </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                      <Check className="h-8 w-8 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-light text-foreground mb-2">Order Complete!</h3>
+                    {orderCode && (
+                      <p className="text-sm font-medium text-foreground mb-2">
+                        Order Code: {orderCode}
+                      </p>
+                    )}
+                    <p className="text-muted-foreground mb-6">
+                      Thank you for your purchase. Your order confirmation has been sent to your email.
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate("/account/orders")}
+                      className="rounded-none"
+                    >
+                      View My Orders
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

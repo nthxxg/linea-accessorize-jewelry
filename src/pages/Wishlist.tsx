@@ -1,128 +1,69 @@
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Heart, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
-
-interface WishlistItem {
-  id: string;
-  productId: string;
-  name: string;
-  brand: string;
-  price: number;
-  imageUrl: string;
-  stock: number;
-}
-
-const MOCK_WISHLIST: WishlistItem[] = [
-  {
-    id: "w1",
-    productId: "p1",
-    name: "Pantheon Statement Earrings",
-    brand: "Linea",
-    price: 2_850_000,
-    imageUrl: "/src/assets/organic-earring.png",
-    stock: 5,
-  },
-  {
-    id: "w2",
-    productId: "p2",
-    name: "Eclipse Pendant Necklace",
-    brand: "Aurelius",
-    price: 4_200_000,
-    imageUrl: "/src/assets/eclipse.jpg",
-    stock: 0,
-  },
-  {
-    id: "w3",
-    productId: "p3",
-    name: "Halo Diamond Ring",
-    brand: "Lumière",
-    price: 6_500_000,
-    imageUrl: "/src/assets/halo.jpg",
-    stock: 3,
-  },
-  {
-    id: "w4",
-    productId: "p4",
-    name: "Circular Chain Bracelet",
-    brand: "Linea",
-    price: 1_980_000,
-    imageUrl: "/src/assets/circular-collection.png",
-    stock: 2,
-  },
-  {
-    id: "w5",
-    productId: "p5",
-    name: "Oblique Gold Bangle",
-    brand: "Soleil",
-    price: 3_450_000,
-    imageUrl: "/src/assets/oblique.jpg",
-    stock: 0,
-  },
-  {
-    id: "w6",
-    productId: "p6",
-    name: "Shadowline Cuff",
-    brand: "Aurelius",
-    price: 2_200_000,
-    imageUrl: "/src/assets/shadowline.jpg",
-    stock: 8,
-  },
-  {
-    id: "w7",
-    productId: "p7",
-    name: "Link Chain Bracelet",
-    brand: "Linea",
-    price: 1_650_000,
-    imageUrl: "/src/assets/link-bracelet.png",
-    stock: 1,
-  },
-  {
-    id: "w8",
-    productId: "p8",
-    name: "Lintel Geometric Ring",
-    brand: "Lumière",
-    price: 3_100_000,
-    imageUrl: "/src/assets/lintel.jpg",
-    stock: 4,
-  },
-];
+import { useWishlist, useRemoveFromWishlist } from "@/hooks/useWishlistQueries";
+import { useCartStore } from "@/stores/cartStore";
+import { toast } from "sonner";
 
 const formatPrice = (price: number) =>
   `₫${price.toLocaleString("vi-VN")}`;
 
+function getPrimaryImage(images: { url: string; isPrimary: boolean }[]): string {
+  const primary = images.find((img) => img.isPrimary);
+  return primary?.url ?? images[0]?.url ?? "/placeholder.svg";
+}
+
+function WishlistSkeleton() {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-5 lg:gap-6">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i}>
+          <Skeleton className="aspect-square w-full rounded-xl" />
+          <Skeleton className="h-3 w-16 mt-3" />
+          <Skeleton className="h-4 w-32 mt-1" />
+          <Skeleton className="h-4 w-20 mt-1" />
+          <Skeleton className="h-10 w-full mt-3" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Wishlist() {
   const navigate = useNavigate();
-  const [items, setItems] = useState<WishlistItem[]>(MOCK_WISHLIST);
-  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
-  const [addedToCart, setAddedToCart] = useState<Set<string>>(new Set());
+  const { data: items, isLoading } = useWishlist();
+  const removeFromWishlist = useRemoveFromWishlist();
+  const addItem = useCartStore((state) => state.addItem);
 
-  const handleRemove = useCallback((id: string) => {
-    setRemovingIds((prev) => new Set(prev).add(id));
-    setTimeout(() => {
-      setItems((prev) => prev.filter((item) => item.id !== id));
-      setRemovingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }, 300);
-  }, []);
+  const handleRemove = useCallback((productId: string) => {
+    removeFromWishlist.mutate(productId);
+  }, [removeFromWishlist]);
 
-  const handleAddToCart = useCallback((id: string) => {
-    setAddedToCart((prev) => new Set(prev).add(id));
-    setTimeout(() => {
-      setAddedToCart((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }, 2000);
-  }, []);
+  const handleAddToCart = useCallback((item: NonNullable<typeof items>[number]) => {
+    const product = item.product;
+    const imageUrl = getPrimaryImage(product.images);
+    addItem({
+      productId: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: product.price,
+      discountPrice: product.discountPrice,
+      image: imageUrl,
+      category: product.category.name,
+      maxStock: product.stockQuantity,
+    });
+    toast.success("Added to bag", {
+      description: `${product.name} added to your shopping bag.`,
+    });
+  }, [addItem]);
+
+  const count = items?.length ?? 0;
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]">
@@ -136,12 +77,13 @@ export default function Wishlist() {
             variant="secondary"
             className="text-muted-foreground font-light text-sm"
           >
-            {items.length} {items.length === 1 ? "item" : "items"}
+            {count} {count === 1 ? "item" : "items"}
           </Badge>
         </div>
 
-        {/* Empty state */}
-        {items.length === 0 && (
+        {isLoading ? (
+          <WishlistSkeleton />
+        ) : count === 0 ? (
           <div className="flex flex-col items-center justify-center py-28 text-center gap-4">
             <div className="rounded-full bg-muted p-6">
               <Heart
@@ -163,33 +105,28 @@ export default function Wishlist() {
               Browse Products
             </Button>
           </div>
-        )}
-
-        {/* Product grid */}
-        {items.length > 0 && (
+        ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5 lg:gap-6">
-            {items.map((item) => {
-              const isRemoving = removingIds.has(item.id);
-              const isAdded = addedToCart.has(item.id);
-              const outOfStock = item.stock === 0;
+            {items!.map((item) => {
+              const product = item.product;
+              const outOfStock = product.stockQuantity === 0;
+              const imageUrl = getPrimaryImage(product.images);
+              const displayPrice = product.discountPrice ?? product.price;
 
               return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "transition-all duration-300 ease-out",
-                    isRemoving && "opacity-0 scale-95 pointer-events-none"
-                  )}
-                >
+                <div key={item.id}>
                   {/* Image */}
-                  <div className="relative aspect-square rounded-xl overflow-hidden bg-muted">
+                  <div
+                    className="relative aspect-square rounded-xl overflow-hidden bg-muted cursor-pointer"
+                    onClick={() => navigate(`/product/${product.slug}`)}
+                  >
                     <img
-                      src={item.imageUrl}
-                      alt={item.name}
+                      src={imageUrl}
+                      alt={product.name}
                       className="w-full h-full object-cover"
+                      loading="lazy"
                     />
 
-                    {/* Out of stock overlay */}
                     {outOfStock && (
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-xl">
                         <Badge className="bg-white text-foreground font-light text-xs px-3 py-1 rounded-full">
@@ -198,9 +135,8 @@ export default function Wishlist() {
                       </div>
                     )}
 
-                    {/* Heart remove button */}
                     <button
-                      onClick={() => handleRemove(item.id)}
+                      onClick={(e) => { e.stopPropagation(); handleRemove(product.id); }}
                       className="absolute top-2 right-2 h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform duration-150"
                       aria-label="Remove from wishlist"
                     >
@@ -215,35 +151,28 @@ export default function Wishlist() {
                   {/* Product info */}
                   <div className="mt-3 space-y-0.5">
                     <p className="text-xs text-muted-foreground font-light tracking-wide uppercase">
-                      {item.brand}
+                      {product.brand?.name ?? product.category.name}
                     </p>
                     <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">
-                      {item.name}
+                      {product.name}
                     </p>
                     <p className="text-sm font-light text-[hsl(var(--gold))]">
-                      {formatPrice(item.price)}
+                      {formatPrice(displayPrice)}
                     </p>
                   </div>
 
-                  {/* Add to cart button */}
+                  {/* Add to cart */}
                   <Button
-                    onClick={() => !outOfStock && handleAddToCart(item.id)}
+                    onClick={() => !outOfStock && handleAddToCart(item)}
                     disabled={outOfStock}
                     className={cn(
                       "w-full mt-3 h-10 rounded-none font-light text-sm transition-all duration-200",
-                      isAdded
-                        ? "bg-foreground text-background"
-                        : outOfStock
+                      outOfStock
                         ? "bg-muted text-muted-foreground cursor-not-allowed"
-                        : "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
+                        : "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90",
                     )}
                   >
-                    {isAdded ? (
-                      <span className="flex items-center gap-1.5">
-                        <ShoppingBag size={14} />
-                        Added ✓
-                      </span>
-                    ) : outOfStock ? (
+                    {outOfStock ? (
                       "Out of Stock"
                     ) : (
                       <span className="flex items-center gap-1.5">

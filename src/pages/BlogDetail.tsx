@@ -8,7 +8,8 @@ import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink,
   BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { toast } from '@/hooks/use-toast';
+// Migrated from useToast to Sonner for consistent toast notifications
+import { toast } from "sonner";
 import { Link2, Facebook, Twitter, ArrowLeft } from 'lucide-react';
 import { MOCK_POSTS } from './Blog';
 
@@ -171,7 +172,7 @@ export default function BlogDetail() {
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
-      toast({ title: 'Link copied to clipboard', description: 'Share this article with your friends.' });
+      toast.success('Link copied to clipboard', { description: 'Share this article with your friends.' });
     });
   };
 

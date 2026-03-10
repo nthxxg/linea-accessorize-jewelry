@@ -5,96 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Bell, Package, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface NotificationItem {
-  id: string;
-  type: "order" | "promotion" | "system";
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-  linkTo?: string;
-}
+import { useNotifications, useMarkAsRead, useMarkAllAsRead } from "@/hooks/useNotificationQueries";
+import type { Notification } from "@/services/notificationService";
 
 type TabKey = "all" | "unread" | "orders" | "promotions" | "system";
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const MOCK_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "n1",
-    type: "order",
-    title: "Order Shipped",
-    message: "Your order #ORD-2025-001 has been shipped and is on its way. Expected delivery within 3–5 business days.",
-    isRead: false,
-    createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-    linkTo: "/account/orders/1",
-  },
-  {
-    id: "n2",
-    type: "promotion",
-    title: "Spring Collection Sale",
-    message: "Up to 30% off on all rings and earrings from our Spring 2025 collection. Limited time only!",
-    isRead: false,
-    createdAt: new Date(Date.now() - 26 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: "n3",
-    type: "system",
-    title: "Profile Updated",
-    message: "Your profile information was updated successfully. If you didn't make this change, contact us.",
-    isRead: true,
-    createdAt: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: "n4",
-    type: "order",
-    title: "Order Delivered",
-    message: "Your order #ORD-2025-002 (Pantheon Earrings × 1) has been delivered. Enjoy your jewelry!",
-    isRead: false,
-    createdAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
-    linkTo: "/account/orders/2",
-  },
-  {
-    id: "n5",
-    type: "promotion",
-    title: "Exclusive Member Offer",
-    message: "As a valued Linea member, enjoy an exclusive 15% discount on your next purchase with code MEMBER15.",
-    isRead: true,
-    createdAt: new Date(Date.now() - 10 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: "n6",
-    type: "system",
-    title: "Password Changed",
-    message: "Your account password was changed. If this wasn't you, please reset your password immediately.",
-    isRead: true,
-    createdAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: "n7",
-    type: "order",
-    title: "Order Confirmed",
-    message: "We've received your order #ORD-2025-003 for Eclipse Necklace. We'll notify you when it ships.",
-    isRead: false,
-    createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    linkTo: "/account/orders/3",
-  },
-  {
-    id: "n8",
-    type: "promotion",
-    title: "New Arrival: Halo Collection",
-    message: "Discover our newest Halo Collection — timeless pieces inspired by celestial beauty. Shop now.",
-    isRead: false,
-    createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-  },
-];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -125,7 +42,7 @@ const TYPE_CONFIG = {
   },
 } as const;
 
-const TAB_TYPE_MAP: Record<TabKey, NotificationItem["type"] | null> = {
+const TAB_TYPE_MAP: Record<TabKey, Notification["type"] | null> = {
   all: null,
   unread: null,
   orders: "order",
@@ -141,29 +58,48 @@ const EMPTY_DESCRIPTIONS: Record<TabKey, string> = {
   system: "No system notifications.",
 };
 
-// ─── Component ────────────────────────────────────────────────────────────────
+function NotificationsSkeleton() {
+  return (
+    <div className="rounded-2xl overflow-hidden border border-border">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i}>
+          <div className="flex items-start gap-4 px-5 py-4">
+            <Skeleton className="w-12 h-12 rounded-full shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+          </div>
+          {i < 3 && <Separator />}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
+  const { data: notifications, isLoading } = useNotifications();
+  const markAsRead = useMarkAsRead();
+  const markAllAsRead = useMarkAllAsRead();
   const [activeTab, setActiveTab] = useState<TabKey>("all");
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const items = notifications ?? [];
+  const unreadCount = items.filter((n) => !n.isRead).length;
 
   const filtered = useMemo(() => {
-    if (activeTab === "unread") return notifications.filter((n) => !n.isRead);
+    if (activeTab === "unread") return items.filter((n) => !n.isRead);
     const typeFilter = TAB_TYPE_MAP[activeTab];
-    if (typeFilter) return notifications.filter((n) => n.type === typeFilter);
-    return notifications;
-  }, [notifications, activeTab]);
+    if (typeFilter) return items.filter((n) => n.type === typeFilter);
+    return items;
+  }, [items, activeTab]);
 
-  function markRead(id: string) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+  function handleMarkRead(id: string) {
+    markAsRead.mutate(id);
   }
 
-  function markAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  function handleMarkAllRead() {
+    markAllAsRead.mutate();
   }
 
   return (
@@ -188,7 +124,7 @@ export default function Notifications() {
             variant="ghost"
             size="sm"
             disabled={unreadCount === 0}
-            onClick={markAllRead}
+            onClick={handleMarkAllRead}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             Mark All as Read
@@ -218,8 +154,10 @@ export default function Notifications() {
           </TabsList>
         </Tabs>
 
-        {/* Notification list or empty state */}
-        {filtered.length === 0 ? (
+        {/* Notification list */}
+        {isLoading ? (
+          <NotificationsSkeleton />
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-20 text-center">
             <Bell size={48} className="text-muted-foreground mb-4" />
             <p className="font-serif text-lg text-foreground mb-1">No notifications</p>
@@ -233,30 +171,28 @@ export default function Notifications() {
               return (
                 <div key={n.id}>
                   <div
-                    onClick={() => markRead(n.id)}
+                    onClick={() => !n.isRead && handleMarkRead(n.id)}
                     className={cn(
                       "flex items-start gap-4 px-5 py-4 cursor-pointer transition-colors",
                       n.isRead
                         ? "bg-background hover:bg-muted/40"
-                        : "bg-[#FDF8F0] hover:bg-[#FAF3E5]"
+                        : "bg-[#FDF8F0] hover:bg-[#FAF3E5]",
                     )}
                   >
-                    {/* Icon circle */}
                     <div
                       className={cn(
                         "w-12 h-12 rounded-full flex items-center justify-center shrink-0",
-                        config.bgClass
+                        config.bgClass,
                       )}
                     >
                       <Icon size={20} color={config.color} />
                     </div>
 
-                    {/* Content */}
                     <div className="flex-1 min-w-0">
                       <p
                         className={cn(
                           "text-sm text-foreground",
-                          n.isRead ? "font-normal" : "font-semibold"
+                          n.isRead ? "font-normal" : "font-semibold",
                         )}
                       >
                         {n.title}
@@ -269,7 +205,6 @@ export default function Notifications() {
                       </p>
                     </div>
 
-                    {/* Unread dot */}
                     {!n.isRead && (
                       <div
                         className="w-2 h-2 rounded-full mt-2 shrink-0"

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
-import { useUpdateProfile } from "@/hooks/useAccountQueries";
+import { useUpdateProfile, useUploadAvatar } from "@/hooks/useAccountQueries";
 import { getErrorMessage } from "@/services/apiClient";
 
 const profileSchema = z.object({
@@ -41,6 +41,7 @@ export default function EditProfile() {
     user?.avatarUrl ?? null
   );
   const updateProfile = useUpdateProfile();
+  const uploadAvatar = useUploadAvatar();
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -56,7 +57,19 @@ export default function EditProfile() {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setAvatarPreview(url);
-    // TODO: upload avatar when backend endpoint is available
+
+    const formData = new FormData();
+    formData.append("file", file);
+    uploadAvatar.mutate(formData, {
+      onSuccess: (updatedUser) => {
+        setAvatarPreview(updatedUser.avatarUrl ?? null);
+        toast.success("Avatar updated");
+      },
+      onError: (error) => {
+        setAvatarPreview(user?.avatarUrl ?? null);
+        toast.error(getErrorMessage(error));
+      },
+    });
   };
 
   const handleSubmit = (values: ProfileFormValues) => {
@@ -116,6 +129,11 @@ export default function EditProfile() {
                 >
                   {initials}
                 </AvatarFallback>
+                {uploadAvatar.isPending && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                    <Loader2 size={24} className="animate-spin text-white" />
+                  </div>
+                )}
               </Avatar>
 
               <button
