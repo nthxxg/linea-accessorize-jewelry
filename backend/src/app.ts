@@ -22,6 +22,15 @@ import reportRoutes from './routes/reportRoute.js';
 import inventoryRoutes from './routes/inventoryRoute.js';
 import bannerRoutes from './routes/bannerRoute.js';
 import systemSettingRoutes from './routes/systemSettingRoute.js';
+import supplierRoutes from './routes/supplierRoute.js';
+import auditLogRoutes from './routes/auditLogRoute.js';
+import { v2 as cloudinary } from 'cloudinary';
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 const app = express();
 
@@ -67,6 +76,8 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/settings', systemSettingRoutes);
+app.use('/api/suppliers', supplierRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
 
 // --- Global Error Handler (must be registered LAST) ---
 // Express v5: automatically catches errors thrown in async route handlers

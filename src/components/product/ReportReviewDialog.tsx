@@ -17,7 +17,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useToast } from "@/hooks/use-toast";
+// Migrated from useToast to Sonner for consistent toast notifications
+import { toast } from "sonner";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface ReportReviewData {
@@ -85,8 +86,6 @@ export function ReportReviewDialog({
   const [reason, setReason] = useState<ReasonKey | "">("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const { toast } = useToast();
-
   const handleOpen = () => {
     if (reported) return;
     setOpen(true);
@@ -108,11 +107,7 @@ export function ReportReviewDialog({
     setSubmitting(false);
 
     if (isError) {
-      toast({
-        variant: "destructive",
-        title: "Something went wrong.",
-        description: "Please try again.",
-      });
+      toast.error("Something went wrong.", { description: "Please try again." });
       return;
     }
 
@@ -124,11 +119,7 @@ export function ReportReviewDialog({
     onReport?.(data);
     setReported(true);
     handleClose();
-    toast({
-      title: "Report submitted.",
-      description:
-        "Thank you for helping keep our community safe.",
-    });
+    toast.success("Report submitted.", { description: "Thank you for helping keep our community safe." });
   };
 
   return (
