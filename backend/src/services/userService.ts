@@ -12,6 +12,7 @@ const USER_SELECT = {
   lastName: true,
   phone: true,
   avatarUrl: true,
+  avatarId: true,
   role: true,
   isActive: true,
   createdAt: true,
@@ -20,7 +21,7 @@ const USER_SELECT = {
 
 export const updateProfile = async (
   userId: string,
-  data: { firstName?: string; lastName?: string; phone?: string | null; avatarUrl?: string | null },
+  data: { firstName?: string; lastName?: string; phone?: string | null; avatarUrl?: string | null; avatarId?: string | null },
 ) => {
   return prisma.user.update({
     where: { id: userId },
@@ -81,6 +82,7 @@ export const adminUpdateUser = async (
     lastName?: string;
     phone?: string | null;
     avatarUrl?: string | null;
+    avatarId?: string | null;
     role?: Role;
     isActive?: boolean;
   },

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { JwtPayload } from '../utils/jwt.js';
 import * as userService from '../services/userService.js';
 import { paginatedResponse } from '../utils/pagination.js';
+import { uploadImageFromBuffer } from '../middlewares/upload.js';
 
 // ─── Customer (me) ──────────────────────────────────────
 
@@ -25,6 +26,23 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
     next(error);
   }
 };
+
+export const uploadAvatar = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId } = req.user as JwtPayload;
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+    const result = await uploadImageFromBuffer(req.file.buffer);
+    const updatedUser = await userService.updateProfile(userId, {
+      avatarUrl: result.secure_url,
+      avatarId: result.public_id,
+    });
+    return res.status(200).json({ success: true, data: updatedUser });
+  } catch (error) {
+    next(error);
+  }
+}
 
 // ─── Admin ──────────────────────────────────────────────
 

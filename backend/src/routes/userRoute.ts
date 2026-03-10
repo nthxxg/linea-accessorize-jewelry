@@ -16,12 +16,15 @@ import {
   updateAddressSchema,
 } from '../validations/addressValidation.js';
 
+import {upload} from "../middlewares/upload.js";
 const router = Router();
 
 // ─── Customer (me) ──────────────────────────────────────
 router.put('/me', verifyToken, validate(updateProfileSchema), userController.updateProfile);
 router.put('/me/password', verifyToken, validate(changePasswordSchema), userController.changePassword);
 
+// Update profile picture
+router.post('/me/uploadAvatar', verifyToken, upload.single("file"), userController.uploadAvatar);
 // Addresses
 router.get('/me/addresses', verifyToken, addressController.list);
 router.post('/me/addresses', verifyToken, validate(createAddressSchema), addressController.create);

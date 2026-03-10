@@ -159,6 +159,7 @@ model User {
   lastName                String
   phone                   String?
   avatarUrl               String?
+  avatarId                String?
   role                    Role                    @default(CUSTOMER)
   isActive                Boolean                 @default(true)
   emailVerifiedAt         DateTime?
