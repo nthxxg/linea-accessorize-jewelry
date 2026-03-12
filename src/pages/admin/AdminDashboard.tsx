@@ -171,24 +171,24 @@ export default function AdminDashboard() {
           <>
             <KpiCard
               label="Total Revenue"
-              value={formatVND(dashboard.totalRevenue)}
+              value={formatVND(dashboard.totalRevenue ?? 0)}
               trend={dashboard.revenueGrowth}
               icon={TrendingUp}
             />
             <KpiCard
               label="Total Orders"
-              value={dashboard.totalOrders.toLocaleString("vi-VN")}
+              value={(dashboard.totalOrders ?? 0).toLocaleString("vi-VN")}
               trend={dashboard.orderGrowth}
               icon={ShoppingBag}
             />
             <KpiCard
               label="Total Customers"
-              value={dashboard.totalCustomers.toLocaleString("vi-VN")}
+              value={(dashboard.totalCustomers ?? 0).toLocaleString("vi-VN")}
               icon={Users}
             />
             <KpiCard
               label="Total Products"
-              value={dashboard.totalProducts.toLocaleString("vi-VN")}
+              value={(dashboard.totalProducts ?? 0).toLocaleString("vi-VN")}
               icon={BarChart2}
             />
           </>
@@ -265,7 +265,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-sm text-foreground">Recent Orders</h3>
             <Link
-              to="/admin/orders"
+              to="/dashboard/orders"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               View All Orders →
@@ -306,7 +306,7 @@ export default function AdminDashboard() {
                           {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                         </td>
                         <td className="py-3 text-right text-xs font-medium text-foreground whitespace-nowrap">
-                          {formatVND(order.finalAmount)}
+                          {formatVND(order.finalAmount ?? 0)}
                         </td>
                         <td className="py-3 text-right">
                           <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", s.className)}>
@@ -315,7 +315,7 @@ export default function AdminDashboard() {
                         </td>
                         <td className="py-3 text-right">
                           <Link
-                            to={`/admin/orders/${order.id}`}
+                            to="/dashboard/orders"
                             className="p-1 text-muted-foreground hover:text-foreground transition-colors inline-block"
                           >
                             <Eye size={14} />
@@ -341,7 +341,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-sm text-foreground">Low Stock Alerts</h3>
             <Link
-              to="/admin/inventory"
+              to="/dashboard/inventory"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               View All →

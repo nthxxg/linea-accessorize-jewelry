@@ -43,14 +43,14 @@ function UserAvatar({ user, size = 32 }: { user: User; size?: number }) {
       <img
         src={user.avatarUrl}
         alt={getFullName(user)}
-        className="rounded-full shrink-0 object-cover"
+        className="rounded-full shrink-0 object-cover ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background"
         style={{ width: size, height: size }}
       />
     );
   }
   return (
     <div
-      className="rounded-full flex items-center justify-center font-semibold shrink-0"
+      className="rounded-full flex items-center justify-center font-semibold shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background"
       style={{
         width: size, height: size,
         background: "hsl(var(--gold) / 0.15)",

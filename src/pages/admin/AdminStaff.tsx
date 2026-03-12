@@ -28,6 +28,7 @@ import {
   Collapsible, CollapsibleContent, CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminUsers, useCreateUser, useUpdateUser } from "@/hooks/useAdminQueries";
 import type { User } from "@/types/api.types";
@@ -275,10 +276,12 @@ export default function AdminStaff() {
                 {/* Avatar + name */}
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0
-                      bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]">
-                      {initials(fullName(s))}
-                    </div>
+                    <Avatar className="h-8 w-8 flex-shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background">
+                      <AvatarImage src={s.avatarUrl ?? undefined} alt={fullName(s)} />
+                      <AvatarFallback className="text-xs font-semibold bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]">
+                        {initials(fullName(s))}
+                      </AvatarFallback>
+                    </Avatar>
                     <div>
                       <p className="font-medium text-sm leading-none">{fullName(s)}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{s.email}</p>

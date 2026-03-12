@@ -10,7 +10,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Avatar, AvatarFallback,
+  Avatar, AvatarFallback, AvatarImage,
 } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -326,7 +326,8 @@ export default function AdminAuditLogs() {
                     {/* User */}
                     <td className="px-4 py-3 align-top">
                       <div className="flex items-center gap-2">
-                        <Avatar className="h-7 w-7 flex-shrink-0">
+                        <Avatar className="h-7 w-7 flex-shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background">
+                          <AvatarImage src={log.userAvatarUrl ?? undefined} alt={log.userName} />
                           <AvatarFallback
                             className="text-[10px] font-bold"
                             style={{ background: "hsl(var(--gold) / 0.15)", color: "hsl(var(--gold))" }}
