@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import { usePermission } from "@/hooks/usePermission";
 import { Plus, Search, MoreHorizontal, Pencil, Trash2, Globe, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,8 @@ const emptyForm = (): { name: string; slug: string; logoUrl: string; logoPreview
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminBrands() {
+  const { can } = usePermission();
+  const canDelete = can("brand:delete");
   const { data: brands = [], isLoading } = useBrands();
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand();
@@ -255,12 +258,14 @@ export default function AdminBrands() {
                       <DropdownMenuItem onClick={() => openEdit(brand)}>
                         <Pencil size={13} className="mr-2" /> Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onClick={() => setDeleteTarget(brand)}
-                      >
-                        <Trash2 size={13} className="mr-2" /> Delete
-                      </DropdownMenuItem>
+                      {canDelete && (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setDeleteTarget(brand)}
+                        >
+                          <Trash2 size={13} className="mr-2" /> Delete
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

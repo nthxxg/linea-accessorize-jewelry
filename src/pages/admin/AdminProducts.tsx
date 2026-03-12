@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
+import { usePermission } from "@/hooks/usePermission";
 import {
   Plus,
   Search,
@@ -435,6 +436,8 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminProducts() {
+  const { can } = usePermission();
+  const canDelete = can("product:delete");
   const [search, setSearch] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
@@ -609,14 +612,16 @@ export default function AdminProducts() {
       {selected.size > 0 && (
         <div className="flex items-center gap-3 px-4 py-2.5 bg-[hsl(var(--gold)/0.08)] border border-[hsl(var(--gold)/0.3)] rounded-none">
           <span className="text-sm font-medium">{selected.size} selected</span>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setBulkDeleteOpen(true)}
-            className="h-7 text-xs rounded-none gap-1.5"
-          >
-            <Trash2 size={13} /> Delete Selected
-          </Button>
+          {canDelete && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="h-7 text-xs rounded-none gap-1.5"
+            >
+              <Trash2 size={13} /> Delete Selected
+            </Button>
+          )}
           <button onClick={() => setSelected(new Set())} className="ml-auto text-muted-foreground hover:text-foreground">
             <X size={16} />
           </button>
@@ -703,13 +708,17 @@ export default function AdminProducts() {
                           <DropdownMenuItem onClick={() => openDuplicate(product)} className="gap-2 text-sm cursor-pointer">
                             <Copy size={13} /> Duplicate
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => setDeleteId(product.id)}
-                            className="gap-2 text-sm cursor-pointer text-destructive focus:text-destructive"
-                          >
-                            <Trash2 size={13} /> Delete
-                          </DropdownMenuItem>
+                          {canDelete && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => setDeleteId(product.id)}
+                                className="gap-2 text-sm cursor-pointer text-destructive focus:text-destructive"
+                              >
+                                <Trash2 size={13} /> Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>

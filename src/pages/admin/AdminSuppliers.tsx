@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePermission } from "@/hooks/usePermission";
 import {
   Search, Plus, MoreHorizontal, Eye, Pencil, Trash2,
   ChevronLeft, ChevronRight, Loader2,
@@ -44,6 +45,8 @@ const EMPTY_FORM: CreateSupplierPayload & { isActive: boolean } = {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function AdminSuppliers() {
+  const { can } = usePermission();
+  const canDelete = can("supplier:delete");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -234,9 +237,11 @@ export default function AdminSuppliers() {
                         <DropdownMenuItem onClick={() => openEdit(s)}>
                           <Pencil className="mr-2 h-4 w-4" /> Chỉnh sửa
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(s)}>
-                          <Trash2 className="mr-2 h-4 w-4" /> Xóa
-                        </DropdownMenuItem>
+                        {canDelete && (
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(s)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Xóa
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

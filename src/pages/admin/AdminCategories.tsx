@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import { usePermission } from "@/hooks/usePermission";
 import {
   Plus,
   MoreHorizontal,
@@ -228,6 +229,8 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminCategories() {
+  const { can } = usePermission();
+  const canDelete = can("category:delete");
   const { data: categories = [], isLoading } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -410,13 +413,17 @@ export default function AdminCategories() {
                               Add Subcategory
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => setDeleteId(cat.id)}
-                            className="gap-2 text-sm cursor-pointer text-destructive focus:text-destructive"
-                          >
-                            Delete
-                          </DropdownMenuItem>
+                          {canDelete && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => setDeleteId(cat.id)}
+                                className="gap-2 text-sm cursor-pointer text-destructive focus:text-destructive"
+                              >
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>

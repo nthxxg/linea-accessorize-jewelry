@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
 import {
   Search,
@@ -121,7 +122,10 @@ function OrderDetailSheet({
 
   if (!order) return null;
 
-  const nextStates = NEXT_STATES[order.orderStatus];
+  const { can } = usePermission();
+  const nextStates = NEXT_STATES[order.orderStatus].filter(
+    (s) => s !== "CANCELLED" || can("order:force-cancel"),
+  );
 
   const subtotal = order.totalAmount;
 

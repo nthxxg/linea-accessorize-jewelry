@@ -25,6 +25,7 @@ import SignUpPage from "./pages/SignUpPage";
 import ResetPassWord from "./pages/ResetPassWord";
 import GuestRoute from "./components/auth/GuestRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import AdminRoute from "./components/auth/AdminRoute";
 import AccountLayout from "./pages/account/AccountLayout";
 import AccountDashboard from "./pages/account/AccountDashboard";
 import EditProfile from "./pages/account/EditProfile";
@@ -106,23 +107,25 @@ const App = () => {
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/notifications" element={<Notifications />} />
 
-            {/* Admin routes */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminDashboard />} />
-              <Route path="products" element={<AdminProducts />} />
-              <Route path="orders" element={<AdminOrders />} />
-              <Route path="categories" element={<AdminCategories />} />
-              <Route path="brands" element={<AdminBrands />} />
-              <Route path="customers" element={<AdminCustomers />} />
-              <Route path="inventory" element={<AdminInventory />} />
-              <Route path="vouchers" element={<AdminVouchers />} />
-              <Route path="reports" element={<AdminReports />} />
-              <Route path="suppliers" element={<AdminSuppliers />} />
-              <Route path="staff" element={<AdminStaff />} />
-              <Route path="settings" element={<AdminSystemSettings />} />
-              <Route path="content" element={<AdminContent />} />
-              <Route path="marketing" element={<AdminMarketing />} />
-              <Route path="audit-logs" element={<AdminAuditLogs />} />
+            {/* Admin routes — requires ADMIN or STAFF role */}
+            <Route element={<AdminRoute />}>
+              <Route path="/dashboard" element={<AdminLayout />}>
+                <Route index element={<AdminDashboard />} />
+                <Route path="products" element={<AdminProducts />} />
+                <Route path="orders" element={<AdminOrders />} />
+                <Route path="categories" element={<AdminCategories />} />
+                <Route path="brands" element={<AdminBrands />} />
+                <Route path="customers" element={<AdminCustomers />} />
+                <Route path="inventory" element={<AdminInventory />} />
+                <Route path="vouchers" element={<AdminVouchers />} />
+                <Route path="reports" element={<AdminReports />} />
+                <Route path="suppliers" element={<AdminSuppliers />} />
+                <Route path="staff" element={<AdminStaff />} />
+                <Route path="settings" element={<AdminSystemSettings />} />
+                <Route path="content" element={<AdminContent />} />
+                <Route path="marketing" element={<AdminMarketing />} />
+                <Route path="audit-logs" element={<AdminAuditLogs />} />
+              </Route>
             </Route>
 
             {/* Account routes — protected, requires authentication */}

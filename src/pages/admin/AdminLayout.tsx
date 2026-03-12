@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { Outlet, Link, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/stores/authStore";
+import { useLogout } from "@/hooks/useLogout";
+import { hasPageAccess } from "@/config/permissions";
+import { AdminErrorBoundary } from "@/components/admin/AdminErrorBoundary";
 import {
   LayoutDashboard,
   Package,
@@ -25,7 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,63 +54,63 @@ type NavSection = {
 const NAV_SECTIONS: NavSection[] = [
   {
     label: "OVERVIEW",
-    items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/admin" }],
+    items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }],
   },
   {
     label: "CATALOG",
     items: [
-      { label: "Products", icon: Package, href: "/admin/products" },
-      { label: "Categories", icon: Tag, href: "/admin/categories" },
-      { label: "Brands", icon: Bookmark, href: "/admin/brands" },
+      { label: "Products", icon: Package, href: "/dashboard/products" },
+      { label: "Categories", icon: Tag, href: "/dashboard/categories" },
+      { label: "Brands", icon: Bookmark, href: "/dashboard/brands" },
     ],
   },
   {
     label: "COMMERCE",
     items: [
-      { label: "Orders",    icon: ShoppingBag, href: "/admin/orders" },
-      { label: "Customers", icon: Users,       href: "/admin/customers" },
-      { label: "Vouchers",  icon: Ticket,      href: "/admin/vouchers" },
-      { label: "Marketing", icon: Megaphone,   href: "/admin/marketing" },
+      { label: "Orders",    icon: ShoppingBag, href: "/dashboard/orders" },
+      { label: "Customers", icon: Users,       href: "/dashboard/customers" },
+      { label: "Vouchers",  icon: Ticket,      href: "/dashboard/vouchers" },
+      { label: "Marketing", icon: Megaphone,   href: "/dashboard/marketing" },
     ],
   },
   {
     label: "OPERATIONS",
     items: [
-      { label: "Inventory", icon: Warehouse, href: "/admin/inventory" },
-      { label: "Suppliers", icon: Truck, href: "/admin/suppliers" },
-      { label: "Staff", icon: UserCog, href: "/admin/staff" },
+      { label: "Inventory", icon: Warehouse, href: "/dashboard/inventory" },
+      { label: "Suppliers", icon: Truck, href: "/dashboard/suppliers" },
+      { label: "Staff", icon: UserCog, href: "/dashboard/staff" },
     ],
   },
   {
     label: "ANALYTICS",
-    items: [{ label: "Reports", icon: BarChart2, href: "/admin/reports" }],
+    items: [{ label: "Reports", icon: BarChart2, href: "/dashboard/reports" }],
   },
   {
     label: "SETTINGS",
     items: [
-      { label: "System Settings", icon: Settings, href: "/admin/settings" },
-      { label: "Content",         icon: FileText,  href: "/admin/content" },
-      { label: "Audit Logs",      icon: Shield,    href: "/admin/audit-logs" },
+      { label: "System Settings", icon: Settings, href: "/dashboard/settings" },
+      { label: "Content",         icon: FileText,  href: "/dashboard/content" },
+      { label: "Audit Logs",      icon: Shield,    href: "/dashboard/audit-logs" },
     ],
   },
 ];
 
 const PAGE_TITLES: Record<string, string> = {
-  "/admin": "Dashboard",
-  "/admin/products": "Products",
-  "/admin/categories": "Categories",
-  "/admin/brands": "Brands",
-  "/admin/orders": "Orders",
-  "/admin/customers": "Customers",
-  "/admin/vouchers": "Vouchers",
-  "/admin/inventory": "Inventory",
-  "/admin/suppliers": "Suppliers",
-  "/admin/staff": "Staff",
-  "/admin/reports": "Reports",
-  "/admin/settings": "System Settings",
-  "/admin/content": "Content",
-  "/admin/marketing": "Marketing",
-  "/admin/audit-logs": "Audit Logs",
+  "/dashboard": "Dashboard",
+  "/dashboard/products": "Products",
+  "/dashboard/categories": "Categories",
+  "/dashboard/brands": "Brands",
+  "/dashboard/orders": "Orders",
+  "/dashboard/customers": "Customers",
+  "/dashboard/vouchers": "Vouchers",
+  "/dashboard/inventory": "Inventory",
+  "/dashboard/suppliers": "Suppliers",
+  "/dashboard/staff": "Staff",
+  "/dashboard/reports": "Reports",
+  "/dashboard/settings": "System Settings",
+  "/dashboard/content": "Content",
+  "/dashboard/marketing": "Marketing",
+  "/dashboard/audit-logs": "Audit Logs",
 };
 
 // ─── Sidebar nav list (shared between desktop & mobile sheet) ─────────────────
@@ -119,10 +123,23 @@ function SidebarNav({
   onLinkClick?: () => void;
 }) {
   const { pathname } = useLocation();
+  const role = useAuthStore((s) => s.user?.role);
+
+  // Filter nav sections by role — remove items the user can't access,
+  // then remove sections that become empty.
+  const filteredSections = useMemo(() => {
+    if (!role) return [];
+    return NAV_SECTIONS
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => hasPageAccess(item.href, role)),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [role]);
 
   return (
     <nav className="flex-1 overflow-y-auto py-4">
-      {NAV_SECTIONS.map((section) => (
+      {filteredSections.map((section) => (
         <div key={section.label} className="mb-5">
           {!collapsed && (
             <p className="px-4 text-[10px] tracking-widest uppercase text-white/30 mb-1">
@@ -132,7 +149,7 @@ function SidebarNav({
           {section.items.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
+              (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
             const Icon = item.icon;
 
             const linkEl = (
@@ -175,10 +192,24 @@ function SidebarNav({
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
+  const initials = user
+    ? ((user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "")).toUpperCase()
+    : "?";
+  const handleLogout = useLogout();
   const pageTitle = PAGE_TITLES[pathname] ?? "Admin";
+
+  // Redirect if current URL is not accessible for the user's role
+  useEffect(() => {
+    if (role && !hasPageAccess(pathname, role)) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [pathname, role, navigate]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">
@@ -277,9 +308,23 @@ export default function AdminLayout() {
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />
         </button>
 
+        {role && (
+          <span
+            className={cn(
+              "text-[10px] font-bold px-1.5 py-0.5 rounded uppercase hidden sm:inline",
+              role === "ADMIN"
+                ? "bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]"
+                : "bg-blue-100 text-blue-600"
+            )}
+          >
+            {role}
+          </span>
+        )}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Avatar className="h-8 w-8 cursor-pointer">
+            <Avatar className="h-8 w-8 cursor-pointer ring-2 ring-[hsl(var(--gold)/0.4)] ring-offset-1 ring-offset-background transition-shadow hover:ring-[hsl(var(--gold)/0.7)]">
+              <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.firstName} />
               <AvatarFallback
                 className="text-xs font-semibold"
                 style={{
@@ -287,7 +332,7 @@ export default function AdminLayout() {
                   color: "hsl(var(--gold))",
                 }}
               >
-                LA
+                {initials}
               </AvatarFallback>
             </Avatar>
           </DropdownMenuTrigger>
@@ -299,7 +344,10 @@ export default function AdminLayout() {
               <Link to="/">View Store</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="text-destructive focus:text-destructive"
+            >
               Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -314,7 +362,9 @@ export default function AdminLayout() {
         )}
       >
         <div className="p-6">
-          <Outlet />
+          <AdminErrorBoundary>
+            <Outlet />
+          </AdminErrorBoundary>
         </div>
       </main>
     </div>
