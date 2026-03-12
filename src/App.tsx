@@ -108,6 +108,8 @@ const App = () => {
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
 
             {/* Admin routes — requires ADMIN or STAFF role */}
             <Route element={<AdminRoute />}>
