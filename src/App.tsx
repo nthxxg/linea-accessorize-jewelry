@@ -58,6 +58,8 @@ import ShoppingGuide from "./pages/about/ShoppingGuide";
 import Blog from "./pages/Blog";
 import BlogDetail from "./pages/BlogDetail";
 import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
+import CartPage from "./pages/Cart";
+import OrderConfirmation from "./pages/OrderConfirmation";
 
 const queryClient = new QueryClient({
   defaultOptions: {
