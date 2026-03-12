@@ -1,14 +1,14 @@
-import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut } from "lucide-react";
+import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut, LayoutDashboard } from "lucide-react";
 import SearchAutocomplete from "./SearchAutocomplete";
 import { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useLogout } from "@/hooks/useLogout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import ShoppingBag from "./ShoppingBag";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useCartStore, selectCartCount } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
-import { toast } from "sonner";
 
 const Navigation = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -21,8 +21,8 @@ const Navigation = () => {
 
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const logout = useAuthStore((s) => s.logout);
-  const navigate = useNavigate();
+  const isAdminOrStaff = user?.role === 'ADMIN' || user?.role === 'STAFF';
+  const handleLogout = useLogout();
 
   // Close user menu when clicking outside
   useEffect(() => {
@@ -34,39 +34,6 @@ const Navigation = () => {
     if (isUserMenuOpen) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isUserMenuOpen]);
-
-  const handleLogout = () => {
-    setIsUserMenuOpen(false);
-
-    // IMPORTANT: Navigate to home page BEFORE calling logout().
-    //
-    // Root cause of the previous bug:
-    //   logout() → authService.logout() [async, takes ~1-2s]
-    //            → finally: set({ isAuthenticated: false })   ← Zustand notifies
-    //                                                           React synchronously
-    //                                                           BEFORE navigate('/') runs
-    //   During that synchronous re-render, GuestRoute (which wraps /signin) sees
-    //   isInitialized=true + isAuthenticated=false and renders <Outlet /> instead
-    //   of <Navigate to="/" replace />, effectively surfacing the sign-in page.
-    //   By the time navigate('/') finally runs, the router state was already
-    //   racing with the GuestRoute re-render.
-    //
-    // Fix: call navigate('/') first, so the URL is committed to the home page
-    // before any state changes trigger component re-renders. The async server-side
-    // cleanup (cookie deletion, DB token removal) then runs in the background —
-    // the home page is public so briefly being "authenticated" there is harmless.
-    navigate('/');
-
-    // Run server-side cleanup after navigation is committed.
-    // logout() clears localStorage and Zustand state (isAuthenticated → false)
-    // in its finally block — safe to do after we've already navigated away.
-    const minDelay = new Promise((r) => setTimeout(r, 1000));
-    toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Signing out...",
-      success: "Signed out successfully",
-      error: "Sign out failed. Please try again.",
-    });
-  };
 
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -214,6 +181,16 @@ const Navigation = () => {
                     <div className="px-4 py-2 text-sm text-nav-foreground border-b border-border">
                       Hi, {user?.firstName}
                     </div>
+                    {isAdminOrStaff && (
+                      <Link
+                        to="/dashboard"
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4" />
+                        Dashboard
+                      </Link>
+                    )}
                     <Link
                       to="/account"
                       onClick={() => setIsUserMenuOpen(false)}
@@ -223,7 +200,7 @@ const Navigation = () => {
                       Profile
                     </Link>
                     <button
-                      onClick={handleLogout}
+                      onClick={() => { setIsUserMenuOpen(false); handleLogout(); }}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
@@ -369,6 +346,16 @@ const Navigation = () => {
               ))}
               {isAuthenticated && (
                 <div className="border-t border-border pt-6 space-y-2">
+                  {isAdminOrStaff && (
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
+                    >
+                      <LayoutDashboard className="w-5 h-5" />
+                      Dashboard
+                    </Link>
+                  )}
                   <Link
                     to="/account"
                     onClick={() => setIsMobileMenuOpen(false)}
