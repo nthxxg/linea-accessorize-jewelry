@@ -125,10 +125,4 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /**
-   * Directly set user (used by interceptor on token refresh)
-   */
-  setUser: (user: User | null) => {
-    set({ user, isAuthenticated: !!user });
-  },
 }));
