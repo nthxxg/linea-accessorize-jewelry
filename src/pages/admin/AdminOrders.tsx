@@ -551,17 +551,27 @@ export default function AdminOrders() {
                         {STATUS_CONFIG[order.orderStatus].label}
                       </span>
                     </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedOrder(order)}
-                          className="h-7 px-3 rounded-none text-xs"
-                        >
-                          View
-                        </Button>
-                        <PrintDocuments
+                     <td className="px-5 py-3 text-right">
+                       <div className="flex items-center justify-end gap-1.5">
+                         <Button
+                           variant="outline"
+                           size="sm"
+                           onClick={() => setSelectedOrder(order)}
+                           className="h-7 px-3 rounded-none text-xs"
+                         >
+                           View
+                         </Button>
+                         {(order.orderStatus === "DELIVERED" || order.orderStatus === "RETURNED") && (
+                           <Button
+                             variant="outline"
+                             size="sm"
+                             onClick={() => setRefundOrder(order)}
+                             className="h-7 px-3 rounded-none text-xs text-amber-700 border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                           >
+                             Refund
+                           </Button>
+                         )}
+                         <PrintDocuments
                           order={{
                             id: order.id,
                             orderNumber: order.orderCode,
