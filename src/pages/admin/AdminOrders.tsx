@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { PrintDocuments } from "@/components/admin/PrintDocuments";
 import type { PrintableOrder } from "@/components/admin/PrintDocuments";
+import { RefundDialog } from "@/components/admin/RefundDialog";
+import type { RefundData } from "@/components/admin/RefundDialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
