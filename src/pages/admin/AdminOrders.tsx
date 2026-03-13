@@ -647,6 +647,30 @@ export default function AdminOrders() {
         onStatusUpdate={handleStatusUpdate}
         isUpdating={updateStatusMutation.isPending}
       />
+
+      {/* ── Refund Dialog ── */}
+      {refundOrder && (
+        <RefundDialog
+          open={!!refundOrder}
+          onOpenChange={(o) => { if (!o) setRefundOrder(null); }}
+          order={{
+            id: refundOrder.id,
+            orderCode: refundOrder.orderCode,
+            finalAmount: refundOrder.finalAmount,
+            paymentMethod: refundOrder.paymentMethod,
+            items: refundOrder.items.map((i) => ({
+              id: i.id,
+              productName: i.productName,
+              quantity: i.quantity,
+              totalPrice: i.totalPrice,
+            })),
+          }}
+          onConfirm={(data: RefundData) => {
+            console.log("Refund confirmed from AdminOrders:", data);
+            setRefundOrder(null);
+          }}
+        />
+      )}
     </div>
   );
 }
