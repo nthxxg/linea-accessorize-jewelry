@@ -60,7 +60,7 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const [quantity, setQuantity] = useState(1);
-  const [selectedMetal, setSelectedMetal] = useState(METAL_OPTIONS[0].value);
+  const [selectedMetal, setSelectedMetal] = useState<string>(METAL_OPTIONS[0].value);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
