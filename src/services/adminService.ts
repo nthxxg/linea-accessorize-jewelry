@@ -61,6 +61,18 @@ export interface AdminProductParams {
   order?: 'asc' | 'desc';
 }
 
+export interface ProductImageInput {
+  url: string;
+  altText?: string;
+  isPrimary?: boolean;
+  displayOrder?: number;
+}
+
+export interface ProductImageUploadResult {
+  url: string;
+  publicId: string;
+}
+
 export interface CreateProductPayload {
   name: string;
   slug?: string;
@@ -79,6 +91,7 @@ export interface CreateProductPayload {
   isFeatured?: boolean;
   categoryId: string;
   brandId?: string;
+  images?: ProductImageInput[];
 }
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;
@@ -252,6 +265,17 @@ export const adminService = {
 
   async deleteProduct(id: string): Promise<void> {
     await apiClient.delete(`/products/${id}`);
+  },
+
+  async uploadProductImage(file: File): Promise<ProductImageUploadResult> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<ApiSuccessResponse<ProductImageUploadResult>>(
+      '/products/images/upload',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data.data;
   },
 
   // ─── Orders (Admin) ────────────────────────────────────────
