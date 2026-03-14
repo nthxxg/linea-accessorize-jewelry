@@ -6,7 +6,7 @@ import type { ProductListItem } from "@/types/api.types";
 
 function formatPrice(price: number, discountPrice?: number | null) {
   const display = discountPrice ?? price;
-  return `₫${display.toLocaleString("vi-VN")}`;
+  return `₫${display.toLocaleString("en-US")}`;
 }
 
 function getPrimaryImage(images: ProductListItem["images"]): string {

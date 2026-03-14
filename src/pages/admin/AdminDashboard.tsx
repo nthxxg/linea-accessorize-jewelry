@@ -60,7 +60,7 @@ const PERIOD_TO_RANGE: Record<string, string> = {
 };
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 // ─── Custom chart tooltip ─────────────────────────────────────────────────────
@@ -177,18 +177,18 @@ export default function AdminDashboard() {
             />
             <KpiCard
               label="Total Orders"
-              value={(dashboard.totalOrders ?? 0).toLocaleString("vi-VN")}
+              value={(dashboard.totalOrders ?? 0).toLocaleString("en-US")}
               trend={dashboard.orderGrowth}
               icon={ShoppingBag}
             />
             <KpiCard
               label="Total Customers"
-              value={(dashboard.totalCustomers ?? 0).toLocaleString("vi-VN")}
+              value={(dashboard.totalCustomers ?? 0).toLocaleString("en-US")}
               icon={Users}
             />
             <KpiCard
               label="Total Products"
-              value={(dashboard.totalProducts ?? 0).toLocaleString("vi-VN")}
+              value={(dashboard.totalProducts ?? 0).toLocaleString("en-US")}
               icon={BarChart2}
             />
           </>

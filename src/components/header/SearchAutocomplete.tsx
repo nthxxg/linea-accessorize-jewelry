@@ -58,7 +58,7 @@ const POPULAR_TERMS: SearchSuggestion[] = [
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatVND(n: number) {
-  return "₫" + n.toLocaleString("vi-VN");
+  return "₫" + n.toLocaleString("en-US");
 }
 
 function Highlight({ text, keyword }: { text: string; keyword: string }) {

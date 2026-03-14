@@ -46,7 +46,7 @@ interface GRN {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const vnd = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
+const vnd = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 const stockStatus = (item: InventoryItem) => {
   if (item.stockQuantity === 0) return "out";

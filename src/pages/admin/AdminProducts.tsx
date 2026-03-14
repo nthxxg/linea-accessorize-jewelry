@@ -97,7 +97,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
 };
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 // ─── Sort icon helper ─────────────────────────────────────────────────────────

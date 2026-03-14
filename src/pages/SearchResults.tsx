@@ -51,7 +51,7 @@ const PAGE_SIZE  = 12;
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 function highlightKeyword(text: string, keyword: string) {

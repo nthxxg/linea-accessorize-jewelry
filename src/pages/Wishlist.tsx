@@ -13,7 +13,7 @@ import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 
 const formatPrice = (price: number) =>
-  `₫${price.toLocaleString("vi-VN")}`;
+  `₫${price.toLocaleString("en-US")}`;
 
 function getPrimaryImage(images: { url: string; isPrimary: boolean }[]): string {
   const primary = images.find((img) => img.isPrimary);

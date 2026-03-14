@@ -151,7 +151,7 @@ function formatDateTime(iso: string) {
 }
 
 function formatVND(amount: number) {
-  return `₫${amount.toLocaleString("vi-VN")}`;
+  return `₫${amount.toLocaleString("en-US")}`;
 }
 
 function differenceInDays(a: Date, b: Date) {

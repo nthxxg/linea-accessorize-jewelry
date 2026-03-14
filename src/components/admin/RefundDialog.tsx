@@ -52,7 +52,7 @@ export interface RefundDialogProps {
 // ─── Helpers ────────────────────────────────────────────────────────────────────
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 const PAYMENT_LABELS: Record<"COD" | "VNPAY" | "BANK_TRANSFER", string> = {

@@ -41,7 +41,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
-const vnd = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
+const vnd = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 const vndCompact = (n: number) => {
   if (n >= 1_000_000_000) return `₫${(n / 1_000_000_000).toFixed(1)}B`;

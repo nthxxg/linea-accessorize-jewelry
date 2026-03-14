@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import ImageZoom from "./ImageZoom";
+import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/types/api.types";
 
 interface ProductImageGalleryProps {
@@ -59,22 +60,42 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
 
   return (
     <div className="w-full">
-      {/* Desktop: Vertical scrolling gallery */}
-      <div className="hidden lg:block">
-        <div className="space-y-4">
-          {imageUrls.map((url, index) => (
-            <div
-              key={index}
-              className="w-full aspect-square overflow-hidden cursor-pointer group"
-              onClick={() => handleImageClick(index)}
-            >
-              <img
-                src={url}
-                alt={sorted[index]?.altText ?? `${productName} view ${index + 1}`}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-          ))}
+      {/* Desktop: Thumbnail + main image gallery */}
+      <div className="hidden lg:flex gap-4">
+        {/* Thumbnail strip */}
+        {imageUrls.length > 1 && (
+          <div className="w-20 flex flex-col gap-2 max-h-[600px] overflow-y-auto shrink-0">
+            {imageUrls.map((url, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentImageIndex(index)}
+                className={cn(
+                  "w-20 h-20 overflow-hidden border-2 transition-colors",
+                  index === currentImageIndex
+                    ? "border-foreground"
+                    : "border-transparent hover:border-muted-foreground/50"
+                )}
+              >
+                <img
+                  src={url}
+                  alt={sorted[index]?.altText ?? `${productName} thumbnail ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Main image */}
+        <div
+          className="flex-1 aspect-square overflow-hidden cursor-pointer group"
+          onClick={() => handleImageClick(currentImageIndex)}
+        >
+          <img
+            src={imageUrls[currentImageIndex]}
+            alt={sorted[currentImageIndex]?.altText ?? `${productName} view ${currentImageIndex + 1}`}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
         </div>
       </div>
 

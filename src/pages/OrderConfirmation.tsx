@@ -84,7 +84,7 @@ const MOCK_ORDER: Order = {
 
 const USER_EMAIL = "nguyenlinh@email.com";
 
-const formatVND = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
+const formatVND = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 const PAYMENT_LABELS: Record<Order["paymentMethod"], string> = {
   COD: "Thanh toán khi nhận hàng",

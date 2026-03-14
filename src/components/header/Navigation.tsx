@@ -2,6 +2,7 @@ import ArrowRight from "lucide-react/dist/esm/icons/arrow-right";
 import X from "lucide-react/dist/esm/icons/x";
 import User from "lucide-react/dist/esm/icons/user";
 import UserCircle from "lucide-react/dist/esm/icons/user-circle";
+import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import LogOut from "lucide-react/dist/esm/icons/log-out";
 import LayoutDashboard from "lucide-react/dist/esm/icons/layout-dashboard";
 import SearchAutocomplete from "./SearchAutocomplete";
@@ -27,6 +28,12 @@ const Navigation = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isAdminOrStaff = user?.role === 'ADMIN' || user?.role === 'STAFF';
   const handleLogout = useLogout();
+
+  // Body scroll lock when mobile menu is open
+  useEffect(() => {
+    document.body.classList.toggle('overflow-hidden', isMobileMenuOpen);
+    return () => { document.body.classList.remove('overflow-hidden'); };
+  }, [isMobileMenuOpen]);
 
   // Close user menu when clicking outside
   useEffect(() => {
@@ -216,13 +223,35 @@ const Navigation = () => {
                 )}
               </>
             ) : (
-              <Link
-                to="/signin"
-                className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 block"
-                aria-label="Login"
-              >
-                <User className="w-5 h-5" />
-              </Link>
+              <>
+                <button
+                  className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
+                  aria-label="Đăng nhập / Đăng ký"
+                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                >
+                  <User className="w-5 h-5" />
+                </button>
+                {isUserMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 w-48 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
+                    <Link
+                      to="/signin"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                    >
+                      <User className="w-4 h-4" />
+                      Đăng Nhập
+                    </Link>
+                    <Link
+                      to="/signup"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      Đăng Ký
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </div>
           <button 
@@ -308,7 +337,7 @@ const Navigation = () => {
 
       {/* Mobile navigation menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden absolute top-full left-0 right-0 bg-nav border-b border-border z-50">
+        <div className="lg:hidden absolute top-full left-0 right-0 bg-nav border-b border-border z-50 max-h-[calc(100vh-4rem)] overflow-y-auto">
           <div className="px-6 py-8">
             <div className="space-y-6">
               {navItems.map((item, index) => (
@@ -334,7 +363,7 @@ const Navigation = () => {
                    </div>
                 </div>
               ))}
-              {isAuthenticated && (
+              {isAuthenticated ? (
                 <div className="border-t border-border pt-6 space-y-2">
                   {isAdminOrStaff && (
                     <Link
@@ -364,6 +393,25 @@ const Navigation = () => {
                     <LogOut className="w-5 h-5" />
                     Đăng Xuất
                   </button>
+                </div>
+              ) : (
+                <div className="border-t border-border pt-6 space-y-3">
+                  <Link
+                    to="/signin"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
+                  >
+                    <User className="w-5 h-5" />
+                    Đăng Nhập
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
+                  >
+                    <UserPlus className="w-5 h-5" />
+                    Đăng Ký
+                  </Link>
                 </div>
               )}
             </div>

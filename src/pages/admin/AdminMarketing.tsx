@@ -87,13 +87,13 @@ function bannerToCampaign(b: Banner): CampaignItem {
 }
 
 function voucherToCampaign(v: Voucher): CampaignItem {
-  const typeLabel = v.type === "PERCENTAGE" ? `${v.value}% off` : v.type === "FREE_SHIPPING" ? "Free shipping" : `₫${v.value.toLocaleString("vi-VN")} off`;
+  const typeLabel = v.type === "PERCENTAGE" ? `${v.value}% off` : v.type === "FREE_SHIPPING" ? "Free shipping" : `₫${v.value.toLocaleString("en-US")} off`;
   return {
     id: `voucher-${v.id}`,
     name: v.code,
     kind: "voucher",
     isActive: v.isActive,
-    detail: typeLabel + (v.minOrderValue ? ` (min ₫${v.minOrderValue.toLocaleString("vi-VN")})` : ""),
+    detail: typeLabel + (v.minOrderValue ? ` (min ₫${v.minOrderValue.toLocaleString("en-US")})` : ""),
     date: v.validFrom,
     raw: v,
   };

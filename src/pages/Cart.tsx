@@ -46,7 +46,7 @@ const MOCK_ITEMS: CartItem[] = [
   },
 ];
 
-const formatVND = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
+const formatVND = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>(MOCK_ITEMS);

@@ -181,7 +181,7 @@ const MOCK_PENDING: PendingProduct[] = [
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatVND(n: number) {
-  return "₫ " + n.toLocaleString("vi-VN");
+  return "₫ " + n.toLocaleString("en-US");
 }
 
 function formatRelativeTime(iso: string): string {

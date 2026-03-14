@@ -100,7 +100,7 @@ const TABS: { value: TabStatus; label: string }[] = [
 ];
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 function formatDate(iso: string) {

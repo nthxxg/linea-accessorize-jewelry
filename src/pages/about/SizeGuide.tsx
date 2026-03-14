@@ -4,6 +4,7 @@ import PageHeader from "../../components/about/PageHeader";
 import ContentSection from "../../components/about/ContentSection";
 import { Button } from "../../components/ui/button";
 import AboutSidebar from "../../components/about/AboutSidebar";
+import { ringSizes, necklaceSizes } from "@/data/sizeChartData";
 
 const SizeGuide = () => {
   return (
@@ -58,17 +59,7 @@ const SizeGuide = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { us: "5", uk: "J", eu: "49", diameter: "15.6", circumference: "49.0" },
-                    { us: "5.5", uk: "K", eu: "50", diameter: "16.0", circumference: "50.2" },
-                    { us: "6", uk: "L", eu: "51", diameter: "16.4", circumference: "51.5" },
-                    { us: "6.5", uk: "M", eu: "52", diameter: "16.8", circumference: "52.8" },
-                    { us: "7", uk: "N", eu: "54", diameter: "17.2", circumference: "54.0" },
-                    { us: "7.5", uk: "O", eu: "55", diameter: "17.6", circumference: "55.3" },
-                    { us: "8", uk: "P", eu: "56", diameter: "18.0", circumference: "56.5" },
-                    { us: "8.5", uk: "Q", eu: "57", diameter: "18.4", circumference: "57.8" },
-                    { us: "9", uk: "R", eu: "59", diameter: "18.8", circumference: "59.1" }
-                  ].map((size, index) => (
+                  {ringSizes.map((size, index) => (
                     <tr key={index} className="hover:bg-muted/10">
                       <td className="border border-border p-3">{size.us}</td>
                       <td className="border border-border p-3">{size.uk}</td>
@@ -106,22 +97,12 @@ const SizeGuide = () => {
             <div className="space-y-6">
               <h3 className="text-xl font-light text-foreground">Chiều dài dây chuyền</h3>
               <div className="space-y-4">
-                <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Choker</span>
-                  <span className="text-foreground">14" - 16"</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Princess</span>
-                  <span className="text-foreground">17" - 19"</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Matinee</span>
-                  <span className="text-foreground">20" - 24"</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Opera</span>
-                  <span className="text-foreground">28" - 36"</span>
-                </div>
+                {necklaceSizes.map((size, index) => (
+                  <div key={index} className="flex justify-between py-2 border-b border-border">
+                    <span className="text-muted-foreground">{size.label}</span>
+                    <span className="text-foreground">{size.length}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

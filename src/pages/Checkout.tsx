@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import type { PaymentMethod, Voucher } from "@/types/api.types";
 
 function formatVND(n: number) {
-  return `₫${n.toLocaleString("vi-VN")}`;
+  return `₫${n.toLocaleString("en-US")}`;
 }
 
 const Checkout = () => {

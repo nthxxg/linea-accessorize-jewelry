@@ -6,17 +6,51 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
-  BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/components/ui/breadcrumb";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
+import Ruler from "lucide-react/dist/esm/icons/ruler";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
+import SizeChartDialog from "./SizeChartDialog";
 import type { Product } from "@/types/api.types";
 
 function formatPrice(price: number) {
-  return `₫${price.toLocaleString("vi-VN")}`;
+  return `₫${price.toLocaleString("en-US")}`;
+}
+
+const METAL_OPTIONS = [
+  { value: "vang-14k", label: "Vàng 14K", color: "#D4AF37" },
+  { value: "vang-trang-14k", label: "Vàng trắng 14K", color: "#C0C0C0" },
+  { value: "vang-hong-14k", label: "Vàng hồng 14K", color: "#B76E79" },
+] as const;
+
+function getSizesForCategory(slug: string | undefined): string[] {
+  if (!slug) return [];
+  if (slug.includes("nhan") || slug.includes("ring")) {
+    return ["3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9"];
+  }
+  if (slug.includes("vong") || slug.includes("bracelet")) {
+    return ["6.5\"", "7\"", "7.5\"", "8\""];
+  }
+  if (slug.includes("day-chuyen") || slug.includes("necklace")) {
+    return ["16\"", "18\"", "20\"", "24\""];
+  }
+  return [];
+}
+
+function getDefaultTab(slug: string | undefined): "nhan" | "vong-tay" | "day-chuyen" {
+  if (!slug) return "nhan";
+  if (slug.includes("vong") || slug.includes("bracelet")) return "vong-tay";
+  if (slug.includes("day-chuyen") || slug.includes("necklace")) return "day-chuyen";
+  return "nhan";
+}
+
+function isBraceletCategory(slug: string | undefined): boolean {
+  if (!slug) return false;
+  return slug.includes("vong") || slug.includes("bracelet");
 }
 
 interface ProductInfoProps {
@@ -25,11 +59,18 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const [quantity, setQuantity] = useState(1);
+  const [selectedMetal, setSelectedMetal] = useState(METAL_OPTIONS[0].value);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
+  const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
 
   const displayPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice != null && product.discountPrice < product.price;
   const outOfStock = product.stockQuantity <= 0;
+  const categorySlug = product.category?.slug;
+  const sizes = getSizesForCategory(categorySlug);
+  const showBraceletKit = isBraceletCategory(categorySlug);
 
   const handleAddToBag = () => {
     const primaryImage = product.images?.find((img) => img.isPrimary);
@@ -79,37 +120,40 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
                     </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
               </>
             )}
-            <BreadcrumbItem>
-              <BreadcrumbPage>{product.name}</BreadcrumbPage>
-            </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
 
-      {/* Product title and price */}
+      {/* Concierge link */}
+      <p className="text-sm font-light text-muted-foreground">
+        Liên hệ tư vấn viên riêng:{" "}
+        <Link
+          to="/about/customer-care"
+          className="underline underline-offset-4 hover:text-foreground transition-colors"
+        >
+          Đặt lịch hẹn
+        </Link>
+      </p>
+
+      {/* Product title and price — stacked */}
       <div className="space-y-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <p className="text-sm font-light text-muted-foreground mb-1">
-              {product.category?.name}
+        <p className="text-sm font-light text-muted-foreground">
+          {product.category?.name}
+        </p>
+        <h1 className="text-2xl md:text-3xl font-light text-foreground">
+          {product.name}
+        </h1>
+        <div className="flex items-baseline gap-3">
+          <p className="text-xl font-light text-foreground">
+            {formatPrice(displayPrice)}
+          </p>
+          {hasDiscount && (
+            <p className="text-sm font-light text-muted-foreground line-through">
+              {formatPrice(product.price)}
             </p>
-            <h1 className="text-2xl md:text-3xl font-light text-foreground">
-              {product.name}
-            </h1>
-          </div>
-          <div className="text-right">
-            <p className="text-xl font-light text-foreground">
-              {formatPrice(displayPrice)}
-            </p>
-            {hasDiscount && (
-              <p className="text-sm font-light text-muted-foreground line-through">
-                {formatPrice(product.price)}
-              </p>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
@@ -146,6 +190,87 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         )}
       </div>
 
+      {/* Metal type selector */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-light text-foreground">Chọn chất liệu:</h3>
+        <div className="flex gap-3">
+          {METAL_OPTIONS.map((metal) => (
+            <button
+              key={metal.value}
+              onClick={() => setSelectedMetal(metal.value)}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 border text-sm font-light transition-colors",
+                selectedMetal === metal.value
+                  ? "border-foreground"
+                  : "border-border hover:border-muted-foreground"
+              )}
+            >
+              <span
+                className="w-4 h-4 rounded-full border border-border shrink-0"
+                style={{ backgroundColor: metal.color }}
+              />
+              {metal.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Size selector */}
+      {sizes.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-light text-foreground">Chọn kích cỡ:</h3>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((size) => (
+              <button
+                key={size}
+                onClick={() => setSelectedSize(size)}
+                className={cn(
+                  "min-w-[3rem] px-3 py-2 border text-sm font-light transition-colors",
+                  selectedSize === size
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:border-foreground"
+                )}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sizing kit confirmation (bracelet only) */}
+      {showBraceletKit && (
+        <div className="space-y-3">
+          <p className="text-sm font-light text-muted-foreground">
+            Xác nhận kích cỡ vòng tay để đảm bảo vừa vặn nhất — bộ đo sẽ được gửi trước:
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setSizingKitConfirmed(true)}
+              className={cn(
+                "px-6 py-2 border text-sm font-light transition-colors",
+                sizingKitConfirmed === true
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border hover:border-foreground"
+              )}
+            >
+              Có
+            </button>
+            <button
+              onClick={() => setSizingKitConfirmed(false)}
+              className={cn(
+                "px-6 py-2 border text-sm font-light transition-colors",
+                sizingKitConfirmed === false
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border hover:border-foreground"
+              )}
+            >
+              Không
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Quantity and Add to Cart */}
       <div className="space-y-4">
         <div className="flex items-center gap-4">
@@ -175,6 +300,15 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           </div>
         </div>
 
+        {/* Size chart button */}
+        <button
+          onClick={() => setIsSizeChartOpen(true)}
+          className="flex items-center gap-2 text-sm font-light text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Ruler className="h-4 w-4" />
+          Bảng kích cỡ
+        </button>
+
         <Button
           className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
           onClick={handleAddToBag}
@@ -183,6 +317,13 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           {outOfStock ? "Hết hàng" : "Thêm vào giỏ"}
         </Button>
       </div>
+
+      {/* Size chart dialog */}
+      <SizeChartDialog
+        open={isSizeChartOpen}
+        onOpenChange={setIsSizeChartOpen}
+        defaultTab={getDefaultTab(categorySlug)}
+      />
     </div>
   );
 };
