@@ -37,16 +37,16 @@ const FilterSortBar = ({
   const sortBy = controlledSort ?? internalSort;
   const handleSortChange = onSortChange ?? setInternalSort;
 
-  const categories = ["Earrings", "Bracelets", "Rings", "Necklaces"];
-  const priceRanges = ["Under ₫1,000,000", "₫1,000,000 - ₫2,000,000", "₫2,000,000 - ₫3,000,000", "Over ₫3,000,000"];
-  const materials = ["Gold", "Silver", "Rose Gold", "Platinum"];
+  const categories = ["Bông tai", "Vòng tay", "Nhẫn", "Dây chuyền"];
+  const priceRanges = ["Dưới ₫1.000.000", "₫1.000.000 - ₫2.000.000", "₫2.000.000 - ₫3.000.000", "Trên ₫3.000.000"];
+  const materials = ["Vàng", "Bạc", "Vàng hồng", "Bạch kim"];
 
   return (
     <>
       <section className="w-full px-6 mb-8 border-b border-border pb-4">
         <div className="flex justify-between items-center">
           <p className="text-sm font-light text-muted-foreground">
-            {itemCount} items
+            {itemCount} sản phẩm
           </p>
 
           <div className="flex items-center gap-4">
@@ -57,17 +57,17 @@ const FilterSortBar = ({
                   size="sm"
                   className="font-light hover:bg-transparent"
                 >
-                  Filters
+                  Bộ lọc
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-80 bg-background border-none shadow-none">
                 <SheetHeader className="mb-6 border-b border-border pb-4">
-                  <SheetTitle className="text-lg font-light">Filters</SheetTitle>
+                  <SheetTitle className="text-lg font-light">Bộ lọc</SheetTitle>
                 </SheetHeader>
 
                 <div className="space-y-8">
                   <div>
-                    <h3 className="text-sm font-light mb-4 text-foreground">Category</h3>
+                    <h3 className="text-sm font-light mb-4 text-foreground">Danh mục</h3>
                     <div className="space-y-3">
                       {categories.map((category) => (
                         <div key={category} className="flex items-center space-x-3">
@@ -83,7 +83,7 @@ const FilterSortBar = ({
                   <Separator className="border-border" />
 
                   <div>
-                    <h3 className="text-sm font-light mb-4 text-foreground">Price</h3>
+                    <h3 className="text-sm font-light mb-4 text-foreground">Giá</h3>
                     <div className="space-y-3">
                       {priceRanges.map((range) => (
                         <div key={range} className="flex items-center space-x-3">
@@ -99,7 +99,7 @@ const FilterSortBar = ({
                   <Separator className="border-border" />
 
                   <div>
-                    <h3 className="text-sm font-light mb-4 text-foreground">Material</h3>
+                    <h3 className="text-sm font-light mb-4 text-foreground">Chất liệu</h3>
                     <div className="space-y-3">
                       {materials.map((material) => (
                         <div key={material} className="flex items-center space-x-3">
@@ -116,10 +116,10 @@ const FilterSortBar = ({
 
                   <div className="flex flex-col gap-2 pt-4">
                     <Button variant="ghost" size="sm" className="w-full border-none hover:bg-transparent hover:underline font-normal text-left justify-start">
-                      Apply Filters
+                      Áp dụng bộ lọc
                     </Button>
                     <Button variant="ghost" size="sm" className="w-full border-none hover:bg-transparent hover:underline font-light text-left justify-start">
-                      Clear All
+                      Xóa tất cả
                     </Button>
                   </div>
                 </div>
@@ -131,11 +131,11 @@ const FilterSortBar = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="shadow-none border-none rounded-none bg-background">
-                <SelectItem value="featured" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Featured</SelectItem>
-                <SelectItem value="price-low" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Price: Low to High</SelectItem>
-                <SelectItem value="price-high" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Price: High to Low</SelectItem>
-                <SelectItem value="newest" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Newest</SelectItem>
-                <SelectItem value="name" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Name A-Z</SelectItem>
+                <SelectItem value="featured" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Nổi bật</SelectItem>
+                <SelectItem value="price-low" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Giá: Thấp đến cao</SelectItem>
+                <SelectItem value="price-high" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Giá: Cao đến thấp</SelectItem>
+                <SelectItem value="newest" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Mới nhất</SelectItem>
+                <SelectItem value="name" className="hover:bg-transparent hover:underline data-[state=checked]:bg-transparent data-[state=checked]:underline pl-2 [&>span:first-child]:hidden">Tên A-Z</SelectItem>
               </SelectContent>
             </Select>
           </div>

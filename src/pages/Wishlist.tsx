@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Heart, ShoppingBag } from "lucide-react";
+import Heart from "lucide-react/dist/esm/icons/heart";
+import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,8 +59,8 @@ export default function Wishlist() {
       category: product.category.name,
       maxStock: product.stockQuantity,
     });
-    toast.success("Added to bag", {
-      description: `${product.name} added to your shopping bag.`,
+    toast.success("Đã thêm vào giỏ", {
+      description: `${product.name} đã được thêm vào giỏ hàng.`,
     });
   }, [addItem]);
 
@@ -72,12 +73,12 @@ export default function Wishlist() {
       <main className="max-w-7xl mx-auto px-6 py-10">
         {/* Page header */}
         <div className="flex items-baseline gap-3 mb-10">
-          <h1 className="font-serif text-3xl text-foreground">My Wishlist</h1>
+          <h1 className="font-serif text-3xl text-foreground">Danh sách yêu thích</h1>
           <Badge
             variant="secondary"
             className="text-muted-foreground font-light text-sm"
           >
-            {count} {count === 1 ? "item" : "items"}
+            {count} sản phẩm
           </Badge>
         </div>
 
@@ -93,16 +94,16 @@ export default function Wishlist() {
               />
             </div>
             <h2 className="font-serif text-xl text-foreground mt-2">
-              Your wishlist is empty
+              Danh sách yêu thích đang trống
             </h2>
             <p className="text-muted-foreground text-sm">
-              Start adding items you love
+              Hãy bắt đầu thêm những sản phẩm bạn yêu thích
             </p>
             <Button
               onClick={() => navigate("/category/rings")}
               className="mt-2 h-11 px-8 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-none font-light"
             >
-              Browse Products
+              Khám phá sản phẩm
             </Button>
           </div>
         ) : (
@@ -130,7 +131,7 @@ export default function Wishlist() {
                     {outOfStock && (
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-xl">
                         <Badge className="bg-white text-foreground font-light text-xs px-3 py-1 rounded-full">
-                          Out of Stock
+                          Hết hàng
                         </Badge>
                       </div>
                     )}
@@ -138,7 +139,7 @@ export default function Wishlist() {
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRemove(product.id); }}
                       className="absolute top-2 right-2 h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform duration-150"
-                      aria-label="Remove from wishlist"
+                      aria-label="Xóa khỏi danh sách yêu thích"
                     >
                       <Heart
                         size={15}
@@ -173,11 +174,11 @@ export default function Wishlist() {
                     )}
                   >
                     {outOfStock ? (
-                      "Out of Stock"
+                      "Hết hàng"
                     ) : (
                       <span className="flex items-center gap-1.5">
                         <ShoppingBag size={14} />
-                        Add to Cart
+                        Thêm vào giỏ
                       </span>
                     )}
                   </Button>

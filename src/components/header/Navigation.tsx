@@ -1,10 +1,13 @@
-import { ArrowRight, X, Minus, Plus, User, UserCircle, LogOut, LayoutDashboard } from "lucide-react";
+import ArrowRight from "lucide-react/dist/esm/icons/arrow-right";
+import X from "lucide-react/dist/esm/icons/x";
+import User from "lucide-react/dist/esm/icons/user";
+import UserCircle from "lucide-react/dist/esm/icons/user-circle";
+import LogOut from "lucide-react/dist/esm/icons/log-out";
+import LayoutDashboard from "lucide-react/dist/esm/icons/layout-dashboard";
 import SearchAutocomplete from "./SearchAutocomplete";
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useLogout } from "@/hooks/useLogout";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import ShoppingBag from "./ShoppingBag";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useCartStore, selectCartCount } from "@/stores/cartStore";
@@ -19,6 +22,7 @@ const Navigation = () => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isAdminOrStaff = user?.role === 'ADMIN' || user?.role === 'STAFF';
@@ -56,57 +60,57 @@ const Navigation = () => {
   }, []);
 
   const popularSearches = [
-    "Gold Rings",
-    "Silver Necklaces", 
-    "Pearl Earrings",
-    "Designer Bracelets",
-    "Wedding Rings",
-    "Vintage Collection"
+    "Nhẫn Vàng",
+    "Dây Chuyền Bạc",
+    "Bông Tai Ngọc Trai",
+    "Vòng Tay Thiết Kế",
+    "Nhẫn Cưới",
+    "Bộ Sưu Tập Cổ Điển"
   ];
-  
+
   const navItems = [
-    { 
-      name: "Shop", 
+    {
+      name: "Cửa Hàng",
       href: "/category/shop",
       submenuItems: [
-        "Rings",
-        "Necklaces", 
-        "Earrings",
-        "Bracelets",
-        "Watches"
+        { label: "Nhẫn", slug: "rings" },
+        { label: "Dây Chuyền", slug: "necklaces" },
+        { label: "Bông Tai", slug: "earrings" },
+        { label: "Vòng Tay", slug: "bracelets" },
+        { label: "Đồng Hồ", slug: "watches" },
       ],
       images: [
-        { src: "/rings-collection.png", alt: "Rings Collection", label: "Rings" },
-        { src: "/earrings-collection.png", alt: "Earrings Collection", label: "Earrings" }
+        { src: "/rings-collection.png", alt: "Bộ sưu tập nhẫn", label: "Nhẫn", href: "/category/rings" },
+        { src: "/earrings-collection.png", alt: "Bộ sưu tập bông tai", label: "Bông Tai", href: "/category/earrings" }
       ]
     },
-    { 
-      name: "New in", 
+    {
+      name: "Hàng Mới",
       href: "/category/new-in",
       submenuItems: [
-        "This Week's Arrivals",
-        "Spring Collection",
-        "Featured Designers",
-        "Limited Edition",
-        "Pre-Orders"
+        { label: "Hàng Mới Trong Tuần", slug: "this-week's-arrivals" },
+        { label: "Bộ Sưu Tập Xuân", slug: "spring-collection" },
+        { label: "Nhà Thiết Kế Nổi Bật", slug: "featured-designers" },
+        { label: "Phiên Bản Giới Hạn", slug: "limited-edition" },
+        { label: "Đặt Trước", slug: "pre-orders" },
       ],
       images: [
-        { src: "/arcus-bracelet.png", alt: "Arcus Bracelet", label: "Arcus Bracelet" },
-        { src: "/span-bracelet.png", alt: "Span Bracelet", label: "Span Bracelet" }
+        { src: "/arcus-bracelet.png", alt: "Vòng tay Arcus", label: "Vòng Tay Arcus", href: "/product/arcus-bracelet" },
+        { src: "/span-bracelet.png", alt: "Vòng tay Span", label: "Vòng Tay Span", href: "/product/span-bracelet" }
       ]
     },
-    { 
-      name: "About", 
+    {
+      name: "Giới Thiệu",
       href: "/about/our-story",
       submenuItems: [
-        "Our Story",
-        "Sustainability",
-        "Size Guide",
-        "Customer Care",
-        "Store Locator"
+        { label: "Câu Chuyện Của Chúng Tôi", slug: "our-story" },
+        { label: "Phát Triển Bền Vững", slug: "sustainability" },
+        { label: "Hướng Dẫn Chọn Size", slug: "size-guide" },
+        { label: "Chăm Sóc Khách Hàng", slug: "customer-care" },
+        { label: "Tìm Cửa Hàng", slug: "store-locator" },
       ],
       images: [
-        { src: "/founders.png", alt: "Company Founders", label: "Read our story" }
+        { src: "/founders.png", alt: "Nhà sáng lập", label: "Đọc câu chuyện", href: "/about/our-story" }
       ]
     }
   ];
@@ -144,7 +148,9 @@ const Navigation = () => {
             >
               <Link
                 to={item.href}
-                className="text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-sm font-light py-6 block"
+                className={`relative text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-sm font-light py-6 block after:absolute after:bottom-4 after:left-0 after:h-px after:bg-current after:transition-all after:duration-300 ${
+                  location.pathname.startsWith(item.href) ? "after:w-full" : "after:w-0 hover:after:w-full"
+                }`}
               >
                 {item.name}
               </Link>
@@ -179,7 +185,7 @@ const Navigation = () => {
                 {isUserMenuOpen && (
                   <div className="absolute right-0 top-full mt-1 w-56 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
                     <div className="px-4 py-2 text-sm text-nav-foreground border-b border-border">
-                      Hi, {user?.firstName}
+                      Xin chào, {user?.firstName}
                     </div>
                     {isAdminOrStaff && (
                       <Link
@@ -197,14 +203,14 @@ const Navigation = () => {
                       className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <UserCircle className="w-4 h-4" />
-                      Profile
+                      Tài Khoản
                     </Link>
                     <button
                       onClick={() => { setIsUserMenuOpen(false); handleLogout(); }}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
-                      Sign Out
+                      Đăng Xuất
                     </button>
                   </div>
                 )}
@@ -237,7 +243,7 @@ const Navigation = () => {
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
             </svg>
             {totalItems > 0 && (
-              <span className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-[30%] text-[0.5rem] font-semibold text-black pointer-events-none">
+              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-foreground text-background text-[0.6rem] font-semibold flex items-center justify-center pointer-events-none">
                 {totalItems}
               </span>
             )}
@@ -261,11 +267,11 @@ const Navigation = () => {
                      .find(item => item.name === activeDropdown)
                      ?.submenuItems.map((subItem, index) => (
                       <li key={index}>
-                        <Link 
-                          to={activeDropdown === "About" ? `/about/${subItem.toLowerCase().replace(/\s+/g, '-')}` : `/category/${subItem.toLowerCase()}`}
+                        <Link
+                          to={activeDropdown === "Giới Thiệu" ? `/about/${subItem.slug}` : `/category/${subItem.slug}`}
                           className="text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-sm font-light block py-2"
                         >
-                          {subItem}
+                          {subItem.label}
                         </Link>
                       </li>
                    ))}
@@ -276,35 +282,19 @@ const Navigation = () => {
               <div className="flex space-x-6">
                 {navItems
                   .find(item => item.name === activeDropdown)
-                  ?.images.map((image, index) => {
-                    // Determine the link destination based on dropdown and image
-                    let linkTo = "/";
-                    if (activeDropdown === "Shop") {
-                      if (image.label === "Rings") linkTo = "/category/rings";
-                      else if (image.label === "Earrings") linkTo = "/category/earrings";
-                    } else if (activeDropdown === "New in") {
-                      if (image.label === "Arcus Bracelet") linkTo = "/product/arcus-bracelet";
-                      else if (image.label === "Span Bracelet") linkTo = "/product/span-bracelet";
-                    } else if (activeDropdown === "About") {
-                      linkTo = "/about/our-story";
-                    }
-                    
-                    return (
-                      <Link key={index} to={linkTo} className="w-[400px] h-[280px] cursor-pointer group relative overflow-hidden block">
-                        <img 
+                  ?.images.map((image, index) => (
+                      <Link key={index} to={image.href} className="w-[400px] h-[280px] cursor-pointer group relative overflow-hidden block">
+                        <img
                           src={image.src}
                           alt={image.alt}
                           className="w-full h-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                         />
-                        {(activeDropdown === "Shop" || activeDropdown === "New in" || activeDropdown === "About") && (
-                          <div className="absolute bottom-2 left-2 text-white text-xs font-light flex items-center gap-1">
-                            <span>{image.label}</span>
-                            <ArrowRight size={12} />
-                          </div>
-                        )}
+                        <div className="absolute bottom-2 left-2 text-white text-xs font-light flex items-center gap-1">
+                          <span>{image.label}</span>
+                          <ArrowRight size={12} />
+                        </div>
                       </Link>
-                    );
-                  })}
+                  ))}
               </div>
             </div>
           </div>
@@ -334,11 +324,11 @@ const Navigation = () => {
                      {item.submenuItems.map((subItem, subIndex) => (
                        <Link
                          key={subIndex}
-                         to={item.name === "About" ? `/about/${subItem.toLowerCase().replace(/\s+/g, '-')}` : `/category/${subItem.toLowerCase()}`}
+                         to={item.name === "Giới Thiệu" ? `/about/${subItem.slug}` : `/category/${subItem.slug}`}
                          className="text-nav-foreground/70 hover:text-nav-hover text-sm font-light block py-1"
                          onClick={() => setIsMobileMenuOpen(false)}
                        >
-                         {subItem}
+                         {subItem.label}
                        </Link>
                      ))}
                    </div>
@@ -362,7 +352,7 @@ const Navigation = () => {
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <UserCircle className="w-5 h-5" />
-                    Profile
+                    Tài Khoản
                   </Link>
                   <button
                     onClick={() => {
@@ -372,7 +362,7 @@ const Navigation = () => {
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <LogOut className="w-5 h-5" />
-                    Sign Out
+                    Đăng Xuất
                   </button>
                 </div>
               )}
@@ -406,7 +396,7 @@ const Navigation = () => {
           <div className="absolute right-0 top-0 h-screen w-96 bg-background border-l border-border animate-slide-in-right flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-border">
-              <h2 className="text-lg font-light text-foreground">Your Favorites</h2>
+              <h2 className="text-lg font-light text-foreground">Yêu Thích Của Bạn</h2>
               <button
                 onClick={() => setOffCanvasType(null)}
                 className="p-2 text-foreground hover:text-muted-foreground transition-colors"
@@ -419,7 +409,7 @@ const Navigation = () => {
             {/* Content */}
             <div className="p-6">
               <p className="text-muted-foreground text-sm mb-6">
-                You haven't added any favorites yet. Browse our collection and click the heart icon to save items you love.
+                Bạn chưa thêm mục yêu thích nào. Khám phá bộ sưu tập và nhấn biểu tượng trái tim để lưu sản phẩm bạn thích.
               </p>
             </div>
           </div>

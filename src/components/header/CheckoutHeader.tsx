@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import ChevronLeft from "lucide-react/dist/esm/icons/chevron-left";
 
 const CheckoutHeader = () => {
   return (
@@ -12,7 +12,7 @@ const CheckoutHeader = () => {
             className="flex items-center gap-2 text-foreground hover:text-foreground/80 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span className="text-sm font-light hidden sm:inline">Continue Shopping</span>
+            <span className="text-sm font-light hidden sm:inline">Tiếp tục mua sắm</span>
           </Link>
 
           {/* Center - Logo - Absolutely positioned to ensure perfect centering */}
@@ -26,7 +26,7 @@ const CheckoutHeader = () => {
 
           {/* Right side - Support */}
           <div className="text-sm font-light text-foreground">
-            Support
+            Hỗ trợ
           </div>
         </div>
       </div>

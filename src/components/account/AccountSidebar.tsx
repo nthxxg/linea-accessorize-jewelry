@@ -1,5 +1,10 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, User, MapPin, Package, Lock, LogOut } from "lucide-react";
+import Home from "lucide-react/dist/esm/icons/home";
+import User from "lucide-react/dist/esm/icons/user";
+import MapPin from "lucide-react/dist/esm/icons/map-pin";
+import Package from "lucide-react/dist/esm/icons/package";
+import Lock from "lucide-react/dist/esm/icons/lock";
+import LogOut from "lucide-react/dist/esm/icons/log-out";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -13,11 +18,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard",       href: "/account/dashboard", icon: Home },
-  { label: "My Profile",      href: "/account/profile",   icon: User },
-  { label: "My Addresses",    href: "/account/addresses", icon: MapPin },
-  { label: "My Orders",       href: "/account/orders",    icon: Package },
-  { label: "Change Password", href: "/account/change-password",  icon: Lock },
+  { label: "Tổng quan",          href: "/account/dashboard", icon: Home },
+  { label: "Hồ sơ của tôi",     href: "/account/profile",   icon: User },
+  { label: "Địa chỉ của tôi",   href: "/account/addresses", icon: MapPin },
+  { label: "Đơn hàng của tôi",  href: "/account/orders",    icon: Package },
+  { label: "Đổi mật khẩu",      href: "/account/change-password",  icon: Lock },
 ];
 
 export function AccountSidebar() {
@@ -29,9 +34,9 @@ export function AccountSidebar() {
     navigate("/");
     const minDelay = new Promise((r) => setTimeout(r, 2000));
     toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Signing out...",
-      success: "Signed out successfully",
-      error: "Sign out failed. Please try again.",
+      loading: "Đang đăng xuất...",
+      success: "Đăng xuất thành công",
+      error: "Đăng xuất thất bại. Vui lòng thử lại.",
     });
   };
 
@@ -47,7 +52,7 @@ export function AccountSidebar() {
           />
         </Link>
         <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground font-sans">
-          My Account
+          Tài khoản của tôi
         </p>
       </div>
 
@@ -93,7 +98,7 @@ export function AccountSidebar() {
           className="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg text-sm font-sans transition-all duration-150 text-muted-foreground hover:text-destructive hover:bg-destructive/8"
         >
           <LogOut size={16} className="shrink-0" />
-          <span>Sign Out</span>
+          <span>Đăng xuất</span>
         </button>
       </div>
     </aside>

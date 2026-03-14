@@ -66,7 +66,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
     });
 
     toast.success(
-      `${availableItems.length} item${availableItems.length > 1 ? "s" : ""} added to your cart`,
+      `Đã thêm ${availableItems.length} sản phẩm vào giỏ hàng`,
       { icon: <ShoppingCart size={16} /> },
     );
 
@@ -84,17 +84,17 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
         onClick={() => setOpen(true)}
       >
         <RefreshCw size={14} />
-        Reorder
+        Đặt lại
       </Button>
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent className="max-w-[480px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif font-normal text-xl">
-              Reorder Items
+              Đặt lại sản phẩm
             </AlertDialogTitle>
             <AlertDialogDescription>
-              The following items will be added to your cart:
+              Các sản phẩm sau sẽ được thêm vào giỏ hàng:
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -131,7 +131,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
                           variant="outline"
                           className="text-destructive border-destructive/40 text-xs"
                         >
-                          Unavailable
+                          Hết hàng
                         </Badge>
                       ) : (
                         <span className="text-sm text-muted-foreground">× {item.quantity}</span>
@@ -146,11 +146,11 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
           {/* Summary */}
           <div className="text-sm text-muted-foreground pt-1">
             <span>
-              {availableItems.length} of {items.length} items available
+              {availableItems.length} / {items.length} sản phẩm có sẵn
             </span>
             {availableItems.length < items.length && availableItems.length > 0 && (
               <p className="text-amber-600 text-xs mt-1">
-                Unavailable items will be skipped
+                Sản phẩm hết hàng sẽ được bỏ qua
               </p>
             )}
           </div>
@@ -158,7 +158,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
           <AlertDialogFooter>
             <AlertDialogCancel asChild>
               <Button variant="outline" size="sm">
-                Cancel
+                Hủy
               </Button>
             </AlertDialogCancel>
             <Button
@@ -173,12 +173,12 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
               {loading ? (
                 <>
                   <Loader2 size={14} className="animate-spin mr-1.5" />
-                  Adding…
+                  Đang thêm…
                 </>
               ) : allUnavailable ? (
-                "All items unavailable"
+                "Tất cả sản phẩm hết hàng"
               ) : (
-                "Add to Cart"
+                "Thêm vào giỏ"
               )}
             </Button>
           </AlertDialogFooter>

@@ -4,9 +4,9 @@ const StatusBar = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   
   const usps = [
-    "Free shipping over €50",
-    "365 days warranty",
-    "+100,000 happy customers"
+    "Miễn phí vận chuyển cho đơn từ 1.000.000₫",
+    "Bảo hành 365 ngày",
+    "Hơn 100.000 khách hàng hài lòng"
   ];
 
   useEffect(() => {

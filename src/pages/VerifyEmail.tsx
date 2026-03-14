@@ -19,7 +19,7 @@ const VerifyEmail = () => {
   useEffect(() => {
     if (!token) {
       setStatus("error");
-      setErrorMsg("No verification token provided.");
+      setErrorMsg("Không có mã xác minh.");
       return;
     }
 
@@ -45,9 +45,9 @@ const VerifyEmail = () => {
                     <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
                   </div>
                   <div className="space-y-2">
-                    <h1 className="text-2xl font-bold">Verifying your email...</h1>
+                    <h1 className="text-2xl font-bold">Đang xác minh email...</h1>
                     <p className="text-muted-foreground text-balance">
-                      Please wait while we confirm your email address.
+                      Vui lòng chờ trong khi chúng tôi xác nhận địa chỉ email của bạn.
                     </p>
                   </div>
                 </>
@@ -59,20 +59,20 @@ const VerifyEmail = () => {
                     <Check className="h-8 w-8 text-green-600 dark:text-green-400" />
                   </div>
                   <div className="space-y-2">
-                    <h1 className="text-2xl font-bold">Email verified!</h1>
+                    <h1 className="text-2xl font-bold">Xác minh email thành công!</h1>
                     <p className="text-muted-foreground text-balance">
-                      Your email has been successfully verified. You can now enjoy all features of your account.
+                      Email của bạn đã được xác minh thành công. Bạn có thể sử dụng đầy đủ các tính năng của tài khoản.
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 w-full">
                     <Button asChild className="w-full">
-                      <Link to="/">Go to homepage</Link>
+                      <Link to="/">Về trang chủ</Link>
                     </Button>
                     <Link
                       to="/signin"
                       className="text-sm underline underline-offset-4"
                     >
-                      Go to sign in
+                      Đi đến đăng nhập
                     </Link>
                   </div>
                 </>
@@ -84,22 +84,22 @@ const VerifyEmail = () => {
                     <CircleX className="h-8 w-8 text-red-600 dark:text-red-400" />
                   </div>
                   <div className="space-y-2">
-                    <h1 className="text-2xl font-bold">Verification failed</h1>
+                    <h1 className="text-2xl font-bold">Xác minh thất bại</h1>
                     <p className="text-muted-foreground text-balance">
-                      {errorMsg || "The verification link is invalid or has expired."}
+                      {errorMsg || "Liên kết xác minh không hợp lệ hoặc đã hết hạn."}
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 w-full">
                     <Button asChild className="w-full">
-                      <Link to="/signin">Go to sign in</Link>
+                      <Link to="/signin">Đi đến đăng nhập</Link>
                     </Button>
                     <p className="text-sm text-muted-foreground">
-                      Need a new link?{" "}
+                      Cần liên kết mới?{" "}
                       <Link
                         to="/signin"
                         className="underline underline-offset-4"
                       >
-                        Sign in and resend verification
+                        Đăng nhập và gửi lại xác minh
                       </Link>
                     </p>
                   </div>

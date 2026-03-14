@@ -13,14 +13,14 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
 
 const emailSchema = z.object({
-  email: z.string().email({ message: "Invalid email address" }),
+  email: z.string().email({ message: "Địa chỉ email không hợp lệ" }),
 });
 
 const newPasswordSchema = z.object({
-  newPassword: z.string().min(6, "Password must be at least 6 characters"),
-  confirmPassword: z.string().min(1, "Please confirm your password"),
+  newPassword: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+  confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
 }).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords do not match",
+  message: "Mật khẩu không khớp",
   path: ["confirmPassword"],
 });
 
@@ -53,7 +53,7 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
       await authService.forgotPassword(data.email);
       setIsSuccess(true);
     } catch (error) {
-      toast.error("An error occurred", { description: getErrorMessage(error) });
+      toast.error("Đã xảy ra lỗi", { description: getErrorMessage(error) });
     }
   };
 
@@ -63,12 +63,12 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
         <Card className="overflow-hidden p-0 border-border">
           <CardContent className="p-6 md:p-8">
             <div className="flex flex-col gap-6 items-center text-center">
-              <h1 className="text-2xl font-bold">Check your email</h1>
+              <h1 className="text-2xl font-bold">Kiểm tra email của bạn</h1>
               <p className="text-muted-foreground text-balance">
-                If the email exists in the system, you will receive a password reset link.
+                Nếu email tồn tại trong hệ thống, bạn sẽ nhận được liên kết đặt lại mật khẩu.
               </p>
               <Link to="/signin" className="underline underline-offset-4 text-sm">
-                Back to sign in
+                Quay lại đăng nhập
               </Link>
             </div>
           </CardContent>
@@ -84,10 +84,8 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
           <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="flex flex-col items-center gap-2 text-center">
               <hr />
-              <h1 className="text-2xl font-bold">Reset password</h1>
-              <p className="text-muted-foreground text-balance">
-                Enter your registered email to receive a password reset link
-              </p>
+              <h1 className="text-2xl ">Đặt lại mật khẩu</h1>
+              
             </div>
 
             <div className="flex flex-col gap-3">
@@ -106,11 +104,11 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Sending..." : "Next"}
+              {isSubmitting ? "Sending..." : "Tiếp theo"}
             </Button>
 
             <div className="text-center text-sm">
-              <Link to="/signin" className="underline underline-offset-4">Back to sign in</Link>
+              <Link to="/signin" className="underline underline-offset-4">Quay lại đăng nhập</Link>
             </div>
           </form>
         </CardContent>
@@ -134,7 +132,7 @@ function NewPasswordPhase({
     try {
       await authService.resetPassword(token, data.newPassword);
       setIsSuccess(true);
-      toast.success("Password has been reset");
+      toast.success("Mật khẩu đã được đặt lại thành công");
     } catch (error) {
       toast.error("Reset failed", { description: getErrorMessage(error) });
     }
@@ -146,12 +144,12 @@ function NewPasswordPhase({
         <Card className="overflow-hidden p-0 border-border">
           <CardContent className="p-6 md:p-8">
             <div className="flex flex-col gap-6 items-center text-center">
-              <h1 className="text-2xl font-bold">Password reset!</h1>
+              <h1 className="text-2xl font-bold">Mật khẩu đã được đặt lại!</h1>
               <p className="text-muted-foreground text-balance">
-                Your password has been successfully reset. You can now sign in with your new password.
+                Mật khẩu của bạn đã được đặt lại thành công. Bạn có thể đăng nhập với mật khẩu mới.
               </p>
               <Link to="/signin" className="underline underline-offset-4 text-sm">
-                Go to sign in
+                Đi đến đăng nhập
               </Link>
             </div>
           </CardContent>
@@ -167,20 +165,20 @@ function NewPasswordPhase({
           <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="flex flex-col items-center gap-2 text-center">
               <hr />
-              <h1 className="text-2xl font-bold">Set new password</h1>
+              <h1 className="text-2xl ">Đặt lại mật khẩu</h1>
               <p className="text-muted-foreground text-balance">
-                Enter your new password below
+                Nhập mật khẩu mới của bạn bên dưới
               </p>
             </div>
 
             <div className="flex flex-col gap-3">
               <Label htmlFor="newPassword" className="block text-sm">
-                New Password
+                Mật Khẩu Mới
               </Label>
               <Input
                 type="password"
                 id="newPassword"
-                placeholder="Enter new password"
+                placeholder="Nhập mật khẩu mới"
                 {...register("newPassword")}
               />
               {errors.newPassword && (
@@ -190,12 +188,12 @@ function NewPasswordPhase({
 
             <div className="flex flex-col gap-3">
               <Label htmlFor="confirmPassword" className="block text-sm">
-                Confirm Password
+                Xác Nhận Mật Khẩu
               </Label>
               <Input
                 type="password"
                 id="confirmPassword"
-                placeholder="Confirm new password"
+                placeholder="Xác nhận mật khẩu mới"
                 {...register("confirmPassword")}
               />
               {errors.confirmPassword && (
@@ -208,7 +206,7 @@ function NewPasswordPhase({
             </Button>
 
             <div className="text-center text-sm">
-              <Link to="/signin" className="underline underline-offset-4">Back to sign in</Link>
+              <Link to="/signin" className="underline underline-offset-4">Quay lại đăng nhập</Link>
             </div>
           </form>
         </CardContent>

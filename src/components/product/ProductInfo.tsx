@@ -9,7 +9,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/components/ui/breadcrumb";
-import { Minus, Plus } from "lucide-react";
+import Minus from "lucide-react/dist/esm/icons/minus";
+import Plus from "lucide-react/dist/esm/icons/plus";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import type { Product } from "@/types/api.types";
@@ -47,8 +48,8 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       },
       quantity,
     );
-    toast.success("Added to bag", {
-      description: `${quantity}x ${product.name} added to your shopping bag.`,
+    toast.success("Đã thêm vào giỏ", {
+      description: `${quantity}x ${product.name} đã được thêm vào giỏ hàng của bạn.`,
     });
   };
 
@@ -65,7 +66,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/">Home</Link>
+                <Link to="/">Trang chủ</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
@@ -116,28 +117,28 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       <div className="space-y-4 py-4 border-b border-border">
         {product.material && (
           <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Material</h3>
+            <h3 className="text-sm font-light text-foreground">Chất liệu</h3>
             <p className="text-sm font-light text-muted-foreground">{product.material}</p>
           </div>
         )}
 
         {product.weight && (
           <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Weight</h3>
+            <h3 className="text-sm font-light text-foreground">Trọng lượng</h3>
             <p className="text-sm font-light text-muted-foreground">{product.weight}g</p>
           </div>
         )}
 
         {product.color && (
           <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Color</h3>
+            <h3 className="text-sm font-light text-foreground">Màu sắc</h3>
             <p className="text-sm font-light text-muted-foreground">{product.color}</p>
           </div>
         )}
 
         {product.shortDescription && (
           <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Editor&apos;s notes</h3>
+            <h3 className="text-sm font-light text-foreground">Ghi chú từ biên tập viên</h3>
             <p className="text-sm font-light text-muted-foreground italic">
               &ldquo;{product.shortDescription}&rdquo;
             </p>
@@ -148,7 +149,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {/* Quantity and Add to Cart */}
       <div className="space-y-4">
         <div className="flex items-center gap-4">
-          <span className="text-sm font-light text-foreground">Quantity</span>
+          <span className="text-sm font-light text-foreground">Số lượng</span>
           <div className="flex items-center border border-border">
             <Button
               variant="ghost"
@@ -179,7 +180,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           onClick={handleAddToBag}
           disabled={outOfStock}
         >
-          {outOfStock ? "Out of Stock" : "Add to Bag"}
+          {outOfStock ? "Hết hàng" : "Thêm vào giỏ"}
         </Button>
       </div>
     </div>

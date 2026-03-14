@@ -32,137 +32,137 @@ interface FaqCategory {
 const FAQ_CATEGORIES: FaqCategory[] = [
   {
     id: "orders",
-    label: "Orders & Shipping",
+    label: "Đơn hàng & Vận chuyển",
     icon: Truck,
     items: [
       {
         id: "orders-1",
-        question: "How long does delivery take?",
+        question: "Thời gian giao hàng mất bao lâu?",
         answer:
-          "Standard delivery takes 3–5 business days within Vietnam. Express delivery (1–2 business days) is available for an additional fee. Delivery times may vary during peak seasons or public holidays.",
+          "Giao hàng tiêu chuẩn mất 3–5 ngày làm việc trong phạm vi Việt Nam. Giao hàng nhanh (1–2 ngày làm việc) có sẵn với phụ phí. Thời gian giao hàng có thể thay đổi trong mùa cao điểm hoặc ngày lễ.",
       },
       {
         id: "orders-2",
-        question: "Can I track my order?",
+        question: "Tôi có thể theo dõi đơn hàng không?",
         answer:
-          "Yes, once your order ships you will receive an email with a tracking number and a link to follow your package in real time. You can also view order status from My Orders in your account dashboard.",
+          "Có, khi đơn hàng được giao đi, bạn sẽ nhận được email với mã theo dõi và liên kết để theo dõi kiện hàng theo thời gian thực. Bạn cũng có thể xem trạng thái đơn hàng từ mục Đơn hàng trong tài khoản của mình.",
       },
       {
         id: "orders-3",
-        question: "Do you ship internationally?",
+        question: "Bạn có giao hàng quốc tế không?",
         answer:
-          "Currently we ship within Vietnam only. We are working on expanding our international shipping options — stay tuned for updates by subscribing to our newsletter.",
+          "Hiện tại chúng tôi chỉ giao hàng trong phạm vi Việt Nam. Chúng tôi đang mở rộng các tùy chọn giao hàng quốc tế — hãy đăng ký nhận bản tin để cập nhật thông tin mới nhất.",
       },
       {
         id: "orders-4",
-        question: "What if my order is delayed?",
+        question: "Nếu đơn hàng bị chậm trễ thì sao?",
         answer:
-          "If your order hasn't arrived within the estimated timeframe, please contact our customer care team via email or live chat. We will investigate immediately and keep you updated throughout the process.",
+          "Nếu đơn hàng chưa đến trong thời gian dự kiến, vui lòng liên hệ đội ngũ chăm sóc khách hàng qua email hoặc chat trực tuyến. Chúng tôi sẽ xử lý ngay và cập nhật cho bạn trong suốt quá trình.",
       },
     ],
   },
   {
     id: "products",
-    label: "Products & Materials",
+    label: "Sản phẩm & Chất liệu",
     icon: Gem,
     items: [
       {
         id: "products-1",
-        question: "What materials do you use?",
+        question: "Bạn sử dụng chất liệu gì?",
         answer:
-          "We use 18K gold, sterling silver (925), and rose gold plating in our collections. All gemstones are ethically sourced and certified. Our pieces are nickel-free and safe for sensitive skin.",
+          "Chúng tôi sử dụng vàng 18K, bạc 925 và mạ vàng hồng trong các bộ sưu tập. Tất cả đá quý đều có nguồn gốc đạo đức và được chứng nhận. Sản phẩm không chứa niken và an toàn cho da nhạy cảm.",
       },
       {
         id: "products-2",
-        question: "How do I find my ring size?",
+        question: "Làm sao để biết size nhẫn của tôi?",
         answer:
-          "Visit our Size Guide page for detailed instructions on measuring your ring size at home, or use our printable ring sizer. You can also visit one of our stores for a professional fitting.",
+          "Truy cập trang Hướng dẫn chọn size để xem hướng dẫn chi tiết cách đo size nhẫn tại nhà, hoặc sử dụng công cụ đo nhẫn có thể in. Bạn cũng có thể đến cửa hàng để được đo chuyên nghiệp.",
       },
       {
         id: "products-3",
-        question: "Are your products hypoallergenic?",
+        question: "Sản phẩm có chống dị ứng không?",
         answer:
-          "Most of our pieces are crafted from hypoallergenic materials including sterling silver and 18K gold. We recommend avoiding pieces with brass or copper alloys if you have sensitive skin. Product descriptions specify the exact materials used.",
+          "Hầu hết sản phẩm được chế tác từ chất liệu chống dị ứng bao gồm bạc 925 và vàng 18K. Chúng tôi khuyên bạn nên tránh các sản phẩm có hợp kim đồng thau nếu bạn có da nhạy cảm. Mô tả sản phẩm ghi rõ chất liệu được sử dụng.",
       },
       {
         id: "products-4",
-        question: "Do you offer customization or engraving?",
+        question: "Bạn có dịch vụ tùy chỉnh hoặc khắc chữ không?",
         answer:
-          "We offer engraving services on selected pieces such as bangles, pendants, and rings. You can add a personal message of up to 20 characters during checkout. Custom orders for bespoke designs are available — please contact us for details.",
+          "Chúng tôi cung cấp dịch vụ khắc chữ trên một số sản phẩm như vòng tay, mặt dây chuyền và nhẫn. Bạn có thể thêm lời nhắn cá nhân tối đa 20 ký tự khi thanh toán. Đặt hàng thiết kế riêng cũng có sẵn — vui lòng liên hệ để biết chi tiết.",
       },
     ],
   },
   {
     id: "payments",
-    label: "Payments",
+    label: "Thanh toán",
     icon: CreditCard,
     items: [
       {
         id: "payments-1",
-        question: "What payment methods do you accept?",
+        question: "Bạn chấp nhận phương thức thanh toán nào?",
         answer:
-          "We accept Cash on Delivery (COD), VNPay, bank transfer, and all major credit and debit cards (Visa, Mastercard). All online transactions are secured with SSL encryption.",
+          "Chúng tôi chấp nhận Thanh toán khi nhận hàng (COD), VNPay, chuyển khoản ngân hàng và tất cả thẻ tín dụng, thẻ ghi nợ phổ biến (Visa, Mastercard). Tất cả giao dịch trực tuyến được bảo mật bằng mã hóa SSL.",
       },
       {
         id: "payments-2",
-        question: "Is my payment information secure?",
+        question: "Thông tin thanh toán của tôi có an toàn không?",
         answer:
-          "Absolutely. All transactions are encrypted using industry-standard SSL technology. We never store your full card details on our servers. Our payment processing is PCI DSS compliant.",
+          "Hoàn toàn an toàn. Tất cả giao dịch được mã hóa bằng công nghệ SSL tiêu chuẩn ngành. Chúng tôi không bao giờ lưu trữ đầy đủ thông tin thẻ trên máy chủ. Xử lý thanh toán tuân thủ PCI DSS.",
       },
       {
         id: "payments-3",
-        question: "Can I pay in installments?",
+        question: "Tôi có thể trả góp không?",
         answer:
-          "We currently do not offer installment payment plans. However, we plan to introduce buy-now-pay-later options in the near future. Subscribe to our newsletter to be notified when this feature launches.",
+          "Hiện tại chúng tôi chưa hỗ trợ trả góp. Tuy nhiên, chúng tôi dự kiến ra mắt tùy chọn mua trước trả sau trong tương lai gần. Đăng ký nhận bản tin để được thông báo khi tính năng này ra mắt.",
       },
       {
         id: "payments-4",
-        question: "How do refunds work?",
+        question: "Hoàn tiền được xử lý như thế nào?",
         answer:
-          "Refunds are processed within 5–7 business days after we receive and inspect your returned item. The refund will be credited back to your original payment method. For COD orders, refunds are made via bank transfer.",
+          "Hoàn tiền được xử lý trong vòng 5–7 ngày làm việc sau khi chúng tôi nhận và kiểm tra sản phẩm trả lại. Tiền sẽ được hoàn về phương thức thanh toán ban đầu. Đối với đơn hàng COD, hoàn tiền qua chuyển khoản ngân hàng.",
       },
     ],
   },
   {
     id: "account",
-    label: "Account & Returns",
+    label: "Tài khoản & Đổi trả",
     icon: User,
     items: [
       {
         id: "account-1",
-        question: "How do I create an account?",
+        question: "Làm sao để tạo tài khoản?",
         answer:
-          "Click 'Sign Up' in the top navigation bar and fill in your name, email address, and a password. You can also sign up quickly using your Google account. A verification email will be sent to confirm your address.",
+          "Nhấn 'Đăng ký' trên thanh điều hướng và điền tên, địa chỉ email và mật khẩu. Bạn cũng có thể đăng ký nhanh bằng tài khoản Google. Email xác minh sẽ được gửi để xác nhận địa chỉ của bạn.",
       },
       {
         id: "account-2",
-        question: "What is your return policy?",
+        question: "Chính sách đổi trả của bạn là gì?",
         answer:
-          "We accept returns within 30 days of delivery for items in their original, unworn condition with all original packaging. Custom-engraved items are non-returnable. Please initiate a return request from your Order Detail page.",
+          "Chúng tôi chấp nhận đổi trả trong vòng 30 ngày kể từ ngày giao hàng cho các sản phẩm còn nguyên trạng, chưa sử dụng với đầy đủ bao bì gốc. Sản phẩm khắc chữ riêng không được đổi trả. Vui lòng gửi yêu cầu đổi trả từ trang Chi tiết đơn hàng.",
       },
       {
         id: "account-3",
-        question: "How do I reset my password?",
+        question: "Làm sao để đặt lại mật khẩu?",
         answer:
-          "Click 'Forgot Password' on the Sign In page and enter your registered email address. You will receive a password reset link within a few minutes. If you don't see it, check your spam folder.",
+          "Nhấn 'Quên mật khẩu' trên trang Đăng nhập và nhập địa chỉ email đã đăng ký. Bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Nếu không thấy, hãy kiểm tra thư mục spam.",
       },
       {
         id: "account-4",
-        question: "Can I delete my account?",
+        question: "Tôi có thể xóa tài khoản không?",
         answer:
-          "To delete your account and all associated data, please contact our customer care team. We will process the deletion request within 7 business days in compliance with data privacy regulations.",
+          "Để xóa tài khoản và tất cả dữ liệu liên quan, vui lòng liên hệ đội ngũ chăm sóc khách hàng. Chúng tôi sẽ xử lý yêu cầu xóa trong vòng 7 ngày làm việc theo quy định bảo mật dữ liệu.",
       },
       {
         id: "account-5",
-        question: "How do I update my shipping address?",
+        question: "Làm sao để cập nhật địa chỉ giao hàng?",
         answer:
-          "Go to My Account → My Addresses to add, edit, or remove shipping addresses. You can also set a default address for faster checkout. Address changes do not affect orders already placed.",
+          "Vào Tài khoản → Địa chỉ của tôi để thêm, chỉnh sửa hoặc xóa địa chỉ giao hàng. Bạn cũng có thể đặt địa chỉ mặc định để thanh toán nhanh hơn. Thay đổi địa chỉ không ảnh hưởng đến đơn hàng đã đặt.",
       },
     ],
   },
 ];
 
-const ALL_TAB = { id: "all", label: "All" };
+const ALL_TAB = { id: "all", label: "Tất cả" };
 const TABS = [ALL_TAB, ...FAQ_CATEGORIES.map((c) => ({ id: c.id, label: c.label }))];
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -202,10 +202,10 @@ export default function FAQ() {
           {/* Page header */}
           <div className="mb-8">
             <h1 className="font-serif text-3xl text-foreground mb-2">
-              Frequently Asked Questions
+              Câu hỏi thường gặp
             </h1>
             <p className="text-muted-foreground text-sm">
-              Find answers to common questions about our products and services
+              Tìm câu trả lời cho các câu hỏi phổ biến về sản phẩm và dịch vụ của chúng tôi
             </p>
           </div>
 
@@ -218,7 +218,7 @@ export default function FAQ() {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search questions..."
+              placeholder="Tìm câu hỏi..."
               className="pl-9 pr-9 rounded-xl h-11 focus-visible:ring-[hsl(var(--gold))]"
             />
             {searchQuery && (
@@ -284,10 +284,10 @@ export default function FAQ() {
           ) : (
             <div className="text-center py-16">
               <p className="text-foreground font-medium">
-                No questions match &ldquo;{searchQuery}&rdquo;
+                Không tìm thấy câu hỏi phù hợp với &ldquo;{searchQuery}&rdquo;
               </p>
               <p className="text-sm text-muted-foreground mt-1">
-                Try different keywords or browse categories above
+                Thử từ khóa khác hoặc duyệt các danh mục phía trên
               </p>
             </div>
           )}

@@ -9,7 +9,7 @@ import {
   Pagination, PaginationContent, PaginationItem,
   PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination';
-import { ArrowRight } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 
 import pantheonImg from '@/assets/pantheon.jpg';
 import haloImg from '@/assets/halo.jpg';
@@ -39,13 +39,13 @@ export const MOCK_POSTS: BlogPost[] = [
   {
     id: '1',
     slug: 'introducing-pantheon-collection',
-    title: 'Introducing the Pantheon Collection: Timeless Gold for the Modern Woman',
+    title: 'Ra mắt Bộ sưu tập Pantheon: Vàng vượt thời gian cho phụ nữ hiện đại',
     excerpt:
-      'Inspired by the architectural grandeur of ancient Greece, the Pantheon Collection marries bold geometry with delicate craftsmanship. Each piece is hand-finished to highlight the warmth of 18k gold.',
+      'Lấy cảm hứng từ vẻ đẹp kiến trúc vĩ đại của Hy Lạp cổ đại, Bộ sưu tập Pantheon kết hợp hình học mạnh mẽ với sự tinh xảo trong chế tác. Mỗi sản phẩm được hoàn thiện thủ công để tôn lên vẻ ấm áp của vàng 18k.',
     category: 'collections',
     heroImageUrl: pantheonImg,
-    author: { name: 'Sophie Laurent', avatarInitials: 'SL', avatarColor: 'bg-amber-200', title: 'Creative Director' },
-    tags: ['Gold Jewelry', 'New Collection', 'Architecture-Inspired'],
+    author: { name: 'Sophie Laurent', avatarInitials: 'SL', avatarColor: 'bg-amber-200', title: 'Giám đốc Sáng tạo' },
+    tags: ['Trang sức vàng', 'Bộ sưu tập mới', 'Cảm hứng kiến trúc'],
     readTimeMinutes: 5,
     publishedAt: '2026-02-15',
     isFeatured: true,
@@ -53,115 +53,115 @@ export const MOCK_POSTS: BlogPost[] = [
   {
     id: '2',
     slug: 'how-to-layer-necklaces',
-    title: 'The Art of Layering Necklaces: A Styling Guide',
+    title: 'Nghệ thuật phối lớp dây chuyền: Hướng dẫn phong cách',
     excerpt:
-      'Layering necklaces is one of the easiest ways to elevate an everyday look. Learn how to mix lengths, textures, and metals for a perfectly curated neckline.',
+      'Phối lớp dây chuyền là một trong những cách đơn giản nhất để nâng tầm phong cách hàng ngày. Tìm hiểu cách kết hợp chiều dài, chất liệu và kim loại để có đường viền cổ hoàn hảo.',
     category: 'style-tips',
     heroImageUrl: haloImg,
     author: { name: 'Mia Chen', avatarInitials: 'MC', avatarColor: 'bg-rose-200', title: 'Stylist' },
-    tags: ['Style Tips', 'Necklaces', 'Layering'],
+    tags: ['Mẹo phong cách', 'Dây chuyền', 'Phối lớp'],
     readTimeMinutes: 4,
     publishedAt: '2026-02-22',
   },
   {
     id: '3',
     slug: 'behind-the-scenes-ateliers',
-    title: 'Inside Our Hanoi Atelier: Where Every Piece Begins',
+    title: 'Bên trong Xưởng Hà Nội: Nơi mỗi tác phẩm bắt đầu',
     excerpt:
-      "Step inside the quiet workshop where Linea's master craftspeople translate sketches into wearable art. From wax carving to final polish — a behind-the-scenes look.",
+      'Bước vào xưởng chế tác yên tĩnh nơi các nghệ nhân bậc thầy của Linea biến bản phác thảo thành nghệ thuật đeo được. Từ chạm khắc sáp đến đánh bóng cuối cùng — một cái nhìn hậu trường.',
     category: 'behind-the-scenes',
     heroImageUrl: eclipseImg,
-    author: { name: 'Thu Nguyen', avatarInitials: 'TN', avatarColor: 'bg-sky-200', title: 'Lead Artisan' },
-    tags: ['Craftsmanship', 'Atelier', 'Behind the Scenes'],
+    author: { name: 'Thu Nguyễn', avatarInitials: 'TN', avatarColor: 'bg-sky-200', title: 'Nghệ nhân trưởng' },
+    tags: ['Thủ công mỹ nghệ', 'Xưởng chế tác', 'Hậu trường'],
     readTimeMinutes: 6,
     publishedAt: '2026-03-01',
   },
   {
     id: '4',
     slug: 'spring-events-2026',
-    title: 'Join Us This Spring: Trunk Shows & Private Previews',
+    title: 'Cùng chúng tôi mùa Xuân này: Triển lãm & Xem trước độc quyền',
     excerpt:
-      'From intimate trunk shows in Ho Chi Minh City to exclusive preview evenings in Hanoi, discover the in-person events where you can experience Linea Jewelry up close.',
+      'Từ triển lãm thân mật tại TP. Hồ Chí Minh đến buổi xem trước độc quyền tại Hà Nội, khám phá các sự kiện trực tiếp nơi bạn có thể trải nghiệm Linea Jewelry.',
     category: 'events',
     heroImageUrl: shadowlineImg,
-    author: { name: 'Linh Tran', avatarInitials: 'LT', avatarColor: 'bg-violet-200', title: 'Events Manager' },
-    tags: ['Events', 'Spring 2026', 'Trunk Show'],
+    author: { name: 'Linh Trần', avatarInitials: 'LT', avatarColor: 'bg-violet-200', title: 'Quản lý Sự kiện' },
+    tags: ['Sự kiện', 'Xuân 2026', 'Triển lãm'],
     readTimeMinutes: 3,
     publishedAt: '2026-03-05',
   },
   {
     id: '5',
     slug: 'caring-for-gold-jewelry',
-    title: 'How to Keep Your Gold Jewelry Radiant for Years',
+    title: 'Cách giữ trang sức vàng luôn rạng rỡ qua năm tháng',
     excerpt:
-      'Gold jewelry is an investment. With the right care routine — proper storage, gentle cleaning, and knowing when to visit a professional — your pieces will last a lifetime.',
+      'Trang sức vàng là một khoản đầu tư. Với quy trình chăm sóc đúng cách — bảo quản phù hợp, vệ sinh nhẹ nhàng, và biết khi nào nên tìm đến chuyên gia — các sản phẩm của bạn sẽ bền đẹp cả đời.',
     category: 'style-tips',
     heroImageUrl: obliqueImg,
     author: { name: 'Mia Chen', avatarInitials: 'MC', avatarColor: 'bg-rose-200', title: 'Stylist' },
-    tags: ['Gold Jewelry', 'Care Tips', 'Maintenance'],
+    tags: ['Trang sức vàng', 'Mẹo bảo quản', 'Chăm sóc'],
     readTimeMinutes: 5,
     publishedAt: '2026-03-08',
   },
   {
     id: '6',
     slug: 'eclipse-earrings-story',
-    title: 'Eclipse Earrings: The Design Story Behind Our Best-Seller',
+    title: 'Bông tai Eclipse: Câu chuyện thiết kế đằng sau sản phẩm bán chạy nhất',
     excerpt:
-      'The Eclipse Earring started as a single sketch of a solar eclipse at dawn. Discover how our design team transformed a celestial moment into one of our most iconic silhouettes.',
+      'Bông tai Eclipse bắt đầu từ một bản phác thảo duy nhất về nhật thực lúc bình minh. Khám phá cách đội ngũ thiết kế biến khoảnh khắc thiên văn thành một trong những dáng trang sức mang tính biểu tượng nhất.',
     category: 'collections',
     heroImageUrl: earringsImg,
-    author: { name: 'Sophie Laurent', avatarInitials: 'SL', avatarColor: 'bg-amber-200', title: 'Creative Director' },
-    tags: ['Design Story', 'Earrings', 'Best-Seller'],
+    author: { name: 'Sophie Laurent', avatarInitials: 'SL', avatarColor: 'bg-amber-200', title: 'Giám đốc Sáng tạo' },
+    tags: ['Câu chuyện thiết kế', 'Bông tai', 'Bán chạy'],
     readTimeMinutes: 4,
     publishedAt: '2026-01-20',
   },
   {
     id: '7',
     slug: 'summer-jewelry-guide-2026',
-    title: 'Your Summer 2026 Jewelry Wardrobe: What to Wear & When',
+    title: 'Tủ trang sức Hè 2026: Đeo gì & Khi nào',
     excerpt:
-      "From beach-side bangles to rooftop-dinner necklaces, we've curated the ultimate guide to dressing your jewels through every summer occasion.",
+      'Từ vòng tay đi biển đến dây chuyền dạ tiệc trên sân thượng, chúng tôi đã tuyển chọn hướng dẫn tối ưu để phối trang sức cho mọi dịp mùa hè.',
     category: 'style-tips',
     heroImageUrl: heroImg,
     author: { name: 'Mia Chen', avatarInitials: 'MC', avatarColor: 'bg-rose-200', title: 'Stylist' },
-    tags: ['Summer 2026', 'Style Guide', 'Seasonal'],
+    tags: ['Hè 2026', 'Hướng dẫn phong cách', 'Theo mùa'],
     readTimeMinutes: 5,
     publishedAt: '2026-01-10',
   },
   {
     id: '8',
     slug: 'sustainable-sourcing',
-    title: 'Our Promise: Ethically Sourced Gold & Responsible Gemstones',
+    title: 'Cam kết của chúng tôi: Vàng có nguồn gốc đạo đức & Đá quý trách nhiệm',
     excerpt:
-      'Linea Jewelry is committed to transparency at every stage of our supply chain. Learn how we source conflict-free gold and partner with certified gemstone suppliers.',
+      'Linea Jewelry cam kết minh bạch ở mọi giai đoạn chuỗi cung ứng. Tìm hiểu cách chúng tôi tìm nguồn vàng không xung đột và hợp tác với nhà cung cấp đá quý được chứng nhận.',
     category: 'behind-the-scenes',
     heroImageUrl: circularImg,
-    author: { name: 'Thu Nguyen', avatarInitials: 'TN', avatarColor: 'bg-sky-200', title: 'Lead Artisan' },
-    tags: ['Sustainability', 'Ethical Sourcing', 'Brand Values'],
+    author: { name: 'Thu Nguyễn', avatarInitials: 'TN', avatarColor: 'bg-sky-200', title: 'Nghệ nhân trưởng' },
+    tags: ['Bền vững', 'Nguồn gốc đạo đức', 'Giá trị thương hiệu'],
     readTimeMinutes: 7,
     publishedAt: '2026-01-05',
   },
   {
     id: '9',
     slug: 'tet-holiday-collection-launch',
-    title: 'Lunar New Year Launch: The Linea Tết Limited Edition',
+    title: 'Ra mắt Tết Nguyên Đán: Bộ sưu tập giới hạn Linea Tết',
     excerpt:
-      'Celebrating the Year of the Snake with a limited-edition capsule collection inspired by Vietnamese lacquerware, folklore motifs, and the vibrant spirit of Tết.',
+      'Chào đón Năm Tỵ với bộ sưu tập giới hạn lấy cảm hứng từ sơn mài Việt Nam, họa tiết dân gian, và tinh thần rực rỡ của Tết.',
     category: 'events',
     heroImageUrl: lintelImg,
-    author: { name: 'Linh Tran', avatarInitials: 'LT', avatarColor: 'bg-violet-200', title: 'Events Manager' },
-    tags: ['Lunar New Year', 'Limited Edition', 'Events'],
+    author: { name: 'Linh Trần', avatarInitials: 'LT', avatarColor: 'bg-violet-200', title: 'Quản lý Sự kiện' },
+    tags: ['Tết Nguyên Đán', 'Phiên bản giới hạn', 'Sự kiện'],
     readTimeMinutes: 3,
     publishedAt: '2026-01-25',
   },
 ];
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: 'All',
-  collections: 'Collections',
-  'style-tips': 'Style Tips',
-  'behind-the-scenes': 'Behind the Scenes',
-  events: 'Events',
+  all: 'Tất cả',
+  collections: 'Bộ sưu tập',
+  'style-tips': 'Mẹo phong cách',
+  'behind-the-scenes': 'Hậu trường',
+  events: 'Sự kiện',
 };
 
 const TABS = ['all', 'collections', 'style-tips', 'behind-the-scenes', 'events'];
@@ -169,7 +169,7 @@ const TABS = ['all', 'collections', 'style-tips', 'behind-the-scenes', 'events']
 const PAGE_SIZE = 9;
 
 function formatDate(iso: string) {
-  return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso));
 }
 
 function ArticleCard({ post }: { post: BlogPost }) {
@@ -200,7 +200,7 @@ function ArticleCard({ post }: { post: BlogPost }) {
               {post.author.avatarInitials}
             </div>
             <span className="text-xs text-muted-foreground">
-              {post.author.name} · {formatDate(post.publishedAt)} · {post.readTimeMinutes} min read
+              {post.author.name} · {formatDate(post.publishedAt)} · {post.readTimeMinutes} phút đọc
             </span>
           </div>
         </CardContent>
@@ -235,8 +235,8 @@ export default function Blog() {
 
       {/* Page header */}
       <section className="bg-[#FDF8F0] py-16 text-center px-4">
-        <h1 className="font-serif text-4xl md:text-5xl font-light text-foreground mb-3">Journal</h1>
-        <p className="text-muted-foreground text-lg">Stories, style tips, and behind-the-scenes moments</p>
+        <h1 className="font-serif text-4xl md:text-5xl font-light text-foreground mb-3">Tạp chí</h1>
+        <p className="text-muted-foreground text-lg">Câu chuyện, mẹo phong cách, và những khoảnh khắc hậu trường</p>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-10">
@@ -271,7 +271,7 @@ export default function Blog() {
                 </div>
                 <div className="md:w-2/5 p-8 flex flex-col justify-center gap-4">
                   <div className="flex gap-2 flex-wrap">
-                    <Badge className="bg-[hsl(var(--gold))] text-white border-0 text-xs">Featured</Badge>
+                    <Badge className="bg-[hsl(var(--gold))] text-white border-0 text-xs">Nổi bật</Badge>
                     <Badge variant="outline" className="text-xs border-[hsl(var(--gold))] text-[hsl(var(--gold))]">
                       {CATEGORY_LABELS[featured.category]}
                     </Badge>
@@ -281,10 +281,10 @@ export default function Blog() {
                   </h2>
                   <p className="text-muted-foreground leading-relaxed line-clamp-3">{featured.excerpt}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDate(featured.publishedAt)} · {featured.readTimeMinutes} min read
+                    {formatDate(featured.publishedAt)} · {featured.readTimeMinutes} phút đọc
                   </p>
                   <span className="inline-flex items-center gap-1 text-sm font-medium text-[hsl(var(--gold))] group-hover:gap-2 transition-all">
-                    Read More <ArrowRight className="h-4 w-4" />
+                    Đọc thêm <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
               </div>
@@ -300,7 +300,7 @@ export default function Blog() {
             ))}
           </div>
         ) : (
-          <p className="text-center text-muted-foreground py-20">No articles in this category yet.</p>
+          <p className="text-center text-muted-foreground py-20">Chưa có bài viết nào trong danh mục này.</p>
         )}
 
         {/* Pagination */}

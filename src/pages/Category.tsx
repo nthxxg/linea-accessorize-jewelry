@@ -56,7 +56,7 @@ const Category = () => {
       <Header />
 
       <main className="pt-6">
-        <CategoryHeader category={categorySlug || "All Products"} />
+        <CategoryHeader category={categorySlug || "Tất cả sản phẩm"} />
 
         <FilterSortBar
           filtersOpen={filtersOpen}

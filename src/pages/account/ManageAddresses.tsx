@@ -65,12 +65,12 @@ const PROVINCES = [
 
 /* ─── Address form schema ────────────────────────────────── */
 const addressSchema = z.object({
-  recipientName: z.string().min(1, "Recipient name is required"),
-  phone: z.string().min(1, "Phone number is required"),
-  addressDetail: z.string().min(1, "Street address is required"),
-  ward: z.string().min(1, "Ward is required"),
-  district: z.string().min(1, "District is required"),
-  province: z.string().min(1, "City/Province is required"),
+  recipientName: z.string().min(1, "Vui lòng nhập tên người nhận"),
+  phone: z.string().min(1, "Vui lòng nhập số điện thoại"),
+  addressDetail: z.string().min(1, "Vui lòng nhập địa chỉ"),
+  ward: z.string().min(1, "Vui lòng nhập phường/xã"),
+  district: z.string().min(1, "Vui lòng nhập quận/huyện"),
+  province: z.string().min(1, "Vui lòng chọn tỉnh/thành phố"),
   isDefault: z.boolean(),
 });
 
@@ -134,7 +134,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
       <DialogContent className="sm:max-w-[500px] rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-lg">
-            {editing ? "Edit Address" : "Add New Address"}
+            {editing ? "Chỉnh sửa địa chỉ" : "Thêm địa chỉ mới"}
           </DialogTitle>
         </DialogHeader>
 
@@ -147,7 +147,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 name="recipientName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Họ và tên</FormLabel>
                     <FormControl>
                       <Input placeholder="Sophia Laurent" {...field} />
                     </FormControl>
@@ -160,7 +160,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel>Số điện thoại</FormLabel>
                     <FormControl>
                       <Input placeholder="+84 900 000 000" {...field} />
                     </FormControl>
@@ -176,7 +176,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
               name="addressDetail"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Street Address</FormLabel>
+                  <FormLabel>Địa chỉ</FormLabel>
                   <FormControl>
                     <Input placeholder="12 Nguyen Hue Blvd" {...field} />
                   </FormControl>
@@ -192,7 +192,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 name="ward"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Ward</FormLabel>
+                    <FormLabel>Phường/Xã</FormLabel>
                     <FormControl>
                       <Input placeholder="Ben Nghe Ward" {...field} />
                     </FormControl>
@@ -205,7 +205,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 name="district"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>District</FormLabel>
+                    <FormLabel>Quận/Huyện</FormLabel>
                     <FormControl>
                       <Input placeholder="District 1" {...field} />
                     </FormControl>
@@ -221,11 +221,11 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
               name="province"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>City / Province</FormLabel>
+                  <FormLabel>Tỉnh / Thành phố</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a city" />
+                        <SelectValue placeholder="Chọn tỉnh/thành phố" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -255,7 +255,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                     />
                   </FormControl>
                   <FormLabel className="font-normal text-sm cursor-pointer">
-                    Set as default address
+                    Đặt làm địa chỉ mặc định
                   </FormLabel>
                 </FormItem>
               )}
@@ -263,7 +263,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={onClose} className="rounded-xl">
-                Cancel
+                Hủy
               </Button>
               <Button
                 type="submit"
@@ -272,7 +272,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 style={{ background: "hsl(var(--gold))" }}
               >
                 {saving && <Loader2 size={14} className="mr-2 animate-spin" />}
-                Save Address
+                Lưu địa chỉ
               </Button>
             </DialogFooter>
           </form>
@@ -309,7 +309,7 @@ function AddressCard({
                 className="text-[10px] shrink-0 px-2 py-0.5 rounded-full text-white border-0"
                 style={{ background: "hsl(var(--gold))" }}
               >
-                Default
+                Mặc định
               </Badge>
             )}
           </div>
@@ -333,12 +333,12 @@ function AddressCard({
               className="text-xs font-medium transition-colors"
               style={{ color: "hsl(var(--gold))" }}
             >
-              Set as Default
+              Đặt làm mặc định
             </button>
           ) : (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <CheckCircle size={12} style={{ color: "hsl(var(--gold))" }} />
-              Default
+              Mặc định
             </span>
           )}
 
@@ -350,7 +350,7 @@ function AddressCard({
               onClick={() => onEdit(address)}
             >
               <Pencil size={12} className="mr-1" />
-              Edit
+              Sửa
             </Button>
 
             {/* AlertDialog confirmation for destructive delete action */}
@@ -362,23 +362,23 @@ function AddressCard({
                   className="h-7 px-3 text-xs rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
                 >
                   <Trash2 size={12} className="mr-1" />
-                  Delete
+                  Xóa
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this address?</AlertDialogTitle>
+                  <AlertDialogTitle>Xóa địa chỉ này?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to remove this address? This action cannot be undone.
+                    Bạn có chắc muốn xóa địa chỉ này? Hành động này không thể hoàn tác.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>Hủy</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => onDelete(address.id)}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
-                    Yes, Delete
+                    Có, xóa
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -400,9 +400,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       >
         <MapPin size={28} style={{ color: "hsl(var(--gold))" }} />
       </div>
-      <h3 className="font-serif text-lg text-foreground mb-1">No addresses saved yet</h3>
+      <h3 className="font-serif text-lg text-foreground mb-1">Chưa có địa chỉ nào được lưu</h3>
       <p className="text-sm text-muted-foreground mb-6">
-        Add a delivery address to make checkout faster.
+        Thêm địa chỉ giao hàng để thanh toán nhanh hơn.
       </p>
       <Button
         className="rounded-xl px-6 text-white"
@@ -410,7 +410,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
       >
         <Plus size={16} className="mr-2" />
-        Add Your First Address
+        Thêm địa chỉ đầu tiên
       </Button>
     </div>
   );
@@ -455,7 +455,7 @@ export default function ManageAddresses() {
   const [editingAddress, setEditingAddress] = useState<UserAddress | null>(null);
 
   useEffect(() => {
-    if (error) toast.error("Failed to load addresses");
+    if (error) toast.error("Không thể tải địa chỉ");
   }, [error]);
 
   const isSaving = createAddress.isPending || updateAddress.isPending;
@@ -463,15 +463,15 @@ export default function ManageAddresses() {
   /* ── Delete handler — called after AlertDialog confirmation ── */
   const handleDelete = (id: string) => {
     deleteAddress.mutate(id, {
-      onSuccess: () => toast.success("Address removed", { description: "The address has been deleted." }),
-      onError: (err) => toast.error("Delete failed", { description: getErrorMessage(err) }),
+      onSuccess: () => toast.success("Đã xóa địa chỉ", { description: "Địa chỉ đã được xóa." }),
+      onError: (err) => toast.error("Xóa thất bại", { description: getErrorMessage(err) }),
     });
   };
 
   /* ── Set default ── */
   const handleSetDefault = (id: string) => {
     setDefaultAddress.mutate(id, {
-      onSuccess: () => toast.success("Default address updated"),
+      onSuccess: () => toast.success("Đã cập nhật địa chỉ mặc định"),
       onError: (err) => toast.error(getErrorMessage(err)),
     });
   };
@@ -504,7 +504,7 @@ export default function ManageAddresses() {
         { id, payload },
         {
           onSuccess: () => {
-            toast.success("Address updated", { description: "Your address has been saved." });
+            toast.success("Đã cập nhật địa chỉ", { description: "Địa chỉ của bạn đã được lưu." });
             setDialogOpen(false);
           },
           onError: (err) => toast.error(getErrorMessage(err)),
@@ -513,7 +513,7 @@ export default function ManageAddresses() {
     } else {
       createAddress.mutate(payload, {
         onSuccess: () => {
-          toast.success("Address added", { description: "Your new address has been saved." });
+          toast.success("Đã thêm địa chỉ", { description: "Địa chỉ mới đã được lưu." });
           setDialogOpen(false);
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -526,9 +526,9 @@ export default function ManageAddresses() {
       {/* Page header */}
       <div className="flex items-start justify-between gap-4 mb-8">
         <div>
-          <h1 className="font-serif text-2xl text-foreground mb-1">My Addresses</h1>
+          <h1 className="font-serif text-2xl text-foreground mb-1">Địa chỉ của tôi</h1>
           <p className="text-sm text-muted-foreground">
-            Manage your saved delivery addresses.
+            Quản lý các địa chỉ giao hàng đã lưu.
           </p>
         </div>
         {!isLoading && addresses.length > 0 && (
@@ -538,7 +538,7 @@ export default function ManageAddresses() {
             onClick={handleAddNew}
           >
             <Plus size={16} className="mr-2" />
-            Add New Address
+            Thêm địa chỉ mới
           </Button>
         )}
       </div>

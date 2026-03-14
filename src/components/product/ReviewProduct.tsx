@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Camera, Check, Loader2, X } from "lucide-react";
+import Camera from "lucide-react/dist/esm/icons/camera";
+import Check from "lucide-react/dist/esm/icons/check";
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
+import X from "lucide-react/dist/esm/icons/x";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +21,7 @@ interface ReviewProductProps {
   productImage?: string;
 }
 
-const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
+const RATING_LABELS = ["", "Kém", "Trung bình", "Tốt", "Rất tốt", "Xuất sắc"];
 
 const StarIcon = ({
   filled,
@@ -99,13 +102,13 @@ const ReviewProduct = ({
   const handleSubmit = async () => {
     let valid = true;
     if (rating === 0) {
-      setRatingError("Please select a rating");
+      setRatingError("Vui lòng chọn đánh giá");
       valid = false;
     } else {
       setRatingError("");
     }
     if (text.trim().length < 20) {
-      setTextError("Review must be at least 20 characters");
+      setTextError("Đánh giá phải có ít nhất 20 ký tự");
       valid = false;
     } else {
       setTextError("");
@@ -145,13 +148,13 @@ const ReviewProduct = ({
         onClick={() => setIsOpen(true)}
         className="w-full h-12 font-light rounded-none border-foreground text-foreground hover:bg-foreground hover:text-background"
       >
-        Write a Review
+        Viết đánh giá
       </Button>
 
       <DialogContent className="sm:max-w-lg !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-xl font-light">
-            Write a Review
+            Viết đánh giá
           </DialogTitle>
           <div className="flex items-center gap-3 mt-2">
             {productImage && (
@@ -174,10 +177,10 @@ const ReviewProduct = ({
               <Check size={32} className="text-green-600" />
             </div>
             <h3 className="font-serif text-lg mt-2">
-              Thank you for your review!
+              Cảm ơn bạn đã đánh giá!
             </h3>
             <p className="text-sm text-muted-foreground">
-              Your review is pending approval
+              Đánh giá của bạn đang chờ phê duyệt
             </p>
           </div>
         ) : (
@@ -186,7 +189,7 @@ const ReviewProduct = ({
             {/* 1. Star rating */}
             <div className="space-y-2">
               <label className="text-sm font-light text-foreground">
-                Rating <span className="text-destructive">*</span>
+                Đánh giá <span className="text-destructive">*</span>
               </label>
               <div
                 className="flex gap-1"
@@ -217,19 +220,19 @@ const ReviewProduct = ({
 
             {/* 2. Verified purchase badge */}
             <Badge className="bg-green-100 text-green-700 border-green-200 font-light text-xs px-2 py-0.5 rounded-full w-fit">
-              ✓ Verified Purchase
+              ✓ Đã xác minh mua hàng
             </Badge>
 
             {/* 3. Review title */}
             <div className="space-y-1.5">
               <label className="text-sm font-light text-foreground">
-                Review Title{" "}
-                <span className="text-muted-foreground">(optional)</span>
+                Tiêu đề đánh giá{" "}
+                <span className="text-muted-foreground">(không bắt buộc)</span>
               </label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Summarize your experience"
+                placeholder="Tóm tắt trải nghiệm của bạn"
                 className="rounded-none font-light h-10"
               />
             </div>
@@ -237,7 +240,7 @@ const ReviewProduct = ({
             {/* 4. Review text */}
             <div className="space-y-1.5">
               <label className="text-sm font-light text-foreground">
-                Review <span className="text-destructive">*</span>
+                Đánh giá <span className="text-destructive">*</span>
               </label>
               <div className="relative">
                 <Textarea
@@ -246,7 +249,7 @@ const ReviewProduct = ({
                     setText(e.target.value);
                     if (e.target.value.trim().length >= 20) setTextError("");
                   }}
-                  placeholder="Tell others what you think about this product..."
+                  placeholder="Chia sẻ suy nghĩ của bạn về sản phẩm này..."
                   maxLength={500}
                   rows={4}
                   className="resize-none rounded-none font-light pb-6"
@@ -263,8 +266,8 @@ const ReviewProduct = ({
             {/* 5. Photo upload */}
             <div className="space-y-2">
               <label className="text-sm font-light text-foreground">
-                Photos{" "}
-                <span className="text-muted-foreground">(optional)</span>
+                Hình ảnh{" "}
+                <span className="text-muted-foreground">(không bắt buộc)</span>
               </label>
               <div className="flex gap-2 flex-wrap">
                 {/* Filled photo previews */}
@@ -281,7 +284,7 @@ const ReviewProduct = ({
                     <button
                       onClick={() => removePhoto(i)}
                       className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center hover:bg-black/80 transition-colors"
-                      aria-label="Remove photo"
+                      aria-label="Xóa ảnh"
                     >
                       <X size={10} className="text-white" />
                     </button>
@@ -300,7 +303,7 @@ const ReviewProduct = ({
                     )}
                   >
                     <Camera size={18} />
-                    <span className="text-[10px] font-light">Add Photo</span>
+                    <span className="text-[10px] font-light">Thêm ảnh</span>
                   </button>
                 )}
               </div>
@@ -323,7 +326,7 @@ const ReviewProduct = ({
               onClick={() => handleOpenChange(false)}
               className="font-light rounded-none"
             >
-              Cancel
+              Hủy
             </Button>
             <Button
               onClick={handleSubmit}
@@ -333,10 +336,10 @@ const ReviewProduct = ({
               {submitting ? (
                 <span className="flex items-center gap-2">
                   <Loader2 size={14} className="animate-spin" />
-                  Submitting…
+                  Đang gửi…
                 </span>
               ) : (
-                "Submit Review"
+                "Gửi đánh giá"
               )}
             </Button>
           </DialogFooter>

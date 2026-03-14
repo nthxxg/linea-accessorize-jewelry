@@ -54,9 +54,9 @@ const ProductGrid = ({ products, isLoading, pagination, onPageChange }: ProductG
     return (
       <section className="w-full px-6 mb-16">
         <div className="flex flex-col items-center py-20 gap-4 text-center">
-          <p className="font-serif text-lg text-foreground">No products found</p>
+          <p className="font-serif text-lg text-foreground">Không tìm thấy sản phẩm</p>
           <p className="text-sm text-muted-foreground">
-            Try adjusting your filters or browse a different category.
+            Hãy thử điều chỉnh bộ lọc hoặc duyệt danh mục khác.
           </p>
         </div>
       </section>
@@ -84,7 +84,7 @@ const ProductGrid = ({ products, isLoading, pagination, onPageChange }: ProductG
                     {secondaryImg && (
                       <img
                         src={secondaryImg}
-                        alt={`${product.name} lifestyle`}
+                        alt={`${product.name} phong cách`}
                         className="absolute inset-0 w-full h-full object-cover transition-all duration-300 opacity-0 group-hover:opacity-100"
                         loading="lazy"
                       />
@@ -92,7 +92,7 @@ const ProductGrid = ({ products, isLoading, pagination, onPageChange }: ProductG
                     <div className="absolute inset-0 bg-black/[0.03]" />
                     {product.isFeatured && (
                       <div className="absolute top-2 left-2 px-2 py-1 text-xs font-medium text-black">
-                        NEW
+                        MỚI
                       </div>
                     )}
                   </div>

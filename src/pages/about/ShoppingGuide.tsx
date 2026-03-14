@@ -20,91 +20,91 @@ const STEPS = [
   {
     number: 1,
     icon: Search,
-    title: 'Browse & Discover',
-    description: 'Explore our collections by category, material, or style.',
+    title: 'Duyệt & Khám phá',
+    description: 'Khám phá bộ sưu tập theo danh mục, chất liệu hoặc phong cách.',
   },
   {
     number: 2,
     icon: Heart,
-    title: 'Select & Customize',
-    description: 'Choose your size, add to cart or save to wishlist.',
+    title: 'Chọn & Tùy chỉnh',
+    description: 'Chọn kích cỡ, thêm vào giỏ hàng hoặc lưu vào danh sách yêu thích.',
   },
   {
     number: 3,
     icon: CreditCard,
-    title: 'Secure Checkout',
-    description: 'Complete your order with our secure payment options.',
+    title: 'Thanh toán an toàn',
+    description: 'Hoàn tất đơn hàng với các tùy chọn thanh toán bảo mật.',
   },
   {
     number: 4,
     icon: Gift,
-    title: 'Enjoy & Share',
-    description: 'Receive your jewelry beautifully packaged and ready to wear.',
+    title: 'Tận hưởng & Chia sẻ',
+    description: 'Nhận trang sức được đóng gói đẹp mắt và sẵn sàng để đeo.',
   },
 ];
 
 const PAYMENT_OPTIONS = [
   {
     icon: Banknote,
-    title: 'Cash on Delivery (COD)',
-    description: 'Pay when your order arrives. Available nationwide.',
+    title: 'Thanh toán khi nhận hàng (COD)',
+    description: 'Thanh toán khi đơn hàng đến tay bạn. Có sẵn trên toàn quốc.',
   },
   {
     icon: Smartphone,
     title: 'VNPay',
-    description: 'Pay via VNPay e-wallet or linked bank account. Instant confirmation.',
+    description: 'Thanh toán qua ví điện tử VNPay hoặc tài khoản ngân hàng liên kết. Xác nhận tức thì.',
   },
   {
     icon: CreditCard,
-    title: 'Credit / Debit Card',
-    description: 'Visa, Mastercard accepted. Secured by Stripe.',
+    title: 'Thẻ tín dụng / Thẻ ghi nợ',
+    description: 'Chấp nhận Visa, Mastercard. Bảo mật bởi Stripe.',
   },
 ];
 
 const SHIPPING_ROWS = [
-  { method: 'Standard', time: '3–5 business days', cost: '₫30,000', freeOver: 'Orders over ₫500,000' },
-  { method: 'Express', time: '1–2 business days', cost: '₫60,000', freeOver: 'Orders over ₫1,000,000' },
-  { method: 'Same Day (HCMC only)', time: 'Same day', cost: '₫100,000', freeOver: '—' },
+  { method: 'Tiêu chuẩn', time: '3–5 ngày làm việc', cost: '₫30.000', freeOver: 'Đơn trên ₫500.000' },
+  { method: 'Nhanh', time: '1–2 ngày làm việc', cost: '₫60.000', freeOver: 'Đơn trên ₫1.000.000' },
+  { method: 'Trong ngày (chỉ TPHCM)', time: 'Trong ngày', cost: '₫100.000', freeOver: '—' },
 ];
 
 const RETURN_POLICIES = [
-  '30-day return window for unworn items with original packaging',
-  'Free returns via our prepaid shipping label',
-  'Exchanges available for different sizes on the same product',
-  'Refunds processed within 5–7 business days to original payment method',
-  'Custom / engraved items are non-returnable',
+  'Đổi trả trong vòng 30 ngày cho sản phẩm chưa sử dụng với bao bì gốc',
+  'Miễn phí đổi trả qua nhãn vận chuyển trả trước',
+  'Có thể đổi size khác cho cùng sản phẩm',
+  'Hoàn tiền xử lý trong 5–7 ngày làm việc về phương thức thanh toán ban đầu',
+  'Sản phẩm tùy chỉnh / khắc chữ không được đổi trả',
 ];
 
 const CARE_TIPS = [
   {
     value: 'storing',
-    trigger: 'Storing Your Jewelry',
+    trigger: 'Bảo quản trang sức',
     content:
-      'Keep pieces in individual soft pouches or the original Linea gift box. Store away from direct sunlight and humidity to prevent tarnishing. Avoid piling jewelry together as this can cause scratches.',
+      'Giữ từng món trang sức trong túi vải mềm riêng hoặc hộp quà Linea gốc. Bảo quản tránh ánh nắng trực tiếp và độ ẩm để ngăn xỉn màu. Tránh chồng trang sức lên nhau vì có thể gây trầy xước.',
   },
   {
     value: 'cleaning-gold',
-    trigger: 'Cleaning Gold Jewelry',
+    trigger: 'Vệ sinh trang sức vàng',
     content:
-      'Use warm water with mild soap and a soft-bristled brush to gently clean gold pieces. Rinse thoroughly and pat dry with a lint-free cloth. Avoid harsh chemicals, bleach, or abrasive materials.',
+      'Dùng nước ấm với xà phòng nhẹ và bàn chải lông mềm để nhẹ nhàng vệ sinh các món trang sức vàng. Rửa sạch kỹ và lau khô bằng vải không xơ. Tránh hóa chất mạnh, thuốc tẩy hoặc vật liệu mài mòn.',
   },
   {
     value: 'caring-silver',
-    trigger: 'Caring for Silver Pieces',
+    trigger: 'Chăm sóc trang sức bạc',
     content:
-      'Polish with a dedicated silver cloth regularly to maintain shine and prevent tarnish. Store in anti-tarnish bags when not in use. Avoid exposure to perfumes, hairsprays, and household cleaning products.',
+      'Đánh bóng thường xuyên bằng vải chuyên dụng cho bạc để duy trì độ sáng bóng và ngăn xỉn màu. Bảo quản trong túi chống xỉn khi không sử dụng. Tránh tiếp xúc với nước hoa, keo xịt tóc và sản phẩm tẩy rửa gia dụng.',
   },
   {
     value: 'avoiding-damage',
-    trigger: 'Avoiding Damage',
+    trigger: 'Tránh hư hại',
     content:
-      'Remove jewelry before swimming, showering, or exercising. Chlorine and saltwater can damage metals and gemstone settings. Put jewelry on last after applying perfume, lotion, or hairspray.',
+      'Tháo trang sức trước khi bơi, tắm hoặc tập thể dục. Clo và nước muối có thể làm hỏng kim loại và ổ đá quý. Đeo trang sức sau cùng, sau khi đã xịt nước hoa, thoa kem dưỡng hoặc xịt tóc.',
   },
   {
     value: 'professional-care',
-    trigger: 'When to Seek Professional Care',
+    trigger: 'Khi nào cần chăm sóc chuyên nghiệp',
     content:
-      'If a stone becomes loose, a clasp breaks, or a piece shows significant tarnishing that home polishing cannot remedy, bring it to a professional jeweler. Annual cleaning and inspection is recommended for heirloom-quality pieces.',
+      'Nếu viên đá bị lỏng, khóa bị hỏng hoặc sản phẩm bị xỉn nghiêm trọng mà đánh bóng tại nhà không khắc phục được, hãy mang đến thợ kim hoàn chuyên nghiệp. Nên vệ sinh và kiểm tra hàng năm cho các món trang sức quý.',
   },
 ];
 
@@ -134,13 +134,13 @@ const ShoppingGuide = () => {
         {/* Main content */}
         <main className="flex-1 px-6 lg:px-10 py-12 space-y-16">
           <PageHeader
-            title="Shopping Guide"
-            subtitle="Everything you need to know to shop with confidence."
+            title="Hướng dẫn mua sắm"
+            subtitle="Tất cả những gì bạn cần biết để mua sắm tự tin."
           />
 
           {/* ── Section 1: How to Shop ── */}
           <section>
-            <SectionHeading icon={ShoppingBag} title="How to Shop" />
+            <SectionHeading icon={ShoppingBag} title="Cách mua sắm" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {STEPS.map((step) => {
                 const Icon = step.icon;
@@ -167,7 +167,7 @@ const ShoppingGuide = () => {
 
           {/* ── Section 2: Payment Options ── */}
           <section>
-            <SectionHeading icon={Wallet} title="Payment Options" />
+            <SectionHeading icon={Wallet} title="Phương thức thanh toán" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {PAYMENT_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
@@ -181,7 +181,7 @@ const ShoppingGuide = () => {
                         variant="outline"
                         className="w-fit text-xs border-green-500 text-green-600"
                       >
-                        Available
+                        Có sẵn
                       </Badge>
                     </CardContent>
                   </Card>
@@ -192,15 +192,15 @@ const ShoppingGuide = () => {
 
           {/* ── Section 3: Shipping Information ── */}
           <section>
-            <SectionHeading icon={Truck} title="Shipping Information" />
+            <SectionHeading icon={Truck} title="Thông tin vận chuyển" />
             <Card className="rounded-xl border border-border overflow-hidden shadow-sm">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-semibold text-foreground">Method</TableHead>
-                    <TableHead className="font-semibold text-foreground">Delivery Time</TableHead>
-                    <TableHead className="font-semibold text-foreground">Cost</TableHead>
-                    <TableHead className="font-semibold text-foreground">Free Shipping</TableHead>
+                    <TableHead className="font-semibold text-foreground">Phương thức</TableHead>
+                    <TableHead className="font-semibold text-foreground">Thời gian giao</TableHead>
+                    <TableHead className="font-semibold text-foreground">Chi phí</TableHead>
+                    <TableHead className="font-semibold text-foreground">Miễn phí vận chuyển</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -216,13 +216,13 @@ const ShoppingGuide = () => {
               </Table>
             </Card>
             <p className="mt-3 text-sm text-muted-foreground italic">
-              All orders are carefully packaged in our signature gift box.
+              Tất cả đơn hàng được đóng gói cẩn thận trong hộp quà đặc trưng của chúng tôi.
             </p>
           </section>
 
           {/* ── Section 4: Returns & Exchanges ── */}
           <section>
-            <SectionHeading icon={RotateCcw} title="Returns & Exchanges" />
+            <SectionHeading icon={RotateCcw} title="Đổi trả & Hoàn tiền" />
             <Card className="rounded-2xl shadow-sm border border-border bg-[#FDF8F0]">
               <CardContent className="p-6 md:p-8">
                 <ul className="space-y-3">
@@ -239,7 +239,7 @@ const ShoppingGuide = () => {
 
           {/* ── Section 5: Jewelry Care Tips ── */}
           <section>
-            <SectionHeading icon={Sparkles} title="Care Tips" />
+            <SectionHeading icon={Sparkles} title="Mẹo chăm sóc trang sức" />
             <Accordion type="multiple" className="space-y-2">
               {CARE_TIPS.map((tip) => (
                 <AccordionItem

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check, AlertCircle, MapPin, CreditCard } from "lucide-react";
+import Check from "lucide-react/dist/esm/icons/check";
+import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
+import MapPin from "lucide-react/dist/esm/icons/map-pin";
+import CreditCard from "lucide-react/dist/esm/icons/credit-card";
 import { Link } from "react-router-dom";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
@@ -84,9 +87,9 @@ const USER_EMAIL = "nguyenlinh@email.com";
 const formatVND = (n: number) => `₫${n.toLocaleString("vi-VN")}`;
 
 const PAYMENT_LABELS: Record<Order["paymentMethod"], string> = {
-  COD: "Cash on Delivery",
+  COD: "Thanh toán khi nhận hàng",
   VNPAY: "VNPay",
-  BANK_TRANSFER: "Bank Transfer",
+  BANK_TRANSFER: "Chuyển khoản ngân hàng",
 };
 
 function addBusinessDays(date: Date, days: number): Date {
@@ -119,10 +122,10 @@ export default function OrderConfirmation() {
   }, []);
 
   const estimatedFrom = order
-    ? addBusinessDays(new Date(order.createdAt), 3).toLocaleDateString("en-US", DATE_FMT)
+    ? addBusinessDays(new Date(order.createdAt), 3).toLocaleDateString("vi-VN", DATE_FMT)
     : "";
   const estimatedTo = order
-    ? addBusinessDays(new Date(order.createdAt), 5).toLocaleDateString("en-US", DATE_FMT)
+    ? addBusinessDays(new Date(order.createdAt), 5).toLocaleDateString("vi-VN", DATE_FMT)
     : "";
 
   return (
@@ -160,10 +163,10 @@ export default function OrderConfirmation() {
           <div className="py-24 text-center">
             <AlertCircle size={48} className="mx-auto text-destructive" />
             <p className="text-xl font-light mt-4" style={{ fontFamily: "serif" }}>
-              Order not found
+              Không tìm thấy đơn hàng
             </p>
             <Button variant="outline" className="rounded-none mt-6" asChild>
-              <Link to="/account/orders">Go to My Orders</Link>
+              <Link to="/account/orders">Xem đơn hàng của tôi</Link>
             </Button>
           </div>
         ) : (
@@ -179,13 +182,13 @@ export default function OrderConfirmation() {
                 className="text-2xl font-light mt-6"
                 style={{ fontFamily: "serif" }}
               >
-                Thank You for Your Order!
+                Cảm ơn bạn đã đặt hàng!
               </h1>
               <p className="font-mono font-semibold text-lg mt-2">
-                Order #{order.orderCode}
+                Đơn hàng #{order.orderCode}
               </p>
               <p className="text-muted-foreground mt-2 text-sm">
-                A confirmation has been sent to {USER_EMAIL}
+                Xác nhận đã được gửi đến {USER_EMAIL}
               </p>
             </div>
 
@@ -197,7 +200,7 @@ export default function OrderConfirmation() {
                   className="text-lg font-light mb-6"
                   style={{ fontFamily: "serif" }}
                 >
-                  Order Summary
+                  Tóm tắt đơn hàng
                 </h2>
 
                 <div className="space-y-3">
@@ -213,7 +216,7 @@ export default function OrderConfirmation() {
                           {item.productName}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Qty: {item.quantity}
+                          SL: {item.quantity}
                         </p>
                         <p className="text-sm">{formatVND(item.unitPrice)}</p>
                       </div>
@@ -228,16 +231,16 @@ export default function OrderConfirmation() {
 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-muted-foreground">Tạm tính</span>
                     <span>{formatVND(order.totalAmount)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Shipping</span>
+                    <span className="text-muted-foreground">Vận chuyển</span>
                     <span>{formatVND(order.shippingFee)}</span>
                   </div>
                   {order.discountAmount > 0 && (
                     <div className="flex justify-between text-green-600">
-                      <span>Discount</span>
+                      <span>Giảm giá</span>
                       <span>-{formatVND(order.discountAmount)}</span>
                     </div>
                   )}
@@ -246,7 +249,7 @@ export default function OrderConfirmation() {
                 <Separator className="my-4" />
 
                 <div className="flex justify-between font-semibold">
-                  <span>Total</span>
+                  <span>Tổng cộng</span>
                   <span className="text-lg">{formatVND(order.finalAmount)}</span>
                 </div>
               </div>
@@ -261,21 +264,21 @@ export default function OrderConfirmation() {
                       className="text-lg font-light"
                       style={{ fontFamily: "serif" }}
                     >
-                      Delivery Information
+                      Thông tin giao hàng
                     </h2>
                   </div>
 
                   <div className="space-y-2 text-sm">
                     <div className="flex gap-2">
-                      <span className="text-muted-foreground min-w-[80px]">Recipient:</span>
+                      <span className="text-muted-foreground min-w-[80px]">Người nhận:</span>
                       <span className="font-medium">{order.recipientName}</span>
                     </div>
                     <div className="flex gap-2">
-                      <span className="text-muted-foreground min-w-[80px]">Phone:</span>
+                      <span className="text-muted-foreground min-w-[80px]">Điện thoại:</span>
                       <span>{order.recipientPhone}</span>
                     </div>
                     <div className="flex gap-2">
-                      <span className="text-muted-foreground min-w-[80px]">Address:</span>
+                      <span className="text-muted-foreground min-w-[80px]">Địa chỉ:</span>
                       <span>{order.shippingAddress}</span>
                     </div>
                   </div>
@@ -283,7 +286,7 @@ export default function OrderConfirmation() {
                   <Separator className="my-3" />
 
                   <p className="text-sm">
-                    <span className="text-muted-foreground">Estimated Delivery: </span>
+                    <span className="text-muted-foreground">Dự kiến giao hàng: </span>
                     <span className="font-medium">
                       {estimatedFrom} – {estimatedTo}
                     </span>
@@ -298,7 +301,7 @@ export default function OrderConfirmation() {
                       className="text-lg font-light"
                       style={{ fontFamily: "serif" }}
                     >
-                      Payment Method
+                      Phương thức thanh toán
                     </h2>
                   </div>
 
@@ -308,11 +311,11 @@ export default function OrderConfirmation() {
 
                   {order.paymentStatus === "PAID" ? (
                     <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-700">
-                      Paid
+                      Đã thanh toán
                     </span>
                   ) : order.paymentStatus === "PENDING" ? (
                     <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-700">
-                      Pending
+                      Đang chờ
                     </span>
                   ) : (
                     <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-red-100 text-red-700">
@@ -331,7 +334,7 @@ export default function OrderConfirmation() {
                 className="rounded-none"
                 onClick={() => console.log("Navigate to /category/shop")}
               >
-                Continue Shopping
+                Tiếp tục mua sắm
               </Button>
               <Button
                 size="lg"
@@ -341,7 +344,7 @@ export default function OrderConfirmation() {
                   console.log(`Navigate to /account/orders/${order.id}`)
                 }
               >
-                View Order Details
+                Xem chi tiết đơn hàng
               </Button>
             </div>
           </>

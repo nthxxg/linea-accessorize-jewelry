@@ -1,13 +1,11 @@
 import { useState, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import {
-  Search,
-  SlidersHorizontal,
-  Heart,
-  SearchX,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import Search from "lucide-react/dist/esm/icons/search";
+import SlidersHorizontal from "lucide-react/dist/esm/icons/sliders-horizontal";
+import Heart from "lucide-react/dist/esm/icons/heart";
+import SearchX from "lucide-react/dist/esm/icons/search-x";
+import ChevronLeft from "lucide-react/dist/esm/icons/chevron-left";
+import ChevronRight from "lucide-react/dist/esm/icons/chevron-right";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { Input } from "@/components/ui/input";
@@ -117,7 +115,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         {/* Category */}
         <AccordionItem value="category" className="border-b border-border">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
-            Category
+            Danh mục
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
             {categoryNames.map((cat) => (
@@ -143,7 +141,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         {/* Price Range */}
         <AccordionItem value="price" className="border-b border-border">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
-            Price Range
+            Khoảng giá
           </AccordionTrigger>
           <AccordionContent className="pb-4">
             <Slider
@@ -166,7 +164,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         {/* Material */}
         <AccordionItem value="material" className="border-b border-border">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
-            Material
+            Chất liệu
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
             {MATERIALS.map((mat) => (
@@ -191,7 +189,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         {/* Brand */}
         <AccordionItem value="brand" className="border-b-0">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
-            Brand
+            Thương hiệu
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
             {brandNames.map((brand) => (
@@ -218,7 +216,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         onClick={onClear}
         className="text-xs font-sans text-muted-foreground underline-offset-4 hover:underline hover:text-foreground transition-colors pt-2"
       >
-        Clear All Filters
+        Xóa tất cả bộ lọc
       </button>
     </div>
   );
@@ -275,7 +273,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
             e.stopPropagation();
             onToggleWishlist(product.id);
           }}
-          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          aria-label={wishlisted ? "Xóa khỏi danh sách yêu thích" : "Thêm vào danh sách yêu thích"}
         >
           <Heart
             size={15}
@@ -401,7 +399,7 @@ export default function SearchResults() {
             <Input
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Search jewelry..."
+              placeholder="Tìm kiếm trang sức..."
               className="pl-9 h-10 focus-visible:ring-[hsl(var(--gold))] focus-visible:border-[hsl(var(--gold))]"
             />
           </form>
@@ -413,8 +411,8 @@ export default function SearchResults() {
             ) : (
               <>
                 <span className="font-medium text-foreground">{totalItems}</span>{" "}
-                result{totalItems !== 1 ? "s" : ""}
-                {query && <> for &ldquo;<span className="font-medium text-foreground">{query}</span>&rdquo;</>}
+                kết quả
+                {query && <> cho &ldquo;<span className="font-medium text-foreground">{query}</span>&rdquo;</>}
               </>
             )}
           </p>
@@ -428,13 +426,13 @@ export default function SearchResults() {
             }}
           >
             <SelectTrigger className="h-10 w-48 shrink-0 text-sm">
-              <SelectValue placeholder="Sort by" />
+              <SelectValue placeholder="Sắp xếp theo" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="relevance">Relevance</SelectItem>
-              <SelectItem value="price_asc">Price: Low to High</SelectItem>
-              <SelectItem value="price_desc">Price: High to Low</SelectItem>
-              <SelectItem value="newest">Newest</SelectItem>
+              <SelectItem value="relevance">Liên quan nhất</SelectItem>
+              <SelectItem value="price_asc">Giá: Thấp đến cao</SelectItem>
+              <SelectItem value="price_desc">Giá: Cao đến thấp</SelectItem>
+              <SelectItem value="newest">Mới nhất</SelectItem>
             </SelectContent>
           </Select>
 
@@ -450,7 +448,7 @@ export default function SearchResults() {
                 )}
               >
                 <SlidersHorizontal size={14} />
-                Filters
+                Bộ lọc
                 {hasActiveFilters && (
                   <span
                     className="h-4 w-4 rounded-full text-[10px] flex items-center justify-center text-white"
@@ -463,7 +461,7 @@ export default function SearchResults() {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 overflow-y-auto">
               <SheetHeader className="mb-4">
-                <SheetTitle className="font-serif font-normal text-lg">Filters</SheetTitle>
+                <SheetTitle className="font-serif font-normal text-lg">Bộ lọc</SheetTitle>
               </SheetHeader>
               <FilterPanel
                 filters={filters}
@@ -504,14 +502,14 @@ export default function SearchResults() {
                 <SearchX size={28} style={{ color: "hsl(var(--gold))" }} />
               </div>
               <p className="font-serif text-lg text-foreground">
-                No products found{query ? ` for "${query}"` : ""}
+                Không tìm thấy sản phẩm{query ? ` cho "${query}"` : ""}
               </p>
               <p className="text-sm text-muted-foreground max-w-xs">
-                Try adjusting your filters or search with a different keyword.
+                Hãy thử điều chỉnh bộ lọc hoặc tìm kiếm với từ khóa khác.
               </p>
               {/* Suggestion chips */}
               <div className="flex flex-wrap justify-center gap-2 mt-2">
-                {["Rings", "Necklaces", "Earrings", "Bracelets"].map((sug) => (
+                {["Nhẫn", "Dây chuyền", "Bông tai", "Vòng tay"].map((sug) => (
                   <button
                     key={sug}
                     onClick={() => {
@@ -550,10 +548,10 @@ export default function SearchResults() {
                     onClick={() => setPage((p) => p - 1)}
                   >
                     <ChevronLeft className="h-4 w-4 mr-1" />
-                    Previous
+                    Trước
                   </Button>
                   <span className="text-sm text-muted-foreground">
-                    Page {page} of {totalPages}
+                    Trang {page} / {totalPages}
                   </span>
                   <Button
                     variant="outline"
@@ -561,7 +559,7 @@ export default function SearchResults() {
                     disabled={page === totalPages}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Next
+                    Tiếp
                     <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>

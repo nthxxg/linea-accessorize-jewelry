@@ -12,45 +12,45 @@ const StoreLocator = () => {
       name: "LINEA Madison Avenue",
       address: "789 Madison Avenue, New York, NY 10065",
       phone: "+1 (212) 555-0123",
-      hours: "Mon-Sat: 10AM-8PM, Sun: 12PM-6PM",
-      services: ["Personal Shopping", "Custom Design", "Repairs", "Appraisals"]
+      hours: "Thứ 2-7: 10:00-20:00, CN: 12:00-18:00",
+      services: ["Mua sắm cá nhân", "Thiết kế riêng", "Sửa chữa", "Thẩm định"]
     },
     {
       name: "LINEA Beverly Hills",
       address: "456 Rodeo Drive, Beverly Hills, CA 90210",
       phone: "+1 (310) 555-0456",
-      hours: "Mon-Sat: 10AM-8PM, Sun: 12PM-6PM",
-      services: ["Personal Shopping", "Custom Design", "VIP Suites", "Repairs"]
+      hours: "Thứ 2-7: 10:00-20:00, CN: 12:00-18:00",
+      services: ["Mua sắm cá nhân", "Thiết kế riêng", "Phòng VIP", "Sửa chữa"]
     },
     {
       name: "LINEA SoHo",
       address: "123 Spring Street, New York, NY 10012",
       phone: "+1 (212) 555-0789",
-      hours: "Mon-Sat: 11AM-8PM, Sun: 12PM-7PM",
-      services: ["Browse & Buy", "Repairs", "Gift Wrapping"]
+      hours: "Thứ 2-7: 11:00-20:00, CN: 12:00-19:00",
+      services: ["Xem & Mua", "Sửa chữa", "Gói quà"]
     }
   ];
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <div className="flex">
         <div className="hidden lg:block">
           <AboutSidebar />
         </div>
-        
+
         <main className="w-full lg:w-[70vw] lg:ml-auto px-6">
-        <PageHeader 
-          title="Store Locator" 
-          subtitle="Visit us in person for a personalized jewelry experience"
+        <PageHeader
+          title="Tìm cửa hàng"
+          subtitle="Ghé thăm chúng tôi để trải nghiệm trang sức cá nhân hóa"
         />
-        
-        <ContentSection title="Interactive Store Map">
+
+        <ContentSection title="Bản đồ cửa hàng">
           <StoreMap />
         </ContentSection>
 
-        <ContentSection title="Our Locations">
+        <ContentSection title="Địa điểm của chúng tôi">
           <div className="grid gap-8">
             {stores.map((store, index) => (
               <div key={index} className="bg-background rounded-lg p-8 border border-border">
@@ -62,19 +62,19 @@ const StoreLocator = () => {
                       <p>{store.phone}</p>
                       <p>{store.hours}</p>
                     </div>
-                    
+
                     <div className="flex flex-col sm:flex-row gap-3 pt-4">
                       <Button variant="outline" className="rounded-none">
-                        Get Directions
+                        Chỉ đường
                       </Button>
                       <Button className="rounded-none">
-                        Book Appointment
+                        Đặt lịch hẹn
                       </Button>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-4">
-                    <h4 className="text-lg font-light text-foreground">Available Services</h4>
+                    <h4 className="text-lg font-light text-foreground">Dịch vụ sẵn có</h4>
                     <ul className="grid grid-cols-2 gap-2">
                       {store.services.map((service, serviceIndex) => (
                         <li key={serviceIndex} className="text-sm text-muted-foreground flex items-center">
@@ -90,56 +90,56 @@ const StoreLocator = () => {
           </div>
         </ContentSection>
 
-        <ContentSection title="Private Appointments">
+        <ContentSection title="Lịch hẹn riêng">
           <div className="space-y-6">
             <p className="text-lg text-muted-foreground leading-relaxed">
-              Experience personalized service with a private appointment. Our jewelry consultants will guide you through our collections, help with custom designs, and provide expert advice in a comfortable, private setting.
+              Trải nghiệm dịch vụ cá nhân hóa với lịch hẹn riêng. Đội ngũ tư vấn trang sức của chúng tôi sẽ hướng dẫn bạn qua các bộ sưu tập, hỗ trợ thiết kế riêng và cung cấp lời khuyên chuyên môn trong không gian thoải mái, riêng tư.
             </p>
-            
+
             <div className="grid md:grid-cols-3 gap-8 mt-12">
               <div className="space-y-3">
-                <h4 className="text-lg font-light text-foreground">Personal Shopping</h4>
+                <h4 className="text-lg font-light text-foreground">Mua sắm cá nhân</h4>
                 <p className="text-muted-foreground text-sm">
-                  One-on-one guidance to find the perfect piece for any occasion
+                  Tư vấn 1-1 để tìm sản phẩm hoàn hảo cho mọi dịp
                 </p>
               </div>
               <div className="space-y-3">
-                <h4 className="text-lg font-light text-foreground">Custom Design</h4>
+                <h4 className="text-lg font-light text-foreground">Thiết kế riêng</h4>
                 <p className="text-muted-foreground text-sm">
-                  Work with our designers to create a unique piece just for you
+                  Làm việc với đội ngũ thiết kế để tạo ra sản phẩm độc nhất dành riêng cho bạn
                 </p>
               </div>
               <div className="space-y-3">
-                <h4 className="text-lg font-light text-foreground">Expert Services</h4>
+                <h4 className="text-lg font-light text-foreground">Dịch vụ chuyên nghiệp</h4>
                 <p className="text-muted-foreground text-sm">
-                  Professional appraisals, repairs, and maintenance services
+                  Thẩm định chuyên nghiệp, sửa chữa và dịch vụ bảo trì
                 </p>
               </div>
             </div>
-            
+
             <div className="pt-8">
               <Button size="lg" className="rounded-none">
-                Schedule Your Appointment
+                Đặt lịch hẹn
               </Button>
             </div>
           </div>
         </ContentSection>
 
-        <ContentSection title="Virtual Consultations">
+        <ContentSection title="Tư vấn trực tuyến">
           <div className="bg-muted/10 rounded-lg p-8">
-            <h3 className="text-xl font-light text-foreground mb-4">Can't visit in person?</h3>
+            <h3 className="text-xl font-light text-foreground mb-4">Không thể đến trực tiếp?</h3>
             <p className="text-muted-foreground mb-6">
-              Book a virtual consultation with one of our jewelry experts. We'll showcase pieces via video call, 
-              answer your questions, and help you make the perfect selection from the comfort of your home.
+              Đặt lịch tư vấn trực tuyến với chuyên gia trang sức của chúng tôi. Chúng tôi sẽ giới thiệu sản phẩm qua video call,
+              trả lời câu hỏi của bạn và giúp bạn lựa chọn hoàn hảo ngay tại nhà.
             </p>
             <Button variant="outline" className="rounded-none">
-              Book Virtual Consultation
+              Đặt lịch tư vấn trực tuyến
             </Button>
           </div>
         </ContentSection>
         </main>
       </div>
-      
+
       <Footer />
     </div>
   );

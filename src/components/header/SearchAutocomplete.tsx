@@ -41,18 +41,18 @@ const MOCK_PRODUCTS: SearchSuggestion[] = [
 ];
 
 const MOCK_CATEGORIES: SearchSuggestion[] = [
-  { id: "c1", type: "category", name: "Rings", slug: "rings", productCount: 48 },
-  { id: "c2", type: "category", name: "Earrings", slug: "earrings", productCount: 62 },
-  { id: "c3", type: "category", name: "Bracelets", slug: "bracelets", productCount: 35 },
-  { id: "c4", type: "category", name: "Necklaces", slug: "necklaces", productCount: 41 },
-  { id: "c5", type: "category", name: "Watches", slug: "watches", productCount: 17 },
+  { id: "c1", type: "category", name: "Nhẫn", slug: "rings", productCount: 48 },
+  { id: "c2", type: "category", name: "Bông Tai", slug: "earrings", productCount: 62 },
+  { id: "c3", type: "category", name: "Vòng Tay", slug: "bracelets", productCount: 35 },
+  { id: "c4", type: "category", name: "Dây Chuyền", slug: "necklaces", productCount: 41 },
+  { id: "c5", type: "category", name: "Đồng Hồ", slug: "watches", productCount: 17 },
 ];
 
 const POPULAR_TERMS: SearchSuggestion[] = [
-  { id: "pop1", type: "popular", name: "Gold Rings" },
-  { id: "pop2", type: "popular", name: "Pearl Necklaces" },
-  { id: "pop3", type: "popular", name: "Diamond Earrings" },
-  { id: "pop4", type: "popular", name: "Wedding Bands" },
+  { id: "pop1", type: "popular", name: "Nhẫn Vàng" },
+  { id: "pop2", type: "popular", name: "Dây Chuyền Ngọc Trai" },
+  { id: "pop3", type: "popular", name: "Bông Tai Kim Cương" },
+  { id: "pop4", type: "popular", name: "Nhẫn Cưới" },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Search jewelry, categories..."
+              placeholder="Tìm kiếm trang sức, danh mục..."
               className="flex-1 bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
             />
             {query && (
@@ -228,8 +228,8 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
             {/* Empty state */}
             {showEmpty && (
               <CommandEmpty className="py-8 text-center">
-                <p className="text-sm text-foreground">No results found for &ldquo;{debouncedQuery}&rdquo;</p>
-                <p className="text-xs text-muted-foreground mt-1">Try different keywords</p>
+                <p className="text-sm text-foreground">Không tìm thấy kết quả cho &ldquo;{debouncedQuery}&rdquo;</p>
+                <p className="text-xs text-muted-foreground mt-1">Thử từ khóa khác</p>
               </CommandEmpty>
             )}
 
@@ -238,12 +238,12 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
               <CommandGroup
                 heading={
                   <div className="flex items-center justify-between w-full pr-1">
-                    <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Recent Searches</span>
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Tìm Kiếm Gần Đây</span>
                     <button
                       onClick={clearHistory}
                       className="text-xs text-gold hover:text-gold/80 transition-colors font-normal"
                     >
-                      Clear all
+                      Xóa tất cả
                     </button>
                   </div>
                 }
@@ -274,7 +274,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
             {/* Products */}
             {showResults && filteredProducts.length > 0 && (
-              <CommandGroup heading="Products">
+              <CommandGroup heading="Sản Phẩm">
                 {filteredProducts.slice(0, 5).map((p) => (
                   <CommandItem
                     key={p.id}
@@ -303,7 +303,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
             {/* Categories */}
             {showResults && filteredCategories.length > 0 && (
-              <CommandGroup heading="Categories">
+              <CommandGroup heading="Danh Mục">
                 {filteredCategories.slice(0, 3).map((c) => (
                   <CommandItem
                     key={c.id}
@@ -325,7 +325,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
             {/* Popular Searches — always shown */}
             {!isLoading && (
-              <CommandGroup heading="Popular Searches">
+              <CommandGroup heading="Tìm Kiếm Phổ Biến">
                 {POPULAR_TERMS.map((t) => (
                   <CommandItem
                     key={t.id}
@@ -345,11 +345,11 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
           {/* Footer */}
           {debouncedQuery && (
             <div className="border-t border-border mt-1 px-3 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              Press{" "}
+              Nhấn{" "}
               <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-gold font-mono text-[11px]">
                 Enter
               </kbd>{" "}
-              to search for &ldquo;{debouncedQuery}&rdquo;
+              để tìm kiếm &ldquo;{debouncedQuery}&rdquo;
             </div>
           )}
 

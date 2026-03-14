@@ -21,14 +21,14 @@ import { useUpdateProfile, useUploadAvatar } from "@/hooks/useAccountQueries";
 import { getErrorMessage } from "@/services/apiClient";
 
 const profileSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
+  firstName: z.string().min(1, "Vui lòng nhập tên"),
+  lastName: z.string().min(1, "Vui lòng nhập họ"),
   phone: z
     .string()
     .optional()
     .refine(
       (v) => !v || /^[\+\d\s\-\(\)]{7,15}$/.test(v),
-      "Enter a valid phone number"
+      "Vui lòng nhập số điện thoại hợp lệ"
     ),
 });
 
@@ -63,7 +63,7 @@ export default function EditProfile() {
     uploadAvatar.mutate(formData, {
       onSuccess: (updatedUser) => {
         setAvatarPreview(updatedUser.avatarUrl ?? null);
-        toast.success("Avatar updated");
+        toast.success("Đã cập nhật ảnh đại diện");
       },
       onError: (error) => {
         setAvatarPreview(user?.avatarUrl ?? null);
@@ -77,8 +77,8 @@ export default function EditProfile() {
       { firstName: values.firstName, lastName: values.lastName, phone: values.phone },
       {
         onSuccess: () => {
-          toast.success("Profile updated", {
-            description: "Your changes have been saved.",
+          toast.success("Đã cập nhật hồ sơ", {
+            description: "Thay đổi của bạn đã được lưu.",
           });
         },
         onError: (error) => {
@@ -104,10 +104,10 @@ export default function EditProfile() {
   return (
     <div className="px-10 py-10 flex-1">
       <h1 className="font-serif text-2xl text-foreground tracking-tight">
-        Edit Profile
+        Chỉnh sửa hồ sơ
       </h1>
       <p className="text-sm text-muted-foreground mt-1">
-        Manage your personal information
+        Quản lý thông tin cá nhân của bạn
       </p>
 
       <Card className="mt-8 max-w-[480px] rounded-2xl shadow-sm">
@@ -141,7 +141,7 @@ export default function EditProfile() {
                 onClick={() => fileRef.current?.click()}
                 className="absolute bottom-0 right-0 h-7 w-7 rounded-full flex items-center justify-center shadow-md transition-opacity hover:opacity-90"
                 style={{ background: "hsl(var(--gold))" }}
-                aria-label="Change profile photo"
+                aria-label="Thay đổi ảnh đại diện"
               >
                 <Camera size={13} color="white" strokeWidth={2.5} />
               </button>
@@ -155,7 +155,7 @@ export default function EditProfile() {
               />
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Click to change photo
+              Nhấn để thay đổi ảnh
             </p>
           </div>
 
@@ -172,7 +172,7 @@ export default function EditProfile() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-foreground">
-                        First Name
+                        Tên
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -191,7 +191,7 @@ export default function EditProfile() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-foreground">
-                        Last Name
+                        Họ
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -209,7 +209,7 @@ export default function EditProfile() {
               {/* Email — read only */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
-                  Email Address
+                  Địa chỉ email
                 </label>
                 <div className="relative">
                   <Lock
@@ -224,7 +224,7 @@ export default function EditProfile() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Email address cannot be changed
+                  Không thể thay đổi địa chỉ email
                 </p>
               </div>
 
@@ -235,9 +235,9 @@ export default function EditProfile() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-foreground">
-                      Phone Number{" "}
+                      Số điện thoại{" "}
                       <span className="text-muted-foreground font-normal">
-                        (optional)
+                        (không bắt buộc)
                       </span>
                     </FormLabel>
                     <FormControl>
@@ -265,7 +265,7 @@ export default function EditProfile() {
                 {updateProfile.isPending && (
                   <Loader2 size={16} className="animate-spin mr-2" />
                 )}
-                {updateProfile.isPending ? "Saving…" : "Save Changes"}
+                {updateProfile.isPending ? "Đang lưu…" : "Lưu thay đổi"}
               </Button>
 
               {/* Cancel */}
@@ -275,7 +275,7 @@ export default function EditProfile() {
                   onClick={handleCancel}
                   className="text-sm text-muted-foreground hover:text-foreground hover:underline transition-colors"
                 >
-                  Cancel
+                  Hủy
                 </button>
               </div>
             </form>

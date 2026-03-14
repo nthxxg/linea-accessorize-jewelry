@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ShoppingBag, Minus, Plus } from "lucide-react";
+import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
+import Minus from "lucide-react/dist/esm/icons/minus";
+import Plus from "lucide-react/dist/esm/icons/plus";
 import { Link } from "react-router-dom";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
@@ -84,11 +86,11 @@ export default function CartPage() {
         {/* Page heading */}
         <div className="flex items-baseline justify-between mb-8">
           <h1 className="text-2xl font-light" style={{ fontFamily: "serif" }}>
-            Shopping Bag
+            Giỏ hàng
           </h1>
           {items.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              {items.reduce((s, i) => s + i.quantity, 0)} items
+              {items.reduce((s, i) => s + i.quantity, 0)} sản phẩm
             </span>
           )}
         </div>
@@ -101,14 +103,14 @@ export default function CartPage() {
               className="text-xl font-light mt-4"
               style={{ fontFamily: "serif" }}
             >
-              Your shopping bag is empty
+              Giỏ hàng của bạn đang trống
             </p>
             <Button
               variant="outline"
               className="rounded-none mt-6"
               asChild
             >
-              <Link to="/category/shop">Continue Shopping</Link>
+              <Link to="/category/shop">Tiếp tục mua sắm</Link>
             </Button>
           </div>
         ) : (
@@ -156,7 +158,7 @@ export default function CartPage() {
                             updateQuantity(item.productId, item.quantity - 1)
                           }
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors"
-                          aria-label="Decrease quantity"
+                          aria-label="Giảm số lượng"
                         >
                           <Minus size={12} />
                         </button>
@@ -169,7 +171,7 @@ export default function CartPage() {
                           }
                           disabled={item.quantity >= item.maxStock}
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          aria-label="Increase quantity"
+                          aria-label="Tăng số lượng"
                         >
                           <Plus size={12} />
                         </button>
@@ -185,7 +187,7 @@ export default function CartPage() {
                         onClick={() => removeItem(item.productId)}
                         className="text-xs text-muted-foreground underline hover:text-destructive transition-colors"
                       >
-                        Remove
+                        Xóa
                       </button>
                     </div>
                   </div>
@@ -195,7 +197,7 @@ export default function CartPage() {
               {/* Continue shopping */}
               <div className="pt-2">
                 <Button variant="outline" className="rounded-none" asChild>
-                  <Link to="/category/shop">Continue Shopping</Link>
+                  <Link to="/category/shop">Tiếp tục mua sắm</Link>
                 </Button>
               </div>
             </div>
@@ -207,21 +209,21 @@ export default function CartPage() {
                   className="text-lg font-light mb-4"
                   style={{ fontFamily: "serif" }}
                 >
-                  Order Summary
+                  Tóm tắt đơn hàng
                 </h2>
 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-muted-foreground">Tạm tính</span>
                     <span>{formatVND(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      Standard Shipping
+                      Vận chuyển tiêu chuẩn
                     </span>
                     <span>
                       {shippingFee === 0 ? (
-                        <span className="text-green-600">Free</span>
+                        <span className="text-green-600">Miễn phí</span>
                       ) : (
                         formatVND(shippingFee)
                       )}
@@ -236,7 +238,7 @@ export default function CartPage() {
                   <Input
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="Discount code"
+                    placeholder="Mã giảm giá"
                     className="rounded-none flex-1 text-sm h-9"
                   />
                   <Button
@@ -244,7 +246,7 @@ export default function CartPage() {
                     className="rounded-none h-9 px-3 text-sm"
                     onClick={() => console.log("Apply voucher", voucherCode)}
                   >
-                    Apply
+                    Áp dụng
                   </Button>
                 </div>
 
@@ -252,7 +254,7 @@ export default function CartPage() {
 
                 {/* Total */}
                 <div className="flex justify-between font-semibold">
-                  <span>Total</span>
+                  <span>Tổng cộng</span>
                   <span className="text-lg">{formatVND(total)}</span>
                 </div>
 
@@ -263,11 +265,11 @@ export default function CartPage() {
                   style={{ backgroundColor: "#C9A96E" }}
                   onClick={() => console.log("Navigate to /checkout")}
                 >
-                  Proceed to Checkout
+                  Tiến hành thanh toán
                 </Button>
 
                 <p className="text-xs text-muted-foreground text-center mt-3">
-                  Free shipping on orders over ₫2,000,000
+                  Miễn phí vận chuyển cho đơn hàng trên ₫2.000.000
                 </p>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, ShieldCheck } from "lucide-react";
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
+import ShieldCheck from "lucide-react/dist/esm/icons/shield-check";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -42,27 +43,27 @@ function getStrength(password: string): StrengthResult {
   if (/[^a-zA-Z0-9]/.test(password)) types++;
 
   if (types >= 3) {
-    return { level: 3, label: "Strong", color: "#22c55e", width: "100%" };
+    return { level: 3, label: "Mạnh", color: "#22c55e", width: "100%" };
   } else if (types === 2) {
-    return { level: 2, label: "Medium", color: "#eab308", width: "66%" };
+    return { level: 2, label: "Trung bình", color: "#eab308", width: "66%" };
   } else {
-    return { level: 1, label: "Weak", color: "#ef4444", width: "33%" };
+    return { level: 1, label: "Yếu", color: "#ef4444", width: "33%" };
   }
 }
 
 /* ─── Zod schema ─────────────────────────────────────────── */
 const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Current password is required"),
-    newPassword: z.string().min(8, "New password must be at least 8 characters"),
-    confirmPassword: z.string().min(1, "Please confirm your new password"),
+    currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại"),
+    newPassword: z.string().min(8, "Mật khẩu mới phải có ít nhất 8 ký tự"),
+    confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới"),
   })
   .refine((d) => d.newPassword !== d.currentPassword, {
-    message: "New password must differ from current password",
+    message: "Mật khẩu mới phải khác mật khẩu hiện tại",
     path: ["newPassword"],
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
-    message: "Passwords do not match",
+    message: "Mật khẩu không khớp",
     path: ["confirmPassword"],
   });
 
@@ -93,8 +94,8 @@ export default function ChangePassword() {
       { currentPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: async () => {
-          toast.success("Password changed successfully", {
-            description: "Please sign in with your new password.",
+          toast.success("Đổi mật khẩu thành công", {
+            description: "Vui lòng đăng nhập lại với mật khẩu mới.",
           });
           form.reset();
           await logout();
@@ -113,9 +114,9 @@ export default function ChangePassword() {
     <div className="px-10 py-10">
       {/* Page header */}
       <div className="mb-8">
-        <h1 className="font-serif text-2xl text-foreground mb-1">Change Password</h1>
+        <h1 className="font-serif text-2xl text-foreground mb-1">Đổi mật khẩu</h1>
         <p className="text-sm text-muted-foreground">
-          Keep your account secure with a strong password.
+          Bảo vệ tài khoản của bạn bằng mật khẩu mạnh.
         </p>
       </div>
 
@@ -146,10 +147,10 @@ export default function ChangePassword() {
                 name="currentPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Current Password</FormLabel>
+                    <FormLabel>Mật khẩu hiện tại</FormLabel>
                     <FormControl>
                       <PasswordInput
-                        placeholder="Enter current password"
+                        placeholder="Nhập mật khẩu hiện tại"
                         className="rounded-xl h-11"
                         {...field}
                       />

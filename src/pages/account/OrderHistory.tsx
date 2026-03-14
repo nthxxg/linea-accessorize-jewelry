@@ -27,20 +27,20 @@ import { ReorderButton } from "@/components/account/ReorderButton";
 const PAGE_SIZE = 8;
 
 const STATUS_TABS: { value: string; label: string }[] = [
-  { value: "ALL", label: "All" },
-  { value: "PENDING", label: "Pending" },
-  { value: "CONFIRMED", label: "Confirmed" },
-  { value: "PACKAGING", label: "Packaging" },
-  { value: "SHIPPING", label: "Shipping" },
-  { value: "DELIVERED", label: "Delivered" },
-  { value: "CANCELLED", label: "Cancelled" },
-  { value: "RETURNED", label: "Returned" },
+  { value: "ALL", label: "Tất cả" },
+  { value: "PENDING", label: "Chờ xử lý" },
+  { value: "CONFIRMED", label: "Đã xác nhận" },
+  { value: "PACKAGING", label: "Đang đóng gói" },
+  { value: "SHIPPING", label: "Đang giao" },
+  { value: "DELIVERED", label: "Đã giao" },
+  { value: "CANCELLED", label: "Đã hủy" },
+  { value: "RETURNED", label: "Đã đổi trả" },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+  return new Date(iso).toLocaleDateString("vi-VN", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -52,44 +52,44 @@ function formatCurrency(amount: number) {
 }
 
 function getItemsSummary(items: Order["items"]) {
-  if (items.length === 0) return "No items";
+  if (items.length === 0) return "Không có sản phẩm";
   if (items.length === 1) return items[0].productName;
-  return `${items[0].productName} + ${items.length - 1} more`;
+  return `${items[0].productName} + ${items.length - 1} sản phẩm khác`;
 }
 
 // ── StatusBadge ──────────────────────────────────────────────────────────────
 
 const STATUS_MAP: Record<OrderStatus, { label: string; className: string }> = {
   PENDING: {
-    label: "Pending",
+    label: "Chờ xử lý",
     className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50",
   },
   CONFIRMED: {
-    label: "Confirmed",
+    label: "Đã xác nhận",
     className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50",
   },
   PACKAGING: {
-    label: "Packaging",
+    label: "Đang đóng gói",
     className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50",
   },
   SHIPPING: {
-    label: "Shipping",
+    label: "Đang giao",
     className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50",
   },
   DELIVERED: {
-    label: "Delivered",
+    label: "Đã giao",
     className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50",
   },
   CANCELLED: {
-    label: "Cancelled",
+    label: "Đã hủy",
     className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50",
   },
   RETURN_REQUESTED: {
-    label: "Return Requested",
+    label: "Yêu cầu đổi trả",
     className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50",
   },
   RETURNED: {
-    label: "Returned",
+    label: "Đã đổi trả",
     className: "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50",
   },
 };
@@ -137,7 +137,7 @@ export default function OrderHistory() {
   });
 
   useEffect(() => {
-    if (error) toast.error("Failed to load orders");
+    if (error) toast.error("Không thể tải đơn hàng");
   }, [error]);
 
   // Reset page when filters change
@@ -157,11 +157,11 @@ export default function OrderHistory() {
     <div className="px-10 py-10 max-w-4xl">
       {/* ── Header row ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <h1 className="font-serif text-2xl text-foreground">My Orders</h1>
+        <h1 className="font-serif text-2xl text-foreground">Đơn hàng của tôi</h1>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by order number..."
+            placeholder="Tìm theo mã đơn hàng..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 h-9 text-sm"
@@ -207,11 +207,11 @@ export default function OrderHistory() {
           >
             <Package size={28} style={{ color: "hsl(var(--gold))" }} />
           </div>
-          <p className="font-serif text-base text-foreground">No orders found</p>
+          <p className="font-serif text-base text-foreground">Không tìm thấy đơn hàng</p>
           <p className="text-sm text-muted-foreground max-w-xs">
             {searchQuery || activeTab !== "ALL"
-              ? "Try adjusting your search or filter to find what you're looking for."
-              : "Discover our curated collections and place your first order."}
+              ? "Thử điều chỉnh tìm kiếm hoặc bộ lọc để tìm thấy những gì bạn cần."
+              : "Khám phá bộ sưu tập của chúng tôi và đặt đơn hàng đầu tiên."}
           </p>
           <Button
             asChild
@@ -221,7 +221,7 @@ export default function OrderHistory() {
               color: "hsl(var(--gold-foreground))",
             }}
           >
-            <Link to="/category/all">Shop Now</Link>
+            <Link to="/category/all">Mua sắm ngay</Link>
           </Button>
         </div>
       )}
@@ -234,12 +234,12 @@ export default function OrderHistory() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Order #</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Date</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Items</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Total</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Status</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Action</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider">Mã đơn</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider">Ngày</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider">Sản phẩm</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Tổng</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider">Trạng thái</TableHead>
+                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -275,7 +275,7 @@ export default function OrderHistory() {
                           }))}
                         />
                         <Button variant="outline" size="sm" asChild className="text-xs">
-                          <Link to={`/account/orders/${order.id}`}>View Details</Link>
+                          <Link to={`/account/orders/${order.id}`}>Xem chi tiết</Link>
                         </Button>
                       </div>
                     </TableCell>
@@ -318,7 +318,7 @@ export default function OrderHistory() {
                         }))}
                       />
                       <Button variant="outline" size="sm" asChild className="text-xs">
-                        <Link to={`/account/orders/${order.id}`}>View Details</Link>
+                        <Link to={`/account/orders/${order.id}`}>Xem chi tiết</Link>
                       </Button>
                     </div>
                   </div>
@@ -337,10 +337,10 @@ export default function OrderHistory() {
                 onClick={() => setCurrentPage((p) => p - 1)}
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
-                Previous
+                Trước
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
+                Trang {currentPage} / {totalPages}
               </span>
               <Button
                 variant="outline"
@@ -348,7 +348,7 @@ export default function OrderHistory() {
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => p + 1)}
               >
-                Next
+                Sau
                 <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>

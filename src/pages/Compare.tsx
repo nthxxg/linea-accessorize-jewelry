@@ -26,7 +26,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Scale, Plus, X } from "lucide-react";
+import Scale from "lucide-react/dist/esm/icons/scale";
+import Plus from "lucide-react/dist/esm/icons/plus";
+import X from "lucide-react/dist/esm/icons/x";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface CompareProduct {
@@ -189,16 +191,16 @@ function StarRow({ rating }: { rating: number }) {
 type AttrRenderer = (p: CompareProduct) => React.ReactNode;
 
 const ATTRIBUTES: { key: string; label: string; render: AttrRenderer }[] = [
-  { key: "brand", label: "Brand", render: (p) => p.brand },
+  { key: "brand", label: "Thương hiệu", render: (p) => p.brand },
   {
     key: "category",
-    label: "Category",
+    label: "Danh mục",
     render: (p) => <Badge variant="outline">{p.category}</Badge>,
   },
-  { key: "material", label: "Material", render: (p) => p.material },
+  { key: "material", label: "Chất liệu", render: (p) => p.material },
   {
     key: "color",
-    label: "Color",
+    label: "Màu sắc",
     render: (p) => (
       <div className="flex items-center gap-2">
         <span
@@ -209,30 +211,30 @@ const ATTRIBUTES: { key: string; label: string; render: AttrRenderer }[] = [
       </div>
     ),
   },
-  { key: "weight", label: "Weight", render: (p) => `${p.weight}g` },
+  { key: "weight", label: "Trọng lượng", render: (p) => `${p.weight}g` },
   {
     key: "rating",
-    label: "Rating",
+    label: "Đánh giá",
     render: (p) => <StarRow rating={p.rating} />,
   },
   {
     key: "reviews",
-    label: "Reviews",
-    render: (p) => `${p.reviewCount} reviews`,
+    label: "Nhận xét",
+    render: (p) => `${p.reviewCount} nhận xét`,
   },
   {
     key: "stock",
-    label: "Stock",
+    label: "Tồn kho",
     render: (p) =>
       p.stockQuantity > 0 ? (
-        <span className="text-green-600 font-medium text-sm">In Stock</span>
+        <span className="text-green-600 font-medium text-sm">Còn hàng</span>
       ) : (
-        <span className="text-red-500 font-medium text-sm">Out of Stock</span>
+        <span className="text-red-500 font-medium text-sm">Hết hàng</span>
       ),
   },
   {
     key: "description",
-    label: "Description",
+    label: "Mô tả",
     render: (p) => (
       <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
         {p.description}
@@ -246,16 +248,16 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
       <Scale className="w-16 h-16 text-muted-foreground/40" strokeWidth={1} />
-      <h2 className="font-serif text-2xl text-foreground">Start Comparing</h2>
+      <h2 className="font-serif text-2xl text-foreground">Bắt đầu so sánh</h2>
       <p className="text-muted-foreground text-sm max-w-xs">
-        Add products to compare their features side by side
+        Thêm sản phẩm để so sánh các tính năng cạnh nhau
       </p>
       <Button
         onClick={onAdd}
         className="mt-2 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-xl px-6"
       >
         <Plus className="w-4 h-4 mr-2" />
-        Add Your First Product
+        Thêm sản phẩm đầu tiên
       </Button>
     </div>
   );
@@ -300,10 +302,10 @@ export default function Compare() {
         {/* Page heading */}
         <div className="mb-8">
           <h1 className="font-serif text-3xl text-foreground mb-2">
-            Compare Products
+            So sánh sản phẩm
           </h1>
           <p className="text-muted-foreground text-sm">
-            Select up to 4 products to compare side by side
+            Chọn tối đa 4 sản phẩm để so sánh cạnh nhau
           </p>
         </div>
 
@@ -318,7 +320,7 @@ export default function Compare() {
                   <TableRow className="bg-background hover:bg-background border-b border-border">
                     {/* Sticky label col */}
                     <TableHead className="sticky left-0 z-20 bg-muted w-[180px] min-w-[180px] font-medium text-muted-foreground text-xs uppercase tracking-wide border-r border-border">
-                      Product
+                      Sản phẩm
                     </TableHead>
 
                     {/* Product cols */}
@@ -332,7 +334,7 @@ export default function Compare() {
                           <button
                             onClick={() => removeProduct(product.id)}
                             className="absolute -top-1 right-0 w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
-                            aria-label={`Remove ${product.name}`}
+                            aria-label={`Xóa ${product.name}`}
                           >
                             <X size={14} />
                           </button>
@@ -363,7 +365,7 @@ export default function Compare() {
                             size="sm"
                             className="w-full bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-lg text-xs"
                           >
-                            Add to Cart
+                            Thêm vào giỏ
                           </Button>
                         </div>
                       </TableHead>
@@ -416,7 +418,7 @@ export default function Compare() {
                               />
                             </div>
                             <span className="text-sm font-medium text-[hsl(var(--gold))]">
-                              Add Product
+                              Thêm sản phẩm
                             </span>
                           </button>
                         </TableCell>
@@ -437,17 +439,17 @@ export default function Compare() {
         <DialogContent className="max-w-[480px] p-0 gap-0 rounded-2xl overflow-hidden">
           <DialogHeader className="px-5 pt-5 pb-3">
             <DialogTitle className="font-serif text-lg">
-              Add Product to Compare
+              Thêm sản phẩm để so sánh
             </DialogTitle>
           </DialogHeader>
           <Command shouldFilter={false} className="border-none">
             <CommandInput
-              placeholder="Search products to compare..."
+              placeholder="Tìm kiếm sản phẩm để so sánh..."
               value={searchQuery}
               onValueChange={setSearchQuery}
             />
             <CommandList className="max-h-[340px]">
-              <CommandEmpty>No products found.</CommandEmpty>
+              <CommandEmpty>Không tìm thấy sản phẩm.</CommandEmpty>
               <CommandGroup>
                 {filteredCandidates.map((product) => {
                   const isAdded = selected.some((p) => p.id === product.id);
@@ -481,7 +483,7 @@ export default function Compare() {
                             variant="outline"
                             className="text-xs flex-shrink-0"
                           >
-                            Already comparing
+                            Đang so sánh
                           </Badge>
                         )}
                       </div>

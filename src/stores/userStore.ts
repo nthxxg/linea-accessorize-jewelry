@@ -19,7 +19,7 @@ export const useUserStore = create<UserState>((set, get) => ({
       }
     } catch (error) {
       console.error("Error while updating avatar URL", error);
-      toast.error("Failed to update avatar. Please try again.");
+      toast.error("Cập nhật ảnh đại diện thất bại. Vui lòng thử lại.");
     }
   },
 }));

@@ -65,7 +65,8 @@ import {
 } from "@/hooks/useAdminQueries";
 import { useCategories, useBrands } from "@/hooks/useProductQueries";
 import type { ProductListItem } from "@/types/api.types";
-import type { AdminProductParams, CreateProductPayload } from "@/services/adminService";
+import type { AdminProductParams, CreateProductPayload, ProductImageInput } from "@/services/adminService";
+import { adminService } from "@/services/adminService";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -172,7 +173,15 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
   const mainImageRef = useRef<HTMLInputElement>(null);
   const primaryImage = product?.images?.find((img) => img.isPrimary);
   const [mainPreview, setMainPreview] = useState<string | null>(primaryImage?.url ?? null);
-  const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
+  const [mainFile, setMainFile] = useState<File | null>(null);
+  const [galleryPreviews, setGalleryPreviews] = useState<string[]>(
+    () => product?.images?.filter(img => !img.isPrimary).map(img => img.url) ?? []
+  );
+  const [galleryFiles, setGalleryFiles] = useState<(File | null)[]>(
+    () => (product?.images?.filter(img => !img.isPrimary) ?? []).map(() => null)
+  );
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
 
   const handleNameChange = (v: string) => {
@@ -191,34 +200,73 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
 
   const handleMainImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setMainPreview(URL.createObjectURL(file));
+    if (file) {
+      setMainFile(file);
+      setMainPreview(URL.createObjectURL(file));
+    }
   };
 
   const handleGallery = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const previews = files.map((f) => URL.createObjectURL(f));
-    setGalleryPreviews((p) => [...p, ...previews].slice(0, 8));
+    const newPreviews = files.map((f) => URL.createObjectURL(f));
+    setGalleryPreviews((p) => [...p, ...newPreviews].slice(0, 8));
+    setGalleryFiles((f) => [...f, ...files].slice(0, 8));
     if (galleryRef.current) galleryRef.current.value = "";
   };
 
-  const removeGallery = (i: number) =>
+  const removeGallery = (i: number) => {
     setGalleryPreviews((p) => p.filter((_, idx) => idx !== i));
+    setGalleryFiles((f) => f.filter((_, idx) => idx !== i));
+  };
 
-  const handleSave = () => {
-    const payload: CreateProductPayload = {
-      name,
-      slug,
-      description,
-      price: parseFloat(price) || 0,
-      discountPrice: salePrice ? parseFloat(salePrice) : undefined,
-      stockQuantity: parseInt(stockQuantity) || 0,
-      sku: sku || undefined,
-      status: active ? "ACTIVE" : "INACTIVE",
-      isFeatured: product?.isFeatured ?? false,
-      categoryId,
-      brandId: brandId || undefined,
-    };
-    onSave(payload, product?.id);
+  const handleSave = async () => {
+    setUploadError(null);
+    setUploading(true);
+    try {
+      const images: ProductImageInput[] = [];
+
+      if (mainFile) {
+        const result = await adminService.uploadProductImage(mainFile);
+        images.push({ url: result.url, isPrimary: true, displayOrder: 0 });
+      } else if (mainPreview?.startsWith('http')) {
+        images.push({ url: mainPreview, isPrimary: true, displayOrder: 0 });
+      }
+
+      const galleryResults = await Promise.all(
+        galleryPreviews.map(async (preview, i) => {
+          const file = galleryFiles[i] ?? null;
+          if (file) {
+            const result = await adminService.uploadProductImage(file);
+            return { url: result.url, isPrimary: false, displayOrder: i + 1 };
+          }
+          if (preview.startsWith('http')) {
+            return { url: preview, isPrimary: false, displayOrder: i + 1 };
+          }
+          return null;
+        })
+      );
+      images.push(...galleryResults.filter((r): r is ProductImageInput => r !== null));
+
+      const payload: CreateProductPayload = {
+        name,
+        slug,
+        description,
+        price: parseFloat(price) || 0,
+        discountPrice: salePrice ? parseFloat(salePrice) : undefined,
+        stockQuantity: parseInt(stockQuantity) || 0,
+        sku: sku || undefined,
+        status: active ? "ACTIVE" : "INACTIVE",
+        isFeatured: product?.isFeatured ?? false,
+        categoryId,
+        brandId: brandId || undefined,
+        images: images.length > 0 ? images : undefined,
+      };
+
+      onSave(payload, product?.id);
+    } catch {
+      setUploadError('Image upload failed. Please try again.');
+      setUploading(false);
+    }
   };
 
   return (
@@ -418,14 +466,19 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
         </Tabs>
 
         <DialogFooter className="gap-2 pt-2">
+          {uploadError && (
+            <p className="text-xs text-destructive text-right pr-1 self-center">{uploadError}</p>
+          )}
           <Button variant="ghost" onClick={onClose} className="rounded-none font-light">Cancel</Button>
           <Button
             onClick={handleSave}
-            disabled={saving}
+            disabled={uploading || saving}
             className="rounded-none px-6 font-light min-w-[120px]"
             style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
           >
-            {saving ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</> : "Save Product"}
+            {(uploading || saving)
+              ? <><Loader2 size={14} className="animate-spin mr-2" />{uploading ? 'Uploading…' : 'Saving…'}</>
+              : 'Save Product'}
           </Button>
         </DialogFooter>
       </DialogContent>

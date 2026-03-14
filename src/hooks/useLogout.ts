@@ -15,9 +15,9 @@ export function useLogout() {
     navigate("/");
     const minDelay = new Promise<void>((r) => setTimeout(r, 1000));
     toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Signing out...",
-      success: "Signed out successfully",
-      error: "Sign out failed. Please try again.",
+      loading: "Đang đăng xuất...",
+      success: "Đã đăng xuất thành công",
+      error: "Đăng xuất thất bại. Vui lòng thử lại.",
     });
   };
 }

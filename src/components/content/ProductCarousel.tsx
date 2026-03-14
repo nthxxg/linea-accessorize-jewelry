@@ -2,6 +2,8 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
 } from "@/components/ui/carousel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +33,7 @@ interface ProductCarouselProps {
 }
 
 const ProductCarouselSkeleton = () => (
-  <section className="w-full mb-16 px-6">
+  <section className="w-full mb-24 px-6">
     <div className="flex gap-4 overflow-hidden">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="basis-1/2 md:basis-1/3 lg:basis-1/4 shrink-0">
@@ -47,18 +49,31 @@ const ProductCarouselSkeleton = () => (
   </section>
 );
 
-const ProductCarousel = ({ products, isLoading }: ProductCarouselProps) => {
+const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) => {
   if (isLoading) return <ProductCarouselSkeleton />;
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="w-full mb-16 px-6">
+    <section className="w-full mb-24 px-6">
+      {title && (
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg md:text-xl font-normal text-foreground">
+            {title}
+          </h2>
+          <Link
+            to="/category/shop"
+            className="text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
+          >
+            Xem Tất Cả
+          </Link>
+        </div>
+      )}
       <Carousel
         opts={{
           align: "start",
           loop: false,
         }}
-        className="w-full"
+        className="w-full group/carousel"
       >
         <CarouselContent>
           {products.map((product) => {
@@ -91,12 +106,12 @@ const ProductCarousel = ({ products, isLoading }: ProductCarouselProps) => {
                         <div className="absolute inset-0 bg-black/[0.03]" />
                         {product.isFeatured && (
                           <div className="absolute top-2 left-2 px-2 py-1 text-xs font-medium text-black">
-                            NEW
+                            MỚI
                           </div>
                         )}
                       </div>
                       <div className="space-y-1">
-                        <p className="text-sm font-light text-foreground">
+                        <p className="text-sm font-light text-muted-foreground">
                           {product.category.name}
                         </p>
                         <div className="flex justify-between items-center">
@@ -115,6 +130,8 @@ const ProductCarousel = ({ products, isLoading }: ProductCarouselProps) => {
             );
           })}
         </CarouselContent>
+        <CarouselPrevious className="hidden md:flex -left-3 opacity-0 group-hover/carousel:opacity-100 transition-opacity" />
+        <CarouselNext className="hidden md:flex -right-3 opacity-0 group-hover/carousel:opacity-100 transition-opacity" />
       </Carousel>
     </section>
   );

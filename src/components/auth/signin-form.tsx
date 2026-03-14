@@ -17,8 +17,8 @@ import axios from "axios";
 
 
 const signInSchema = z.object({
-  username: z.string().min(3, { message: "Username must be at least 3 characters" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  username: z.string().min(3, { message: "Tên đăng nhập phải có ít nhất 3 ký tự" }),
+  password: z.string().min(6, { message: "Mật khẩu phải có ít nhất 6 ký tự" }),
 });
 
 type SignInFormValues = z.infer<typeof signInSchema>;
@@ -39,11 +39,11 @@ export function SignInForm({
     try {
       setServerError(null);
       await login({ username: data.username, password: data.password });
-      toast.success("Signed in successfully");
+      toast.success("Đăng nhập thành công");
       navigate('/');
     } catch (error) {
       if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
-        setServerError("Incorrect account information");
+        setServerError("Thông tin tài khoản không chính xác");
       } else {
         setServerError(getErrorMessage(error));
       }
@@ -72,9 +72,9 @@ return (
                 </Link>
                 <hr />
                 <hr />
-                <h1 className="text-2xl ">Welcome back!</h1>
+                <h1 className="text-2xl ">Chào mừng trở lại!</h1>
                 <p className="text-muted-foreground text-balance">
-                  Please sign in to continue
+                  Vui lòng đăng nhập để tiếp tục
                 </p>
               </div>
             
@@ -85,13 +85,13 @@ return (
                       htmlFor="username" 
                       className="block text-sm"
                     >
-                      Username
-                    
+                      Tên đăng nhập
+
                   </Label>
-                  <Input 
+                  <Input
                     type="text"
-                    id="username" 
-                    placeholder="Username"
+                    id="username"
+                    placeholder="Tên đăng nhập"
                     {...register("username")} />
                     {errors.username && (
                       <p className="text-destructive text-sm">{errors.username.message}</p>
@@ -104,11 +104,11 @@ return (
                       htmlFor="password" 
                       className="block text-sm"
                     >
-                      Password
+                      Mật khẩu
                   </Label>
                   <PasswordInput
                     id="password"
-                    placeholder="Password" 
+                    placeholder="Mật khẩu" 
                     {...register("password")} />
                     {errors.password && (
                       <p className="text-destructive text-sm">{errors.password.message}</p>
@@ -125,18 +125,18 @@ return (
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Signing in..." : "Sign in"}
+                  {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
 
               </Button>
               <div className="text-center text-sm">
                 <Link to="/reset-password" className="underline underline-offset-4">
-                  Forgot password?
+                  Quên mật khẩu?
                 </Link>
               </div>
               <div className="text-center text-sm">
-                Don't have an account?{" "}
+                Chưa có tài khoản?{" "}
                 <Link to="/signup" className="underline underline-offset-4">
-                  Sign up
+                  Đăng ký
                 </Link>
               </div>
             </div>
@@ -144,8 +144,8 @@ return (
         </CardContent>
       </Card>
       <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
-        By continuing, you agree to our <a href="#">Terms of Service</a> and{" "}
-        <a href="#">Privacy Policy</a>.
+        Bằng việc tiếp tục, bạn đồng ý với <a href="#">Điều khoản dịch vụ</a> và{" "}
+        <a href="#">Chính sách bảo mật</a> của chúng tôi.
       </div>
     </div>
   );

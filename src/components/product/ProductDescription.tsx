@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import ChevronDown from "lucide-react/dist/esm/icons/chevron-down";
+import ChevronUp from "lucide-react/dist/esm/icons/chevron-up";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
 import ReportReviewDialog from "./ReportReviewDialog";
@@ -45,7 +46,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
             onClick={() => setIsDescriptionOpen(!isDescriptionOpen)}
             className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
           >
-            <span>Description</span>
+            <span>Mô tả</span>
             {isDescriptionOpen ? (
               <ChevronUp className="h-4 w-4" />
             ) : (
@@ -69,7 +70,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
           onClick={() => setIsDetailsOpen(!isDetailsOpen)}
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
-          <span>Product Details</span>
+          <span>Chi tiết sản phẩm</span>
           {isDetailsOpen ? (
             <ChevronUp className="h-4 w-4" />
           ) : (
@@ -86,31 +87,31 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
             )}
             {product.material && (
               <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Material</span>
+                <span className="text-sm font-light text-muted-foreground">Chất liệu</span>
                 <span className="text-sm font-light text-foreground">{product.material}</span>
               </div>
             )}
             {product.color && (
               <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Color</span>
+                <span className="text-sm font-light text-muted-foreground">Màu sắc</span>
                 <span className="text-sm font-light text-foreground">{product.color}</span>
               </div>
             )}
             {product.weight && (
               <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Weight</span>
+                <span className="text-sm font-light text-muted-foreground">Trọng lượng</span>
                 <span className="text-sm font-light text-foreground">{product.weight}g</span>
               </div>
             )}
             {product.category && (
               <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Category</span>
+                <span className="text-sm font-light text-muted-foreground">Danh mục</span>
                 <span className="text-sm font-light text-foreground">{product.category.name}</span>
               </div>
             )}
             {product.brand && (
               <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Brand</span>
+                <span className="text-sm font-light text-muted-foreground">Thương hiệu</span>
                 <span className="text-sm font-light text-foreground">{product.brand.name}</span>
               </div>
             )}
@@ -125,7 +126,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
           onClick={() => setIsCareOpen(!isCareOpen)}
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
-          <span>Care & Cleaning</span>
+          <span>Bảo quản & Vệ sinh</span>
           {isCareOpen ? (
             <ChevronUp className="h-4 w-4" />
           ) : (
@@ -135,13 +136,13 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
         {isCareOpen && (
           <div className="pb-6 space-y-4">
             <ul className="space-y-2">
-              <li className="text-sm font-light text-muted-foreground">• Clean with a soft, dry cloth after each wear</li>
-              <li className="text-sm font-light text-muted-foreground">• Avoid contact with perfumes, lotions, and cleaning products</li>
-              <li className="text-sm font-light text-muted-foreground">• Store in the provided jewelry pouch when not wearing</li>
-              <li className="text-sm font-light text-muted-foreground">• Remove before swimming, exercising, or showering</li>
+              <li className="text-sm font-light text-muted-foreground">• Lau bằng vải mềm, khô sau mỗi lần đeo</li>
+              <li className="text-sm font-light text-muted-foreground">• Tránh tiếp xúc với nước hoa, kem dưỡng và các sản phẩm tẩy rửa</li>
+              <li className="text-sm font-light text-muted-foreground">• Bảo quản trong túi đựng trang sức khi không đeo</li>
+              <li className="text-sm font-light text-muted-foreground">• Tháo ra trước khi bơi, tập thể dục hoặc tắm</li>
             </ul>
             <p className="text-sm font-light text-muted-foreground">
-              For professional cleaning, visit your local jeweler or contact our customer service team.
+              Để vệ sinh chuyên nghiệp, hãy đến tiệm kim hoàn gần nhất hoặc liên hệ đội ngũ chăm sóc khách hàng của chúng tôi.
             </p>
           </div>
         )}
@@ -155,7 +156,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
           <div className="flex items-center gap-3">
-            <span>Customer Reviews</span>
+            <span>Đánh giá từ khách hàng</span>
             {reviews.length > 0 && (
               <div className="flex items-center">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -170,7 +171,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
               </div>
             )}
             {reviews.length === 0 && (
-              <span className="text-sm font-light text-muted-foreground">No reviews yet</span>
+              <span className="text-sm font-light text-muted-foreground">Chưa có đánh giá</span>
             )}
           </div>
           {isReviewsOpen ? (
@@ -218,7 +219,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
               </div>
             ) : (
               <p className="text-sm font-light text-muted-foreground">
-                Be the first to review this product.
+                Hãy là người đầu tiên đánh giá sản phẩm này.
               </p>
             )}
           </div>

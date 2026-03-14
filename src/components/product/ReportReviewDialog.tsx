@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Flag, Loader2 } from "lucide-react";
+import Flag from "lucide-react/dist/esm/icons/flag";
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,11 +40,11 @@ export interface ReportReviewDialogProps {
 type ReasonKey = ReportReviewData["reason"];
 
 const REASONS: { value: ReasonKey; label: string }[] = [
-  { value: "spam", label: "Spam or advertising" },
-  { value: "inappropriate", label: "Inappropriate or offensive content" },
-  { value: "fake", label: "Fake or misleading review" },
-  { value: "harassment", label: "Harassment or bullying" },
-  { value: "other", label: "Other" },
+  { value: "spam", label: "Spam hoặc quảng cáo" },
+  { value: "inappropriate", label: "Nội dung không phù hợp hoặc xúc phạm" },
+  { value: "fake", label: "Đánh giá giả mạo hoặc gây hiểu lầm" },
+  { value: "harassment", label: "Quấy rối hoặc bắt nạt" },
+  { value: "other", label: "Khác" },
 ];
 
 const MAX_DETAILS = 500;
@@ -107,7 +108,7 @@ export function ReportReviewDialog({
     setSubmitting(false);
 
     if (isError) {
-      toast.error("Something went wrong.", { description: "Please try again." });
+      toast.error("Đã xảy ra lỗi.", { description: "Vui lòng thử lại." });
       return;
     }
 
@@ -119,7 +120,7 @@ export function ReportReviewDialog({
     onReport?.(data);
     setReported(true);
     handleClose();
-    toast.success("Report submitted.", { description: "Thank you for helping keep our community safe." });
+    toast.success("Đã gửi báo cáo.", { description: "Cảm ơn bạn đã giúp giữ cộng đồng an toàn." });
   };
 
   return (
@@ -136,7 +137,7 @@ export function ReportReviewDialog({
             }`}
             disabled={reported}
             onClick={handleOpen}
-            aria-label={reported ? "Already reported" : "Report this review"}
+            aria-label={reported ? "Đã báo cáo" : "Báo cáo đánh giá này"}
           >
             <Flag
               size={16}
@@ -145,7 +146,7 @@ export function ReportReviewDialog({
           </Button>
         </TooltipTrigger>
         <TooltipContent side="top" className="text-xs">
-          {reported ? "Already reported" : "Report this review"}
+          {reported ? "Đã báo cáo" : "Báo cáo đánh giá này"}
         </TooltipContent>
       </Tooltip>
 
@@ -153,10 +154,10 @@ export function ReportReviewDialog({
         <DialogContent className="max-w-[440px] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">
-              Report Review
+              Báo cáo đánh giá
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Help us maintain a safe community
+              Giúp chúng tôi duy trì cộng đồng an toàn
             </DialogDescription>
           </DialogHeader>
 
@@ -176,7 +177,7 @@ export function ReportReviewDialog({
           {/* Reason selection */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">
-              Reason <span className="text-red-500">*</span>
+              Lý do <span className="text-red-500">*</span>
             </p>
             <RadioGroup
               value={reason}
@@ -204,14 +205,14 @@ export function ReportReviewDialog({
           {/* Additional details */}
           <div className="space-y-1.5">
             <Label className="text-sm font-medium text-foreground">
-              Additional details{" "}
+              Chi tiết bổ sung{" "}
               <span className="text-muted-foreground font-normal">
-                (optional)
+                (không bắt buộc)
               </span>
             </Label>
             <div className="relative">
               <Textarea
-                placeholder="Provide more context about your report..."
+                placeholder="Cung cấp thêm thông tin về báo cáo của bạn..."
                 rows={3}
                 value={details}
                 onChange={(e) =>
@@ -232,7 +233,7 @@ export function ReportReviewDialog({
               onClick={handleClose}
               className="rounded-xl text-sm"
             >
-              Cancel
+              Hủy
             </Button>
             <Button
               disabled={!reason || submitting}
@@ -242,10 +243,10 @@ export function ReportReviewDialog({
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Submitting...
+                  Đang gửi...
                 </>
               ) : (
-                "Submit Report"
+                "Gửi báo cáo"
               )}
             </Button>
           </div>

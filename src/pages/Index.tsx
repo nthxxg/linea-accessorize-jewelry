@@ -14,10 +14,14 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="pt-6">
-        <FiftyFiftySection />
-        <ProductCarousel products={featuredData?.data} isLoading={isLoading} />
+      <main>
         <LargeHero />
+        <FiftyFiftySection />
+        <ProductCarousel
+          products={featuredData?.data}
+          isLoading={isLoading}
+          title="Sản Phẩm Nổi Bật"
+        />
         <OneThirdTwoThirdsSection />
         <EditorialSection />
       </main>

@@ -9,70 +9,70 @@ const OurStory = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <div className="flex">
         <div className="hidden lg:block">
           <AboutSidebar />
         </div>
-        
+
         <main className="w-full lg:w-[70vw] lg:ml-auto px-6">
-          <PageHeader 
-            title="Our Story" 
-            subtitle="A journey of passion, craftsmanship, and timeless elegance"
+          <PageHeader
+            title="Câu chuyện của chúng tôi"
+            subtitle="Hành trình của đam mê, nghệ thuật thủ công và vẻ đẹp vượt thời gian"
           />
-          
+
           <ContentSection>
             <ImageTextBlock
               image="/founders.png"
-              imageAlt="Company founders"
-              title="Founded on Passion"
-              content="LINEA Jewelry was born from a shared vision of creating timeless pieces that transcend fleeting trends. Our founders, united by their passion for exceptional craftsmanship and sustainable practices, established the brand with a commitment to creating jewelry that tells a story - your story."
+              imageAlt="Những người sáng lập"
+              title="Khởi nguồn từ đam mê"
+              content="LINEA Jewelry ra đời từ tầm nhìn chung về việc tạo ra những tác phẩm vượt thời gian, không chạy theo xu hướng nhất thời. Những người sáng lập, được kết nối bởi niềm đam mê với nghệ thuật thủ công tinh xảo và các phương pháp bền vững, đã xây dựng thương hiệu với cam kết tạo ra những món trang sức kể một câu chuyện - câu chuyện của bạn."
               imagePosition="left"
             />
           </ContentSection>
 
-          <ContentSection title="Our Heritage">
+          <ContentSection title="Di sản của chúng tôi">
             <div className="grid md:grid-cols-2 gap-12">
               <div className="space-y-6">
-                <h3 className="text-xl font-light text-foreground">Traditional Craftsmanship</h3>
+                <h3 className="text-xl font-light text-foreground">Nghệ thuật thủ công truyền thống</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  Every piece in our collection is meticulously handcrafted by skilled artisans who have honed their craft over generations. We honor traditional techniques while embracing modern innovation, ensuring each piece meets our exacting standards for quality and beauty.
+                  Mỗi sản phẩm trong bộ sưu tập đều được chế tác tỉ mỉ bởi những nghệ nhân lành nghề đã trau dồi kỹ năng qua nhiều thế hệ. Chúng tôi tôn vinh kỹ thuật truyền thống đồng thời đón nhận sự đổi mới hiện đại, đảm bảo mỗi sản phẩm đều đạt tiêu chuẩn khắt khe về chất lượng và vẻ đẹp.
                 </p>
               </div>
               <div className="space-y-6">
-                <h3 className="text-xl font-light text-foreground">Sustainable Future</h3>
+                <h3 className="text-xl font-light text-foreground">Tương lai bền vững</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  We believe luxury and sustainability can coexist beautifully. Our commitment to ethical sourcing, recycled materials, and responsible manufacturing practices ensures that every piece you wear contributes to a more sustainable future.
+                  Chúng tôi tin rằng sự sang trọng và bền vững có thể song hành một cách hoàn hảo. Cam kết của chúng tôi về nguồn nguyên liệu có đạo đức, vật liệu tái chế và quy trình sản xuất có trách nhiệm đảm bảo rằng mỗi sản phẩm bạn đeo góp phần vào một tương lai bền vững hơn.
                 </p>
               </div>
             </div>
           </ContentSection>
 
-          <ContentSection title="Our Values">
+          <ContentSection title="Giá trị cốt lõi">
             <div className="grid md:grid-cols-3 gap-8">
               <div className="space-y-4">
-                <h3 className="text-lg font-light text-foreground">Excellence</h3>
+                <h3 className="text-lg font-light text-foreground">Xuất sắc</h3>
                 <p className="text-muted-foreground">
-                  We pursue perfection in every detail, from the initial design concept to the final polish.
+                  Chúng tôi theo đuổi sự hoàn hảo trong từng chi tiết, từ ý tưởng thiết kế ban đầu đến bước đánh bóng cuối cùng.
                 </p>
               </div>
               <div className="space-y-4">
-                <h3 className="text-lg font-light text-foreground">Authenticity</h3>
+                <h3 className="text-lg font-light text-foreground">Chân thực</h3>
                 <p className="text-muted-foreground">
-                  Each piece reflects genuine craftsmanship and tells an authentic story of artistry and care.
+                  Mỗi sản phẩm phản ánh nghệ thuật thủ công chân thực và kể một câu chuyện đích thực về sự sáng tạo và tâm huyết.
                 </p>
               </div>
               <div className="space-y-4">
-                <h3 className="text-lg font-light text-foreground">Innovation</h3>
+                <h3 className="text-lg font-light text-foreground">Đổi mới</h3>
                 <p className="text-muted-foreground">
-                  We continuously evolve our designs and techniques while honoring timeless aesthetic principles.
+                  Chúng tôi không ngừng phát triển thiết kế và kỹ thuật trong khi vẫn tôn trọng những nguyên tắc thẩm mỹ vượt thời gian.
                 </p>
               </div>
             </div>
           </ContentSection>
         </main>
       </div>
-      
+
       <Footer />
     </div>
   );

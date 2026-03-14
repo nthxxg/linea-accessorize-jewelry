@@ -4,11 +4,11 @@ const KEY = "linea-search-history";
 const MAX = 8;
 
 const MOCK_INITIAL = [
-  "gold ring",
-  "pearl necklace",
-  "diamond earrings",
-  "silver bracelet",
-  "rose gold",
+  "nhẫn vàng",
+  "vòng cổ ngọc trai",
+  "bông tai kim cương",
+  "vòng tay bạc",
+  "vàng hồng",
 ];
 
 export function useSearchHistory() {

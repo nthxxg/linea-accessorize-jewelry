@@ -95,11 +95,11 @@ const MOCK_ORDER: OrderDetail = {
   orderedAt: "2025-01-15T08:30:00Z",
   estimatedDelivery: "2025-01-20T18:00:00Z",
   timeline: [
-    { step: "Order Placed",  completedAt: "2025-01-15T08:30:00Z" },
-    { step: "Confirmed",     completedAt: "2025-01-15T10:15:00Z" },
-    { step: "Packed",        completedAt: "2025-01-16T09:00:00Z" },
-    { step: "Shipped",       completedAt: "2025-01-17T14:20:00Z" },
-    { step: "Delivered",     completedAt: undefined },
+    { step: "Đã đặt hàng",  completedAt: "2025-01-15T08:30:00Z" },
+    { step: "Đã xác nhận",  completedAt: "2025-01-15T10:15:00Z" },
+    { step: "Đã đóng gói",  completedAt: "2025-01-16T09:00:00Z" },
+    { step: "Đã gửi đi",    completedAt: "2025-01-17T14:20:00Z" },
+    { step: "Đã giao",      completedAt: undefined },
   ],
   items: [
     {
@@ -134,7 +134,7 @@ const MOCK_ORDER: OrderDetail = {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+  return new Date(iso).toLocaleDateString("vi-VN", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -142,7 +142,7 @@ function formatDate(iso: string) {
 }
 
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en-US", {
+  return new Date(iso).toLocaleString("vi-VN", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -161,11 +161,11 @@ function differenceInDays(a: Date, b: Date) {
 // ── StatusBadge ───────────────────────────────────────────────────────────────
 
 const STATUS_MAP: Record<OrderStatus, { label: string; className: string }> = {
-  pending:   { label: "Pending",   className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
-  confirmed: { label: "Confirmed", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
-  shipping:  { label: "Shipping",  className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50" },
-  delivered: { label: "Delivered", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
-  cancelled: { label: "Cancelled", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
+  pending:   { label: "Chờ xử lý",   className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
+  confirmed: { label: "Đã xác nhận", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  shipping:  { label: "Đang giao",  className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50" },
+  delivered: { label: "Đã giao", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
+  cancelled: { label: "Đã hủy", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
 };
 
 function StatusBadge({ status }: { status: OrderStatus }) {
@@ -200,12 +200,12 @@ export default function OrderDetail() {
   const activeStepIdx = order.timeline.findIndex((s) => !s.completedAt);
 
   function handleCancel() {
-    toast.success("Order cancelled successfully.");
+    toast.success("Đã hủy đơn hàng thành công.");
   }
 
   async function handleReturnSubmit() {
     if (!returnReason.trim()) {
-      toast.error("Please enter a reason for your return request.");
+      toast.error("Vui lòng nhập lý do đổi trả.");
       return;
     }
     setSubmittingReturn(true);
@@ -213,7 +213,7 @@ export default function OrderDetail() {
     setSubmittingReturn(false);
     setReturnOpen(false);
     setReturnReason("");
-    toast.success("Return request submitted. We'll review it within 1-2 business days.");
+    toast.success("Yêu cầu đổi trả đã được gửi. Chúng tôi sẽ xem xét trong 1-2 ngày làm việc.");
   }
 
   return (
@@ -224,20 +224,20 @@ export default function OrderDetail() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
       >
         <ArrowLeft size={14} />
-        Back to Orders
+        Quay lại đơn hàng
       </Link>
 
       {/* ── Order header ── */}
       <div className="flex flex-wrap items-center gap-3 mb-2">
         <h2 className="font-serif text-2xl text-foreground">
-          Order #{order.orderNumber}
+          Đơn hàng #{order.orderNumber}
         </h2>
         <StatusBadge status={order.status} />
       </div>
       <p className="text-sm text-muted-foreground mb-8">
-        Ordered on {formatDate(order.orderedAt)}
+        Đặt ngày {formatDate(order.orderedAt)}
         {order.estimatedDelivery && (
-          <> &nbsp;·&nbsp; Estimated delivery: {formatDate(order.estimatedDelivery)}</>
+          <> &nbsp;·&nbsp; Dự kiến giao: {formatDate(order.estimatedDelivery)}</>
         )}
       </p>
 
@@ -315,7 +315,7 @@ export default function OrderDetail() {
                         {formatDateTime(step.completedAt)}
                       </p>
                     ) : (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Pending</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Chờ xử lý</p>
                     )}
                   </div>
                 </div>
@@ -334,7 +334,7 @@ export default function OrderDetail() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-6 pb-2">
               <CardTitle className="font-serif text-lg font-normal text-foreground">
-                Items Ordered
+                Sản phẩm đã đặt
               </CardTitle>
             </CardHeader>
             <CardContent className="px-0 pb-2">
@@ -342,16 +342,16 @@ export default function OrderDetail() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="pl-6 font-sans text-xs uppercase tracking-wider">
-                      Product
+                      Sản phẩm
                     </TableHead>
                     <TableHead className="font-sans text-xs uppercase tracking-wider text-center w-16">
-                      Qty
+                      SL
                     </TableHead>
                     <TableHead className="font-sans text-xs uppercase tracking-wider text-right w-32">
-                      Unit Price
+                      Đơn giá
                     </TableHead>
                     <TableHead className="pr-6 font-sans text-xs uppercase tracking-wider text-right w-32">
-                      Subtotal
+                      Thành tiền
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -410,24 +410,24 @@ export default function OrderDetail() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive/5 hover:text-destructive">
-                    Cancel Order
+                    Hủy đơn hàng
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+                    <AlertDialogTitle>Hủy đơn hàng này?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to cancel order <strong>#{order.orderNumber}</strong>? This
-                      action cannot be undone. A refund will be processed within 3–5 business days.
+                      Bạn có chắc muốn hủy đơn hàng <strong>#{order.orderNumber}</strong>? Hành động
+                      này không thể hoàn tác. Hoàn tiền sẽ được xử lý trong 3–5 ngày làm việc.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                    <AlertDialogCancel>Giữ đơn hàng</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleCancel}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Yes, Cancel Order
+                      Có, hủy đơn
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -442,22 +442,22 @@ export default function OrderDetail() {
                   className="gap-2"
                 >
                   <RotateCcw size={14} />
-                  Request Return
+                  Yêu cầu đổi trả
                 </Button>
 
                 <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
                   <DialogContent className="max-w-md">
                     <DialogHeader>
                       <DialogTitle className="font-serif font-normal text-lg">
-                        Request a Return
+                        Yêu cầu đổi trả
                       </DialogTitle>
                     </DialogHeader>
                     <p className="text-sm text-muted-foreground -mt-2">
-                      Please describe the reason for your return. Our team will review your request
-                      within 1–2 business days.
+                      Vui lòng mô tả lý do đổi trả. Đội ngũ của chúng tôi sẽ xem xét yêu cầu
+                      trong 1–2 ngày làm việc.
                     </p>
                     <Textarea
-                      placeholder="e.g. Item arrived damaged, wrong size, etc."
+                      placeholder="Ví dụ: Sản phẩm bị hỏng, sai kích cỡ, v.v."
                       value={returnReason}
                       onChange={(e) => setReturnReason(e.target.value)}
                       className="min-h-[100px] resize-none text-sm"
@@ -465,7 +465,7 @@ export default function OrderDetail() {
                     <DialogFooter>
                       <DialogClose asChild>
                         <Button variant="outline" size="sm">
-                          Cancel
+                          Hủy
                         </Button>
                       </DialogClose>
                       <Button
@@ -477,7 +477,7 @@ export default function OrderDetail() {
                           color: "hsl(var(--gold-foreground))",
                         }}
                       >
-                        {submittingReturn ? "Submitting…" : "Submit Request"}
+                        {submittingReturn ? "Đang gửi…" : "Gửi yêu cầu"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -496,7 +496,7 @@ export default function OrderDetail() {
               <div className="flex items-center gap-2">
                 <MapPin size={14} style={{ color: "hsl(var(--gold))" }} />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                  Shipping Address
+                  Địa chỉ giao hàng
                 </CardTitle>
               </div>
             </CardHeader>
@@ -515,7 +515,7 @@ export default function OrderDetail() {
               <div className="flex items-center gap-2">
                 <CreditCard size={14} style={{ color: "hsl(var(--gold))" }} />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                  Payment Method
+                  Phương thức thanh toán
                 </CardTitle>
               </div>
             </CardHeader>
@@ -528,10 +528,10 @@ export default function OrderDetail() {
                 )}
                 <span className="text-sm font-medium text-foreground">
                   {order.paymentMethod === "COD"
-                    ? "Cash on Delivery"
+                    ? "Thanh toán khi nhận hàng"
                     : order.paymentMethod === "VNPAY"
                     ? "VNPay"
-                    : "Credit / Debit Card"}
+                    : "Thẻ tín dụng / Thẻ ghi nợ"}
                 </span>
               </div>
             </CardContent>
@@ -541,27 +541,27 @@ export default function OrderDetail() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-5 pt-5 pb-2">
               <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                Order Summary
+                Tóm tắt đơn hàng
               </CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-5 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
+                <span className="text-muted-foreground">Tạm tính</span>
                 <span className="text-foreground">{formatVND(order.subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Shipping</span>
+                <span className="text-muted-foreground">Vận chuyển</span>
                 <span className="text-foreground">{formatVND(order.shippingFee)}</span>
               </div>
               {order.discount > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Voucher Discount</span>
+                  <span className="text-muted-foreground">Giảm giá voucher</span>
                   <span className="text-emerald-600">−{formatVND(order.discount)}</span>
                 </div>
               )}
               <Separator className="my-2" />
               <div className="flex justify-between">
-                <span className="text-sm font-semibold text-foreground">Total</span>
+                <span className="text-sm font-semibold text-foreground">Tổng cộng</span>
                 <span
                   className="text-base font-bold"
                   style={{ color: "hsl(var(--gold))" }}

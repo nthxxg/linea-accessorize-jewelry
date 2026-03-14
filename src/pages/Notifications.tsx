@@ -6,7 +6,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Package, Tag } from "lucide-react";
+import Bell from "lucide-react/dist/esm/icons/bell";
+import Package from "lucide-react/dist/esm/icons/package";
+import Tag from "lucide-react/dist/esm/icons/tag";
 import { cn } from "@/lib/utils";
 import { useNotifications, useMarkAsRead, useMarkAllAsRead } from "@/hooks/useNotificationQueries";
 import type { Notification } from "@/services/notificationService";
@@ -17,11 +19,11 @@ function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} minute${mins > 1 ? "s" : ""} ago`;
-  if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
-  if (hours < 48) return "Yesterday";
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (mins < 1) return "Vừa xong";
+  if (mins < 60) return `${mins} phút trước`;
+  if (hours < 24) return `${hours} giờ trước`;
+  if (hours < 48) return "Hôm qua";
+  return new Date(iso).toLocaleDateString("vi-VN", { month: "short", day: "numeric" });
 }
 
 const TYPE_CONFIG = {
@@ -50,12 +52,20 @@ const TAB_TYPE_MAP: Record<TabKey, Notification["type"] | null> = {
   system: "system",
 };
 
+const TAB_LABELS: Record<TabKey, string> = {
+  all: "Tất cả",
+  unread: "Chưa đọc",
+  orders: "Đơn hàng",
+  promotions: "Khuyến mãi",
+  system: "Hệ thống",
+};
+
 const EMPTY_DESCRIPTIONS: Record<TabKey, string> = {
-  all: "You're all caught up!",
-  unread: "No unread notifications.",
-  orders: "No order notifications yet.",
-  promotions: "No promotions available right now.",
-  system: "No system notifications.",
+  all: "Bạn đã xem hết rồi!",
+  unread: "Không có thông báo chưa đọc.",
+  orders: "Chưa có thông báo đơn hàng.",
+  promotions: "Hiện không có khuyến mãi nào.",
+  system: "Không có thông báo hệ thống.",
 };
 
 function NotificationsSkeleton() {
@@ -110,13 +120,13 @@ export default function Notifications() {
         {/* Page header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-baseline gap-3">
-            <h1 className="font-serif text-2xl text-foreground">Notifications</h1>
+            <h1 className="font-serif text-2xl text-foreground">Thông báo</h1>
             {unreadCount > 0 && (
               <Badge
                 variant="secondary"
                 className="text-xs px-2 py-0.5 font-normal"
               >
-                {unreadCount} unread
+                {unreadCount} chưa đọc
               </Badge>
             )}
           </div>
@@ -127,7 +137,7 @@ export default function Notifications() {
             onClick={handleMarkAllRead}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
-            Mark All as Read
+            Đánh dấu tất cả đã đọc
           </Button>
         </div>
 
@@ -141,9 +151,9 @@ export default function Notifications() {
               <TabsTrigger
                 key={tab}
                 value={tab}
-                className="capitalize rounded-lg px-3 py-1.5 text-sm data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                className="rounded-lg px-3 py-1.5 text-sm data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
-                {tab === "all" ? "All" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {TAB_LABELS[tab]}
                 {tab === "unread" && unreadCount > 0 && (
                   <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-semibold bg-[hsl(var(--gold))] text-white">
                     {unreadCount}
@@ -160,7 +170,7 @@ export default function Notifications() {
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-20 text-center">
             <Bell size={48} className="text-muted-foreground mb-4" />
-            <p className="font-serif text-lg text-foreground mb-1">No notifications</p>
+            <p className="font-serif text-lg text-foreground mb-1">Không có thông báo</p>
             <p className="text-sm text-muted-foreground">{EMPTY_DESCRIPTIONS[activeTab]}</p>
           </div>
         ) : (

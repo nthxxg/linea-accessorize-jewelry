@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
+import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ function getInitials(firstName: string, lastName: string) {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+  return new Date(iso).toLocaleDateString("vi-VN", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -28,21 +28,21 @@ function formatDate(iso: string) {
 }
 
 function formatMemberSince(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+  return new Date(iso).toLocaleDateString("vi-VN", {
     year: "numeric",
     month: "short",
   });
 }
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
-  PENDING: { label: "Pending", className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
-  CONFIRMED: { label: "Confirmed", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
-  PACKAGING: { label: "Packaging", className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50" },
-  SHIPPING: { label: "Shipping", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
-  DELIVERED: { label: "Delivered", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
-  CANCELLED: { label: "Cancelled", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
-  RETURN_REQUESTED: { label: "Return Requested", className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50" },
-  RETURNED: { label: "Returned", className: "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50" },
+  PENDING: { label: "Chờ xử lý", className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
+  CONFIRMED: { label: "Đã xác nhận", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  PACKAGING: { label: "Đang đóng gói", className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50" },
+  SHIPPING: { label: "Đang giao hàng", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  DELIVERED: { label: "Đã giao", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
+  CANCELLED: { label: "Đã hủy", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
+  RETURN_REQUESTED: { label: "Yêu cầu trả hàng", className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50" },
+  RETURNED: { label: "Đã trả hàng", className: "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50" },
 };
 
 function StatusBadge({ status }: { status: OrderStatus }) {
@@ -77,7 +77,7 @@ export default function AccountDashboard() {
   const { data: ordersData, isLoading, error } = useMyOrders({ page: 1, limit: 3 });
 
   useEffect(() => {
-    if (error) toast.error("Failed to load recent orders");
+    if (error) toast.error("Không thể tải đơn hàng gần đây");
   }, [error]);
 
   const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
@@ -104,7 +104,7 @@ export default function AccountDashboard() {
         </Avatar>
         <div>
           <h1 className="font-serif text-2xl text-foreground leading-tight">
-            Welcome back, {user?.firstName ?? ""}
+            Chào mừng trở lại, {user?.firstName ?? ""}
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">{user?.email}</p>
         </div>
@@ -115,38 +115,38 @@ export default function AccountDashboard() {
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
-              Total Orders
+              Tổng đơn hàng
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <p className="font-serif text-3xl text-foreground">{totalOrders}</p>
-            <p className="text-xs text-muted-foreground mt-1">orders placed</p>
+            <p className="text-xs text-muted-foreground mt-1">đơn đã đặt</p>
           </CardContent>
         </Card>
 
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
-              Wishlist
+              Yêu thích
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <p className="font-serif text-3xl text-foreground">0</p>
-            <p className="text-xs text-muted-foreground mt-1">saved items</p>
+            <p className="text-xs text-muted-foreground mt-1">sản phẩm đã lưu</p>
           </CardContent>
         </Card>
 
         <Card className="rounded-2xl border-border shadow-sm hover:shadow-md transition-shadow duration-200 cursor-default">
           <CardHeader className="pb-1 pt-5 px-5">
             <CardTitle className="text-xs font-sans font-medium tracking-widest uppercase text-muted-foreground">
-              Member Since
+              Thành viên từ
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <p className="font-serif text-2xl text-foreground leading-tight">
               {user?.createdAt ? formatMemberSince(user.createdAt) : "—"}
             </p>
-            <p className="text-xs text-muted-foreground mt-1">loyalty member</p>
+            <p className="text-xs text-muted-foreground mt-1">thành viên thân thiết</p>
           </CardContent>
         </Card>
       </div>
@@ -156,14 +156,14 @@ export default function AccountDashboard() {
         <CardHeader className="px-6 pt-6 pb-0">
           <div className="flex items-center justify-between">
             <CardTitle className="font-serif text-lg text-foreground font-normal">
-              Recent Orders
+              Đơn hàng gần đây
             </CardTitle>
             {!isLoading && orders.length > 0 && (
               <Link
                 to="/account/orders"
                 className="text-xs font-sans text-muted-foreground underline-offset-4 hover:underline hover:text-foreground transition-colors"
               >
-                View all
+                Xem tất cả
               </Link>
             )}
           </div>
@@ -187,9 +187,9 @@ export default function AccountDashboard() {
               >
                 <ShoppingBag size={28} style={{ color: "hsl(var(--gold))" }} />
               </div>
-              <p className="font-serif text-base text-foreground">You have no orders yet</p>
+              <p className="font-serif text-base text-foreground">Bạn chưa có đơn hàng nào</p>
               <p className="text-sm text-muted-foreground max-w-xs">
-                Discover our curated collections and place your first order.
+                Khám phá các bộ sưu tập được tuyển chọn và đặt đơn hàng đầu tiên.
               </p>
               <Button
                 asChild
@@ -199,7 +199,7 @@ export default function AccountDashboard() {
                   color: "hsl(var(--gold-foreground))",
                 }}
               >
-                <Link to="/category/all">Shop Now</Link>
+                <Link to="/category/all">Mua sắm ngay</Link>
               </Button>
             </div>
           )}
@@ -217,7 +217,7 @@ export default function AccountDashboard() {
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {formatDate(order.createdAt)} &middot; {order.items.length}{" "}
-                      {order.items.length === 1 ? "item" : "items"}
+                      {order.items.length === 1 ? "sản phẩm" : "sản phẩm"}
                     </p>
                   </div>
 
@@ -231,7 +231,7 @@ export default function AccountDashboard() {
                       className="text-xs font-sans underline-offset-4 hover:underline transition-colors shrink-0"
                       style={{ color: "hsl(var(--gold))" }}
                     >
-                      View Details
+                      Xem chi tiết
                     </Link>
                   </div>
                 </div>
