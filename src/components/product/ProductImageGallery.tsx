@@ -103,7 +103,7 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
       <div className="lg:hidden">
         <div className="relative">
           <div
-            className="w-full aspect-square overflow-hidden cursor-pointer group touch-pan-y"
+            className="w-full aspect-[4/5] overflow-hidden cursor-pointer group touch-pan-y"
             onClick={() => handleImageClick(currentImageIndex)}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
