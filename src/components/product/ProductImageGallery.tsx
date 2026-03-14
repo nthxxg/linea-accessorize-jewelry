@@ -88,13 +88,13 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
 
         {/* Main image */}
         <div
-          className="flex-1 aspect-square overflow-hidden cursor-pointer group"
+          className="flex-1 aspect-[4/5] overflow-hidden cursor-pointer group"
           onClick={() => handleImageClick(currentImageIndex)}
         >
           <img
             src={imageUrls[currentImageIndex]}
             alt={sorted[currentImageIndex]?.altText ?? `${productName} view ${currentImageIndex + 1}`}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </div>
       </div>

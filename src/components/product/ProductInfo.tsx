@@ -128,15 +128,17 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       </div>
 
       {/* Concierge link */}
-      <p className="text-sm font-light text-muted-foreground">
-        Liên hệ tư vấn viên riêng:{" "}
-        <Link
-          to="/about/customer-care"
-          className="underline underline-offset-4 hover:text-foreground transition-colors"
-        >
-          Đặt lịch hẹn
-        </Link>
-      </p>
+      <div className="border border-border/60 px-4 py-3">
+        <p className="text-sm font-light text-muted-foreground">
+          Liên hệ tư vấn viên riêng:{" "}
+          <Link
+            to="/about/customer-care"
+            className="underline underline-offset-4 hover:text-foreground transition-colors"
+          >
+            Đặt lịch hẹn
+          </Link>
+        </p>
+      </div>
 
       {/* Product title and price — stacked */}
       <div className="space-y-2">
