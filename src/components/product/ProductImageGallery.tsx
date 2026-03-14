@@ -64,16 +64,16 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
       <div className="hidden lg:flex gap-4">
         {/* Thumbnail strip */}
         {imageUrls.length > 1 && (
-          <div className="w-20 flex flex-col gap-2 max-h-[600px] overflow-y-auto shrink-0">
+          <div className="w-20 flex flex-col gap-3 max-h-[600px] overflow-y-auto shrink-0">
             {imageUrls.map((url, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentImageIndex(index)}
                 className={cn(
-                  "w-20 h-20 overflow-hidden border-2 transition-colors",
+                  "w-20 h-20 overflow-hidden border transition-colors",
                   index === currentImageIndex
                     ? "border-foreground"
-                    : "border-transparent hover:border-muted-foreground/50"
+                    : "border-transparent hover:border-muted-foreground/40"
                 )}
               >
                 <img

@@ -11,6 +11,7 @@ import {
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Ruler from "lucide-react/dist/esm/icons/ruler";
+import Sparkles from "lucide-react/dist/esm/icons/sparkles";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
