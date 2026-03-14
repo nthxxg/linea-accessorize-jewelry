@@ -11,6 +11,7 @@ import {
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Ruler from "lucide-react/dist/esm/icons/ruler";
+import Sparkles from "lucide-react/dist/esm/icons/sparkles";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
@@ -59,7 +60,7 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const [quantity, setQuantity] = useState(1);
-  const [selectedMetal, setSelectedMetal] = useState(METAL_OPTIONS[0].value);
+  const [selectedMetal, setSelectedMetal] = useState<string>(METAL_OPTIONS[0].value);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
@@ -127,25 +128,24 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       </div>
 
       {/* Concierge link */}
-      <p className="text-sm font-light text-muted-foreground">
-        Liên hệ tư vấn viên riêng:{" "}
-        <Link
-          to="/about/customer-care"
-          className="underline underline-offset-4 hover:text-foreground transition-colors"
-        >
-          Đặt lịch hẹn
-        </Link>
-      </p>
+      <div className="border border-border/60 px-4 py-3">
+        <p className="text-sm font-light text-muted-foreground">
+          Liên hệ tư vấn viên riêng:{" "}
+          <Link
+            to="/about/customer-care"
+            className="underline underline-offset-4 hover:text-foreground transition-colors"
+          >
+            Đặt lịch hẹn
+          </Link>
+        </p>
+      </div>
 
       {/* Product title and price — stacked */}
       <div className="space-y-2">
-        <p className="text-sm font-light text-muted-foreground">
-          {product.category?.name}
-        </p>
-        <h1 className="text-2xl md:text-3xl font-light text-foreground">
+        <h1 className="text-2xl md:text-3xl font-serif font-normal text-foreground">
           {product.name}
         </h1>
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-baseline gap-3 mt-2">
           <p className="text-xl font-light text-foreground">
             {formatPrice(displayPrice)}
           </p>
@@ -157,38 +157,19 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         </div>
       </div>
 
-      {/* Product details */}
-      <div className="space-y-4 py-4 border-b border-border">
-        {product.material && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Chất liệu</h3>
-            <p className="text-sm font-light text-muted-foreground">{product.material}</p>
-          </div>
-        )}
+      {/* Try It On button */}
+      <Button
+        className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
+        onClick={() => toast.info("Tính năng thử trực tiếp sẽ sớm ra mắt!")}
+      >
+        <Sparkles className="h-4 w-4 mr-2" />
+        Thử Trực Tiếp
+      </Button>
 
-        {product.weight && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Trọng lượng</h3>
-            <p className="text-sm font-light text-muted-foreground">{product.weight}g</p>
-          </div>
-        )}
-
-        {product.color && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Màu sắc</h3>
-            <p className="text-sm font-light text-muted-foreground">{product.color}</p>
-          </div>
-        )}
-
-        {product.shortDescription && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Ghi chú từ biên tập viên</h3>
-            <p className="text-sm font-light text-muted-foreground italic">
-              &ldquo;{product.shortDescription}&rdquo;
-            </p>
-          </div>
-        )}
-      </div>
+      {/* Installment info */}
+      <p className="text-sm font-light text-muted-foreground">
+        Trả góp 0% — chỉ từ {formatPrice(Math.round(displayPrice / 12))}/tháng
+      </p>
 
       {/* Metal type selector */}
       <div className="space-y-3">

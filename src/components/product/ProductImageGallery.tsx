@@ -64,16 +64,16 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
       <div className="hidden lg:flex gap-4">
         {/* Thumbnail strip */}
         {imageUrls.length > 1 && (
-          <div className="w-20 flex flex-col gap-2 max-h-[600px] overflow-y-auto shrink-0">
+          <div className="w-20 flex flex-col gap-3 max-h-[600px] overflow-y-auto shrink-0">
             {imageUrls.map((url, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentImageIndex(index)}
                 className={cn(
-                  "w-20 h-20 overflow-hidden border-2 transition-colors",
+                  "w-20 h-20 overflow-hidden border transition-colors",
                   index === currentImageIndex
                     ? "border-foreground"
-                    : "border-transparent hover:border-muted-foreground/50"
+                    : "border-transparent hover:border-muted-foreground/40"
                 )}
               >
                 <img
@@ -88,13 +88,13 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
 
         {/* Main image */}
         <div
-          className="flex-1 aspect-square overflow-hidden cursor-pointer group"
+          className="flex-1 aspect-[4/5] overflow-hidden cursor-pointer group"
           onClick={() => handleImageClick(currentImageIndex)}
         >
           <img
             src={imageUrls[currentImageIndex]}
             alt={sorted[currentImageIndex]?.altText ?? `${productName} view ${currentImageIndex + 1}`}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </div>
       </div>
@@ -103,7 +103,7 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
       <div className="lg:hidden">
         <div className="relative">
           <div
-            className="w-full aspect-square overflow-hidden cursor-pointer group touch-pan-y"
+            className="w-full aspect-[4/5] overflow-hidden cursor-pointer group touch-pan-y"
             onClick={() => handleImageClick(currentImageIndex)}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -112,7 +112,7 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
             <img
               src={imageUrls[currentImageIndex]}
               alt={sorted[currentImageIndex]?.altText ?? `${productName} view ${currentImageIndex + 1}`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 select-none"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] select-none"
             />
           </div>
 
