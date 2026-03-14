@@ -245,7 +245,7 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
           return null;
         })
       );
-      images.push(...galleryResults.filter((r): r is ProductImageInput => r !== null));
+      images.push(...galleryResults.filter((r): r is NonNullable<typeof r> => r !== null));
 
       const payload: CreateProductPayload = {
         name,
