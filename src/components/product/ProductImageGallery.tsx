@@ -112,7 +112,7 @@ const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) 
             <img
               src={imageUrls[currentImageIndex]}
               alt={sorted[currentImageIndex]?.altText ?? `${productName} view ${currentImageIndex + 1}`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 select-none"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] select-none"
             />
           </div>
 
