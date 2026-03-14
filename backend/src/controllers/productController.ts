@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import * as productService from '../services/productService.js';
 import { paginatedResponse } from '../utils/pagination.js';
+import { uploadImageFromBuffer } from '../middlewares/upload.js';
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -69,6 +70,23 @@ export const listAdmin = async (req: Request, res: Response, next: NextFunction)
   try {
     const { data, total, page, limit } = await productService.listProductsAdmin(req.query as any);
     res.json(paginatedResponse(data, total, page, limit));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const uploadProductImage = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No file uploaded' });
+    }
+    const result = await uploadImageFromBuffer(req.file.buffer, {
+      folder: 'linea-accessorize-jewelry/products',
+    });
+    return res.status(200).json({
+      success: true,
+      data: { url: result.secure_url, publicId: result.public_id },
+    });
   } catch (error) {
     next(error);
   }
