@@ -1,89 +1,51 @@
 
+## Prompts 1 & 2: ProductImageGallery + ProductInfo Refinements
 
-## Fix: Lovable Requires Root-Level Project Files
+Two targeted in-place edits. Both files are fully read — all changes are surgical.
 
-### The Problem
+---
 
-Lovable expects these critical files at the **project root** (`/`), but they currently live inside `frontend/`:
+### File 1: `src/components/product/ProductImageGallery.tsx`
 
-- `package.json`
-- `index.html`
-- `vite.config.ts`
-- `package-lock.json` (or `bun.lockb`)
-- `tsconfig.json`, `tailwind.config.ts`, `postcss.config.js`, etc.
+Three precise changes:
 
-Since everything is nested under `frontend/`, Lovable cannot find or build your project.
+**1. Thumbnail strip** (line 67 — `gap-2` → `gap-3`; lines 72–77 — `border-2` → `border`):
+- Line 67: `gap-2` → `gap-3`
+- Line 73: `"w-20 h-20 overflow-hidden border-2 transition-colors"` → `"w-20 h-20 overflow-hidden border transition-colors"`
+- Lines 74–76 (selected state): `"border-foreground"` stays, unselected: `"border-transparent hover:border-muted-foreground/40"` (was `/50`)
 
-### Solution: Move Frontend Files to the Root
+**2. Desktop main image** (line 91 + 97):
+- Line 91: `aspect-square` → `aspect-[4/5]`
+- Line 97: `group-hover:scale-105` → `group-hover:scale-[1.03]`
 
-Move all contents of `frontend/` up to the project root so the structure becomes:
+**3. Mobile image** (line 106 + 115):
+- Line 106: `aspect-square` → `aspect-[4/5]`
+- Line 115: `group-hover:scale-105` → `group-hover:scale-[1.03]` (keep consistent)
 
-```text
-/ (project root)
-  .lovable/
-  backend/
-  public/
-  src/
-  index.html
-  package.json
-  vite.config.ts
-  tailwind.config.ts
-  tsconfig.json
-  ...
-```
+---
 
-### How To Do This (Git/Terminal)
+### File 2: `src/components/product/ProductInfo.tsx`
 
-Since Lovable cannot move files between directories, you need to do this locally or via GitHub:
+**Import change** (line 13): Add `Sparkles` import after `Ruler`.
 
-1. **Clone your repo locally** (if not already):
-   ```bash
-   git clone <your-repo-url>
-   cd <your-repo>
-   ```
+**JSX restructuring**:
 
-2. **Move everything from `frontend/` to root**:
-   ```bash
-   # Move all files and folders (including hidden ones like .lovable)
-   mv frontend/.lovable .
-   mv frontend/src .
-   mv frontend/public .
-   mv frontend/index.html .
-   mv frontend/package.json .
-   mv frontend/package-lock.json .
-   mv frontend/vite.config.ts .
-   mv frontend/tailwind.config.ts .
-   mv frontend/tsconfig.json .
-   mv frontend/tsconfig.app.json .
-   mv frontend/tsconfig.node.json .
-   mv frontend/postcss.config.js .
-   mv frontend/components.json .
-   mv frontend/eslint.config.js .
-   mv frontend/vitest.config.ts .
-   mv frontend/bun.lockb .
-   mv frontend/CLAUDE.md .
-   mv frontend/README.md .
-   ```
+1. **Concierge link** (lines 130–138): Wrap the `<p>` in a `<div className="border border-border/60 px-4 py-3">` — the `<p>` stays inside.
 
-3. **Remove the now-empty `frontend/` folder**:
-   ```bash
-   rmdir frontend
-   ```
+2. **Product title block** (lines 141–158):
+   - Remove the category name `<p>` (lines 142–144)
+   - Change h1 class: `font-light` → `font-serif font-normal`
+   - Keep the price `<div>` (lines 148–157), add `mt-2` to the outer div
 
-4. **Commit and push**:
-   ```bash
-   git add -A
-   git commit -m "Move frontend files to project root for Lovable compatibility"
-   git push
-   ```
+3. **Remove product details block** entirely (lines 160–191 — the `border-b` section with material/weight/color/shortDescription).
 
-5. **Sync in Lovable** -- go to your project settings, GitHub tab, and pull the latest changes.
+4. **Insert two new sections** after the price block, before the metal selector:
+   - "Thử Trực Tiếp" button: full-width, `bg-foreground text-background h-12 rounded-none font-light`, Sparkles icon, `onClick` → `toast.info("Tính năng thử trực tiếp sẽ sớm ra mắt!")`
+   - Installment row: `<p className="text-sm font-light text-muted-foreground">` with `Trả góp 0% — chỉ từ {formatPrice(Math.round(displayPrice / 12))}/tháng`
 
-### About the Backend Folder
-
-The `backend/` folder can stay where it is -- Lovable only needs the frontend files at the root. Your backend (Express/Prisma) is deployed separately anyway.
-
-### Why This Is the Only Way
-
-Lovable is hardcoded to look for `package.json`, `index.html`, and `vite.config.ts` at the project root. There is no configuration option to point it to a subdirectory. Moving the files is the required fix.
-
+**Exact line plan:**
+- Line 1: add `import Sparkles from "lucide-react/dist/esm/icons/sparkles";` after line 13
+- Lines 129–138 (concierge): wrap in border div
+- Lines 141–158 (title+price): remove category p, change h1 class, add mt-2 to price wrapper
+- Lines 160–191 (product details): DELETE entire block
+- Before line 193 (metal selector): INSERT the two new sections
