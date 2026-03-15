@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
 import {
   Search, Plus, MoreHorizontal, Eye, Pencil, Trash2,
@@ -13,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supplierFormSchema, type SupplierFormData } from "@/validations/adminSchemas";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -28,6 +31,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/apiClient";
 import type { Supplier, CreateSupplierPayload } from "@/services/adminService";
 import {
   useAdminSuppliers,
@@ -38,10 +43,6 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const PAGE_SIZE = 10;
-
-const EMPTY_FORM: CreateSupplierPayload & { isActive: boolean } = {
-  name: "", contactPerson: "", phone: "", email: "", address: "", isActive: true,
-};
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function AdminSuppliers() {
@@ -71,66 +72,85 @@ export default function AdminSuppliers() {
   const [deleteTarget, setDeleteTarget] = useState<Supplier | null>(null);
   const [editTargetId, setEditTargetId] = useState<string | null>(null);
 
-  // Form state
-  const [form, setForm] = useState<CreateSupplierPayload & { isActive: boolean }>(EMPTY_FORM);
-
   const saving = createMutation.isPending || updateMutation.isPending;
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  const setField = (k: keyof typeof form, v: string | boolean) =>
-    setForm((prev) => ({ ...prev, [k]: v }));
+  const form = useForm<SupplierFormData>({
+    resolver: zodResolver(supplierFormSchema),
+    defaultValues: {
+      name: "", contactPerson: "", phone: "", email: "", address: "",
+      taxCode: "", paymentTerms: "", isActive: true,
+    },
+  });
 
+  // ── Helpers ───────────────────────────────────────────────────────────────
   const openAdd = () => {
-    setForm(EMPTY_FORM);
+    form.reset({
+      name: "", contactPerson: "", phone: "", email: "", address: "",
+      taxCode: "", paymentTerms: "", isActive: true,
+    });
     setDialogMode("add");
   };
 
   const openEdit = (s: Supplier) => {
-    setForm({
+    form.reset({
       name: s.name, contactPerson: s.contactPerson ?? "",
       phone: s.phone ?? "", email: s.email ?? "", address: s.address ?? "",
+      taxCode: s.taxCode ?? "", paymentTerms: s.paymentTerms ?? "",
       isActive: s.isActive,
     });
     setEditTargetId(s.id);
     setDialogMode("edit");
   };
 
-  const handleSave = async () => {
-    if (!form.name.trim()) return;
-
+  const onValid = async (data: SupplierFormData) => {
     const payload: CreateSupplierPayload = {
-      name: form.name,
-      contactPerson: form.contactPerson || undefined,
-      email: form.email || undefined,
-      phone: form.phone || undefined,
-      address: form.address || undefined,
+      name: data.name,
+      contactPerson: data.contactPerson || undefined,
+      email: data.email || undefined,
+      phone: data.phone || undefined,
+      address: data.address || undefined,
+      taxCode: data.taxCode || undefined,
+      paymentTerms: data.paymentTerms || undefined,
     };
 
-    if (dialogMode === "add") {
-      await createMutation.mutateAsync(payload);
-    } else if (editTargetId) {
-      await updateMutation.mutateAsync({
-        id: editTargetId,
-        payload: { ...payload, isActive: form.isActive } as Partial<CreateSupplierPayload>,
-      });
+    try {
+      if (dialogMode === "add") {
+        await createMutation.mutateAsync(payload);
+        toast.success("Supplier created");
+      } else if (editTargetId) {
+        await updateMutation.mutateAsync({
+          id: editTargetId,
+          payload: { ...payload, isActive: data.isActive } as Partial<CreateSupplierPayload>,
+        });
+        toast.success("Supplier updated");
+      }
+      setDialogMode(null);
+      setViewingSupplier(null);
+      setEditTargetId(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
-
-    setDialogMode(null);
-    setViewingSupplier(null);
-    setEditTargetId(null);
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteMutation.mutateAsync(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      toast.success("Supplier deleted");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
 
   const toggleStatus = (s: Supplier) => {
-    updateMutation.mutate({
-      id: s.id,
-      payload: { isActive: !s.isActive } as Partial<CreateSupplierPayload>,
-    });
+    updateMutation.mutate(
+      { id: s.id, payload: { isActive: !s.isActive } as Partial<CreateSupplierPayload> },
+      {
+        onSuccess: () => toast.success(`Supplier ${s.isActive ? "deactivated" : "activated"}`),
+        onError: (error) => toast.error(getErrorMessage(error)),
+      },
+    );
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -139,21 +159,21 @@ export default function AdminSuppliers() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-foreground">Nhà cung cấp</h1>
+          <h1 className="text-xl font-bold text-foreground">Suppliers</h1>
           <Badge variant="secondary">{totalItems}</Badge>
         </div>
         <div className="ml-auto flex items-center gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Tìm kiếm nhà cung cấp..."
+              placeholder="Search suppliers..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="pl-9 w-[260px]"
             />
           </div>
           <Button onClick={openAdd} className="gap-2 bg-[#C9A96E] hover:bg-[#B8955A] text-white">
-            <Plus className="h-4 w-4" /> Thêm nhà cung cấp
+            <Plus className="h-4 w-4" /> Add Supplier
           </Button>
         </div>
       </div>
@@ -163,12 +183,12 @@ export default function AdminSuppliers() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Công ty</TableHead>
-              <TableHead>Điện thoại</TableHead>
+              <TableHead>Company</TableHead>
+              <TableHead>Phone</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>Địa chỉ</TableHead>
-              <TableHead className="text-center">Trạng thái</TableHead>
-              <TableHead>Ngày tạo</TableHead>
+              <TableHead>Address</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead>Created</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -191,7 +211,7 @@ export default function AdminSuppliers() {
             ) : suppliers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                  Không tìm thấy nhà cung cấp nào.
+                  No suppliers found.
                 </TableCell>
               </TableRow>
             ) : (
@@ -220,7 +240,7 @@ export default function AdminSuppliers() {
                   </TableCell>
                   {/* Created at */}
                   <TableCell className="text-sm text-muted-foreground">
-                    {new Date(s.createdAt).toLocaleDateString("vi-VN")}
+                    {new Date(s.createdAt).toLocaleDateString("en-US")}
                   </TableCell>
                   {/* Actions */}
                   <TableCell>
@@ -232,14 +252,14 @@ export default function AdminSuppliers() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setViewingSupplier(s)}>
-                          <Eye className="mr-2 h-4 w-4" /> Xem chi tiết
+                          <Eye className="mr-2 h-4 w-4" /> View Details
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => openEdit(s)}>
-                          <Pencil className="mr-2 h-4 w-4" /> Chỉnh sửa
+                          <Pencil className="mr-2 h-4 w-4" /> Edit
                         </DropdownMenuItem>
                         {canDelete && (
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(s)}>
-                            <Trash2 className="mr-2 h-4 w-4" /> Xóa
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -256,7 +276,7 @@ export default function AdminSuppliers() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Hiển thị {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalItems)} / {totalItems}
+            Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalItems)} of {totalItems}
           </p>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
@@ -274,53 +294,80 @@ export default function AdminSuppliers() {
       <Dialog open={dialogMode !== null} onOpenChange={(o) => { if (!o) { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); } }}>
         <DialogContent className="max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{dialogMode === "add" ? "Thêm nhà cung cấp mới" : "Chỉnh sửa nhà cung cấp"}</DialogTitle>
+            <DialogTitle>{dialogMode === "add" ? "Add Supplier" : "Edit Supplier"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <form onSubmit={form.handleSubmit(onValid)} className="space-y-4 py-2">
             {/* Company name */}
             <div className="space-y-1.5">
-              <Label>Tên công ty <span className="text-destructive">*</span></Label>
-              <Input value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="VD: Vàng Bạc Đá Quý PNJ" />
+              <Label>Company Name <span className="text-destructive">*</span></Label>
+              <Input
+                {...form.register("name")}
+                placeholder="e.g. Gemstone Suppliers Inc."
+                className={form.formState.errors.name ? "border-destructive" : ""}
+              />
+              {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
             </div>
             {/* Contact person */}
             <div className="space-y-1.5">
-              <Label>Người liên hệ</Label>
-              <Input value={form.contactPerson} onChange={(e) => setField("contactPerson", e.target.value)} placeholder="Họ và tên" />
+              <Label>Contact Person <span className="text-destructive">*</span></Label>
+              <Input {...form.register("contactPerson")} placeholder="Full name" className={form.formState.errors.contactPerson ? "border-destructive" : ""} />
+              {form.formState.errors.contactPerson && <p className="text-xs text-destructive">{form.formState.errors.contactPerson.message}</p>}
             </div>
             {/* Phone + Email */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Điện thoại</Label>
-                <Input value={form.phone} onChange={(e) => setField("phone", e.target.value)} placeholder="028 3xxx xxxx" />
+                <Label>Phone <span className="text-destructive">*</span></Label>
+                <Input {...form.register("phone")} placeholder="+1 (555) 000-0000" className={form.formState.errors.phone ? "border-destructive" : ""} />
+                {form.formState.errors.phone && <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label>Email</Label>
-                <Input type="email" value={form.email} onChange={(e) => setField("email", e.target.value)} placeholder="contact@company.com" />
+                <Label>Email <span className="text-destructive">*</span></Label>
+                <Input
+                  type="email"
+                  {...form.register("email")}
+                  placeholder="contact@company.com"
+                  className={form.formState.errors.email ? "border-destructive" : ""}
+                />
+                {form.formState.errors.email && <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>}
               </div>
             </div>
             {/* Address */}
             <div className="space-y-1.5">
-              <Label>Địa chỉ</Label>
-              <Textarea value={form.address} onChange={(e) => setField("address", e.target.value)} placeholder="Số nhà, đường, phường/xã..." rows={2} />
+              <Label>Address <span className="text-destructive">*</span></Label>
+              <Textarea {...form.register("address")} placeholder="Street, city, state..." rows={2} className={form.formState.errors.address ? "border-destructive" : ""} />
+              {form.formState.errors.address && <p className="text-xs text-destructive">{form.formState.errors.address.message}</p>}
+            </div>
+            {/* Tax Code + Payment Terms */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Tax Code</Label>
+                <Input {...form.register("taxCode")} placeholder="e.g. US12345678" className={form.formState.errors.taxCode ? "border-destructive" : ""} />
+                {form.formState.errors.taxCode && <p className="text-xs text-destructive">{form.formState.errors.taxCode.message}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Payment Terms</Label>
+                <Input {...form.register("paymentTerms")} placeholder="e.g. Net 30" className={form.formState.errors.paymentTerms ? "border-destructive" : ""} />
+                {form.formState.errors.paymentTerms && <p className="text-xs text-destructive">{form.formState.errors.paymentTerms.message}</p>}
+              </div>
             </div>
             {/* Status */}
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div>
-                <p className="text-sm font-medium">Trạng thái</p>
-                <p className="text-xs text-muted-foreground">{form.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}</p>
+                <p className="text-sm font-medium">Status</p>
+                <p className="text-xs text-muted-foreground">{form.watch("isActive") ? "Active" : "Inactive"}</p>
               </div>
-              <Switch checked={form.isActive} onCheckedChange={(v) => setField("isActive", v)} />
+              <Switch checked={form.watch("isActive")} onCheckedChange={(v) => form.setValue("isActive", v)} />
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); }}>Hủy</Button>
-            <Button disabled={saving || !form.name.trim()} onClick={handleSave} className="gap-2 bg-[#C9A96E] hover:bg-[#B8955A] text-white">
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Lưu
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); }}>Cancel</Button>
+              <Button type="submit" disabled={saving} className="gap-2 bg-[#C9A96E] hover:bg-[#B8955A] text-white">
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
@@ -342,17 +389,19 @@ export default function AdminSuppliers() {
                   )}
                 </div>
                 <Badge className={cn("shrink-0", viewingSupplier.isActive ? "bg-green-100 text-green-700 border-green-200" : "bg-muted text-muted-foreground")}>
-                  {viewingSupplier.isActive ? "Hoạt động" : "Ngừng HĐ"}
+                  {viewingSupplier.isActive ? "Active" : "Inactive"}
                 </Badge>
               </div>
             </DialogHeader>
 
             <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
               {[
-                { label: "Người liên hệ", value: viewingSupplier.contactPerson },
-                { label: "Điện thoại", value: viewingSupplier.phone },
+                { label: "Contact Person", value: viewingSupplier.contactPerson },
+                { label: "Phone", value: viewingSupplier.phone },
                 { label: "Email", value: viewingSupplier.email },
-                { label: "Ngày tạo", value: new Date(viewingSupplier.createdAt).toLocaleDateString("vi-VN") },
+                { label: "Tax Code", value: viewingSupplier.taxCode },
+                { label: "Payment Terms", value: viewingSupplier.paymentTerms },
+                { label: "Created", value: new Date(viewingSupplier.createdAt).toLocaleDateString("en-US") },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
@@ -361,7 +410,7 @@ export default function AdminSuppliers() {
               ))}
               {viewingSupplier.address && (
                 <div className="col-span-2">
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Địa chỉ</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Address</p>
                   <p className="text-sm text-foreground mt-0.5">{viewingSupplier.address}</p>
                 </div>
               )}
@@ -373,7 +422,7 @@ export default function AdminSuppliers() {
                 className="border-[#C9A96E] text-[#C9A96E] hover:bg-[#C9A96E]/10"
                 onClick={() => { openEdit(viewingSupplier); }}
               >
-                <Pencil className="mr-2 h-4 w-4" /> Chỉnh sửa nhà cung cấp
+                <Pencil className="mr-2 h-4 w-4" /> Edit Supplier
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -384,17 +433,17 @@ export default function AdminSuppliers() {
       <AlertDialog open={deleteTarget !== null} onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xóa nhà cung cấp?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Supplier?</AlertDialogTitle>
             <AlertDialogDescription>
-              Nhà cung cấp <span className="font-semibold text-foreground">"{deleteTarget?.name}"</span> sẽ bị xóa vĩnh viễn.
-              Hành động này không thể hoàn tác.
+              Supplier <span className="font-semibold text-foreground">"{deleteTarget?.name}"</span> will be permanently deleted.
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDelete}>
               {deleteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Xóa
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

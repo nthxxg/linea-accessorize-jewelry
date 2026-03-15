@@ -1,4 +1,6 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
 import {
   Plus,
@@ -49,11 +51,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/apiClient";
 import { useCategories } from "@/hooks/useProductQueries";
 import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hooks/useAdminQueries";
 import type { Category } from "@/types/api.types";
+import { categoryFormSchema, type CategoryFormData } from "@/validations/adminSchemas";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const generateSlug = (text: string) =>
+  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 // Ordered list: top-level categories interleaved with their children
 function buildOrderedList(cats: Category[]): Category[] {
@@ -81,27 +89,42 @@ interface CategoryDialogProps {
 
 function CategoryDialog({ open, category, categories, defaultParentId, onClose, onSave, saving }: CategoryDialogProps) {
   const isEdit = !!category;
-  const [name, setName] = useState(category?.name ?? "");
+  const [slugTouched, setSlugTouched] = useState(isEdit);
   const [parentId, setParentId] = useState<string>(category?.parentId ?? defaultParentId ?? "none");
-  const [description, setDescription] = useState(category?.description ?? "");
-  const [isActive, setIsActive] = useState(category?.isActive ?? true);
-  const [displayOrder, setDisplayOrder] = useState(String(category?.displayOrder ?? "1"));
   const [imagePreview, setImagePreview] = useState<string | null>(category?.imageUrl ?? null);
 
-  const imageRef = useRef<HTMLInputElement>(null);
+  const form = useForm<CategoryFormData>({
+    resolver: zodResolver(categoryFormSchema),
+    defaultValues: {
+      name: category?.name ?? "",
+      slug: category?.slug ?? "",
+      description: category?.description ?? "",
+      imageUrl: category?.imageUrl ?? "",
+      displayOrder: category?.displayOrder ?? 1,
+      isActive: category?.isActive ?? true,
+    },
+  });
 
+  const imageRef = useRef<HTMLInputElement>(null);
   const topLevelCats = categories.filter((c) => !c.parentId && c.id !== category?.id);
 
-  const handleSave = () => {
-    if (!name.trim()) return;
+  const watchedName = form.watch("name");
+  useEffect(() => {
+    if (!slugTouched) {
+      form.setValue("slug", generateSlug(watchedName));
+    }
+  }, [watchedName, slugTouched, form]);
+
+  const onValid = (data: CategoryFormData) => {
     onSave({
       ...(category?.id ? { id: category.id } : {}),
-      name: name.trim(),
+      name: data.name,
+      slug: data.slug || undefined,
       parentId: parentId === "none" ? undefined : parentId,
-      description: description || undefined,
+      description: data.description || undefined,
       imageUrl: imagePreview ?? undefined,
-      isActive,
-      displayOrder: parseInt(displayOrder) || 1,
+      isActive: data.isActive,
+      displayOrder: data.displayOrder,
     });
   };
 
@@ -119,18 +142,29 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
+        <form onSubmit={form.handleSubmit(onValid)} className="space-y-4 py-1">
           {/* Name */}
           <div className="space-y-1.5">
             <Label className="text-sm font-light">
               Category Name <span className="text-destructive">*</span>
             </Label>
             <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              {...form.register("name")}
               placeholder="e.g. Earrings"
-              className="rounded-none"
+              className={cn("rounded-none", form.formState.errors.name && "border-destructive")}
             />
+            {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
+          </div>
+
+          {/* Slug */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-light">Slug</Label>
+            <Input
+              {...form.register("slug", { onChange: () => setSlugTouched(true) })}
+              placeholder="e.g. earrings"
+              className={cn("rounded-none", form.formState.errors.slug && "border-destructive")}
+            />
+            {form.formState.errors.slug && <p className="text-xs text-destructive">{form.formState.errors.slug.message}</p>}
           </div>
 
           {/* Parent */}
@@ -153,12 +187,12 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
           <div className="space-y-1.5">
             <Label className="text-sm font-light">Description <span className="text-muted-foreground">(optional)</span></Label>
             <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              {...form.register("description")}
               rows={2}
-              className="rounded-none resize-none"
+              className={cn("rounded-none resize-none", form.formState.errors.description && "border-destructive")}
               placeholder="Short description for this category..."
             />
+            {form.formState.errors.description && <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>}
           </div>
 
           {/* Image upload */}
@@ -173,6 +207,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
                 <div className="relative w-full h-full group">
                   <img src={imagePreview} alt="category" className="w-full h-full object-contain" />
                   <button
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); setImagePreview(null); }}
                     className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                   >
@@ -192,35 +227,34 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
           {/* Status + Display Order */}
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
-              <Switch checked={isActive} onCheckedChange={setIsActive} id="cat-active" />
+              <Switch checked={form.watch("isActive")} onCheckedChange={(v) => form.setValue("isActive", v)} id="cat-active" />
               <Label htmlFor="cat-active" className="text-sm font-light cursor-pointer">
-                {isActive ? "Active" : "Inactive"}
+                {form.watch("isActive") ? "Active" : "Inactive"}
               </Label>
             </div>
             <div className="flex items-center gap-2 flex-1">
               <Label className="text-sm font-light whitespace-nowrap">Display Order</Label>
               <Input
-                value={displayOrder}
-                onChange={(e) => setDisplayOrder(e.target.value)}
+                {...form.register("displayOrder")}
                 type="number"
-                min="1"
+                min="0"
                 className="rounded-none h-8 w-20 text-sm"
               />
             </div>
           </div>
-        </div>
 
-        <DialogFooter className="gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose} className="rounded-none font-light">Cancel</Button>
-          <Button
-            onClick={handleSave}
-            disabled={saving || !name.trim()}
-            className="rounded-none px-6 font-light min-w-[100px]"
-            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
-          >
-            {saving ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</> : "Save"}
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={onClose} className="rounded-none font-light">Cancel</Button>
+            <Button
+              type="submit"
+              disabled={saving}
+              className="rounded-none px-6 font-light min-w-[100px]"
+              style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            >
+              {saving ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</> : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -245,37 +279,41 @@ export default function AdminCategories() {
 
   const isMutating = createCategory.isPending || updateCategory.isPending;
 
-  const handleSave = (data: Partial<Category> & { id?: string }) => {
+  const handleSave = async (data: Partial<Category> & { id?: string }) => {
     const { id, ...payload } = data;
-    if (id) {
-      updateCategory.mutate(
-        { id, payload },
-        {
-          onSuccess: () => {
-            setDialogOpen(false);
-            setEditCat(null);
-            setDefaultParent(undefined);
-          },
-        }
-      );
-    } else {
-      createCategory.mutate(payload, {
-        onSuccess: () => {
-          setDialogOpen(false);
-          setEditCat(null);
-          setDefaultParent(undefined);
-        },
-      });
+    try {
+      if (id) {
+        await updateCategory.mutateAsync({ id, payload });
+        toast.success("Category updated");
+      } else {
+        await createCategory.mutateAsync(payload);
+        toast.success("Category created");
+      }
+      setDialogOpen(false);
+      setEditCat(null);
+      setDefaultParent(undefined);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   };
 
   const handleToggleActive = (cat: Category) => {
-    updateCategory.mutate({ id: cat.id, payload: { isActive: !cat.isActive } });
+    updateCategory.mutate(
+      { id: cat.id, payload: { isActive: !cat.isActive } },
+      {
+        onSuccess: () => toast.success(`Category ${cat.isActive ? "deactivated" : "activated"}`),
+        onError: (error) => toast.error(getErrorMessage(error)),
+      },
+    );
   };
 
   const handleDelete = (id: string) => {
     deleteCategory.mutate(id, {
-      onSuccess: () => setDeleteId(null),
+      onSuccess: () => {
+        setDeleteId(null);
+        toast.success("Category deleted");
+      },
+      onError: (error) => toast.error(getErrorMessage(error)),
     });
   };
 

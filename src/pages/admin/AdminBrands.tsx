@@ -1,6 +1,9 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
-import { Plus, Search, MoreHorizontal, Pencil, Trash2, Globe, X, Loader2 } from "lucide-react";
+import { Plus, Search, MoreHorizontal, Pencil, Trash2, X, Loader2 } from "lucide-react";
+import { brandFormSchema, type BrandFormData } from "@/validations/adminSchemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +24,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/apiClient";
 import { useBrands } from "@/hooks/useProductQueries";
 import { useCreateBrand, useUpdateBrand, useDeleteBrand } from "@/hooks/useAdminQueries";
 import type { Brand } from "@/types/api.types";
@@ -28,9 +33,9 @@ import type { Brand } from "@/types/api.types";
 const PAGE_SIZE = 10;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-const emptyForm = (): { name: string; slug: string; logoUrl: string; logoPreview: string; description: string; isActive: boolean } => ({
-  name: "", slug: "", logoUrl: "", logoPreview: "", description: "", isActive: true,
-});
+
+const generateSlug = (text: string) =>
+  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminBrands() {
@@ -47,7 +52,8 @@ export default function AdminBrands() {
   // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
-  const [form, setForm] = useState(emptyForm());
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [logoPreview, setLogoPreview] = useState("");
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<Brand | null>(null);
@@ -55,6 +61,11 @@ export default function AdminBrands() {
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const saving = createBrand.isPending || updateBrand.isPending;
+
+  const form = useForm<BrandFormData>({
+    resolver: zodResolver(brandFormSchema),
+    defaultValues: { name: "", slug: "", description: "", logoUrl: "", isActive: true },
+  });
 
   // ── Filtering & pagination ──────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -68,55 +79,76 @@ export default function AdminBrands() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  // Slug auto-gen from name
+  const watchedName = form.watch("name");
+  useEffect(() => {
+    if (!slugTouched) {
+      form.setValue("slug", generateSlug(watchedName));
+    }
+  }, [watchedName, slugTouched, form]);
+
   // ── Open dialog ─────────────────────────────────────────────────────────────
   const openAdd = () => {
     setEditingBrand(null);
-    setForm(emptyForm());
+    form.reset({ name: "", slug: "", description: "", logoUrl: "", isActive: true });
+    setSlugTouched(false);
+    setLogoPreview("");
     setDialogOpen(true);
   };
 
   const openEdit = (brand: Brand) => {
     setEditingBrand(brand);
-    setForm({
+    form.reset({
       name: brand.name,
       slug: brand.slug ?? "",
       description: brand.description ?? "",
       logoUrl: brand.logoUrl ?? "",
-      logoPreview: brand.logoUrl ?? "",
       isActive: brand.isActive,
     });
+    setSlugTouched(true);
+    setLogoPreview(brand.logoUrl ?? "");
     setDialogOpen(true);
   };
 
   // ── Save ────────────────────────────────────────────────────────────────────
-  const handleSave = async () => {
-    if (!form.name.trim()) return;
+  const onValid = async (data: BrandFormData) => {
     const payload: Partial<Brand> = {
-      name: form.name,
-      slug: form.slug || undefined,
-      description: form.description || undefined,
-      logoUrl: form.logoPreview || undefined,
-      isActive: form.isActive,
+      name: data.name,
+      slug: data.slug || undefined,
+      description: data.description || undefined,
+      logoUrl: logoPreview || undefined,
+      isActive: data.isActive,
     };
-    if (editingBrand) {
-      await updateBrand.mutateAsync({ id: editingBrand.id, payload });
-    } else {
-      await createBrand.mutateAsync(payload);
+    try {
+      if (editingBrand) {
+        await updateBrand.mutateAsync({ id: editingBrand.id, payload });
+        toast.success("Brand updated");
+      } else {
+        await createBrand.mutateAsync(payload);
+        toast.success("Brand created");
+      }
+      setDialogOpen(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
-    setDialogOpen(false);
   };
 
   // ── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteBrand.mutateAsync(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteBrand.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      toast.success("Brand deleted");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
 
   // ── Logo upload ──────────────────────────────────────────────────────────────
   const handleLogoFile = (file: File) => {
     const reader = new FileReader();
-    reader.onload = (e) => setForm(f => ({ ...f, logoPreview: e.target?.result as string }));
+    reader.onload = (e) => setLogoPreview(e.target?.result as string);
     reader.readAsDataURL(file);
   };
 
@@ -305,16 +337,17 @@ export default function AdminBrands() {
             <DialogTitle>{editingBrand ? "Edit Brand" : "Add Brand"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <form onSubmit={form.handleSubmit(onValid)} className="space-y-4 py-2">
             {/* Brand Name */}
             <div className="space-y-1.5">
               <Label htmlFor="brand-name">Brand Name <span className="text-destructive">*</span></Label>
               <Input
                 id="brand-name"
                 placeholder="e.g. Pandora"
-                value={form.name}
-                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                {...form.register("name")}
+                className={form.formState.errors.name ? "border-destructive" : ""}
               />
+              {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
             </div>
 
             {/* Slug */}
@@ -323,9 +356,10 @@ export default function AdminBrands() {
               <Input
                 id="brand-slug"
                 placeholder="e.g. pandora"
-                value={form.slug}
-                onChange={e => setForm(f => ({ ...f, slug: e.target.value }))}
+                {...form.register("slug", { onChange: () => setSlugTouched(true) })}
+                className={form.formState.errors.slug ? "border-destructive" : ""}
               />
+              {form.formState.errors.slug && <p className="text-xs text-destructive">{form.formState.errors.slug.message}</p>}
             </div>
 
             {/* Description */}
@@ -335,9 +369,10 @@ export default function AdminBrands() {
                 id="brand-desc"
                 rows={3}
                 placeholder="Brief brand description..."
-                value={form.description}
-                onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                {...form.register("description")}
+                className={form.formState.errors.description ? "border-destructive" : ""}
               />
+              {form.formState.errors.description && <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>}
             </div>
 
             {/* Logo upload */}
@@ -350,11 +385,12 @@ export default function AdminBrands() {
                 className="hidden"
                 onChange={e => e.target.files?.[0] && handleLogoFile(e.target.files[0])}
               />
-              {form.logoPreview ? (
+              {logoPreview ? (
                 <div className="relative inline-block">
-                  <img src={form.logoPreview} alt="Logo preview" className="w-20 h-20 rounded-lg object-cover border border-border" />
+                  <img src={logoPreview} alt="Logo preview" className="w-20 h-20 rounded-lg object-cover border border-border" />
                   <button
-                    onClick={() => setForm(f => ({ ...f, logoPreview: "", logoUrl: "" }))}
+                    type="button"
+                    onClick={() => setLogoPreview("")}
                     className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
                   >
                     <X size={11} />
@@ -362,6 +398,7 @@ export default function AdminBrands() {
                 </div>
               ) : (
                 <button
+                  type="button"
                   onClick={() => logoInputRef.current?.click()}
                   className="w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-muted-foreground hover:border-foreground/40 transition-colors"
                 >
@@ -376,22 +413,22 @@ export default function AdminBrands() {
               <Label htmlFor="brand-status">Active</Label>
               <Switch
                 id="brand-status"
-                checked={form.isActive}
-                onCheckedChange={val => setForm(f => ({ ...f, isActive: val }))}
+                checked={form.watch("isActive")}
+                onCheckedChange={val => form.setValue("isActive", val)}
               />
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button
-              onClick={handleSave}
-              disabled={saving || !form.name.trim()}
-              style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
-            >
-              {saving ? <><Loader2 size={14} className="mr-2 animate-spin" /> Saving…</> : "Save"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
+              <Button
+                type="submit"
+                disabled={saving}
+                style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+              >
+                {saving ? <><Loader2 size={14} className="mr-2 animate-spin" /> Saving…</> : "Save"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

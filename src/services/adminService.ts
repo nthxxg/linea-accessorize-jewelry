@@ -169,6 +169,8 @@ export interface Supplier {
   email?: string;
   phone?: string;
   address?: string;
+  taxCode?: string;
+  paymentTerms?: string;
   isActive: boolean;
   createdAt: string;
 }
@@ -179,6 +181,9 @@ export interface CreateSupplierPayload {
   email?: string;
   phone?: string;
   address?: string;
+  taxCode?: string;
+  paymentTerms?: string;
+  isActive?: boolean;
 }
 
 // ─── Audit Log Types ────────────────────────────────────────
