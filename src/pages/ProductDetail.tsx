@@ -104,7 +104,7 @@ const ProductDetail = () => {
                 </Breadcrumb>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+              <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-0">
                 <ProductImageGallery images={product.images ?? []} productName={product.name} />
 
                 <div className="lg:pl-12 mt-8 lg:mt-0 lg:sticky lg:top-6 lg:h-fit">
