@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 export const createSupplierSchema = z.object({
   body: z.object({
-    name: z.string().min(1, 'Supplier name is required'),
-    taxCode: z.string().optional(),
-    address: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().email('Invalid email').optional(),
-    contactPerson: z.string().optional(),
-    paymentTerms: z.string().optional(),
+    name: z.string().trim().min(1, 'Supplier name is required').max(150, 'Name must be 150 characters or less'),
+    contactPerson: z.string().trim().min(1, 'Contact person is required').max(100),
+    phone: z.string().trim().min(1, 'Phone number is required').max(20),
+    email: z.string().trim().min(1, 'Email is required').email('Invalid email').max(100),
+    address: z.string().trim().min(1, 'Address is required').max(300),
+    taxCode: z.string().trim().max(30).optional(),
+    paymentTerms: z.string().trim().max(100).optional(),
     isActive: z.boolean().optional(),
   }),
 });
@@ -18,13 +18,13 @@ export const updateSupplierSchema = z.object({
     id: z.string().min(1),
   }),
   body: z.object({
-    name: z.string().min(1).optional(),
-    taxCode: z.string().optional().nullable(),
-    address: z.string().optional().nullable(),
-    phone: z.string().optional().nullable(),
-    email: z.string().email('Invalid email').optional().nullable(),
-    contactPerson: z.string().optional().nullable(),
-    paymentTerms: z.string().optional().nullable(),
+    name: z.string().trim().min(1).max(150, 'Name must be 150 characters or less').optional(),
+    contactPerson: z.string().trim().min(1, 'Contact person cannot be empty').max(100).optional(),
+    phone: z.string().trim().min(1, 'Phone cannot be empty').max(20).optional(),
+    email: z.string().trim().min(1, 'Email cannot be empty').email('Invalid email').max(100).optional(),
+    address: z.string().trim().min(1, 'Address cannot be empty').max(300).optional(),
+    taxCode: z.string().trim().max(30).optional().nullable(),
+    paymentTerms: z.string().trim().max(100).optional().nullable(),
     isActive: z.boolean().optional(),
   }),
 });
