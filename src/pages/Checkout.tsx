@@ -18,11 +18,8 @@ import { orderService } from "@/services/orderService";
 import { cartService } from "@/services/cartService";
 import { getErrorMessage } from "@/services/apiClient";
 import { toast } from "sonner";
+import { formatVND } from "@/lib/utils";
 import type { PaymentMethod, Voucher } from "@/types/api.types";
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 const Checkout = () => {
   const navigate = useNavigate();

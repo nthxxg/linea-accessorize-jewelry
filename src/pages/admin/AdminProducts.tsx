@@ -15,7 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -95,10 +95,6 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   PENDING_APPROVAL: { label: "Pending",      className: "bg-blue-100 text-blue-600 border-blue-200" },
   DELETED:          { label: "Deleted",      className: "bg-red-100 text-red-600 border-red-200" },
 };
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 // ─── Sort icon helper ─────────────────────────────────────────────────────────
 

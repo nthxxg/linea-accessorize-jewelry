@@ -18,7 +18,7 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
 } from "recharts";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -58,10 +58,6 @@ const PERIOD_TO_RANGE: Record<string, string> = {
   "30": "30d",
   "90": "90d",
 };
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 // ─── Custom chart tooltip ─────────────────────────────────────────────────────
 

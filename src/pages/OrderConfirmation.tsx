@@ -9,6 +9,7 @@ import Footer from "@/components/footer/Footer";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatVND } from "@/lib/utils";
 
 interface OrderItem {
   id: string;
@@ -83,8 +84,6 @@ const MOCK_ORDER: Order = {
 };
 
 const USER_EMAIL = "nguyenlinh@email.com";
-
-const formatVND = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 const PAYMENT_LABELS: Record<Order["paymentMethod"], string> = {
   COD: "Thanh toán khi nhận hàng",

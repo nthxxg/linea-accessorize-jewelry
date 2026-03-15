@@ -46,7 +46,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { toast } from "sonner";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -148,10 +148,6 @@ function formatDateTime(iso: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function formatVND(amount: number) {
-  return `₫${amount.toLocaleString("en-US")}`;
 }
 
 function differenceInDays(a: Date, b: Date) {

@@ -31,7 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 // Migrated from useToast to Sonner for consistent toast notifications
 import { toast } from "sonner";
 import {
@@ -74,8 +74,6 @@ interface VoucherForm {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const vnd = (n: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
 const getVoucherStatus = (v: Voucher): "expired" | "active" | "inactive" => {
   if (isPast(new Date(v.validTo))) return "expired";
@@ -346,10 +344,10 @@ export default function AdminVouchers() {
                 </TableCell>
                 <TableCell><TypeBadge type={v.type} /></TableCell>
                 <TableCell className="font-medium">
-                  {v.type === "PERCENTAGE" ? `${v.value}%${v.maxDiscount ? ` (cap ${vnd(v.maxDiscount)})` : ""}` :
-                   v.type === "FIXED_AMOUNT" ? vnd(v.value) : "Free"}
+                  {v.type === "PERCENTAGE" ? `${v.value}%${v.maxDiscount ? ` (cap ${formatVND(v.maxDiscount)})` : ""}` :
+                   v.type === "FIXED_AMOUNT" ? formatVND(v.value) : "Free"}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{vnd(v.minOrderValue ?? 0)}</TableCell>
+                <TableCell className="text-muted-foreground">{formatVND(v.minOrderValue ?? 0)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
                   {v.validFrom}<br /><span className="text-xs">{"\u2192"} {v.validTo}</span>
                 </TableCell>

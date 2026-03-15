@@ -6,7 +6,7 @@ import {
   Loader2,
   Package,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -179,10 +179,6 @@ const MOCK_PENDING: PendingProduct[] = [
 ];
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatVND(n: number) {
-  return "₫ " + n.toLocaleString("en-US");
-}
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();

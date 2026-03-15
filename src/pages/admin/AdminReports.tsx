@@ -7,7 +7,7 @@ import {
   Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
@@ -41,8 +41,6 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
-const vnd = (n: number) => `₫${n.toLocaleString("en-US")}`;
-
 const vndCompact = (n: number) => {
   if (n >= 1_000_000_000) return `₫${(n / 1_000_000_000).toFixed(1)}B`;
   if (n >= 1_000_000) return `₫${(n / 1_000_000).toFixed(0)}M`;
@@ -116,7 +114,7 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
     <div className="rounded-lg border bg-background p-3 shadow-md text-xs">
       <p className="font-semibold mb-1 text-foreground">{label}</p>
       {payload.map((p, i) => (
-        <p key={i} style={{ color: p.color }}>{p.name}: {typeof p.value === "number" && p.value > 10000 ? vnd(p.value) : p.value}</p>
+        <p key={i} style={{ color: p.color }}>{p.name}: {typeof p.value === "number" && p.value > 10000 ? formatVND(p.value) : p.value}</p>
       ))}
     </div>
   );
@@ -232,8 +230,8 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label="Tong doanh thu" value={vnd(totalRevenue)} sub={revenueGrowth > 0 ? `+${revenueGrowth.toFixed(1)}% so voi ky truoc` : `${revenueGrowth.toFixed(1)}% so voi ky truoc`} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
-              <KpiCard label="Gia tri don TB" value={vnd(avgOrderValue)} sub="Dua tren thang hien tai" />
+              <KpiCard label="Tong doanh thu" value={formatVND(totalRevenue)} sub={revenueGrowth > 0 ? `+${revenueGrowth.toFixed(1)}% so voi ky truoc` : `${revenueGrowth.toFixed(1)}% so voi ky truoc`} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
+              <KpiCard label="Gia tri don TB" value={formatVND(avgOrderValue)} sub="Dua tren thang hien tai" />
               <KpiCard label="Tang truong DT" value={`${revenueGrowth >= 0 ? "+" : ""}${revenueGrowth.toFixed(1)}%`} sub="So voi thang truoc" subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
             </div>
           )}
@@ -302,7 +300,7 @@ export default function AdminReports() {
                     {top5Days.map((d, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{d.date}</TableCell>
-                        <TableCell className="text-right text-sm">{vnd(d.revenue)}</TableCell>
+                        <TableCell className="text-right text-sm">{formatVND(d.revenue)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -326,7 +324,7 @@ export default function AdminReports() {
               <KpiCard
                 label="Tong don vi ban"
                 value={(topSelling ?? []).reduce((s, p) => s + p.totalQuantity, 0).toLocaleString()}
-                sub={vnd((topSelling ?? []).reduce((s, p) => s + p.totalRevenue, 0))}
+                sub={formatVND((topSelling ?? []).reduce((s, p) => s + p.totalRevenue, 0))}
               />
               <KpiCard
                 label="Trang thai san pham"
@@ -392,7 +390,7 @@ export default function AdminReports() {
                     <TableRow key={i}>
                       <TableCell className="font-medium text-sm">{p.productName}</TableCell>
                       <TableCell className="text-right">{p.totalQuantity}</TableCell>
-                      <TableCell className="text-right text-sm">{vnd(p.totalRevenue)}</TableCell>
+                      <TableCell className="text-right text-sm">{formatVND(p.totalRevenue)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -506,7 +504,7 @@ export default function AdminReports() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <KpiCard label="Tong khach hang" value={(dashboard?.totalCustomers ?? 0).toLocaleString()} sub="Khach hang da dang ky" />
               <KpiCard label="Tong don hang" value={(dashboard?.totalOrders ?? 0).toLocaleString()} sub="Don hang trong he thong" />
-              <KpiCard label="Doanh thu TB / khach" value={vnd(dashboard?.totalCustomers ? Math.round(totalRevenue / dashboard.totalCustomers) : 0)} sub="Doanh thu trung binh" />
+              <KpiCard label="Doanh thu TB / khach" value={formatVND(dashboard?.totalCustomers ? Math.round(totalRevenue / dashboard.totalCustomers) : 0)} sub="Doanh thu trung binh" />
             </div>
           )}
 

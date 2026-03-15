@@ -1,26 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbSeparator
-} from "@/components/ui/breadcrumb";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Ruler from "lucide-react/dist/esm/icons/ruler";
 import Sparkles from "lucide-react/dist/esm/icons/sparkles";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import SizeChartDialog from "./SizeChartDialog";
 import type { Product } from "@/types/api.types";
-
-function formatPrice(price: number) {
-  return `₫${price.toLocaleString("en-US")}`;
-}
 
 const METAL_OPTIONS = [
   { value: "vang-14k", label: "Vàng 14K", color: "#D4AF37" },
@@ -102,74 +91,28 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb - Show only on desktop */}
-      <div className="hidden lg:block">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/">Trang chủ</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            {product.category && (
-              <>
-                <BreadcrumbItem>
-                  <BreadcrumbLink asChild>
-                    <Link to={`/category/${product.category.slug}`}>
-                      {product.category.name}
-                    </Link>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-              </>
-            )}
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
-
-      {/* Concierge link */}
-      <div className="border border-border/60 px-4 py-3">
-        <p className="text-sm font-light text-muted-foreground">
-          Liên hệ tư vấn viên riêng:{" "}
-          <Link
-            to="/about/customer-care"
-            className="underline underline-offset-4 hover:text-foreground transition-colors"
-          >
-            Đặt lịch hẹn
-          </Link>
-        </p>
-      </div>
 
       {/* Product title and price — stacked */}
-      <div className="space-y-2">
-        <h1 className="text-2xl md:text-3xl font-serif font-normal text-foreground">
+      <div className="space-y-3">
+        
+        <h1 className="text-sm md:text-xl font-sans font-normal text-foreground">
           {product.name}
         </h1>
-        <div className="flex items-baseline gap-3 mt-2">
-          <p className="text-xl font-light text-foreground">
-            {formatPrice(displayPrice)}
+        <div className="flex items-baseline gap-3 pt-1">
+          <p className="text-2xl font-semibold text-foreground">
+            {formatVND(displayPrice)}
           </p>
           {hasDiscount && (
             <p className="text-sm font-light text-muted-foreground line-through">
-              {formatPrice(product.price)}
+              {formatVND(product.price)}
             </p>
           )}
         </div>
       </div>
 
-      {/* Try It On button */}
-      <Button
-        className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
-        onClick={() => toast.info("Tính năng thử trực tiếp sẽ sớm ra mắt!")}
-      >
-        <Sparkles className="h-4 w-4 mr-2" />
-        Thử Trực Tiếp
-      </Button>
+      
 
-      {/* Installment info */}
-      <p className="text-sm font-light text-muted-foreground">
-        Trả góp 0% — chỉ từ {formatPrice(Math.round(displayPrice / 12))}/tháng
-      </p>
+      
 
       {/* Metal type selector */}
       <div className="space-y-3">

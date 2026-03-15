@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import Heart from "lucide-react/dist/esm/icons/heart";
 import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,9 +11,6 @@ import Footer from "@/components/footer/Footer";
 import { useWishlist, useRemoveFromWishlist } from "@/hooks/useWishlistQueries";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
-
-const formatPrice = (price: number) =>
-  `₫${price.toLocaleString("en-US")}`;
 
 function getPrimaryImage(images: { url: string; isPrimary: boolean }[]): string {
   const primary = images.find((img) => img.isPrimary);
@@ -158,7 +155,7 @@ export default function Wishlist() {
                       {product.name}
                     </p>
                     <p className="text-sm font-light text-[hsl(var(--gold))]">
-                      {formatPrice(displayPrice)}
+                      {formatVND(displayPrice)}
                     </p>
                   </div>
 

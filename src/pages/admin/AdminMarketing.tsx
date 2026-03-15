@@ -13,7 +13,7 @@ import {
   BarChart2,
   Users,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -87,13 +87,13 @@ function bannerToCampaign(b: Banner): CampaignItem {
 }
 
 function voucherToCampaign(v: Voucher): CampaignItem {
-  const typeLabel = v.type === "PERCENTAGE" ? `${v.value}% off` : v.type === "FREE_SHIPPING" ? "Free shipping" : `₫${v.value.toLocaleString("en-US")} off`;
+  const typeLabel = v.type === "PERCENTAGE" ? `${v.value}% off` : v.type === "FREE_SHIPPING" ? "Free shipping" : `${formatVND(v.value)} off`;
   return {
     id: `voucher-${v.id}`,
     name: v.code,
     kind: "voucher",
     isActive: v.isActive,
-    detail: typeLabel + (v.minOrderValue ? ` (min ₫${v.minOrderValue.toLocaleString("en-US")})` : ""),
+    detail: typeLabel + (v.minOrderValue ? ` (min ${formatVND(v.minOrderValue)})` : ""),
     date: v.validFrom,
     raw: v,
   };

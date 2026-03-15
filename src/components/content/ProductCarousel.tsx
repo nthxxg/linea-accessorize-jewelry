@@ -9,11 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "react-router-dom";
 import type { ProductListItem } from "@/types/api.types";
-
-function formatPrice(price: number, discountPrice?: number | null) {
-  const display = discountPrice ?? price;
-  return `₫${display.toLocaleString("en-US")}`;
-}
+import { formatVND } from "@/lib/utils";
 
 function getPrimaryImage(images: ProductListItem["images"]): string {
   const primary = images.find((img) => img.isPrimary);
@@ -119,7 +115,7 @@ const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) =
                             {product.name}
                           </h3>
                           <p className="text-sm font-light text-foreground">
-                            {formatPrice(product.price, product.discountPrice)}
+                            {formatVND(product.discountPrice ?? product.price)}
                           </p>
                         </div>
                       </div>

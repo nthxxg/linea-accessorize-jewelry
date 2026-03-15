@@ -28,7 +28,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Slider } from "@/components/ui/slider";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { useProducts, useCategories, useBrands } from "@/hooks/useProductQueries";
 import type { ProductListItem } from "@/types/api.types";
 
@@ -49,10 +49,6 @@ const PRICE_MAX  = 5_000_000;
 const PAGE_SIZE  = 12;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 function highlightKeyword(text: string, keyword: string) {
   if (!keyword.trim()) return <>{text}</>;

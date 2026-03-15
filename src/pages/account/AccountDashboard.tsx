@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useMyOrders } from "@/hooks/useAccountQueries";
 import { toast } from "sonner";
@@ -224,7 +224,7 @@ export default function AccountDashboard() {
                   <div className="flex items-center gap-4 shrink-0">
                     <StatusBadge status={order.orderStatus} />
                     <p className="text-sm font-sans text-foreground w-16 text-right">
-                      ${order.finalAmount.toFixed(2)}
+                      {formatVND(order.finalAmount)}
                     </p>
                     <Link
                       to={`/account/orders/${order.id}`}

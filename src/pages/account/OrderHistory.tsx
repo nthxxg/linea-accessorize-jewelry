@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { toast } from "sonner";
 import { useMyOrders } from "@/hooks/useAccountQueries";
 import type { Order, OrderStatus } from "@/types/api.types";
@@ -45,10 +45,6 @@ function formatDate(iso: string) {
     month: "short",
     day: "numeric",
   });
-}
-
-function formatCurrency(amount: number) {
-  return `$${amount.toFixed(2)}`;
 }
 
 function getItemsSummary(items: Order["items"]) {
@@ -255,7 +251,7 @@ export default function OrderHistory() {
                       {getItemsSummary(order.items)}
                     </TableCell>
                     <TableCell className="text-sm text-right font-medium">
-                      {formatCurrency(order.finalAmount)}
+                      {formatVND(order.finalAmount)}
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={order.orderStatus} />
@@ -303,7 +299,7 @@ export default function OrderHistory() {
                     {getItemsSummary(order.items)}
                   </p>
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium">{formatCurrency(order.finalAmount)}</p>
+                    <p className="text-sm font-medium">{formatVND(order.finalAmount)}</p>
                     <div className="flex gap-2">
                       <ReorderButton
                         orderId={order.id}

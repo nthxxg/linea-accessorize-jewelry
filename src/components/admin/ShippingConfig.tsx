@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -119,8 +119,6 @@ const INITIAL_CARRIERS: ShippingCarrier[] = [
 ];
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
-
-const formatVND = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
 function GoldSaveButton({ saving, onClick, label = "Save", fullWidth = false }: {
   saving: boolean; onClick: () => void; label?: string; fullWidth?: boolean;
@@ -314,7 +312,7 @@ export function ShippingConfig() {
                   <td className="px-4 py-3 text-muted-foreground text-xs max-w-[200px]">
                     {truncateRegions(zone.regions)}
                   </td>
-                  <td className="px-4 py-3">₫{formatVND(zone.baseRate)}</td>
+                  <td className="px-4 py-3">{formatVND(zone.baseRate)}</td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {zone.estimatedDaysMin}–{zone.estimatedDaysMax} days
                   </td>
@@ -550,7 +548,7 @@ export function ShippingConfig() {
                         />
                       </td>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                        ₫{formatVND(override?.threshold ?? zone.freeShippingThreshold)} threshold
+                        {formatVND(override?.threshold ?? zone.freeShippingThreshold)} threshold
                       </td>
                     </tr>
                   );

@@ -13,7 +13,7 @@ import { PrintDocuments } from "@/components/admin/PrintDocuments";
 import type { PrintableOrder } from "@/components/admin/PrintDocuments";
 import { RefundDialog } from "@/components/admin/RefundDialog";
 import type { RefundData } from "@/components/admin/RefundDialog";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -98,10 +98,6 @@ const TABS: { value: TabStatus; label: string }[] = [
   { value: "RETURN_REQUESTED", label: "Return Requested" },
   { value: "RETURNED",         label: "Returned" },
 ];
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

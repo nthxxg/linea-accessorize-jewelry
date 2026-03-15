@@ -2,6 +2,7 @@ import { X, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import type { CartItem } from "@/types/api.types";
+import { formatVND } from "@/lib/utils";
 
 interface ShoppingBagProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ const ShoppingBag = ({ isOpen, onClose, cartItems, updateQuantity, onViewFavorit
                           <h3 className="text-sm font-medium text-foreground">{item.name}</h3>
                         </div>
                         <p className="text-sm font-light text-foreground">
-                          €{(item.discountPrice ?? item.price).toLocaleString()}
+                          {formatVND(item.discountPrice ?? item.price)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 mt-3">
@@ -118,7 +119,7 @@ const ShoppingBag = ({ isOpen, onClose, cartItems, updateQuantity, onViewFavorit
               <div className="border-t border-border pt-6 space-y-4">
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-light text-foreground">Tạm Tính</span>
-                  <span className="text-sm font-medium text-foreground">€{subtotal.toLocaleString('en-EU', { minimumFractionDigits: 2 })}</span>
+                  <span className="text-sm font-medium text-foreground">{formatVND(subtotal)}</span>
                 </div>
                 
                 <p className="text-xs text-muted-foreground">

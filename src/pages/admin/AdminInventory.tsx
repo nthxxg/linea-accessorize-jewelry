@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, formatVND } from "@/lib/utils";
 import {
   useInventory,
   useLowStock,
@@ -45,8 +45,6 @@ interface GRN {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const vnd = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 const stockStatus = (item: InventoryItem) => {
   if (item.stockQuantity === 0) return "out";
@@ -277,7 +275,7 @@ export default function AdminInventory() {
               </div>
               <div className="rounded-lg border border-border bg-card p-4 space-y-1">
                 <div className="flex items-center gap-2 text-muted-foreground text-sm"><DollarSign size={15} /> Inventory Value</div>
-                <p className="text-lg font-bold text-foreground">{vnd(totalValue)}</p>
+                <p className="text-lg font-bold text-foreground">{formatVND(totalValue)}</p>
                 <p className="text-xs text-muted-foreground">Est. cost value</p>
               </div>
             </div>
@@ -450,7 +448,7 @@ export default function AdminInventory() {
                         <TableCell>
                           <Input type="number" min={0} className="h-8 text-sm text-right" value={row.unitCost} onChange={e => updateGrnRow(row.id, "unitCost", Math.max(0, Number(e.target.value)))} />
                         </TableCell>
-                        <TableCell className="text-right text-sm font-medium">{vnd(row.qty * row.unitCost)}</TableCell>
+                        <TableCell className="text-right text-sm font-medium">{formatVND(row.qty * row.unitCost)}</TableCell>
                         <TableCell>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeGrnRow(row.id)} disabled={grnItems.length === 1}>
                             <Trash2 size={14} />
@@ -475,7 +473,7 @@ export default function AdminInventory() {
               <div className="flex flex-col justify-end">
                 <div className="rounded-lg border border-border bg-muted/30 p-4 text-right">
                   <p className="text-sm text-muted-foreground mb-1">Total Cost</p>
-                  <p className="text-2xl font-bold text-foreground">{vnd(grnTotal)}</p>
+                  <p className="text-2xl font-bold text-foreground">{formatVND(grnTotal)}</p>
                 </div>
               </div>
             </div>
@@ -526,7 +524,7 @@ export default function AdminInventory() {
                     <TableCell className="text-muted-foreground text-sm">{g.date}</TableCell>
                     <TableCell className="font-medium">{g.supplierName}</TableCell>
                     <TableCell className="text-right">{g.items.length}</TableCell>
-                    <TableCell className="text-right font-medium">{vnd(g.totalCost)}</TableCell>
+                    <TableCell className="text-right font-medium">{formatVND(g.totalCost)}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{g.createdBy}</TableCell>
                     <TableCell><GrnStatusBadge status={g.status} /></TableCell>
                     <TableCell className="text-right">
@@ -578,8 +576,8 @@ export default function AdminInventory() {
                           <TableCell className="font-medium">{prod?.productName ?? item.productId}</TableCell>
                           <TableCell className="text-muted-foreground">{item.variantLabel || "\u2014"}</TableCell>
                           <TableCell className="text-right">{item.qty}</TableCell>
-                          <TableCell className="text-right">{vnd(item.unitCost)}</TableCell>
-                          <TableCell className="text-right font-medium">{vnd(item.qty * item.unitCost)}</TableCell>
+                          <TableCell className="text-right">{formatVND(item.unitCost)}</TableCell>
+                          <TableCell className="text-right font-medium">{formatVND(item.qty * item.unitCost)}</TableCell>
                         </TableRow>
                       );
                     })}
@@ -597,7 +595,7 @@ export default function AdminInventory() {
               <div className="flex justify-end">
                 <div className="rounded-lg border border-border bg-muted/30 px-6 py-3 text-right">
                   <p className="text-xs text-muted-foreground mb-0.5">Total Cost</p>
-                  <p className="text-xl font-bold text-foreground">{vnd(viewingGrn.totalCost)}</p>
+                  <p className="text-xl font-bold text-foreground">{formatVND(viewingGrn.totalCost)}</p>
                 </div>
               </div>
             </div>

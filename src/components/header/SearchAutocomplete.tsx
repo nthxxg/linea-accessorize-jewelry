@@ -8,6 +8,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
+import { formatVND } from "@/lib/utils";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -56,10 +57,6 @@ const POPULAR_TERMS: SearchSuggestion[] = [
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatVND(n: number) {
-  return "₫" + n.toLocaleString("en-US");
-}
 
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   if (!keyword.trim()) return <span>{text}</span>;

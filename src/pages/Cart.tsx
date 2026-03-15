@@ -8,6 +8,7 @@ import Footer from "@/components/footer/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { formatVND } from "@/lib/utils";
 import type { CartItem } from "@/types/api.types";
 
 const MOCK_ITEMS: CartItem[] = [
@@ -45,8 +46,6 @@ const MOCK_ITEMS: CartItem[] = [
     maxStock: 3,
   },
 ];
-
-const formatVND = (n: number) => `₫${n.toLocaleString("en-US")}`;
 
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>(MOCK_ITEMS);

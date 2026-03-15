@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { formatVND } from "@/lib/utils";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { Button } from "@/components/ui/button";
@@ -155,13 +156,6 @@ const COLOR_SWATCHES: Record<string, string> = {
   Black: "#1A1A1A",
   White: "#F5F5F5",
 };
-
-function formatVND(n: number) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(n);
-}
 
 function StarRow({ rating }: { rating: number }) {
   const filled = Math.round(rating);

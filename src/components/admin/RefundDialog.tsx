@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatVND } from "@/lib/utils";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -50,10 +51,6 @@ export interface RefundDialogProps {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
-
-function formatVND(n: number) {
-  return `₫${n.toLocaleString("en-US")}`;
-}
 
 const PAYMENT_LABELS: Record<"COD" | "VNPAY" | "BANK_TRANSFER", string> = {
   COD: "Cash on Delivery",
