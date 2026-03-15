@@ -74,7 +74,7 @@ const ProductDetail = () => {
           <ProductDetailSkeleton />
         ) : product ? (
           <>
-            <section className="w-full px-6">
+            <section className="w-full px-6 max-w-[1400px] mx-auto">
               {/* Breadcrumb - Show above image on smaller screens */}
               <div className="lg:hidden mb-6">
                 <Breadcrumb>
