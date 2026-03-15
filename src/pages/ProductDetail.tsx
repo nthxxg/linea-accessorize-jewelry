@@ -126,9 +126,9 @@ const ProductDetail = () => {
             {categoryProducts?.data && categoryProducts.data.length > 0 && product.category && (
               <section className="w-full">
                 <div className="mb-4 px-6">
-                  <h2 className="text-sm font-light text-foreground">
-                    Our other {product.category.name}
-                  </h2>
+                   <h2 className="text-sm font-light text-foreground">
+                     {product.category.name} khác của chúng tôi
+                   </h2>
                 </div>
                 <ProductCarousel products={categoryProducts.data} isLoading={categoryLoading} />
               </section>
