@@ -17,12 +17,12 @@ import {
 import { useProduct, useRelatedProducts, useProducts } from "@/hooks/useProductQueries";
 
 const ProductDetailSkeleton = () => (
-  <section className="w-full px-6">
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+  <section className="w-full px-6 max-w-[1400px] mx-auto">
+    <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-0">
       <div className="space-y-4">
-        <Skeleton className="aspect-square w-full" />
+        <Skeleton className="aspect-[4/5] w-full" />
       </div>
-      <div className="lg:pl-12 mt-8 lg:mt-0 space-y-6">
+      <div className="lg:pl-16 mt-8 lg:mt-0 space-y-6">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-6 w-24" />
