@@ -18,9 +18,9 @@ import { useProduct, useRelatedProducts, useProducts } from "@/hooks/useProductQ
 
 const ProductDetailSkeleton = () => (
   <section className="w-full px-6 max-w-[1400px] mx-auto">
-    <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-0">
+    <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-0">
       <div className="space-y-4">
-        <Skeleton className="aspect-[4/5] w-full" />
+        <Skeleton className="aspect-square w-full" />
       </div>
       <div className="lg:pl-16 mt-8 lg:mt-0 space-y-6">
         <Skeleton className="h-4 w-32" />
@@ -75,39 +75,34 @@ const ProductDetail = () => {
         ) : product ? (
           <>
             <section className="w-full px-6 max-w-[1400px] mx-auto">
-              {/* Breadcrumb - Show above image on smaller screens */}
-              <div className="lg:hidden mb-6">
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    <BreadcrumbItem>
-                      <BreadcrumbLink asChild>
-                        <Link to="/">Home</Link>
-                      </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator />
-                    {product.category && (
-                      <>
+              <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-0 lg:gap-x-16">
+                {/* Image column — breadcrumb above image, left-aligned */}
+                <div>
+                  <div className="mb-3">
+                    <Breadcrumb>
+                      <BreadcrumbList>
                         <BreadcrumbItem>
                           <BreadcrumbLink asChild>
-                            <Link to={`/category/${product.category.slug}`}>
-                              {product.category.name}
-                            </Link>
+                            <Link to="/">Trang chủ</Link>
                           </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator />
-                      </>
-                    )}
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>{product.name}</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-              </div>
+                        {product.category && (
+                          <BreadcrumbItem>
+                            <BreadcrumbLink asChild>
+                              <Link to={`/category/${product.category.slug}`}>
+                                {product.category.name}
+                              </Link>
+                            </BreadcrumbLink>
+                          </BreadcrumbItem>
+                        )}
+                      </BreadcrumbList>
+                    </Breadcrumb>
+                  </div>
+                  <ProductImageGallery images={product.images ?? []} productName={product.name} />
+                </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-0">
-                <ProductImageGallery images={product.images ?? []} productName={product.name} />
-
-                <div className="lg:pl-16 mt-8 lg:mt-0 lg:sticky lg:top-8 lg:h-fit">
+                <div className="mt-8 lg:mt-0 lg:pl-8 lg:pt-16 lg:sticky lg:top-8 lg:h-fit">
                   <ProductInfo product={product} />
                   <ProductDescription product={product} />
                 </div>
