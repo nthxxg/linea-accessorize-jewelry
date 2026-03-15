@@ -117,7 +117,7 @@ const ProductDetail = () => {
             {relatedProducts && relatedProducts.length > 0 && (
               <section className="w-full mt-16 lg:mt-24">
                 <div className="mb-4 px-6">
-                  <h2 className="text-sm font-light text-foreground">You might also like</h2>
+                  <h2 className="text-sm font-light text-foreground">Bạn cũng có thể thích</h2>
                 </div>
                 <ProductCarousel products={relatedProducts} isLoading={relatedLoading} />
               </section>
