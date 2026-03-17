@@ -166,10 +166,10 @@ export default function ChangePassword() {
                 name="newPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>New Password</FormLabel>
+                    <FormLabel>Mật khẩu mới</FormLabel>
                     <FormControl>
                       <PasswordInput
-                        placeholder="Min. 8 characters"
+                        placeholder="Tối thiểu 8 ký tự"
                         className="rounded-xl h-11"
                         {...field}
                       />
@@ -208,10 +208,10 @@ export default function ChangePassword() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirm New Password</FormLabel>
+                    <FormLabel>Xác nhận mật khẩu mới</FormLabel>
                     <FormControl>
                       <PasswordInput
-                        placeholder="Re-enter new password"
+                        placeholder="Nhập lại mật khẩu mới"
                         className="rounded-xl h-11"
                         {...field}
                       />
@@ -229,7 +229,7 @@ export default function ChangePassword() {
                 disabled={changePassword.isPending}
               >
                 {changePassword.isPending && <Loader2 size={16} className="mr-2 animate-spin" />}
-                {changePassword.isPending ? "Saving…" : "Save New Password"}
+                {changePassword.isPending ? "Saving…" : "Lưu thay đổi"}
               </Button>
 
               {/* Cancel */}
@@ -239,7 +239,7 @@ export default function ChangePassword() {
                   className="text-sm text-muted-foreground hover:underline transition-colors"
                   onClick={() => { form.reset(); setServerError(null); }}
                 >
-                  Cancel
+                  Hủy
                 </button>
               </div>
             </form>
