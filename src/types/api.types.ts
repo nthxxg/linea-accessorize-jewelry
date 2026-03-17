@@ -85,6 +85,7 @@ export interface RegisterPayload {
 export interface ProductImage {
   id: string;
   url: string;
+  publicId?: string | null;
   altText?: string | null;
   isPrimary: boolean;
   displayOrder: number;
@@ -107,6 +108,8 @@ export interface Product {
   weight?: number | null;
   status: ProductStatus;
   isFeatured: boolean;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   categoryId: string;
   brandId?: string | null;
   createdAt: string;

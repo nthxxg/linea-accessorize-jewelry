@@ -63,6 +63,7 @@ export interface AdminProductParams {
 
 export interface ProductImageInput {
   url: string;
+  publicId?: string;
   altText?: string;
   isPrimary?: boolean;
   displayOrder?: number;
@@ -89,6 +90,8 @@ export interface CreateProductPayload {
   weight?: number;
   status?: string;
   isFeatured?: boolean;
+  metaTitle?: string;
+  metaDescription?: string;
   categoryId: string;
   brandId?: string;
   images?: ProductImageInput[];

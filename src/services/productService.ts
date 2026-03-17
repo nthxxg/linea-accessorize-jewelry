@@ -36,6 +36,7 @@ export interface ProductQueryParams {
   material?: string;
   color?: string;
   isFeatured?: boolean;
+  excludeId?: string;
 }
 
 // ─── Product API ────────────────────────────────────────────
