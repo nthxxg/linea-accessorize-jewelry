@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const imageSchema = z.object({
   url: z.string().url('Invalid image URL'),
+  publicId: z.string().optional(),
   altText: z.string().optional(),
   isPrimary: z.boolean().optional(),
   displayOrder: z.number().int().optional(),
@@ -27,6 +28,8 @@ export const createProductSchema = z.object({
     material: z.string().optional(),
     status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']).optional(),
     isFeatured: z.boolean().optional(),
+    metaTitle: z.string().max(60).optional(),
+    metaDescription: z.string().max(160).optional(),
     images: z.array(imageSchema).optional(),
   }),
 });
@@ -54,6 +57,8 @@ export const updateProductSchema = z.object({
     material: z.string().optional(),
     status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']).optional(),
     isFeatured: z.boolean().optional(),
+    metaTitle: z.string().max(60).optional(),
+    metaDescription: z.string().max(160).optional(),
     images: z.array(imageSchema).optional(),
   }),
 });
@@ -70,5 +75,6 @@ export const listProductsSchema = z.object({
     maxPrice: z.string().optional(),
     status: z.string().optional(),
     isFeatured: z.string().optional(),
+    excludeId: z.string().optional(),
   }),
 });

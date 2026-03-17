@@ -1,10 +1,12 @@
 import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
+import { deleteCloudinaryImage } from '../middlewares/upload.js';
 import { Prisma, ProductStatus } from '@prisma/client';
 
 interface ImageInput {
   url: string;
+  publicId?: string;
   altText?: string;
   isPrimary?: boolean;
   displayOrder?: number;
@@ -29,23 +31,21 @@ export const createProduct = async (data: {
   material?: string;
   status?: ProductStatus;
   isFeatured?: boolean;
+  metaTitle?: string;
+  metaDescription?: string;
   images?: ImageInput[];
 }) => {
-  const existing = await prisma.product.findUnique({ where: { slug: data.slug } });
+  const [existing, category, brand, skuExists] = await Promise.all([
+    prisma.product.findUnique({ where: { slug: data.slug } }),
+    prisma.category.findUnique({ where: { id: data.categoryId } }),
+    data.brandId ? prisma.brand.findUnique({ where: { id: data.brandId } }) : null,
+    data.sku ? prisma.product.findUnique({ where: { sku: data.sku } }) : null,
+  ]);
+
   if (existing) throw ApiError.badRequest('Product slug already exists');
-
-  const category = await prisma.category.findUnique({ where: { id: data.categoryId } });
   if (!category) throw ApiError.badRequest('Category not found');
-
-  if (data.brandId) {
-    const brand = await prisma.brand.findUnique({ where: { id: data.brandId } });
-    if (!brand) throw ApiError.badRequest('Brand not found');
-  }
-
-  if (data.sku) {
-    const skuExists = await prisma.product.findUnique({ where: { sku: data.sku } });
-    if (skuExists) throw ApiError.badRequest('SKU already exists');
-  }
+  if (data.brandId && !brand) throw ApiError.badRequest('Brand not found');
+  if (data.sku && skuExists) throw ApiError.badRequest('SKU already exists');
 
   const { images, ...productData } = data;
 
@@ -85,6 +85,8 @@ export const updateProduct = async (
     material?: string;
     status?: ProductStatus;
     isFeatured?: boolean;
+    metaTitle?: string;
+    metaDescription?: string;
     images?: ImageInput[];
   },
 ) => {
@@ -120,17 +122,35 @@ export const updateProduct = async (
   // Replace images in a transaction if provided
   if (images) {
     return prisma.$transaction(async (tx) => {
+      // Fetch old images for Cloudinary cleanup
+      const oldImages = await tx.productImage.findMany({
+        where: { productId: id },
+        select: { publicId: true },
+      });
+
       await tx.productImage.deleteMany({ where: { productId: id } });
       if (images.length > 0) {
         await tx.productImage.createMany({
           data: images.map((img) => ({ ...img, productId: id })),
         });
       }
-      return tx.product.update({
+
+      const updated = await tx.product.update({
         where: { id },
         data: updateData,
         include: { images: true, category: true, brand: true },
       });
+
+      // Only delete images from Cloudinary that are not being retained
+      const newPublicIds = new Set(
+        images.filter((img) => img.publicId).map((img) => img.publicId),
+      );
+      const deletePromises = oldImages
+        .filter((img) => img.publicId && !newPublicIds.has(img.publicId))
+        .map((img) => deleteCloudinaryImage(img.publicId!).catch(() => {}));
+      if (deletePromises.length > 0) await Promise.all(deletePromises);
+
+      return updated;
     });
   }
 
@@ -191,17 +211,28 @@ export const getRelatedProducts = async (slug: string, limit = 8) => {
   });
   if (!product) throw ApiError.notFound('Product not found');
 
-  return prisma.product.findMany({
+  const data = await prisma.product.findMany({
     where: {
       categoryId: product.categoryId,
       id: { not: product.id },
       status: 'ACTIVE',
     },
     include: {
-      images: { where: { isPrimary: true }, take: 1 },
+      images: true,
+      category: { select: { id: true, name: true, slug: true } },
       reviews: { select: { rating: true } },
     },
     take: limit,
+  });
+
+  return data.map((p) => {
+    const totalReviews = p.reviews.length;
+    const averageRating =
+      totalReviews > 0
+        ? Math.round((p.reviews.reduce((s, r) => s + r.rating, 0) / totalReviews) * 10) / 10
+        : 0;
+    const { reviews, ...rest } = p;
+    return { ...rest, averageRating, totalReviews };
   });
 };
 
@@ -216,6 +247,7 @@ export const listProducts = async (query: {
   maxPrice?: string;
   status?: string;
   isFeatured?: string;
+  excludeId?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -255,6 +287,8 @@ export const listProducts = async (query: {
 
   if (query.isFeatured === 'true') where.isFeatured = true;
 
+  if (query.excludeId) where.id = { not: query.excludeId };
+
   const orderBy = parseSort(query.sort) || { createdAt: 'desc' as const };
 
   const [data, total] = await Promise.all([
@@ -264,7 +298,7 @@ export const listProducts = async (query: {
       skip,
       take,
       include: {
-        images: { where: { isPrimary: true }, take: 1 },
+        images: true,
         category: { select: { id: true, name: true, slug: true } },
         brand: { select: { id: true, name: true, slug: true } },
         reviews: { select: { rating: true } },
