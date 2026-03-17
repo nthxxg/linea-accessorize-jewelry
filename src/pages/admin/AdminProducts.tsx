@@ -1,5 +1,7 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
+import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
+import { getErrorMessage } from "@/services/apiClient";
 import {
   Plus,
   Search,
@@ -59,24 +61,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {
   useAdminProducts,
+  useAdminProduct,
   useCreateProduct,
   useUpdateProduct,
   useDeleteProduct,
 } from "@/hooks/useAdminQueries";
 import { useCategories, useBrands } from "@/hooks/useProductQueries";
-import type { ProductListItem } from "@/types/api.types";
+import type { ProductListItem, Product } from "@/types/api.types";
 import type { AdminProductParams, CreateProductPayload, ProductImageInput } from "@/services/adminService";
 import { adminService } from "@/services/adminService";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Variant {
-  id: string;
-  size: string;
-  material: string;
-  additionalPrice: string;
-  stock: string;
-}
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -143,39 +136,71 @@ function TableSkeleton() {
 
 interface ProductDialogProps {
   open: boolean;
-  product: ProductListItem | null;
+  product: Product | null;
+  productId: string | null;
   categories: { id: string; name: string }[];
   brands: { id: string; name: string }[];
   onClose: () => void;
-  onSave: (payload: CreateProductPayload, id?: string) => void;
+  onSave: (payload: CreateProductPayload, id?: string) => Promise<void>;
   saving: boolean;
 }
 
-function ProductDialog({ open, product, categories, brands, onClose, onSave, saving }: ProductDialogProps) {
-  const isEdit = !!product;
+function ProductDialog({ open, product, productId, categories, brands, onClose, onSave, saving }: ProductDialogProps) {
+  const isEdit = !!productId;
+  const isLoading = isEdit && !product;
   const [name, setName] = useState(product?.name ?? "");
-  const [description, setDescription] = useState("");
-  const [categoryId, setCategoryId] = useState(product?.category?.id ?? "");
-  const [brandId, setBrandId] = useState(product?.brand?.id ?? "");
+  const [description, setDescription] = useState(product?.description ?? "");
+  const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
+  const [brandId, setBrandId] = useState(product?.brandId ?? "");
   const [active, setActive] = useState(product?.status === "ACTIVE");
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [salePrice, setSalePrice] = useState(product?.discountPrice ? String(product.discountPrice) : "");
   const [stockQuantity, setStockQuantity] = useState(product ? String(product.stockQuantity) : "0");
-  const [sku, setSku] = useState("");
-  const [variants, setVariants] = useState<Variant[]>([]);
-  const [metaTitle, setMetaTitle] = useState(product?.name ?? "");
-  const [metaDesc, setMetaDesc] = useState("");
-  const [slug, setSlug] = useState(product?.slug ?? (product ? product.name.toLowerCase().replace(/\s+/g, "-") : ""));
+  const [sku, setSku] = useState(product?.sku ?? "");
+  const [metaTitle, setMetaTitle] = useState(product?.metaTitle ?? product?.name ?? "");
+  const [metaDesc, setMetaDesc] = useState(product?.metaDescription ?? "");
+  const [slug, setSlug] = useState(product?.slug ?? "");
   const mainImageRef = useRef<HTMLInputElement>(null);
   const primaryImage = product?.images?.find((img) => img.isPrimary);
   const [mainPreview, setMainPreview] = useState<string | null>(primaryImage?.url ?? null);
+  const [mainPublicId, setMainPublicId] = useState<string | null>(primaryImage?.publicId ?? null);
   const [mainFile, setMainFile] = useState<File | null>(null);
-  const [galleryPreviews, setGalleryPreviews] = useState<string[]>(
-    () => product?.images?.filter(img => !img.isPrimary).map(img => img.url) ?? []
+
+  interface GalleryItem { preview: string; publicId: string | null; file: File | null }
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(
+    () => (product?.images?.filter(img => !img.isPrimary) ?? []).map(img => ({
+      preview: img.url,
+      publicId: img.publicId ?? null,
+      file: null,
+    }))
   );
-  const [galleryFiles, setGalleryFiles] = useState<(File | null)[]>(
-    () => (product?.images?.filter(img => !img.isPrimary) ?? []).map(() => null)
-  );
+  useEffect(() => {
+    if (!product) return;
+    setName(product.name ?? "");
+    setDescription(product.description ?? "");
+    setCategoryId(product.categoryId ?? "");
+    setBrandId(product.brandId ?? "");
+    setActive(product.status === "ACTIVE");
+    setPrice(String(product.price));
+    setSalePrice(product.discountPrice ? String(product.discountPrice) : "");
+    setStockQuantity(String(product.stockQuantity));
+    setSku(product.sku ?? "");
+    setMetaTitle(product.metaTitle ?? product.name ?? "");
+    setMetaDesc(product.metaDescription ?? "");
+    setSlug(product.slug ?? "");
+    const primary = product.images?.find((img) => img.isPrimary);
+    setMainPreview(primary?.url ?? null);
+    setMainPublicId(primary?.publicId ?? null);
+    setMainFile(null);
+    setGalleryItems(
+      (product.images?.filter(img => !img.isPrimary) ?? []).map(img => ({
+        preview: img.url,
+        publicId: img.publicId ?? null,
+        file: null,
+      }))
+    );
+  }, [product]);
+
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -186,81 +211,90 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
     setMetaTitle(v);
   };
 
-  const addVariant = () =>
-    setVariants((p) => [...p, { id: Date.now().toString(), size: "", material: "", additionalPrice: "", stock: "" }]);
-
-  const removeVariant = (id: string) => setVariants((p) => p.filter((v) => v.id !== id));
-
-  const updateVariant = (id: string, field: keyof Omit<Variant, "id">, val: string) =>
-    setVariants((p) => p.map((v) => (v.id === id ? { ...v, [field]: val } : v)));
-
   const handleMainImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setMainFile(file);
       setMainPreview(URL.createObjectURL(file));
+      setMainPublicId(null);
     }
   };
 
   const handleGallery = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const newPreviews = files.map((f) => URL.createObjectURL(f));
-    setGalleryPreviews((p) => [...p, ...newPreviews].slice(0, 8));
-    setGalleryFiles((f) => [...f, ...files].slice(0, 8));
+    const newItems: GalleryItem[] = files.map((f) => ({
+      preview: URL.createObjectURL(f),
+      publicId: null,
+      file: f,
+    }));
+    setGalleryItems((prev) => [...prev, ...newItems].slice(0, 8));
     if (galleryRef.current) galleryRef.current.value = "";
   };
 
   const removeGallery = (i: number) => {
-    setGalleryPreviews((p) => p.filter((_, idx) => idx !== i));
-    setGalleryFiles((f) => f.filter((_, idx) => idx !== i));
+    setGalleryItems((prev) => prev.filter((_, idx) => idx !== i));
   };
 
   const handleSave = async () => {
+    if (!name.trim()) { toast.error('Product name is required.'); return; }
+    if (!categoryId) { toast.error('Category is required.'); return; }
+    if (!parseFloat(price) || parseFloat(price) <= 0) { toast.error('Price must be greater than 0.'); return; }
+
     setUploadError(null);
     setUploading(true);
     try {
-      const images: ProductImageInput[] = [];
+      const uploadPromises: Promise<ProductImageInput>[] = [];
 
       if (mainFile) {
-        const result = await adminService.uploadProductImage(mainFile);
-        images.push({ url: result.url, isPrimary: true, displayOrder: 0 });
+        uploadPromises.push(
+          adminService.uploadProductImage(mainFile).then(r => ({
+            url: r.url, publicId: r.publicId, isPrimary: true, displayOrder: 0,
+          }))
+        );
       } else if (mainPreview?.startsWith('http')) {
-        images.push({ url: mainPreview, isPrimary: true, displayOrder: 0 });
+        uploadPromises.push(Promise.resolve({
+          url: mainPreview, publicId: mainPublicId ?? undefined, isPrimary: true, displayOrder: 0,
+        }));
       }
 
-      const galleryResults = await Promise.all(
-        galleryPreviews.map(async (preview, i) => {
-          const file = galleryFiles[i] ?? null;
-          if (file) {
-            const result = await adminService.uploadProductImage(file);
-            return { url: result.url, isPrimary: false, displayOrder: i + 1 };
-          }
-          if (preview.startsWith('http')) {
-            return { url: preview, isPrimary: false, displayOrder: i + 1 };
-          }
-          return null;
-        })
-      );
-      images.push(...galleryResults.filter((r): r is NonNullable<typeof r> => r !== null));
+      galleryItems.forEach((item, i) => {
+        if (item.file) {
+          uploadPromises.push(
+            adminService.uploadProductImage(item.file).then(r => ({
+              url: r.url, publicId: r.publicId, isPrimary: false, displayOrder: i + 1,
+            }))
+          );
+        } else if (item.preview.startsWith('http')) {
+          uploadPromises.push(Promise.resolve({
+            url: item.preview, publicId: item.publicId ?? undefined, isPrimary: false, displayOrder: i + 1,
+          }));
+        }
+      });
+
+      const images = await Promise.all(uploadPromises);
 
       const payload: CreateProductPayload = {
         name,
         slug,
         description,
-        price: parseFloat(price) || 0,
+        price: parseFloat(price),
         discountPrice: salePrice ? parseFloat(salePrice) : undefined,
         stockQuantity: parseInt(stockQuantity) || 0,
         sku: sku || undefined,
         status: active ? "ACTIVE" : "INACTIVE",
         isFeatured: product?.isFeatured ?? false,
+        metaTitle: metaTitle || undefined,
+        metaDescription: metaDesc || undefined,
         categoryId,
         brandId: brandId || undefined,
         images: images.length > 0 ? images : undefined,
       };
 
-      onSave(payload, product?.id);
+      await onSave(payload, productId ?? undefined);
     } catch {
+      toast.error('Image upload failed. Please try again.');
       setUploadError('Image upload failed. Please try again.');
+    } finally {
       setUploading(false);
     }
   };
@@ -274,6 +308,12 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
           </DialogTitle>
         </DialogHeader>
 
+        {isLoading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 size={24} className="animate-spin text-muted-foreground" />
+            <span className="ml-2 text-sm text-muted-foreground">Loading product data...</span>
+          </div>
+        ) : (
         <Tabs defaultValue="basic" className="mt-2">
           <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-auto p-0 gap-0">
             {["basic", "variants", "images", "seo"].map((tab) => (
@@ -350,37 +390,9 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
 
             <Separator />
 
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <Label className="text-sm font-light">Variants</Label>
-                <Button variant="outline" size="sm" onClick={addVariant} className="rounded-none h-8 text-xs gap-1.5">
-                  <Plus size={13} /> Add Variant
-                </Button>
-              </div>
-              {variants.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-6 border-2 border-dashed border-border rounded-none">
-                  No variants yet — click "Add Variant" to get started
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {variants.map((v) => (
-                    <div key={v.id} className="grid grid-cols-4 gap-2 items-center">
-                      <Input value={v.size} onChange={(e) => updateVariant(v.id, "size", e.target.value)} placeholder="Size" className="rounded-none h-8 text-xs" />
-                      <Input value={v.material} onChange={(e) => updateVariant(v.id, "material", e.target.value)} placeholder="Material" className="rounded-none h-8 text-xs" />
-                      <Input value={v.additionalPrice} onChange={(e) => updateVariant(v.id, "additionalPrice", e.target.value)} placeholder="+ Price" type="number" className="rounded-none h-8 text-xs" />
-                      <div className="flex gap-1">
-                        <Input value={v.stock} onChange={(e) => updateVariant(v.id, "stock", e.target.value)} placeholder="Stock" type="number" className="rounded-none h-8 text-xs" />
-                        <button onClick={() => removeVariant(v.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0">
-                          <X size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="grid grid-cols-4 gap-2 text-[10px] text-muted-foreground px-0.5">
-                    <span>Size</span><span>Material</span><span>Extra Price</span><span>Stock</span>
-                  </div>
-                </div>
-              )}
+            <div className="text-center py-8 border-2 border-dashed border-border rounded-none">
+              <p className="text-sm text-muted-foreground">Product variants (size, material, etc.) are coming soon.</p>
+              <p className="text-xs text-muted-foreground mt-1">For now, use the base price and stock quantity on the Basic Info tab.</p>
             </div>
           </TabsContent>
 
@@ -404,7 +416,7 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
                   <>
                     <Upload size={28} className="text-muted-foreground mb-2" />
                     <p className="text-sm text-muted-foreground">Click to upload main image</p>
-                    <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 5MB</p>
+                    <p className="text-xs text-muted-foreground mt-1">PNG, JPG, WebP up to 10MB</p>
                   </>
                 )}
               </div>
@@ -414,15 +426,15 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
             <div className="space-y-2">
               <Label className="text-sm font-light">Gallery Images <span className="text-muted-foreground">(up to 8)</span></Label>
               <div className="flex flex-wrap gap-2">
-                {galleryPreviews.map((src, i) => (
+                {galleryItems.map((item, i) => (
                   <div key={i} className="relative w-20 h-20 border border-border rounded-none overflow-hidden">
-                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    <img src={item.preview} alt="" className="w-full h-full object-cover" />
                     <button onClick={() => removeGallery(i)} className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center hover:bg-black/80 transition-colors">
                       <X size={10} className="text-white" />
                     </button>
                   </div>
                 ))}
-                {galleryPreviews.length < 8 && (
+                {galleryItems.length < 8 && (
                   <button
                     onClick={() => galleryRef.current?.click()}
                     className="w-20 h-20 border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))] transition-colors"
@@ -460,6 +472,7 @@ function ProductDialog({ open, product, categories, brands, onClose, onSave, sav
             </div>
           </TabsContent>
         </Tabs>
+        )}
 
         <DialogFooter className="gap-2 pt-2">
           {uploadError && (
@@ -497,7 +510,8 @@ export default function AdminProducts() {
   const PER_PAGE = 10;
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editProduct, setEditProduct] = useState<ProductListItem | null>(null);
+  const [editProductId, setEditProductId] = useState<string | null>(null);
+  const [duplicateProduct, setDuplicateProduct] = useState<Product | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -512,6 +526,7 @@ export default function AdminProducts() {
   };
 
   const { data: productsData, isLoading } = useAdminProducts(params);
+  const { data: fullProduct } = useAdminProduct(editProductId ?? undefined);
   const { data: categoriesData } = useCategories();
   const { data: brandsData } = useBrands();
   const createProduct = useCreateProduct();
@@ -533,45 +548,62 @@ export default function AdminProducts() {
   };
 
   const toggleRow = (id: string) =>
-    setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const toggleAll = () =>
     setSelected(selected.size === products.length ? new Set() : new Set(products.map((p) => p.id)));
 
-  const handleSave = (payload: CreateProductPayload, id?: string) => {
-    if (id) {
-      updateProduct.mutate({ id, payload }, {
-        onSuccess: () => { setDialogOpen(false); setEditProduct(null); },
-      });
-    } else {
-      createProduct.mutate(payload, {
-        onSuccess: () => { setDialogOpen(false); setEditProduct(null); },
-      });
+  const handleSave = async (payload: CreateProductPayload, id?: string) => {
+    try {
+      if (id) {
+        await updateProduct.mutateAsync({ id, payload });
+        toast.success("Product updated");
+      } else {
+        await createProduct.mutateAsync(payload);
+        toast.success("Product created");
+      }
+      setDialogOpen(false);
+      setEditProductId(null);
+      setDuplicateProduct(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   };
 
-  const handleDelete = (id: string) => {
-    deleteProduct.mutate(id, {
-      onSuccess: () => {
-        setSelected((s) => { const n = new Set(s); n.delete(id); return n; });
-        setDeleteId(null);
-      },
-    });
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteProduct.mutateAsync(id);
+      setSelected((s) => { const n = new Set(s); n.delete(id); return n; });
+      setDeleteId(null);
+      toast.success("Product deleted");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
 
-  const handleBulkDelete = () => {
-    const ids = Array.from(selected);
-    Promise.all(ids.map((id) => deleteProduct.mutateAsync(id))).then(() => {
+  const handleBulkDelete = async () => {
+    try {
+      const ids = Array.from(selected);
+      await Promise.all(ids.map((id) => deleteProduct.mutateAsync(id)));
       setSelected(new Set());
       setBulkDeleteOpen(false);
-    });
+      toast.success(`${ids.length} product(s) deleted`);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
 
-  const openAdd = () => { setEditProduct(null); setDialogOpen(true); };
-  const openEdit = (p: ProductListItem) => { setEditProduct(p); setDialogOpen(true); };
-  const openDuplicate = (p: ProductListItem) => {
-    setEditProduct({ ...p, id: "", name: p.name + " (Copy)", slug: p.slug + "-copy" });
-    setDialogOpen(true);
+  const openAdd = () => { setEditProductId(null); setDuplicateProduct(null); setDialogOpen(true); };
+  const openEdit = (p: ProductListItem) => { setEditProductId(p.id); setDuplicateProduct(null); setDialogOpen(true); };
+  const openDuplicate = async (p: ProductListItem) => {
+    try {
+      const full = await adminService.getAdminProduct(p.id);
+      setDuplicateProduct({ ...full, id: "", name: full.name + " (Copy)", slug: full.slug + "-copy" });
+      setEditProductId(null);
+      setDialogOpen(true);
+    } catch {
+      setDuplicateProduct(null);
+    }
   };
 
   const isMutating = createProduct.isPending || updateProduct.isPending;
@@ -807,10 +839,11 @@ export default function AdminProducts() {
       {dialogOpen && (
         <ProductDialog
           open={dialogOpen}
-          product={editProduct}
+          product={duplicateProduct ?? fullProduct ?? null}
+          productId={editProductId}
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
           brands={brands.map((b) => ({ id: b.id, name: b.name }))}
-          onClose={() => { setDialogOpen(false); setEditProduct(null); }}
+          onClose={() => { setDialogOpen(false); setEditProductId(null); setDuplicateProduct(null); }}
           onSave={handleSave}
           saving={isMutating}
         />
