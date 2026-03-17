@@ -4,7 +4,7 @@ import Footer from "../components/footer/Footer";
 import ProductImageGallery from "../components/product/ProductImageGallery";
 import ProductInfo from "../components/product/ProductInfo";
 import ProductDescription from "../components/product/ProductDescription";
-import ProductCarousel from "../components/content/ProductCarousel";
+import RelatedProductsGrid from "../components/product/RelatedProductsGrid";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Breadcrumb,
@@ -14,7 +14,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { useProduct, useRelatedProducts, useProducts } from "@/hooks/useProductQueries";
+import { useProduct, useRelatedProducts } from "@/hooks/useProductQueries";
 
 const ProductDetailSkeleton = () => (
   <section className="w-full px-6 max-w-[1400px] mx-auto">
@@ -38,25 +38,18 @@ const ProductDetail = () => {
   const { data: product, isLoading, error } = useProduct(slug);
   const { data: relatedProducts, isLoading: relatedLoading } = useRelatedProducts(slug);
 
-  const categorySlug = product?.category?.slug;
-  const { data: categoryProducts, isLoading: categoryLoading } = useProducts(
-    categorySlug && product?.categoryId
-      ? { categoryId: product.categoryId, limit: 8 }
-      : undefined,
-  );
-
   if (error) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-6 px-6">
           <div className="flex flex-col items-center py-20 gap-4 text-center">
-            <p className="font-serif text-lg text-foreground">Product not found</p>
+            <p className="font-serif text-lg text-foreground">Không tìm thấy sản phẩm</p>
             <p className="text-sm text-muted-foreground">
-              The product you&apos;re looking for doesn&apos;t exist or has been removed.
+              Sản phẩm bạn đang tìm kiếm không tồn tại hoặc đã bị xóa.
             </p>
             <Link to="/" className="text-sm underline text-foreground hover:text-muted-foreground">
-              Back to Home
+              Quay lại trang chủ
             </Link>
           </div>
         </main>
@@ -109,25 +102,7 @@ const ProductDetail = () => {
               </div>
             </section>
 
-            {relatedProducts && relatedProducts.length > 0 && (
-              <section className="w-full mt-16 lg:mt-24">
-                <div className="mb-4 px-6">
-                  <h2 className="text-sm font-light text-foreground">Bạn cũng có thể thích</h2>
-                </div>
-                <ProductCarousel products={relatedProducts} isLoading={relatedLoading} />
-              </section>
-            )}
-
-            {categoryProducts?.data && categoryProducts.data.length > 0 && product.category && (
-              <section className="w-full">
-                <div className="mb-4 px-6">
-                   <h2 className="text-sm font-light text-foreground">
-                     {product.category.name} khác của chúng tôi
-                   </h2>
-                </div>
-                <ProductCarousel products={categoryProducts.data} isLoading={categoryLoading} />
-              </section>
-            )}
+            <RelatedProductsGrid products={relatedProducts} isLoading={relatedLoading} />
           </>
         ) : null}
       </main>

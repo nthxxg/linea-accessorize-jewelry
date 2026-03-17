@@ -6,6 +6,7 @@ export function useProducts(params?: ProductQueryParams) {
   return useQuery({
     queryKey: ['products', params],
     queryFn: () => productService.getProducts(params),
+    enabled: !!params,
   });
 }
 
