@@ -95,11 +95,11 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {/* Product title and price — stacked */}
       <div className="space-y-3">
         
-        <h1 className="text-sm md:text-xl font-sans font-normal text-foreground">
+        <h1 className="text-sm md:text-2xl font-sans font-normal text-foreground">
           {product.name}
         </h1>
         <div className="flex items-baseline gap-3 pt-1">
-          <p className="text-2xl font-semibold text-foreground">
+          <p className="text-xl font-semibold text-foreground">
             {formatVND(displayPrice)}
           </p>
           {hasDiscount && (

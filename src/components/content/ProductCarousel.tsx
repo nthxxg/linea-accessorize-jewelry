@@ -34,11 +34,8 @@ const ProductCarouselSkeleton = () => (
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="basis-1/2 md:basis-1/3 lg:basis-1/4 shrink-0">
           <Skeleton className="aspect-square w-full mb-3" />
-          <Skeleton className="h-3 w-16 mb-1" />
-          <div className="flex justify-between">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-4 w-16" />
-          </div>
+          <Skeleton className="h-4 w-3/4 mb-1" />
+          <Skeleton className="h-4 w-16" />
         </div>
       ))}
     </div>
@@ -107,17 +104,12 @@ const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) =
                         )}
                       </div>
                       <div className="space-y-1">
-                        <p className="text-sm font-light text-muted-foreground">
-                          {product.category.name}
+                        <h3 className="text-sm font-medium text-foreground">
+                          {product.name}
+                        </h3>
+                        <p className="text-sm font-light text-foreground">
+                          {formatVND(product.discountPrice ?? product.price)}
                         </p>
-                        <div className="flex justify-between items-center">
-                          <h3 className="text-sm font-medium text-foreground">
-                            {product.name}
-                          </h3>
-                          <p className="text-sm font-light text-foreground">
-                            {formatVND(product.discountPrice ?? product.price)}
-                          </p>
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
