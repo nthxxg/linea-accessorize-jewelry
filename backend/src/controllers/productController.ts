@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import * as productService from '../services/productService.js';
 import { paginatedResponse } from '../utils/pagination.js';
-import { uploadImageFromBuffer } from '../middlewares/upload.js';
+import { uploadProductImage as uploadProductImageToCloudinary } from '../middlewares/upload.js';
+import { ApiError } from '../utils/ApiError.js';
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -80,14 +81,13 @@ export const uploadProductImage = async (req: Request, res: Response, next: Next
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No file uploaded' });
     }
-    const result = await uploadImageFromBuffer(req.file.buffer, {
-      folder: 'linea-accessorize-jewelry/products',
-    });
+    const result = await uploadProductImageToCloudinary(req.file.buffer);
     return res.status(200).json({
       success: true,
       data: { url: result.secure_url, publicId: result.public_id },
     });
   } catch (error) {
-    next(error);
+    const message = error instanceof Error ? error.message : 'Image upload failed';
+    next(new ApiError(500, message));
   }
 };

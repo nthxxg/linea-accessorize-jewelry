@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { JwtPayload } from '../utils/jwt.js';
 import * as userService from '../services/userService.js';
 import { paginatedResponse } from '../utils/pagination.js';
-import { uploadImageFromBuffer } from '../middlewares/upload.js';
+import { uploadAvatar as uploadAvatarToCloudinary } from '../middlewares/upload.js';
 
 // ─── Customer (me) ──────────────────────────────────────
 
@@ -33,7 +33,7 @@ export const uploadAvatar = async (req: Request, res: Response, next: NextFuncti
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
-    const result = await uploadImageFromBuffer(req.file.buffer);
+    const result = await uploadAvatarToCloudinary(req.file.buffer);
     const updatedUser = await userService.updateProfile(userId, {
       avatarUrl: result.secure_url,
       avatarId: result.public_id,

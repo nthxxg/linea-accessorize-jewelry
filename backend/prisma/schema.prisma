@@ -259,6 +259,8 @@ model Product {
   material              String?
   status                ProductStatus          @default(DRAFT)
   isFeatured            Boolean                @default(false)
+  metaTitle             String?
+  metaDescription       String?
   // Relations
   images                ProductImage[]
   orderItems            OrderItem[]
@@ -283,6 +285,7 @@ model ProductImage {
   productId    String
   product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   url          String
+  publicId     String?
   altText      String?
   isPrimary    Boolean  @default(false)
   displayOrder Int      @default(0)
