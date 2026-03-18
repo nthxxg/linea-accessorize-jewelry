@@ -37,7 +37,7 @@ export class AdminErrorBoundary extends Component<Props, State> {
           </div>
           <a
             href="/dashboard"
-            className="text-sm font-medium underline text-[hsl(var(--gold))] hover:opacity-80 transition-opacity"
+            className="text-sm font-medium underline text-[hsl(var(--brand))] hover:opacity-80 transition-opacity"
           >
             Return to Dashboard
           </a>

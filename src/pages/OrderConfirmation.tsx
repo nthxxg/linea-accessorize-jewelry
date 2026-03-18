@@ -337,8 +337,8 @@ export default function OrderConfirmation() {
               </Button>
               <Button
                 size="lg"
-                className="rounded-none text-white hover:opacity-90 transition-opacity"
-                style={{ backgroundColor: "#C9A96E" }}
+                className="rounded-none hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
                 onClick={() =>
                   console.log(`Navigate to /account/orders/${order.id}`)
                 }

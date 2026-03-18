@@ -43,18 +43,18 @@ function UserAvatar({ user, size = 32 }: { user: User; size?: number }) {
       <img
         src={user.avatarUrl}
         alt={getFullName(user)}
-        className="rounded-full shrink-0 object-cover ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background"
+        className="rounded-full shrink-0 object-cover ring-1 ring-[hsl(var(--brand)/0.35)] ring-offset-1 ring-offset-background"
         style={{ width: size, height: size }}
       />
     );
   }
   return (
     <div
-      className="rounded-full flex items-center justify-center font-semibold shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background"
+      className="rounded-full flex items-center justify-center font-semibold shrink-0 ring-1 ring-[hsl(var(--brand)/0.35)] ring-offset-1 ring-offset-background"
       style={{
         width: size, height: size,
-        background: "hsl(var(--gold) / 0.15)",
-        color: "hsl(var(--gold))",
+        background: "hsl(var(--brand) / 0.15)",
+        color: "hsl(var(--brand))",
         fontSize: isLarge ? 22 : 12,
       }}
     >
@@ -237,7 +237,7 @@ export default function AdminCustomers() {
                     >
                       {user.isActive
                         ? <Lock size={13} className="text-muted-foreground" />
-                        : <LockOpen size={13} style={{ color: "hsl(var(--gold))" }} />
+                        : <LockOpen size={13} style={{ color: "hsl(var(--brand))" }} />
                       }
                     </Button>
                   </div>
@@ -261,7 +261,7 @@ export default function AdminCustomers() {
                 key={p} variant={p === page ? "default" : "outline"} size="sm"
                 onClick={() => setPage(p)}
                 className="h-8 w-8 p-0 text-xs"
-                style={p === page ? { background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))", border: "none" } : {}}
+                style={p === page ? { background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))", border: "none" } : {}}
               >
                 {p}
               </Button>

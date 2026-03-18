@@ -80,9 +80,11 @@ interface KpiCardProps {
   value: string;
   trend?: number;
   icon: React.ElementType;
+  iconColor?: string;
+  iconBg?: string;
 }
 
-function KpiCard({ label, value, trend, icon: Icon }: KpiCardProps) {
+function KpiCard({ label, value, trend, icon: Icon, iconColor, iconBg }: KpiCardProps) {
   const up = trend !== undefined && trend >= 0;
   return (
     <div className="bg-background rounded-2xl p-5 shadow-sm border border-border">
@@ -90,9 +92,9 @@ function KpiCard({ label, value, trend, icon: Icon }: KpiCardProps) {
         <p className="text-sm text-muted-foreground">{label}</p>
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: "hsl(var(--gold) / 0.12)" }}
+          style={{ background: iconBg ?? "hsl(var(--brand) / 0.12)" }}
         >
-          <Icon size={17} style={{ color: "hsl(var(--gold))" }} />
+          <Icon size={17} style={{ color: iconColor ?? "hsl(var(--brand))" }} />
         </div>
       </div>
       <p className="text-2xl font-semibold text-foreground tracking-tight">{value}</p>
@@ -170,22 +172,30 @@ export default function AdminDashboard() {
               value={formatVND(dashboard.totalRevenue ?? 0)}
               trend={dashboard.revenueGrowth}
               icon={TrendingUp}
+              iconColor="#16a34a"
+              iconBg="#16a34a1f"
             />
             <KpiCard
               label="Total Orders"
               value={(dashboard.totalOrders ?? 0).toLocaleString("en-US")}
               trend={dashboard.orderGrowth}
               icon={ShoppingBag}
+              iconColor="#0d9488"
+              iconBg="#0d94881f"
             />
             <KpiCard
               label="Total Customers"
               value={(dashboard.totalCustomers ?? 0).toLocaleString("en-US")}
               icon={Users}
+              iconColor="#635bff"
+              iconBg="#635bff1f"
             />
             <KpiCard
               label="Total Products"
               value={(dashboard.totalProducts ?? 0).toLocaleString("en-US")}
               icon={BarChart2}
+              iconColor="#f97316"
+              iconBg="#f973161f"
             />
           </>
         ) : null}
@@ -215,9 +225,9 @@ export default function AdminDashboard() {
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
               <defs>
-                <linearGradient id="goldGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="hsl(36 47% 61%)" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="hsl(36 47% 61%)" stopOpacity={0} />
+                <linearGradient id="brandGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%"  stopColor="#635bff" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#635bff" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(0 0% 90%)" vertical={false} />
@@ -235,15 +245,15 @@ export default function AdminDashboard() {
                 tickFormatter={(v) => `₫${(v / 1_000_000).toFixed(0)}M`}
                 width={52}
               />
-              <RechartsTooltip content={<ChartTooltip />} cursor={{ stroke: "hsl(36 47% 61%)", strokeWidth: 1, strokeDasharray: "4 2" }} />
+              <RechartsTooltip content={<ChartTooltip />} cursor={{ stroke: "#635bff", strokeWidth: 1, strokeDasharray: "4 2" }} />
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="hsl(36 47% 61%)"
+                stroke="#635bff"
                 strokeWidth={2}
-                fill="url(#goldGradient)"
+                fill="url(#brandGradient)"
                 dot={false}
-                activeDot={{ r: 4, fill: "hsl(36 47% 61%)", strokeWidth: 0 }}
+                activeDot={{ r: 4, fill: "#635bff", strokeWidth: 0 }}
               />
             </AreaChart>
           </ResponsiveContainer>

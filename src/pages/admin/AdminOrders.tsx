@@ -310,7 +310,7 @@ function OrderDetailSheet({
                     onClick={handleUpdate}
                     disabled={!nextStatus || isUpdating}
                     className="rounded-none h-9 px-4 font-light shrink-0"
-                    style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+                    style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
                   >
                     {isUpdating ? "Updating\u2026" : "Update"}
                   </Button>
@@ -426,7 +426,7 @@ export default function AdminOrders() {
               className={cn(
                 "flex items-center gap-1.5 px-4 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0",
                 isActive
-                  ? "border-[hsl(var(--gold))] text-foreground font-medium"
+                  ? "border-[hsl(var(--brand))] text-foreground font-medium"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >

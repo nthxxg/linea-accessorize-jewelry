@@ -29,8 +29,8 @@ function timeAgo(iso: string): string {
 const TYPE_CONFIG = {
   order: {
     icon: Package,
-    bgClass: "bg-[hsl(var(--gold)/0.15)]",
-    color: "hsl(var(--gold))",
+    bgClass: "bg-[hsl(var(--brand)/0.15)]",
+    color: "hsl(var(--brand))",
   },
   promotion: {
     icon: Tag,
@@ -155,7 +155,7 @@ export default function Notifications() {
               >
                 {TAB_LABELS[tab]}
                 {tab === "unread" && unreadCount > 0 && (
-                  <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-semibold bg-[hsl(var(--gold))] text-white">
+                  <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-semibold bg-[hsl(var(--brand))] text-white">
                     {unreadCount}
                   </span>
                 )}
@@ -218,7 +218,7 @@ export default function Notifications() {
                     {!n.isRead && (
                       <div
                         className="w-2 h-2 rounded-full mt-2 shrink-0"
-                        style={{ background: "hsl(var(--gold))" }}
+                        style={{ background: "hsl(var(--brand))" }}
                       />
                     )}
                   </div>

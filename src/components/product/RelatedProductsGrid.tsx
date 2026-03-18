@@ -20,8 +20,8 @@ function StarIcon({ filled }: { filled: boolean }) {
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 20 20"
       className="w-3.5 h-3.5"
-      fill={filled ? "hsl(var(--gold))" : "none"}
-      stroke={filled ? "hsl(var(--gold))" : "hsl(var(--muted-foreground))"}
+      fill={filled ? "hsl(var(--brand))" : "none"}
+      stroke={filled ? "hsl(var(--brand))" : "hsl(var(--muted-foreground))"}
       strokeWidth="1"
     >
       <path

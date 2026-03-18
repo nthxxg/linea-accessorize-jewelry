@@ -29,8 +29,8 @@ import {
 } from "@/hooks/useAdminQueries";
 
 // ─── Chart style constants ──────────────────────────────────────────────────
-const GOLD = "#C9A96E";
-const GOLD_SHADES = ["#C9A96E", "#D4B483", "#B8955A", "#E8C98A", "#A07B45"];
+const BRAND = "#9CBCC9";
+const BRAND_SHADES = ["#9CBCC9", "#B5D0D9", "#7BA9B9", "#CEE1E8", "#5B95A9"];
 const GRID_COLOR = "#F0F0F0";
 const STATUS_COLORS: Record<string, string> = {
   Delivered: "#22c55e",
@@ -204,7 +204,7 @@ export default function AdminReports() {
           <Button
             size="sm"
             className="gap-2 rounded-none"
-            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
             onClick={() => setExportOpen(true)}
           >
             <Download size={14} /> Export Report
@@ -245,16 +245,16 @@ export default function AdminReports() {
               <ResponsiveContainer width="100%" height={280}>
                 <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={GOLD} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={GOLD} stopOpacity={0.02} />
+                    <linearGradient id="brandGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={BRAND} stopOpacity={0.4} />
+                      <stop offset="95%" stopColor={BRAND} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke={GOLD} strokeWidth={2} fill="url(#goldGrad)" />
+                  <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke={BRAND} strokeWidth={2} fill="url(#brandGrad)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -275,7 +275,7 @@ export default function AdminReports() {
                     <Tooltip content={<CustomTooltip />} />
                     <Bar dataKey="value" name="So luong" radius={[4, 4, 0, 0]}>
                       {categoryPie.map((_, i) => (
-                        <Cell key={i} fill={GOLD_SHADES[i % GOLD_SHADES.length]} />
+                        <Cell key={i} fill={BRAND_SHADES[i % BRAND_SHADES.length]} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -347,7 +347,7 @@ export default function AdminReports() {
                     <XAxis type="number" tick={{ fontSize: 10 }} />
                     <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 10 }} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="sold" name="Da ban" fill={GOLD} radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="sold" name="Da ban" fill={BRAND} radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -362,7 +362,7 @@ export default function AdminReports() {
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie data={categoryPie} cx="50%" cy="50%" outerRadius={100} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine>
-                      {categoryPie.map((_, i) => <Cell key={i} fill={GOLD_SHADES[i % GOLD_SHADES.length]} />)}
+                      {categoryPie.map((_, i) => <Cell key={i} fill={BRAND_SHADES[i % BRAND_SHADES.length]} />)}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
                   </PieChart>
@@ -428,7 +428,7 @@ export default function AdminReports() {
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Line type="monotone" dataKey="revenue" name="Doanh thu" stroke={GOLD} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="revenue" name="Doanh thu" stroke={BRAND} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -449,7 +449,7 @@ export default function AdminReports() {
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="value" name="Don hang" radius={[4, 4, 0, 0]}>
                       {statusBarData.map((d, i) => (
-                        <Cell key={i} fill={STATUS_COLORS[d.name] ?? GOLD_SHADES[i % GOLD_SHADES.length]} />
+                        <Cell key={i} fill={STATUS_COLORS[d.name] ?? BRAND_SHADES[i % BRAND_SHADES.length]} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -478,7 +478,7 @@ export default function AdminReports() {
                         <Badge
                           variant="outline"
                           className="text-xs"
-                          style={{ borderColor: STATUS_COLORS[o.status] ?? GOLD, color: STATUS_COLORS[o.status] ?? GOLD }}
+                          style={{ borderColor: STATUS_COLORS[o.status] ?? BRAND, color: STATUS_COLORS[o.status] ?? BRAND }}
                         >
                           {o.status}
                         </Badge>

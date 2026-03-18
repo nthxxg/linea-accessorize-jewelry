@@ -60,7 +60,7 @@ function MiniStars({ rating }: { rating: number }) {
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 20 20"
           fill="currentColor"
-          className={`w-3 h-3 ${s <= filled ? "text-[hsl(var(--gold))]" : "text-muted-foreground/30"}`}
+          className={`w-3 h-3 ${s <= filled ? "text-[hsl(var(--brand))]" : "text-muted-foreground/30"}`}
         >
           <path
             fillRule="evenodd"
@@ -189,7 +189,7 @@ export function ReportReviewDialog({
                   <RadioGroupItem
                     value={r.value}
                     id={`reason-${reviewId}-${r.value}`}
-                    className="border-border data-[state=checked]:border-[hsl(var(--gold))] data-[state=checked]:bg-[hsl(var(--gold))] data-[state=checked]:text-[hsl(var(--gold-foreground))]"
+                    className="border-border data-[state=checked]:border-[hsl(var(--brand))] data-[state=checked]:bg-[hsl(var(--brand))] data-[state=checked]:text-[hsl(var(--brand-foreground))]"
                   />
                   <Label
                     htmlFor={`reason-${reviewId}-${r.value}`}
@@ -238,7 +238,7 @@ export function ReportReviewDialog({
             <Button
               disabled={!reason || submitting}
               onClick={handleSubmit}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-xl text-sm min-w-[130px]"
+              className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-xl text-sm min-w-[130px]"
             >
               {submitting ? (
                 <>

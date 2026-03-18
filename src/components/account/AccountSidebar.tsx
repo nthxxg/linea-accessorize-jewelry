@@ -72,8 +72,8 @@ export function AccountSidebar() {
                 "text-muted-foreground hover:text-foreground hover:bg-muted",
                 isActive && [
                   "border-l-2 pl-[10px] rounded-l-none",
-                  "text-[hsl(var(--gold))] bg-[hsl(var(--gold)/0.08)]",
-                  "border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.12)]",
+                  "text-[hsl(var(--brand))] bg-[hsl(var(--brand)/0.08)]",
+                  "border-[hsl(var(--brand))] hover:text-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.12)]",
                 ]
               )}
             >
@@ -81,7 +81,7 @@ export function AccountSidebar() {
                 size={16}
                 className={cn(
                   "shrink-0",
-                  isActive ? "text-[hsl(var(--gold))]" : "text-muted-foreground"
+                  isActive ? "text-[hsl(var(--brand))]" : "text-muted-foreground"
                 )}
               />
               <span>{label}</span>

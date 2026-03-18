@@ -116,7 +116,7 @@ const SectionHeading = ({
   title: string;
 }) => (
   <div className="flex items-center gap-3 mb-8">
-    <Icon className="h-6 w-6 text-[hsl(var(--gold))]" strokeWidth={1.5} />
+    <Icon className="h-6 w-6 text-[hsl(var(--brand))]" strokeWidth={1.5} />
     <h2 className="font-serif text-2xl md:text-3xl font-light text-foreground">{title}</h2>
   </div>
 );
@@ -149,10 +149,10 @@ const ShoppingGuide = () => {
                     <CardContent className="p-6 flex flex-col gap-4">
                       {/* Gold circle with step number */}
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-full bg-[hsl(var(--gold))] flex items-center justify-center shrink-0">
+                        <div className="w-12 h-12 rounded-full bg-[hsl(var(--brand))] flex items-center justify-center shrink-0">
                           <span className="text-white font-bold text-lg leading-none">{step.number}</span>
                         </div>
-                        <Icon className="h-6 w-6 text-[hsl(var(--gold))]" strokeWidth={1.5} />
+                        <Icon className="h-6 w-6 text-[hsl(var(--brand))]" strokeWidth={1.5} />
                       </div>
                       <div>
                         <p className="font-semibold text-foreground mb-1">{step.title}</p>
@@ -174,7 +174,7 @@ const ShoppingGuide = () => {
                 return (
                   <Card key={opt.title} className="rounded-2xl shadow-sm border border-border">
                     <CardContent className="p-6 flex flex-col gap-3">
-                      <Icon className="h-8 w-8 text-[hsl(var(--gold))]" strokeWidth={1.5} />
+                      <Icon className="h-8 w-8 text-[hsl(var(--brand))]" strokeWidth={1.5} />
                       <p className="font-semibold text-foreground">{opt.title}</p>
                       <p className="text-sm text-muted-foreground leading-relaxed flex-1">{opt.description}</p>
                       <Badge
@@ -228,7 +228,7 @@ const ShoppingGuide = () => {
                 <ul className="space-y-3">
                   {RETURN_POLICIES.map((policy) => (
                     <li key={policy} className="flex items-start gap-3 text-sm text-foreground leading-relaxed">
-                      <span className="mt-0.5 text-[hsl(var(--gold))] font-bold text-base leading-none shrink-0">•</span>
+                      <span className="mt-0.5 text-[hsl(var(--brand))] font-bold text-base leading-none shrink-0">•</span>
                       <span>{policy}</span>
                     </li>
                   ))}
@@ -245,7 +245,7 @@ const ShoppingGuide = () => {
                 <AccordionItem
                   key={tip.value}
                   value={tip.value}
-                  className="rounded-xl border border-border px-5 data-[state=open]:border-l-4 data-[state=open]:border-l-[hsl(var(--gold))] transition-all"
+                  className="rounded-xl border border-border px-5 data-[state=open]:border-l-4 data-[state=open]:border-l-[hsl(var(--brand))] transition-all"
                 >
                   <AccordionTrigger className="font-medium text-foreground hover:no-underline py-4">
                     {tip.trigger}

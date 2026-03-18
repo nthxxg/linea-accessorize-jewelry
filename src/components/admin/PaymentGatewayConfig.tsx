@@ -106,7 +106,7 @@ function GoldSaveButton({ saving, onClick, label = "Save" }: { saving: boolean; 
       size="sm"
       disabled={saving}
       onClick={onClick}
-      className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 gap-2"
+      className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 gap-2"
     >
       {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
       {label}
@@ -210,7 +210,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <CreditCard className="h-5 w-5 text-[hsl(var(--gold))]" />
+          <CreditCard className="h-5 w-5 text-[hsl(var(--brand))]" />
           <h3 className="text-base font-semibold">Payment Configuration</h3>
         </div>
         <p className="text-sm text-muted-foreground">Configure payment gateways for your store</p>

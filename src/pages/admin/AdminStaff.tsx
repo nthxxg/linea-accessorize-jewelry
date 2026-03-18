@@ -224,7 +224,7 @@ export default function AdminStaff() {
           </Select>
           <Button
             onClick={openAdd}
-            className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
+            className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
           >
             <Plus className="h-4 w-4" />
             Add Staff
@@ -276,9 +276,9 @@ export default function AdminStaff() {
                 {/* Avatar + name */}
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8 flex-shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background">
+                    <Avatar className="h-8 w-8 flex-shrink-0 ring-1 ring-[hsl(var(--brand)/0.35)] ring-offset-1 ring-offset-background">
                       <AvatarImage src={s.avatarUrl ?? undefined} alt={fullName(s)} />
-                      <AvatarFallback className="text-xs font-semibold bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]">
+                      <AvatarFallback className="text-xs font-semibold bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]">
                         {initials(fullName(s))}
                       </AvatarFallback>
                     </Avatar>
@@ -293,7 +293,7 @@ export default function AdminStaff() {
                 <TableCell>
                   {s.role === "ADMIN" ? (
                     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
-                      bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))] border border-[hsl(var(--gold)/0.3)]">
+                      bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))] border border-[hsl(var(--brand)/0.3)]">
                       Admin
                     </span>
                   ) : (
@@ -519,7 +519,7 @@ export default function AdminStaff() {
             <Button
               disabled={saving || !form.fFirstName || !form.fEmail || (!editingStaff && !form.fPassword)}
               onClick={handleSave}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
+              className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Save

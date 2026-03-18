@@ -129,7 +129,7 @@ function GoldSaveButton({ saving, onClick, label = "Save", fullWidth = false }: 
       disabled={saving}
       onClick={onClick}
       className={cn(
-        "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 gap-2",
+        "bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 gap-2",
         fullWidth && "w-full h-10"
       )}
     >
@@ -273,7 +273,7 @@ export function ShippingConfig() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <Truck className="h-5 w-5 text-[hsl(var(--gold))]" />
+          <Truck className="h-5 w-5 text-[hsl(var(--brand))]" />
           <h3 className="text-base font-semibold">Shipping Configuration</h3>
         </div>
         <p className="text-sm text-muted-foreground">Manage shipping zones, carriers, and delivery rules</p>
@@ -287,7 +287,7 @@ export function ShippingConfig() {
           <Button
             size="sm"
             onClick={openAddZone}
-            className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 gap-1.5 h-8"
+            className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 gap-1.5 h-8"
           >
             <Plus className="h-3.5 w-3.5" /> Add Zone
           </Button>
@@ -684,7 +684,7 @@ export function ShippingConfig() {
             <Button
               onClick={saveZone}
               disabled={!editingZone?.name.trim()}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
+              className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
               Save Zone
             </Button>

@@ -167,7 +167,7 @@ function StarRow({ rating }: { rating: number }) {
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 20 20"
           fill="currentColor"
-          className={`w-3 h-3 ${s <= filled ? "text-[hsl(var(--gold))]" : "text-muted-foreground/30"}`}
+          className={`w-3 h-3 ${s <= filled ? "text-[hsl(var(--brand))]" : "text-muted-foreground/30"}`}
         >
           <path
             fillRule="evenodd"
@@ -248,7 +248,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       </p>
       <Button
         onClick={onAdd}
-        className="mt-2 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-xl px-6"
+        className="mt-2 bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-xl px-6"
       >
         <Plus className="w-4 h-4 mr-2" />
         Thêm sản phẩm đầu tiên
@@ -350,14 +350,14 @@ export default function Compare() {
                           </p>
 
                           {/* Price */}
-                          <p className="text-sm font-medium text-[hsl(var(--gold))]">
+                          <p className="text-sm font-medium text-[hsl(var(--brand))]">
                             {formatVND(product.price)}
                           </p>
 
                           {/* Add to Cart */}
                           <Button
                             size="sm"
-                            className="w-full bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-lg text-xs"
+                            className="w-full bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-lg text-xs"
                           >
                             Thêm vào giỏ
                           </Button>
@@ -403,15 +403,15 @@ export default function Compare() {
                         >
                           <button
                             onClick={() => setDialogOpen(true)}
-                            className="w-full h-full min-h-[320px] flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[hsl(var(--gold))]/50 hover:border-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/5 transition-colors group"
+                            className="w-full h-full min-h-[320px] flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[hsl(var(--brand))]/50 hover:border-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/5 transition-colors group"
                           >
-                            <div className="w-12 h-12 rounded-full bg-[hsl(var(--gold))]/10 flex items-center justify-center group-hover:bg-[hsl(var(--gold))]/20 transition-colors">
+                            <div className="w-12 h-12 rounded-full bg-[hsl(var(--brand))]/10 flex items-center justify-center group-hover:bg-[hsl(var(--brand))]/20 transition-colors">
                               <Plus
-                                className="w-6 h-6 text-[hsl(var(--gold))]"
+                                className="w-6 h-6 text-[hsl(var(--brand))]"
                                 strokeWidth={1.5}
                               />
                             </div>
-                            <span className="text-sm font-medium text-[hsl(var(--gold))]">
+                            <span className="text-sm font-medium text-[hsl(var(--brand))]">
                               Thêm sản phẩm
                             </span>
                           </button>
@@ -452,7 +452,7 @@ export default function Compare() {
                       key={product.id}
                       onSelect={() => !isAdded && addProduct(product)}
                       disabled={isAdded}
-                      className="px-4 py-3 data-[selected=true]:bg-[hsl(var(--gold))]/8 cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed"
+                      className="px-4 py-3 data-[selected=true]:bg-[hsl(var(--brand))]/8 cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed"
                     >
                       <div className="flex items-center gap-3 w-full">
                         <img

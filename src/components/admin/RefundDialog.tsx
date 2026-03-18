@@ -331,7 +331,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
             onClick={handleSubmit}
             disabled={!isFormValid || processing}
             className="rounded-none text-white min-w-[140px]"
-            style={{ backgroundColor: "hsl(var(--gold))" }}
+            style={{ backgroundColor: "hsl(var(--brand))" }}
           >
             {processing ? (
               <>

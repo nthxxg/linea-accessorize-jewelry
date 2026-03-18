@@ -80,7 +80,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
       <Button
         variant="outline"
         size="sm"
-        className="gap-1.5 border-[hsl(var(--gold))] text-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))] hover:text-[hsl(var(--gold-foreground))] transition-colors"
+        className="gap-1.5 border-[hsl(var(--brand))] text-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))] hover:text-[hsl(var(--brand-foreground))] transition-colors"
         onClick={() => setOpen(true)}
       >
         <RefreshCw size={14} />
@@ -166,8 +166,8 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
               disabled={allUnavailable || loading}
               onClick={handleReorder}
               style={{
-                background: "hsl(var(--gold))",
-                color: "hsl(var(--gold-foreground))",
+                background: "hsl(var(--brand))",
+                color: "hsl(var(--brand-foreground))",
               }}
             >
               {loading ? (

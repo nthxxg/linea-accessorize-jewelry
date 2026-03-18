@@ -258,7 +258,7 @@ export default function OrderDetail() {
                     <div
                       className={cn(
                         "hidden md:block absolute top-[20px] right-[50%] left-[-50%] h-px",
-                        completed ? "bg-[hsl(var(--gold))]" : "bg-border",
+                        completed ? "bg-[hsl(var(--brand))]" : "bg-border",
                       )}
                     />
                   )}
@@ -267,7 +267,7 @@ export default function OrderDetail() {
                     <div
                       className={cn(
                         "md:hidden absolute left-[19px] top-[-24px] w-px h-6",
-                        completed ? "bg-[hsl(var(--gold))]" : "bg-border",
+                        completed ? "bg-[hsl(var(--brand))]" : "bg-border",
                       )}
                     />
                   )}
@@ -277,14 +277,14 @@ export default function OrderDetail() {
                     {isActive && (
                       <span
                         className="absolute inset-0 rounded-full animate-pulse"
-                        style={{ boxShadow: "0 0 0 4px hsl(var(--gold)/0.25)" }}
+                        style={{ boxShadow: "0 0 0 4px hsl(var(--brand)/0.25)" }}
                       />
                     )}
                     <div
                       className={cn(
                         "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
                         completed
-                          ? "bg-[hsl(var(--gold))]"
+                          ? "bg-[hsl(var(--brand))]"
                           : "bg-muted border border-border",
                       )}
                     >
@@ -301,7 +301,7 @@ export default function OrderDetail() {
                       className={cn(
                         "text-xs font-medium font-sans",
                         completed ? "text-foreground" : "text-muted-foreground",
-                        isActive && "text-[hsl(var(--gold))]",
+                        isActive && "text-[hsl(var(--brand))]",
                       )}
                     >
                       {step.step}
@@ -469,8 +469,8 @@ export default function OrderDetail() {
                         disabled={submittingReturn}
                         onClick={handleReturnSubmit}
                         style={{
-                          background: "hsl(var(--gold))",
-                          color: "hsl(var(--gold-foreground))",
+                          background: "hsl(var(--brand))",
+                          color: "hsl(var(--brand-foreground))",
                         }}
                       >
                         {submittingReturn ? "Đang gửi…" : "Gửi yêu cầu"}
@@ -490,7 +490,7 @@ export default function OrderDetail() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-5 pt-5 pb-2">
               <div className="flex items-center gap-2">
-                <MapPin size={14} style={{ color: "hsl(var(--gold))" }} />
+                <MapPin size={14} style={{ color: "hsl(var(--brand))" }} />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
                   Địa chỉ giao hàng
                 </CardTitle>
@@ -509,7 +509,7 @@ export default function OrderDetail() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-5 pt-5 pb-2">
               <div className="flex items-center gap-2">
-                <CreditCard size={14} style={{ color: "hsl(var(--gold))" }} />
+                <CreditCard size={14} style={{ color: "hsl(var(--brand))" }} />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
                   Phương thức thanh toán
                 </CardTitle>
@@ -560,7 +560,7 @@ export default function OrderDetail() {
                 <span className="text-sm font-semibold text-foreground">Tổng cộng</span>
                 <span
                   className="text-base font-bold"
-                  style={{ color: "hsl(var(--gold))" }}
+                  style={{ color: "hsl(var(--brand))" }}
                 >
                   {formatVND(order.total)}
                 </span>

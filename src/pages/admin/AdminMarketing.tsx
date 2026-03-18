@@ -220,7 +220,7 @@ export default function AdminMarketing() {
     <div className="space-y-5">
       {/* Page heading */}
       <div className="flex items-center gap-2.5">
-        <Megaphone size={22} className="shrink-0" style={{ color: "hsl(var(--gold))" }} />
+        <Megaphone size={22} className="shrink-0" style={{ color: "hsl(var(--brand))" }} />
         <h2 className="font-bold text-xl text-foreground">Marketing</h2>
       </div>
 

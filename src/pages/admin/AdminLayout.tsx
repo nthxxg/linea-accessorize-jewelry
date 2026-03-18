@@ -157,10 +157,10 @@ function SidebarNav({
                 to={item.href}
                 onClick={onLinkClick}
                 className={cn(
-                  "flex items-center gap-3 py-2.5 text-sm transition-colors relative",
-                  collapsed ? "justify-center px-0" : "px-4",
+                  "flex items-center gap-3 py-2.5 text-sm transition-colors relative rounded-lg",
+                  collapsed ? "justify-center px-0" : "px-4 mx-2",
                   isActive
-                    ? "text-[hsl(var(--gold))] bg-[hsl(var(--gold)/0.12)] border-l-4 border-[hsl(var(--gold))] pl-3"
+                    ? "text-white bg-[#635bff]"
                     : "text-white/60 hover:text-white hover:bg-white/5"
                 )}
               >
@@ -216,21 +216,22 @@ export default function AdminLayout() {
       {/* ── Desktop Sidebar ── */}
       <aside
         className={cn(
-          "hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-[#1A1A1A] transition-all duration-200",
+          "hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-[#121621] transition-all duration-200",
           collapsed ? "w-16" : "w-60"
         )}
       >
         {/* Logo */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-white/10 shrink-0">
           {collapsed ? (
-            <span className="font-serif text-[hsl(var(--gold))] text-lg mx-auto">
-              L
-            </span>
+            <Link to="/" className="mx-auto">
+              <img src="/LINEA-1.svg" alt="Linea" className="h-6 w-6 invert brightness-0" />
+            </Link>
           ) : (
             <>
-              <span className="font-serif text-[hsl(var(--gold))] text-lg tracking-wide">
-                Linea Admin
-              </span>
+              <Link to="/" className="flex items-center gap-2">
+                <img src="/LINEA-1.svg" alt="Linea" className="h-6 w-6 invert brightness-0" />
+                <span className="text-white text-xl font-bold tracking-widest">LINEA</span>
+              </Link>
               <button
                 onClick={() => setCollapsed(true)}
                 className="text-white/40 hover:text-white transition-colors ml-2 shrink-0"
@@ -260,12 +261,13 @@ export default function AdminLayout() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="w-60 bg-[#1A1A1A] p-0 border-r border-white/10"
+          className="w-60 bg-[#121621] p-0 border-r border-white/10"
         >
           <div className="h-16 flex items-center px-4 border-b border-white/10">
-            <span className="font-serif text-[hsl(var(--gold))] text-lg tracking-wide">
-              Linea Admin
-            </span>
+            <Link to="/" className="flex items-center gap-2">
+              <img src="/LINEA-1.svg" alt="Linea" className="h-6 w-6 invert brightness-0" />
+              <span className="text-white text-xl font-bold tracking-widest">LINEA</span>
+            </Link>
           </div>
           <SidebarNav onLinkClick={() => setMobileOpen(false)} />
         </SheetContent>
@@ -313,7 +315,7 @@ export default function AdminLayout() {
             className={cn(
               "text-[10px] font-bold px-1.5 py-0.5 rounded uppercase hidden sm:inline",
               role === "ADMIN"
-                ? "bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]"
+                ? "bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]"
                 : "bg-blue-100 text-blue-600"
             )}
           >
@@ -323,13 +325,13 @@ export default function AdminLayout() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Avatar className="h-8 w-8 cursor-pointer ring-2 ring-[hsl(var(--gold)/0.4)] ring-offset-1 ring-offset-background transition-shadow hover:ring-[hsl(var(--gold)/0.7)]">
+            <Avatar className="h-8 w-8 cursor-pointer ring-2 ring-[hsl(var(--brand)/0.4)] ring-offset-1 ring-offset-background transition-shadow hover:ring-[hsl(var(--brand)/0.7)]">
               <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.firstName} />
               <AvatarFallback
                 className="text-xs font-semibold"
                 style={{
-                  background: "hsl(var(--gold) / 0.15)",
-                  color: "hsl(var(--gold))",
+                  background: "hsl(var(--brand) / 0.15)",
+                  color: "hsl(var(--brand))",
                 }}
               >
                 {initials}

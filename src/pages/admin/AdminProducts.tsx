@@ -104,8 +104,8 @@ const SORT_FIELD_API: Record<SortField, string> = {
 function SortIcon({ col, sortCol, sortDir }: { col: string; sortCol: string; sortDir: "asc" | "desc" }) {
   if (sortCol !== col) return <ChevronsUpDown size={13} className="text-muted-foreground/50 ml-1" />;
   return sortDir === "asc"
-    ? <ChevronUp size={13} className="ml-1" style={{ color: "hsl(var(--gold))" }} />
-    : <ChevronDown size={13} className="ml-1" style={{ color: "hsl(var(--gold))" }} />;
+    ? <ChevronUp size={13} className="ml-1" style={{ color: "hsl(var(--brand))" }} />
+    : <ChevronDown size={13} className="ml-1" style={{ color: "hsl(var(--brand))" }} />;
 }
 
 // ─── Table Loading Skeleton ──────────────────────────────────────────────────
@@ -320,7 +320,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
               <TabsTrigger
                 key={tab}
                 value={tab}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:text-foreground px-4 pb-2 pt-0 text-sm capitalize"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--brand))] data-[state=active]:text-foreground px-4 pb-2 pt-0 text-sm capitalize"
               >
                 {tab === "basic" ? "Basic Info" : tab === "variants" ? "Variants & Pricing" : tab === "images" ? "Images" : "SEO"}
               </TabsTrigger>
@@ -402,7 +402,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
               <Label className="text-sm font-light">Main Image</Label>
               <div
                 onClick={() => mainImageRef.current?.click()}
-                className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--gold))] transition-colors relative overflow-hidden"
+                className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--brand))] transition-colors relative overflow-hidden"
                 style={{ height: mainPreview ? "auto" : "160px" }}
               >
                 {mainPreview ? (
@@ -437,7 +437,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
                 {galleryItems.length < 8 && (
                   <button
                     onClick={() => galleryRef.current?.click()}
-                    className="w-20 h-20 border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))] transition-colors"
+                    className="w-20 h-20 border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center text-muted-foreground hover:border-[hsl(var(--brand))] hover:text-[hsl(var(--brand))] transition-colors"
                   >
                     <Plus size={18} />
                     <span className="text-[10px] mt-1">Add</span>
@@ -483,7 +483,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
             onClick={handleSave}
             disabled={uploading || saving}
             className="rounded-none px-6 font-light min-w-[120px]"
-            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
           >
             {(uploading || saving)
               ? <><Loader2 size={14} className="animate-spin mr-2" />{uploading ? 'Uploading…' : 'Saving…'}</>
@@ -627,18 +627,18 @@ export default function AdminProducts() {
           <TabsList className="rounded-none h-9 bg-transparent border-b border-border w-full justify-start gap-0 p-0">
             <TabsTrigger
               value="all"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:bg-transparent px-4 h-9 text-sm"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--brand))] data-[state=active]:bg-transparent px-4 h-9 text-sm"
             >
               All Products
             </TabsTrigger>
             <TabsTrigger
               value="pending"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:bg-transparent px-4 h-9 text-sm gap-2"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--brand))] data-[state=active]:bg-transparent px-4 h-9 text-sm gap-2"
             >
               Pending Approval
               <span
                 className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
-                style={{ background: "hsl(var(--gold))" }}
+                style={{ background: "hsl(var(--brand))" }}
               >
                 5
               </span>
@@ -683,7 +683,7 @@ export default function AdminProducts() {
         <Button
           onClick={openAdd}
           className="h-9 rounded-none gap-1.5 font-light"
-          style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+          style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
         >
           <Plus size={15} /> Add Product
         </Button>
@@ -691,7 +691,7 @@ export default function AdminProducts() {
 
       {/* ── Bulk action bar ── */}
       {selected.size > 0 && (
-        <div className="flex items-center gap-3 px-4 py-2.5 bg-[hsl(var(--gold)/0.08)] border border-[hsl(var(--gold)/0.3)] rounded-none">
+        <div className="flex items-center gap-3 px-4 py-2.5 bg-[hsl(var(--brand)/0.08)] border border-[hsl(var(--brand)/0.3)] rounded-none">
           <span className="text-sm font-medium">{selected.size} selected</span>
           {canDelete && (
             <Button
@@ -745,7 +745,7 @@ export default function AdminProducts() {
                 const primaryImg = product.images?.find((img) => img.isPrimary);
                 const imgUrl = primaryImg?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
                 return (
-                  <tr key={product.id} className={cn("hover:bg-muted/20 transition-colors", selected.has(product.id) && "bg-[hsl(var(--gold)/0.05)]")}>
+                  <tr key={product.id} className={cn("hover:bg-muted/20 transition-colors", selected.has(product.id) && "bg-[hsl(var(--brand)/0.05)]")}>
                     <td className="py-3 pl-5">
                       <Checkbox checked={selected.has(product.id)} onCheckedChange={() => toggleRow(product.id)} />
                     </td>

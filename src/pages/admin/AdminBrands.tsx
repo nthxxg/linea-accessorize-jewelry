@@ -212,7 +212,7 @@ export default function AdminBrands() {
           <Button
             onClick={openAdd}
             className="h-9 px-4 text-sm font-medium"
-            style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+            style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
           >
             <Plus size={15} className="mr-1.5" />
             Add Brand
@@ -248,7 +248,7 @@ export default function AdminBrands() {
                   ) : (
                     <div
                       className="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm"
-                      style={{ background: "hsl(var(--gold) / 0.15)", color: "hsl(var(--gold))" }}
+                      style={{ background: "hsl(var(--brand) / 0.15)", color: "hsl(var(--brand))" }}
                     >
                       {brand.name[0].toUpperCase()}
                     </div>
@@ -320,7 +320,7 @@ export default function AdminBrands() {
                 key={p} variant={p === page ? "default" : "outline"} size="sm"
                 onClick={() => setPage(p)}
                 className="h-8 w-8 p-0 text-xs"
-                style={p === page ? { background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))", border: "none" } : {}}
+                style={p === page ? { background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))", border: "none" } : {}}
               >
                 {p}
               </Button>
@@ -423,7 +423,7 @@ export default function AdminBrands() {
               <Button
                 type="submit"
                 disabled={saving}
-                style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+                style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
               >
                 {saving ? <><Loader2 size={14} className="mr-2 animate-spin" /> Saving…</> : "Save"}
               </Button>

@@ -66,7 +66,7 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
     <span>
       {parts.map((part, i) =>
         regex.test(part) ? (
-          <span key={i} className="text-gold font-medium">
+          <span key={i} className="text-brand font-medium">
             {part}
           </span>
         ) : (
@@ -195,7 +195,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
         <Command shouldFilter={false} className="bg-transparent">
 
           {/* ── Input row ── */}
-          <div className="flex items-center border border-border rounded-xl h-12 px-4 focus-within:border-gold transition-colors bg-background">
+          <div className="flex items-center border border-border rounded-xl h-12 px-4 focus-within:border-brand transition-colors bg-background">
             <Search size={18} className="text-muted-foreground mr-3 shrink-0" />
             <input
               autoFocus
@@ -238,7 +238,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Tìm Kiếm Gần Đây</span>
                     <button
                       onClick={clearHistory}
-                      className="text-xs text-gold hover:text-gold/80 transition-colors font-normal"
+                      className="text-xs text-brand hover:text-brand/80 transition-colors font-normal"
                     >
                       Xóa tất cả
                     </button>
@@ -250,7 +250,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     key={term}
                     value={`recent-${term}`}
                     onSelect={() => handleHistoryClick(term)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-gold/10 cursor-pointer group"
+                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer group"
                   >
                     <Clock size={15} className="text-muted-foreground shrink-0" />
                     <span className="flex-1 text-sm text-foreground">{term}</span>
@@ -277,7 +277,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     key={p.id}
                     value={`product-${p.id}`}
                     onSelect={() => handleProductSelect(p)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-gold/10 cursor-pointer"
+                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
                   >
                     <img
                       src={p.imageUrl}
@@ -290,7 +290,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">{p.brand}</p>
                     </div>
-                    <span className="text-sm font-medium text-gold shrink-0">
+                    <span className="text-sm font-medium text-brand shrink-0">
                       {formatVND(p.price!)}
                     </span>
                   </CommandItem>
@@ -306,7 +306,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     key={c.id}
                     value={`category-${c.id}`}
                     onSelect={() => handleCategorySelect(c)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-gold/10 cursor-pointer"
+                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
                   >
                     <Folder size={16} className="text-muted-foreground shrink-0" />
                     <span className="flex-1 text-sm text-foreground">
@@ -328,7 +328,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     key={t.id}
                     value={`popular-${t.id}`}
                     onSelect={() => handlePopularClick(t.name)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-gold/10 cursor-pointer"
+                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
                   >
                     <TrendingUp size={16} className="text-muted-foreground shrink-0" />
                     <span className="text-sm text-foreground">{t.name}</span>
@@ -343,7 +343,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
           {debouncedQuery && (
             <div className="border-t border-border mt-1 px-3 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               Nhấn{" "}
-              <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-gold font-mono text-[11px]">
+              <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-brand font-mono text-[11px]">
                 Enter
               </kbd>{" "}
               để tìm kiếm &ldquo;{debouncedQuery}&rdquo;

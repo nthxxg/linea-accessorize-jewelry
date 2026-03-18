@@ -142,7 +142,7 @@ export default function CartPage() {
                       </p>
                       <p
                         className="text-sm mt-1 font-medium"
-                        style={{ color: "#C9A96E" }}
+                        style={{ color: "#9CBCC9" }}
                       >
                         {formatVND(unitPrice)}
                       </p>
@@ -260,8 +260,8 @@ export default function CartPage() {
                 {/* Checkout button */}
                 <Button
                   size="lg"
-                  className="w-full rounded-none mt-4 text-white hover:opacity-90 transition-opacity"
-                  style={{ backgroundColor: "#C9A96E" }}
+                  className="w-full rounded-none mt-4 hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
                   onClick={() => console.log("Navigate to /checkout")}
                 >
                   Tiến hành thanh toán

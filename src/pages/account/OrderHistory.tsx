@@ -174,7 +174,7 @@ export default function OrderHistory() {
               value={tab.value}
               className={cn(
                 "rounded-none border-b-2 border-transparent px-3 py-2 text-sm font-sans text-muted-foreground transition-colors",
-                "data-[state=active]:border-[hsl(var(--gold))] data-[state=active]:text-[hsl(var(--gold))] data-[state=active]:shadow-none data-[state=active]:bg-transparent",
+                "data-[state=active]:border-[hsl(var(--brand))] data-[state=active]:text-[hsl(var(--brand))] data-[state=active]:shadow-none data-[state=active]:bg-transparent",
               )}
             >
               {tab.label}
@@ -199,9 +199,9 @@ export default function OrderHistory() {
         <div className="flex flex-col items-center py-14 gap-4 text-center">
           <div
             className="h-16 w-16 rounded-full flex items-center justify-center"
-            style={{ background: "hsl(var(--gold)/0.1)" }}
+            style={{ background: "hsl(var(--brand)/0.1)" }}
           >
-            <Package size={28} style={{ color: "hsl(var(--gold))" }} />
+            <Package size={28} style={{ color: "hsl(var(--brand))" }} />
           </div>
           <p className="font-serif text-base text-foreground">Không tìm thấy đơn hàng</p>
           <p className="text-sm text-muted-foreground max-w-xs">
@@ -213,8 +213,8 @@ export default function OrderHistory() {
             asChild
             className="mt-2 rounded-full px-8 font-sans text-sm"
             style={{
-              background: "hsl(var(--gold))",
-              color: "hsl(var(--gold-foreground))",
+              background: "hsl(var(--brand))",
+              color: "hsl(var(--brand-foreground))",
             }}
           >
             <Link to="/category/all">Mua sắm ngay</Link>

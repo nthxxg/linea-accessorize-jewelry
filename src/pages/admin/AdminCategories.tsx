@@ -200,7 +200,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
             <Label className="text-sm font-light">Category Image</Label>
             <div
               onClick={() => imageRef.current?.click()}
-              className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--gold))] transition-colors overflow-hidden"
+              className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--brand))] transition-colors overflow-hidden"
               style={{ height: "80px", maxWidth: "200px" }}
             >
               {imagePreview ? (
@@ -249,7 +249,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
               type="submit"
               disabled={saving}
               className="rounded-none px-6 font-light min-w-[100px]"
-              style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+              style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
             >
               {saving ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</> : "Save"}
             </Button>
@@ -351,7 +351,7 @@ export default function AdminCategories() {
         <Button
           onClick={openAdd}
           className="h-9 rounded-none gap-1.5 font-light"
-          style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+          style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
         >
           <Plus size={15} /> Add Category
         </Button>
@@ -392,14 +392,14 @@ export default function AdminCategories() {
                     <td className="px-3 py-3">
                       <div
                         className="w-8 h-8 rounded-md flex items-center justify-center overflow-hidden"
-                        style={{ background: "hsl(var(--gold) / 0.1)" }}
+                        style={{ background: "hsl(var(--brand) / 0.1)" }}
                       >
                         {cat.imageUrl ? (
                           <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover rounded-md" />
                         ) : (
                           isChild
-                            ? <Tag size={14} style={{ color: "hsl(var(--gold))" }} />
-                            : <FolderOpen size={14} style={{ color: "hsl(var(--gold))" }} />
+                            ? <Tag size={14} style={{ color: "hsl(var(--brand))" }} />
+                            : <FolderOpen size={14} style={{ color: "hsl(var(--brand))" }} />
                         )}
                       </div>
                     </td>

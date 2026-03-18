@@ -111,7 +111,7 @@ function ImageDropZone({ value, onChange, hint, previewHeight = "h-32" }: ImageD
       ) : (
         <div
           onClick={() => inputRef.current?.focus()}
-          className="border-2 border-dashed border-border rounded-md flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-[hsl(var(--gold))] transition-colors p-6"
+          className="border-2 border-dashed border-border rounded-md flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-[hsl(var(--brand))] transition-colors p-6"
         >
           <ImageIcon className="text-muted-foreground" size={24} />
           <span className="text-xs text-muted-foreground">{hint}</span>
@@ -375,7 +375,7 @@ export default function AdminContent() {
             className={cn(
               "px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px",
               activeTab === tab.id
-                ? "border-[hsl(var(--gold))] text-[hsl(var(--gold))]"
+                ? "border-[hsl(var(--brand))] text-[hsl(var(--brand))]"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -394,7 +394,7 @@ export default function AdminContent() {
             </div>
             <Button
               onClick={openAddBanner}
-              className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/90 text-[hsl(var(--gold-foreground))]"
+              className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
             >
               <Plus size={16} /> Add Banner
             </Button>
@@ -559,7 +559,7 @@ export default function AdminContent() {
                       className={cn(
                         "flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-medium transition-all",
                         announcement.textColor === c
-                          ? "border-[hsl(var(--gold))] bg-[hsl(var(--gold))]/10 text-[hsl(var(--gold))]"
+                          ? "border-[hsl(var(--brand))] bg-[hsl(var(--brand))]/10 text-[hsl(var(--brand))]"
                           : "border-border text-muted-foreground hover:border-foreground"
                       )}
                     >
@@ -589,7 +589,7 @@ export default function AdminContent() {
               <Button
                 onClick={saveAnnouncement}
                 disabled={announcementSaving}
-                className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/90 text-[hsl(var(--gold-foreground))]"
+                className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
               >
                 {announcementSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Changes"}
               </Button>
@@ -660,7 +660,7 @@ export default function AdminContent() {
             <Button
               onClick={saveBanner}
               disabled={bannerSaving}
-              className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/90 text-[hsl(var(--gold-foreground))]"
+              className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
             >
               {bannerSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Banner"}
             </Button>
@@ -824,7 +824,7 @@ function FeaturedSectionCard({
           <Button
             onClick={onSave}
             disabled={saving}
-            className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/90 text-[hsl(var(--gold-foreground))]"
+            className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
           >
             {saving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Section"}
           </Button>

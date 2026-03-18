@@ -483,7 +483,7 @@ export default function AdminInventory() {
               <Button
                 onClick={handleSubmitGrn}
                 disabled={submittingGrn || !grnSupplier || grnItems.every(r => !r.productId)}
-                className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.85)] text-white border-0 gap-2"
+                className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2"
               >
                 {submittingGrn ? <Loader2 size={15} className="animate-spin" /> : null}
                 {submittingGrn ? "Creating..." : "Create GRN"}

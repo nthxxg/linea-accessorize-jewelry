@@ -167,8 +167,8 @@ export default function AdminAuditLogs() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-[hsl(var(--gold)/0.12)]">
-          <Shield className="h-5 w-5 text-[hsl(var(--gold))]" />
+        <div className="p-2 rounded-lg bg-[hsl(var(--brand)/0.12)]">
+          <Shield className="h-5 w-5 text-[hsl(var(--brand))]" />
         </div>
         <div>
           <h2 className="text-lg font-bold text-foreground">Audit Logs</h2>
@@ -326,11 +326,11 @@ export default function AdminAuditLogs() {
                     {/* User */}
                     <td className="px-4 py-3 align-top">
                       <div className="flex items-center gap-2">
-                        <Avatar className="h-7 w-7 flex-shrink-0 ring-1 ring-[hsl(var(--gold)/0.35)] ring-offset-1 ring-offset-background">
+                        <Avatar className="h-7 w-7 flex-shrink-0 ring-1 ring-[hsl(var(--brand)/0.35)] ring-offset-1 ring-offset-background">
                           <AvatarImage src={log.userAvatarUrl ?? undefined} alt={log.userName} />
                           <AvatarFallback
                             className="text-[10px] font-bold"
-                            style={{ background: "hsl(var(--gold) / 0.15)", color: "hsl(var(--gold))" }}
+                            style={{ background: "hsl(var(--brand) / 0.15)", color: "hsl(var(--brand))" }}
                           >
                             {initials(log.userName)}
                           </AvatarFallback>
@@ -342,7 +342,7 @@ export default function AdminAuditLogs() {
                               className={cn(
                                 "border-0 text-[10px] px-1.5 py-0 h-4",
                                 log.userRole === "admin"
-                                  ? "bg-[hsl(var(--gold)/0.15)] text-[hsl(var(--gold))]"
+                                  ? "bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]"
                                   : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                               )}
                             >
@@ -396,7 +396,7 @@ export default function AdminAuditLogs() {
                   rows.push(
                     <tr key={`${log.id}-expanded`} className={rowBg}>
                       <td colSpan={7} className="px-0 py-0">
-                        <div className="border-l-4 border-[hsl(var(--gold))] bg-muted/30 dark:bg-muted/10 px-6 py-4">
+                        <div className="border-l-4 border-[hsl(var(--brand))] bg-muted/30 dark:bg-muted/10 px-6 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <p className="text-xs font-semibold text-foreground">Details</p>
                             <Button
@@ -448,7 +448,7 @@ export default function AdminAuditLogs() {
               size="sm"
               className={cn(
                 "h-7 w-7 text-xs p-0",
-                p === page && "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] border-[hsl(var(--gold))] hover:bg-[hsl(var(--gold))]/90"
+                p === page && "bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] border-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90"
               )}
               onClick={() => setPage(p)}
             >

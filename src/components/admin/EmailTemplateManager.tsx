@@ -101,8 +101,8 @@ const TEMPLATE_META: Record<TriggerEvent, {
   },
   welcome: {
     icon: UserPlus,
-    iconBg: "bg-[hsl(var(--gold)/0.15)]",
-    iconColor: "text-[hsl(var(--gold))]",
+    iconBg: "bg-[hsl(var(--brand)/0.15)]",
+    iconColor: "text-[hsl(var(--brand))]",
     description: "Sent when a new account is created",
   },
   order_cancelled: {
@@ -346,8 +346,8 @@ export function EmailTemplateManager() {
     <div className="space-y-6">
       {/* Page header */}
       <div className="flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-[hsl(var(--gold)/0.12)]">
-          <Mail className="h-5 w-5 text-[hsl(var(--gold))]" />
+        <div className="p-2 rounded-lg bg-[hsl(var(--brand)/0.12)]">
+          <Mail className="h-5 w-5 text-[hsl(var(--brand))]" />
         </div>
         <div>
           <h3 className="text-base font-bold text-foreground">Email Templates</h3>
@@ -551,8 +551,8 @@ export function EmailTemplateManager() {
                   )}
                 >
                   {/* Gold header */}
-                  <div className="bg-[hsl(var(--gold))] px-4 py-3 text-center">
-                    <p className="font-serif text-[hsl(var(--gold-foreground))] text-sm tracking-widest font-bold">
+                  <div className="bg-[hsl(var(--brand))] px-4 py-3 text-center">
+                    <p className="font-serif text-[hsl(var(--brand-foreground))] text-sm tracking-widest font-bold">
                       LINEA JEWELRY
                     </p>
                   </div>
@@ -592,7 +592,7 @@ export function EmailTemplateManager() {
               size="sm"
               disabled={saving}
               onClick={handleSave}
-              className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90"
+              className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
               Save Template

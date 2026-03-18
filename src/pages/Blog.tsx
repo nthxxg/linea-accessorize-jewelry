@@ -184,7 +184,7 @@ function ArticleCard({ post }: { post: BlogPost }) {
           />
         </div>
         <CardContent className="p-5 flex flex-col gap-3 flex-1">
-          <Badge variant="outline" className="w-fit text-xs border-[hsl(var(--gold))] text-[hsl(var(--gold))]">
+          <Badge variant="outline" className="w-fit text-xs border-[hsl(var(--brand))] text-[hsl(var(--brand))]">
             {CATEGORY_LABELS[post.category]}
           </Badge>
           <h3 className="font-serif text-lg font-semibold text-foreground line-clamp-2 leading-snug">
@@ -248,8 +248,8 @@ export default function Blog() {
               onClick={() => handleCategoryChange(cat)}
               className={`px-5 py-2 rounded-full text-sm font-medium border transition-all ${
                 activeCategory === cat
-                  ? 'bg-[hsl(var(--gold))] text-white border-[hsl(var(--gold))]'
-                  : 'bg-transparent text-foreground border-border hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))]'
+                  ? 'bg-[hsl(var(--brand))] text-white border-[hsl(var(--brand))]'
+                  : 'bg-transparent text-foreground border-border hover:border-[hsl(var(--brand))] hover:text-[hsl(var(--brand))]'
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -271,8 +271,8 @@ export default function Blog() {
                 </div>
                 <div className="md:w-2/5 p-8 flex flex-col justify-center gap-4">
                   <div className="flex gap-2 flex-wrap">
-                    <Badge className="bg-[hsl(var(--gold))] text-white border-0 text-xs">Nổi bật</Badge>
-                    <Badge variant="outline" className="text-xs border-[hsl(var(--gold))] text-[hsl(var(--gold))]">
+                    <Badge className="bg-[hsl(var(--brand))] text-white border-0 text-xs">Nổi bật</Badge>
+                    <Badge variant="outline" className="text-xs border-[hsl(var(--brand))] text-[hsl(var(--brand))]">
                       {CATEGORY_LABELS[featured.category]}
                     </Badge>
                   </div>
@@ -283,7 +283,7 @@ export default function Blog() {
                   <p className="text-xs text-muted-foreground">
                     {formatDate(featured.publishedAt)} · {featured.readTimeMinutes} phút đọc
                   </p>
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-[hsl(var(--gold))] group-hover:gap-2 transition-all">
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-[hsl(var(--brand))] group-hover:gap-2 transition-all">
                     Đọc thêm <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>

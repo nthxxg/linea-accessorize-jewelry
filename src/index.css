@@ -50,10 +50,10 @@
     
     --radius: 0.375rem;
 
-    /* Gold accent — Linea jewelry brand */
-    --gold: 36 47% 61%;
-    --gold-foreground: 0 0% 100%;
-    --gold-muted: 36 47% 61% / 0.08;
+    /* Brand accent — Linea indigo-purple (#635bff) */
+    --brand: 243 100% 68%;
+    --brand-foreground: 0 0% 100%;
+    --brand-muted: 243 100% 68% / 0.08;
     
     /* Transitions */
     --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);

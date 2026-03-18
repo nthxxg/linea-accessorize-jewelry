@@ -98,7 +98,7 @@ export default function Wishlist() {
             </p>
             <Button
               onClick={() => navigate("/category/rings")}
-              className="mt-2 h-11 px-8 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 rounded-none font-light"
+              className="mt-2 h-11 px-8 bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-none font-light"
             >
               Khám phá sản phẩm
             </Button>
@@ -140,8 +140,8 @@ export default function Wishlist() {
                     >
                       <Heart
                         size={15}
-                        fill="hsl(var(--gold))"
-                        color="hsl(var(--gold))"
+                        fill="hsl(var(--brand))"
+                        color="hsl(var(--brand))"
                       />
                     </button>
                   </div>
@@ -154,7 +154,7 @@ export default function Wishlist() {
                     <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">
                       {product.name}
                     </p>
-                    <p className="text-sm font-light text-[hsl(var(--gold))]">
+                    <p className="text-sm font-light text-[hsl(var(--brand))]">
                       {formatVND(displayPrice)}
                     </p>
                   </div>
@@ -167,7 +167,7 @@ export default function Wishlist() {
                       "w-full mt-3 h-10 rounded-none font-light text-sm transition-all duration-200",
                       outOfStock
                         ? "bg-muted text-muted-foreground cursor-not-allowed"
-                        : "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90",
+                        : "bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90",
                     )}
                   >
                     {outOfStock ? (

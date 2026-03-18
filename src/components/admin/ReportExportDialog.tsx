@@ -175,7 +175,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
       <DialogContent className="max-w-[480px] w-full gap-0 p-0 overflow-hidden">
         <DialogHeader className="px-6 pt-5 pb-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <Download size={18} style={{ color: "hsl(var(--gold))" }} />
+            <Download size={18} style={{ color: "hsl(var(--brand))" }} />
             <DialogTitle className="text-base font-semibold">Export Report</DialogTitle>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
@@ -242,7 +242,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
                 <button
                   key={p}
                   onClick={() => applyPreset(p)}
-                  className="px-2.5 py-1 text-[11px] rounded border border-border text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-foreground transition-colors"
+                  className="px-2.5 py-1 text-[11px] rounded border border-border text-muted-foreground hover:border-[hsl(var(--brand))] hover:text-foreground transition-colors"
                 >
                   {p === "7d" ? "7 days" : p === "30d" ? "30 days" : p === "90d" ? "90 days" : "This Year"}
                 </button>
@@ -310,7 +310,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
             className="rounded-none gap-2 min-w-[160px]"
             style={
               !generateDisabled
-                ? { background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }
+                ? { background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }
                 : undefined
             }
             onClick={handleGenerate}

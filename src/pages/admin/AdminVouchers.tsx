@@ -312,7 +312,7 @@ export default function AdminVouchers() {
             <SelectItem value="expired">Expired</SelectItem>
           </SelectContent>
         </Select>
-        <Button onClick={openAdd} className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.85)] text-white border-0 gap-2">
+        <Button onClick={openAdd} className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2">
           <Plus size={15} /> Add Voucher
         </Button>
       </div>
@@ -501,7 +501,7 @@ export default function AdminVouchers() {
             <Button
               onClick={handleSave}
               disabled={saving || !form.code.trim() || !form.validFrom || !form.validTo}
-              className="bg-[hsl(var(--gold))] hover:bg-[hsl(var(--gold)/0.85)] text-white border-0 gap-2"
+              className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : null}
               {saving ? "Saving\u2026" : "Save"}

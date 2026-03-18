@@ -88,7 +88,7 @@ function ArticleBody({ slug }: { slug: string }) {
           return (
             <h2
               key={i}
-              className="font-serif text-2xl font-semibold text-foreground border-l-4 border-[hsl(var(--gold))] pl-4 mt-10"
+              className="font-serif text-2xl font-semibold text-foreground border-l-4 border-[hsl(var(--brand))] pl-4 mt-10"
             >
               {block.text}
             </h2>
@@ -98,7 +98,7 @@ function ArticleBody({ slug }: { slug: string }) {
           return (
             <blockquote
               key={i}
-              className="italic border-l-4 border-[hsl(var(--gold))] bg-[#FDF8F0] pl-5 pr-4 py-4 text-muted-foreground rounded-r-lg"
+              className="italic border-l-4 border-[hsl(var(--brand))] bg-[#FDF8F0] pl-5 pr-4 py-4 text-muted-foreground rounded-r-lg"
             >
               {block.text}
             </blockquote>
@@ -109,7 +109,7 @@ function ArticleBody({ slug }: { slug: string }) {
             <ul key={i} className="space-y-2 ml-2">
               {block.items.map((item, j) => (
                 <li key={j} className="flex items-start gap-3 text-foreground">
-                  <span className="mt-1 text-[hsl(var(--gold))] font-bold shrink-0">•</span>
+                  <span className="mt-1 text-[hsl(var(--brand))] font-bold shrink-0">•</span>
                   <span className="leading-relaxed">{item}</span>
                 </li>
               ))}
@@ -134,7 +134,7 @@ function SmallArticleCard({ post }: { post: (typeof MOCK_POSTS)[0] }) {
           />
         </div>
         <CardContent className="p-4 flex flex-col gap-2 flex-1">
-          <Badge variant="outline" className="w-fit text-xs border-[hsl(var(--gold))] text-[hsl(var(--gold))]">
+          <Badge variant="outline" className="w-fit text-xs border-[hsl(var(--brand))] text-[hsl(var(--brand))]">
             {CATEGORY_LABELS[post.category]}
           </Badge>
           <h3 className="font-serif text-base font-semibold text-foreground line-clamp-2 leading-snug">
@@ -199,10 +199,10 @@ export default function BlogDetail() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/blog" className="text-[hsl(var(--gold))] hover:underline">Blog</Link>
+                <Link to="/blog" className="text-[hsl(var(--brand))] hover:underline">Blog</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator className="text-[hsl(var(--gold))]" />
+            <BreadcrumbSeparator className="text-[hsl(var(--brand))]" />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
                 <Link
@@ -214,7 +214,7 @@ export default function BlogDetail() {
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator className="text-[hsl(var(--gold))]" />
+            <BreadcrumbSeparator className="text-[hsl(var(--brand))]" />
             <BreadcrumbItem>
               <BreadcrumbPage className="text-foreground truncate max-w-[200px] md:max-w-[400px]">
                 {post.title.length > 40 ? post.title.slice(0, 40) + '...' : post.title}
@@ -226,7 +226,7 @@ export default function BlogDetail() {
         {/* Article header */}
         <header className="mb-8 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Badge variant="outline" className="border-[hsl(var(--gold))] text-[hsl(var(--gold))] text-xs">
+            <Badge variant="outline" className="border-[hsl(var(--brand))] text-[hsl(var(--brand))] text-xs">
               {CATEGORY_LABELS[post.category]}
             </Badge>
             <span className="text-sm text-muted-foreground">{formatDate(post.publishedAt)}</span>

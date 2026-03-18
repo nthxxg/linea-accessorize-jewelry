@@ -59,7 +59,7 @@ function highlightKeyword(text: string, keyword: string) {
       {text.slice(0, idx)}
       <mark
         className="bg-transparent font-medium not-italic"
-        style={{ color: "hsl(var(--gold))" }}
+        style={{ color: "hsl(var(--brand))" }}
       >
         {text.slice(idx, idx + keyword.length)}
       </mark>
@@ -119,10 +119,10 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
                 <Checkbox
                   checked={filters.categories.includes(cat)}
                   onCheckedChange={() => toggleArr("categories", cat)}
-                  className="data-[state=checked]:border-[hsl(var(--gold))]"
+                  className="data-[state=checked]:border-[hsl(var(--brand))]"
                   style={
                     filters.categories.includes(cat)
-                      ? { backgroundColor: "hsl(var(--gold))", borderColor: "hsl(var(--gold))" }
+                      ? { backgroundColor: "hsl(var(--brand))", borderColor: "hsl(var(--brand))" }
                       : {}
                   }
                 />
@@ -170,7 +170,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
                   onCheckedChange={() => toggleArr("materials", mat)}
                   style={
                     filters.materials.includes(mat)
-                      ? { backgroundColor: "hsl(var(--gold))", borderColor: "hsl(var(--gold))" }
+                      ? { backgroundColor: "hsl(var(--brand))", borderColor: "hsl(var(--brand))" }
                       : {}
                   }
                 />
@@ -195,7 +195,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
                   onCheckedChange={() => toggleArr("brands", brand)}
                   style={
                     filters.brands.includes(brand)
-                      ? { backgroundColor: "hsl(var(--gold))", borderColor: "hsl(var(--gold))" }
+                      ? { backgroundColor: "hsl(var(--brand))", borderColor: "hsl(var(--brand))" }
                       : {}
                   }
                 />
@@ -277,7 +277,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
               "transition-colors",
               wishlisted ? "fill-current" : "",
             )}
-            style={{ color: wishlisted ? "hsl(var(--gold))" : "hsl(var(--muted-foreground))" }}
+            style={{ color: wishlisted ? "hsl(var(--brand))" : "hsl(var(--muted-foreground))" }}
           />
         </button>
       </div>
@@ -287,12 +287,12 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
         <p className="text-[11px] font-sans uppercase tracking-widest text-muted-foreground">
           {product.brand?.name ?? product.category.name}
         </p>
-        <p className="text-sm font-medium text-foreground leading-snug group-hover:text-[hsl(var(--gold))] transition-colors">
+        <p className="text-sm font-medium text-foreground leading-snug group-hover:text-[hsl(var(--brand))] transition-colors">
           {highlightKeyword(product.name, keyword)}
         </p>
         <p
           className="text-sm font-medium mt-1"
-          style={{ color: "hsl(var(--gold))" }}
+          style={{ color: "hsl(var(--brand))" }}
         >
           {formatVND(displayPrice)}
         </p>
@@ -396,7 +396,7 @@ export default function SearchResults() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Tìm kiếm trang sức..."
-              className="pl-9 h-10 focus-visible:ring-[hsl(var(--gold))] focus-visible:border-[hsl(var(--gold))]"
+              className="pl-9 h-10 focus-visible:ring-[hsl(var(--brand))] focus-visible:border-[hsl(var(--brand))]"
             />
           </form>
 
@@ -440,7 +440,7 @@ export default function SearchResults() {
                 size="sm"
                 className={cn(
                   "lg:hidden shrink-0 gap-2",
-                  hasActiveFilters && "border-[hsl(var(--gold))] text-[hsl(var(--gold))]",
+                  hasActiveFilters && "border-[hsl(var(--brand))] text-[hsl(var(--brand))]",
                 )}
               >
                 <SlidersHorizontal size={14} />
@@ -448,7 +448,7 @@ export default function SearchResults() {
                 {hasActiveFilters && (
                   <span
                     className="h-4 w-4 rounded-full text-[10px] flex items-center justify-center text-white"
-                    style={{ background: "hsl(var(--gold))" }}
+                    style={{ background: "hsl(var(--brand))" }}
                   >
                     ·
                   </span>
@@ -493,9 +493,9 @@ export default function SearchResults() {
             <div className="flex flex-col items-center py-20 gap-4 text-center">
               <div
                 className="h-16 w-16 rounded-full flex items-center justify-center"
-                style={{ background: "hsl(var(--gold)/0.1)" }}
+                style={{ background: "hsl(var(--brand)/0.1)" }}
               >
-                <SearchX size={28} style={{ color: "hsl(var(--gold))" }} />
+                <SearchX size={28} style={{ color: "hsl(var(--brand))" }} />
               </div>
               <p className="font-serif text-lg text-foreground">
                 Không tìm thấy sản phẩm{query ? ` cho "${query}"` : ""}
@@ -513,7 +513,7 @@ export default function SearchResults() {
                       setInputValue(sug);
                       setPage(1);
                     }}
-                    className="px-4 py-1.5 rounded-full border border-border text-sm text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))] transition-colors"
+                    className="px-4 py-1.5 rounded-full border border-border text-sm text-muted-foreground hover:border-[hsl(var(--brand))] hover:text-[hsl(var(--brand))] transition-colors"
                   >
                     {sug}
                   </button>

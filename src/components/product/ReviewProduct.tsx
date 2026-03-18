@@ -38,8 +38,8 @@ const StarIcon = ({
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 20 20"
     className="w-10 h-10 cursor-pointer transition-transform duration-100 hover:scale-110"
-    fill={filled ? "hsl(var(--gold))" : "none"}
-    stroke={filled ? "hsl(var(--gold))" : "hsl(var(--muted-foreground))"}
+    fill={filled ? "hsl(var(--brand))" : "none"}
+    stroke={filled ? "hsl(var(--brand))" : "hsl(var(--muted-foreground))"}
     strokeWidth="1"
     onMouseEnter={onMouseEnter}
     onMouseLeave={onMouseLeave}
@@ -209,7 +209,7 @@ const ReviewProduct = ({
                 ))}
               </div>
               {displayRating > 0 && (
-                <p className="text-sm font-light text-[hsl(var(--gold))]">
+                <p className="text-sm font-light text-[hsl(var(--brand))]">
                   {RATING_LABELS[displayRating]}
                 </p>
               )}
@@ -298,7 +298,7 @@ const ReviewProduct = ({
                     className={cn(
                       "w-20 h-20 rounded-md border-2 border-dashed border-border",
                       "flex flex-col items-center justify-center gap-1",
-                      "text-muted-foreground hover:border-[hsl(var(--gold))] hover:text-[hsl(var(--gold))]",
+                      "text-muted-foreground hover:border-[hsl(var(--brand))] hover:text-[hsl(var(--brand))]",
                       "transition-colors duration-150 flex-shrink-0"
                     )}
                   >
@@ -331,7 +331,7 @@ const ReviewProduct = ({
             <Button
               onClick={handleSubmit}
               disabled={submitting}
-              className="h-10 px-6 bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90 font-light rounded-none min-w-[130px]"
+              className="h-10 px-6 bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 font-light rounded-none min-w-[130px]"
             >
               {submitting ? (
                 <span className="flex items-center gap-2">

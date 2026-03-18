@@ -172,7 +172,7 @@ export default function AdminSuppliers() {
               className="pl-9 w-[260px]"
             />
           </div>
-          <Button onClick={openAdd} className="gap-2 bg-[#C9A96E] hover:bg-[#B8955A] text-white">
+          <Button onClick={openAdd} className="gap-2 bg-[#9CBCC9] hover:bg-[#7BA9B9] text-[#172D34]">
             <Plus className="h-4 w-4" /> Add Supplier
           </Button>
         </div>
@@ -362,7 +362,7 @@ export default function AdminSuppliers() {
 
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); }}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="gap-2 bg-[#C9A96E] hover:bg-[#B8955A] text-white">
+              <Button type="submit" disabled={saving} className="gap-2 bg-[#9CBCC9] hover:bg-[#7BA9B9] text-[#172D34]">
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 Save
               </Button>
@@ -419,7 +419,7 @@ export default function AdminSuppliers() {
             <DialogFooter className="mt-4">
               <Button
                 variant="outline"
-                className="border-[#C9A96E] text-[#C9A96E] hover:bg-[#C9A96E]/10"
+                className="border-[#9CBCC9] text-[#9CBCC9] hover:bg-[#9CBCC9]/10"
                 onClick={() => { openEdit(viewingSupplier); }}
               >
                 <Pencil className="mr-2 h-4 w-4" /> Edit Supplier

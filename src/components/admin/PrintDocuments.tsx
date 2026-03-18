@@ -101,7 +101,7 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
       {/* Company header + Invoice title */}
       <div className="flex justify-between items-start mb-8">
         <div>
-          <h1 className="text-xl font-bold tracking-widest" style={{ color: "hsl(var(--gold))", fontFamily: "serif" }}>
+          <h1 className="text-xl font-bold tracking-widest" style={{ color: "hsl(var(--brand))", fontFamily: "serif" }}>
             {COMPANY.name}
           </h1>
           <p className="text-xs text-gray-500 mt-1">{COMPANY.address}</p>
@@ -183,7 +183,7 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
           )}
           <div className="flex justify-between pt-2 border-t-2 border-gray-200 font-bold text-sm">
             <span>Total</span>
-            <span style={{ color: "hsl(var(--gold))" }}>{formatVND(order.total)}</span>
+            <span style={{ color: "hsl(var(--brand))" }}>{formatVND(order.total)}</span>
           </div>
         </div>
       </div>
@@ -204,7 +204,7 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Footer */}
       <div className="border-t border-gray-200 pt-4 text-center">
-        <p className="font-semibold text-sm" style={{ color: "hsl(var(--gold))" }}>Thank you for your purchase!</p>
+        <p className="font-semibold text-sm" style={{ color: "hsl(var(--brand))" }}>Thank you for your purchase!</p>
         <p className="text-xs text-gray-400 mt-1">Items may be returned within 30 days of delivery with original packaging. Custom/engraved items are non-returnable.</p>
       </div>
     </div>
@@ -219,7 +219,7 @@ function DeliverySlipTemplate({ order }: { order: PrintableOrder }) {
       {/* Header */}
       <div className="flex justify-between items-start mb-6 pb-4 border-b-2 border-gray-200">
         <div>
-          <h1 className="text-lg font-bold tracking-widest" style={{ color: "hsl(var(--gold))", fontFamily: "serif" }}>
+          <h1 className="text-lg font-bold tracking-widest" style={{ color: "hsl(var(--brand))", fontFamily: "serif" }}>
             {COMPANY.name}
           </h1>
           <p className="text-xs text-gray-500">{COMPANY.address}</p>
@@ -312,7 +312,7 @@ function ShippingLabelTemplate({ order }: { order: PrintableOrder }) {
       {/* FROM */}
       <div className="mb-4 pb-3 border-b-2 border-gray-300">
         <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">FROM</p>
-        <p className="font-bold text-sm tracking-wider" style={{ color: "hsl(var(--gold))" }}>{COMPANY.name}</p>
+        <p className="font-bold text-sm tracking-wider" style={{ color: "hsl(var(--brand))" }}>{COMPANY.name}</p>
         <p className="text-xs text-gray-600">{COMPANY.address}</p>
         <p className="text-xs text-gray-600">{COMPANY.phone}</p>
       </div>
@@ -420,7 +420,7 @@ export function PrintDocuments({ order }: PrintDocumentsProps) {
             <Button
               size="sm"
               className="rounded-none gap-2"
-              style={{ background: "hsl(var(--gold))", color: "hsl(var(--gold-foreground))" }}
+              style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
               onClick={() => window.print()}
             >
               <Printer size={14} /> Print

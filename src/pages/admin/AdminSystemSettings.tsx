@@ -100,7 +100,7 @@ function UploadZone({
 function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void }) {
   return (
     <Button disabled={saving} onClick={onClick}
-      className="bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))] hover:bg-[hsl(var(--gold))]/90">
+      className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90">
       {saving && <Loader2 className="h-4 w-4 animate-spin" />}
       Save Changes
     </Button>
@@ -221,7 +221,7 @@ export default function AdminSystemSettings() {
                 className={cn(
                   "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left",
                   active
-                    ? "bg-[hsl(var(--gold))] text-[hsl(var(--gold-foreground))]"
+                    ? "bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))]"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
               >

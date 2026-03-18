@@ -196,8 +196,8 @@ function AvatarInitial({ name, size = 24 }: { name: string; size?: number }) {
       style={{
         width: size,
         height: size,
-        background: "hsl(var(--gold) / 0.15)",
-        color: "hsl(var(--gold))",
+        background: "hsl(var(--brand) / 0.15)",
+        color: "hsl(var(--brand))",
       }}
     >
       {name[0].toUpperCase()}
@@ -330,7 +330,7 @@ export default function ProductApprovalWorkflow({
                       size="sm"
                       onClick={() => openReview(product)}
                       className="h-8 text-xs rounded-none gap-1.5"
-                      style={{ borderColor: "hsl(var(--gold))", color: "hsl(var(--gold))" }}
+                      style={{ borderColor: "hsl(var(--brand))", color: "hsl(var(--brand))" }}
                     >
                       <Eye size={13} /> Review
                     </Button>
@@ -374,7 +374,7 @@ export default function ProductApprovalWorkflow({
                           className={cn(
                             "w-14 h-14 rounded-md overflow-hidden border-2 transition-colors shrink-0",
                             activeImageIdx === i
-                              ? "border-[hsl(var(--gold))]"
+                              ? "border-[hsl(var(--brand))]"
                               : "border-border hover:border-muted-foreground"
                           )}
                         >
@@ -401,7 +401,7 @@ export default function ProductApprovalWorkflow({
                     <div className="flex items-baseline gap-2">
                       <span
                         className="text-xl font-semibold"
-                        style={{ color: "hsl(var(--gold))" }}
+                        style={{ color: "hsl(var(--brand))" }}
                       >
                         {formatVND(reviewTarget.discountPrice ?? reviewTarget.price)}
                       </span>

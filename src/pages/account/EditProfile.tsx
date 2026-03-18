@@ -117,14 +117,14 @@ export default function EditProfile() {
             <div className="relative">
               <Avatar
                 className="h-20 w-20 ring-2 ring-offset-2"
-                style={{ "--tw-ring-color": "hsl(var(--gold))" } as React.CSSProperties}
+                style={{ "--tw-ring-color": "hsl(var(--brand))" } as React.CSSProperties}
               >
                 <AvatarImage src={avatarPreview ?? undefined} alt="Profile photo" />
                 <AvatarFallback
                   className="text-lg font-serif font-medium"
                   style={{
-                    background: "hsl(var(--gold) / 0.15)",
-                    color: "hsl(var(--gold))",
+                    background: "hsl(var(--brand) / 0.15)",
+                    color: "hsl(var(--brand))",
                   }}
                 >
                   {initials}
@@ -140,7 +140,7 @@ export default function EditProfile() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 className="absolute bottom-0 right-0 h-7 w-7 rounded-full flex items-center justify-center shadow-md transition-opacity hover:opacity-90"
-                style={{ background: "hsl(var(--gold))" }}
+                style={{ background: "hsl(var(--brand))" }}
                 aria-label="Thay đổi ảnh đại diện"
               >
                 <Camera size={13} color="white" strokeWidth={2.5} />
@@ -258,7 +258,7 @@ export default function EditProfile() {
                 disabled={updateProfile.isPending}
                 className="w-full h-11 rounded-xl font-medium text-sm mt-2"
                 style={{
-                  background: "hsl(var(--gold))",
+                  background: "hsl(var(--brand))",
                   color: "white",
                 }}
               >

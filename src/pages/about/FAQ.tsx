@@ -219,7 +219,7 @@ export default function FAQ() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm câu hỏi..."
-              className="pl-9 pr-9 rounded-xl h-11 focus-visible:ring-[hsl(var(--gold))]"
+              className="pl-9 pr-9 rounded-xl h-11 focus-visible:ring-[hsl(var(--brand))]"
             />
             {searchQuery && (
               <button
@@ -242,7 +242,7 @@ export default function FAQ() {
                   className={cn(
                     "px-4 py-2.5 text-sm transition-colors border-b-2 -mb-px whitespace-nowrap font-sans",
                     isActive
-                      ? "border-[hsl(var(--gold))] text-[hsl(var(--gold))] font-medium"
+                      ? "border-[hsl(var(--brand))] text-[hsl(var(--brand))] font-medium"
                       : "border-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -259,7 +259,7 @@ export default function FAQ() {
               return (
                 <div key={cat.id} className="mb-10">
                   <div className="flex items-center gap-2.5 mb-5">
-                    <Icon size={18} className="text-[hsl(var(--gold))] shrink-0" />
+                    <Icon size={18} className="text-[hsl(var(--brand))] shrink-0" />
                     <h3 className="font-serif text-xl text-foreground">{cat.label}</h3>
                   </div>
                   <Accordion type="multiple" className="space-y-1">
@@ -267,7 +267,7 @@ export default function FAQ() {
                       <AccordionItem
                         key={item.id}
                         value={item.id}
-                        className="border rounded-xl px-4 data-[state=open]:border-l-4 data-[state=open]:border-l-[hsl(var(--gold))] data-[state=open]:pl-3 transition-all bg-card"
+                        className="border rounded-xl px-4 data-[state=open]:border-l-4 data-[state=open]:border-l-[hsl(var(--brand))] data-[state=open]:pl-3 transition-all bg-card"
                       >
                         <AccordionTrigger className="text-left font-medium text-sm hover:no-underline py-4">
                           {item.question}
