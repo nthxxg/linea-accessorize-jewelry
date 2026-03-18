@@ -190,9 +190,13 @@ export function SignUpForm({
           </div>
         </CardContent>
       </Card>
-      <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
-        Bằng việc tiếp tục, bạn đồng ý với <a href="#">Điều khoản dịch vụ</a> và{" "}
-        <a href="#">Chính sách bảo mật</a> của chúng tôi.
+      <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offetset-4">
+        Bằng cách tiếp tục, bạn đồng ý với <Link to="/terms-of-service" className="underline underline-offset-4">
+          Điều khoản dịch vụ
+        </Link> và{" "}
+        <Link to="/privacy-policy" className="underline underline-offset-4">
+          Chính sách bảo mật
+        </Link> của chúng tôi.
       </div>
     </div>
   );

@@ -106,10 +106,10 @@ const Footer = () => {
           </p>
           <div className="flex space-x-6">
             <Link to="/privacy-policy" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
-              Privacy Policy
+              Chính Sách Bảo Mật
             </Link>
             <Link to="/terms-of-service" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
-              Terms of Service
+              Điều Khoản Dịch Vụ
             </Link>
           </div>
         </div>

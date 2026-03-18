@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Check from "lucide-react/dist/esm/icons/check";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -104,7 +105,7 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Sending..." : "Tiếp theo"}
+              {isSubmitting ? "Đang gửi..." : "Tiếp theo"}
             </Button>
 
             <div className="text-center text-sm">
@@ -134,7 +135,7 @@ function NewPasswordPhase({
       setIsSuccess(true);
       toast.success("Mật khẩu đã được đặt lại thành công");
     } catch (error) {
-      toast.error("Reset failed", { description: getErrorMessage(error) });
+      toast.error("Đặt lại thất bại", { description: getErrorMessage(error) });
     }
   };
 
@@ -144,9 +145,12 @@ function NewPasswordPhase({
         <Card className="overflow-hidden p-0 border-border">
           <CardContent className="p-6 md:p-8">
             <div className="flex flex-col gap-6 items-center text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+                <Check className="h-6 w-6 text-green-600" />
+              </div>
               <h1 className="text-2xl font-bold">Mật khẩu đã được đặt lại!</h1>
               <p className="text-muted-foreground text-balance">
-                Mật khẩu của bạn đã được đặt lại thành công. Bạn có thể đăng nhập với mật khẩu mới.
+                Mật khẩu của bạn đã được đặt lại thành công.
               </p>
               <Link to="/signin" className="underline underline-offset-4 text-sm">
                 Đi đến đăng nhập
@@ -202,7 +206,7 @@ function NewPasswordPhase({
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Resetting..." : "Reset Password"}
+              {isSubmitting ? "Đang đặt lại..." : "Đặt lại mật khẩu"}
             </Button>
 
             <div className="text-center text-sm">

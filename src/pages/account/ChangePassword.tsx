@@ -126,9 +126,9 @@ export default function ChangePassword() {
           <div className="flex justify-center mb-6">
             <div
               className="w-14 h-14 rounded-full flex items-center justify-center"
-              style={{ background: "hsl(var(--gold) / 0.1)" }}
+              style={{ background: "hsl(var(--brand) / 0.1)" }}
             >
-              <ShieldCheck size={26} style={{ color: "hsl(var(--gold))" }} />
+              <ShieldCheck size={26} style={{ color: "hsl(var(--brand))" }} />
             </div>
           </div>
 
@@ -225,11 +225,11 @@ export default function ChangePassword() {
               <Button
                 type="submit"
                 className="w-full rounded-xl h-11 text-white mt-2"
-                style={{ background: "hsl(var(--gold))" }}
+                style={{ background: "hsl(var(--brand))" }}
                 disabled={changePassword.isPending}
               >
                 {changePassword.isPending && <Loader2 size={16} className="mr-2 animate-spin" />}
-                {changePassword.isPending ? "Saving…" : "Lưu thay đổi"}
+                {changePassword.isPending ? "Đang lưu…" : "Lưu thay đổi"}
               </Button>
 
               {/* Cancel */}

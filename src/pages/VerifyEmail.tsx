@@ -61,7 +61,7 @@ const VerifyEmail = () => {
                   <div className="space-y-2">
                     <h1 className="text-2xl font-bold">Xác minh email thành công!</h1>
                     <p className="text-muted-foreground text-balance">
-                      Email của bạn đã được xác minh thành công. Bạn có thể sử dụng đầy đủ các tính năng của tài khoản.
+                      Email của bạn đã được xác minh thành công.
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 w-full">
