@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
-// signupSchema 
+// signupSchema
 export const signupSchema = z.object({
   body: z.object({
-    email: z.string().email('Invalid email address'),
-    username: z.string().min(3, 'Username must be at least 3 characters'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+    email: z.string().email('Địa chỉ email không hợp lệ'),
+    username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự'),
+    password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự'),
+    firstName: z.string().min(1, 'Vui lòng nhập tên'),
+    lastName: z.string().min(1, 'Vui lòng nhập họ'),
     phone: z.string().optional(),
   }),
 });
@@ -15,29 +15,29 @@ export const signupSchema = z.object({
 // signinSchema
 export const signinSchema = z.object({
   body: z.object({
-    username: z.string().min(1, 'Username is required'),
-    password: z.string().min(1, 'Password is required'),
+    username: z.string().min(1, 'Vui lòng nhập tên đăng nhập'),
+    password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
   }),
 });
 
 // forgotPasswordSchema
 export const forgotPasswordSchema = z.object({
   body: z.object({
-    email: z.string().email('Invalid email address'),
+    email: z.string().email('Địa chỉ email không hợp lệ'),
   }),
 });
 
 // resetPasswordSchema
 export const resetPasswordSchema = z.object({
   body: z.object({
-    token: z.string().min(1, 'Reset token is required'),
-    newPassword: z.string().min(6, 'Password must be at least 6 characters'),
+    token: z.string().min(1, 'Mã đặt lại là bắt buộc'),
+    newPassword: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự'),
   }),
 });
 
 // verifyEmailSchema
 export const verifyEmailSchema = z.object({
   body: z.object({
-    token: z.string().min(1, 'Verification token is required'),
+    token: z.string().min(1, 'Mã xác minh là bắt buộc'),
   }),
 });

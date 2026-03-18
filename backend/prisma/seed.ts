@@ -36,6 +36,7 @@ async function main() {
       firstName: 'Admin',
       lastName: 'Linea',
       role: Role.ADMIN,
+      emailVerifiedAt: new Date(),
     },
   });
   console.log('  Created admin user:', admin.email);
@@ -49,6 +50,7 @@ async function main() {
       firstName: 'Staff',
       lastName: 'A',
       role: Role.STAFF,
+      emailVerifiedAt: new Date(),
     },
   });
   console.log('  Created staff user:', staff.email);
@@ -63,6 +65,7 @@ async function main() {
       lastName: 'Van A',
       phone: '0901234567',
       role: Role.CUSTOMER,
+      emailVerifiedAt: new Date(),
       // Create a default shipping address for the customer
       addresses: {
         create: {

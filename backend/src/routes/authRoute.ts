@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { validate } from '../middlewares/validate.js';
 import { verifyToken } from '../middlewares/auth.js';
-import { emailRateLimiter } from '../middlewares/rateLimiter.js';
+import { emailRateLimiter, signinRateLimiter } from '../middlewares/rateLimiter.js';
 import * as authController from '../controllers/authController.js';
 import {
   signupSchema,
@@ -15,7 +15,7 @@ const router = Router();
 
 // Public routes
 router.post('/signup', validate(signupSchema), authController.signup);
-router.post('/signin', validate(signinSchema), authController.signin);
+router.post('/signin', signinRateLimiter, validate(signinSchema), authController.signin);
 router.post('/logout', authController.logout);
 router.post('/refresh-token', authController.refreshToken);
 router.post('/forgot-password', emailRateLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
