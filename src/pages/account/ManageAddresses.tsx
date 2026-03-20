@@ -251,7 +251,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      className="data-[state=checked]:bg-[hsl(var(--brand))] data-[state=checked]:border-[hsl(var(--brand))]"
+                      className="data-[state=checked]:bg-[hsl(var(--primary))] data-[state=checked]:border-[hsl(var(--primary))]"
                     />
                   </FormControl>
                   <FormLabel className="font-normal text-sm cursor-pointer">
@@ -269,7 +269,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
                 type="submit"
                 disabled={saving}
                 className="rounded-xl text-white"
-                style={{ background: "hsl(var(--brand))" }}
+                style={{ background: "hsl(var(--primary))" }}
               >
                 {saving && <Loader2 size={14} className="mr-2 animate-spin" />}
                 Lưu địa chỉ
@@ -307,7 +307,7 @@ function AddressCard({
             {address.isDefault && (
               <Badge
                 className="text-[10px] shrink-0 px-2 py-0.5 rounded-full text-white border-0"
-                style={{ background: "hsl(var(--brand))" }}
+                style={{ background: "hsl(var(--primary))" }}
               >
                 Mặc định
               </Badge>
@@ -331,13 +331,13 @@ function AddressCard({
             <button
               onClick={() => onSetDefault(address.id)}
               className="text-xs font-medium transition-colors"
-              style={{ color: "hsl(var(--brand))" }}
+              style={{ color: "hsl(var(--primary))" }}
             >
               Đặt làm mặc định
             </button>
           ) : (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CheckCircle size={12} style={{ color: "hsl(var(--brand))" }} />
+              <CheckCircle size={12} style={{ color: "hsl(var(--primary))" }} />
               Mặc định
             </span>
           )}
@@ -396,9 +396,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-        style={{ background: "hsl(var(--brand) / 0.12)" }}
+        style={{ background: "hsl(var(--primary) / 0.12)" }}
       >
-        <MapPin size={28} style={{ color: "hsl(var(--brand))" }} />
+        <MapPin size={28} style={{ color: "hsl(var(--primary))" }} />
       </div>
       <h3 className="font-serif text-lg text-foreground mb-1">Chưa có địa chỉ nào được lưu</h3>
       <p className="text-sm text-muted-foreground mb-6">
@@ -406,7 +406,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       </p>
       <Button
         className="rounded-xl px-6 text-white"
-        style={{ background: "hsl(var(--brand))" }}
+        style={{ background: "hsl(var(--primary))" }}
         onClick={onAdd}
       >
         <Plus size={16} className="mr-2" />
@@ -534,7 +534,7 @@ export default function ManageAddresses() {
         {!isLoading && addresses.length > 0 && (
           <Button
             className="shrink-0 rounded-xl text-white"
-            style={{ background: "hsl(var(--brand))" }}
+            style={{ background: "hsl(var(--primary))" }}
             onClick={handleAddNew}
           >
             <Plus size={16} className="mr-2" />

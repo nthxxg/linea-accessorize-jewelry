@@ -84,7 +84,7 @@ export default function AccountDashboard() {
   const orders = ordersData?.data ?? [];
   const totalOrders = ordersData?.pagination?.total ?? 0;
 
-  const goldRing = "ring-2 ring-offset-2 ring-[hsl(var(--brand))]";
+  const goldRing = "ring-2 ring-offset-2 ring-[hsl(var(--primary))]";
 
   return (
     <div className="px-10 py-10 max-w-4xl">
@@ -95,8 +95,8 @@ export default function AccountDashboard() {
           <AvatarFallback
             className="font-serif text-base font-semibold"
             style={{
-              background: "hsl(var(--brand)/0.12)",
-              color: "hsl(var(--brand))",
+              background: "hsl(var(--primary)/0.12)",
+              color: "hsl(var(--primary))",
             }}
           >
             {user ? getInitials(user.firstName, user.lastName) : ""}
@@ -183,9 +183,9 @@ export default function AccountDashboard() {
             <div className="flex flex-col items-center py-14 gap-4 text-center">
               <div
                 className="h-16 w-16 rounded-full flex items-center justify-center"
-                style={{ background: "hsl(var(--brand)/0.1)" }}
+                style={{ background: "hsl(var(--primary)/0.1)" }}
               >
-                <ShoppingBag size={28} style={{ color: "hsl(var(--brand))" }} />
+                <ShoppingBag size={28} style={{ color: "hsl(var(--primary))" }} />
               </div>
               <p className="font-serif text-base text-foreground">Bạn chưa có đơn hàng nào</p>
               <p className="text-sm text-muted-foreground max-w-xs">
@@ -195,8 +195,8 @@ export default function AccountDashboard() {
                 asChild
                 className="mt-2 rounded-full px-8 font-sans text-sm"
                 style={{
-                  background: "hsl(var(--brand))",
-                  color: "hsl(var(--brand-foreground))",
+                  background: "hsl(var(--primary))",
+                  color: "hsl(var(--primary-foreground))",
                 }}
               >
                 <Link to="/category/all">Mua sắm ngay</Link>
@@ -229,7 +229,7 @@ export default function AccountDashboard() {
                     <Link
                       to={`/account/orders/${order.id}`}
                       className="text-xs font-sans underline-offset-4 hover:underline transition-colors shrink-0"
-                      style={{ color: "hsl(var(--brand))" }}
+                      style={{ color: "hsl(var(--primary))" }}
                     >
                       Xem chi tiết
                     </Link>
