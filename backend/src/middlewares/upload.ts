@@ -20,6 +20,14 @@ export const uploadProductMulter = multer({
     },
 });
 
+export const uploadProductImagesMulter = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024, files: 8 },
+    fileFilter: (_req, file, cb) => {
+        cb(null, ALLOWED_MIME_TYPES.includes(file.mimetype));
+    },
+});
+
 export const uploadAvatar = (buffer: Buffer): Promise<UploadApiResponse> => {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream({
