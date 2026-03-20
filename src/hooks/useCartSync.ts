@@ -17,17 +17,32 @@ function serverItemToCartItem(item: ServerCartItem): CartItem {
   const primaryImage = item.product.images.find((img) => img.isPrimary);
   const imageUrl = primaryImage?.url ?? item.product.images[0]?.url ?? '/placeholder.svg';
 
+  // Use variant price/stock if available, otherwise product-level
+  const price = item.variant?.price ?? item.product.price;
+  const discountPrice = item.variant?.discountPrice ?? item.product.discountPrice;
+  const maxStock = item.variant?.stockQuantity ?? item.product.stockQuantity;
+
+  const variantAttributes = item.variant?.attributes
+    ? Object.fromEntries(item.variant.attributes.map((a) => [a.name, a.value]))
+    : null;
+
   return {
     productId: item.productId,
+    variantId: item.variantId ?? null,
     name: item.product.name,
     slug: item.product.slug,
-    price: item.product.price,
-    discountPrice: item.product.discountPrice,
+    price,
+    discountPrice,
     image: imageUrl,
     category: item.product.category.name,
     quantity: item.quantity,
-    maxStock: item.product.stockQuantity,
+    maxStock,
+    variantAttributes,
   };
+}
+
+function sameItem(a: CartItem, b: CartItem): boolean {
+  return a.productId === b.productId && (a.variantId ?? null) === (b.variantId ?? null);
 }
 
 export function useCartSync() {
@@ -51,9 +66,10 @@ export function useCartSync() {
         // Push local items to server (server handles merging/dedup)
         for (const item of localItems) {
           try {
-            await cartService.addToCart(item.productId, item.quantity);
+            await cartService.addToCart(item.productId, item.quantity, item.variantId);
           } catch {
-            // Item may not exist on server or be out of stock — skip
+            // Product no longer available — remove stale item from local cart
+            useCartStore.getState().removeItem(item.productId, item.variantId);
           }
         }
 
@@ -79,25 +95,25 @@ export function useCartSync() {
 
       // Find what changed and sync to server
       const added = state.items.filter(
-        (item) => !prevState.items.find((p) => p.productId === item.productId),
+        (item) => !prevState.items.find((p) => sameItem(p, item)),
       );
       const removed = prevState.items.filter(
-        (item) => !state.items.find((s) => s.productId === item.productId),
+        (item) => !state.items.find((s) => sameItem(s, item)),
       );
       const updated = state.items.filter((item) => {
-        const prev = prevState.items.find((p) => p.productId === item.productId);
+        const prev = prevState.items.find((p) => sameItem(p, item));
         return prev && prev.quantity !== item.quantity;
       });
 
       // Fire-and-forget server sync
       for (const item of added) {
-        cartService.addToCart(item.productId, item.quantity).catch(() => {});
+        cartService.addToCart(item.productId, item.quantity, item.variantId).catch(() => {});
       }
       for (const item of removed) {
-        cartService.removeItem(item.productId).catch(() => {});
+        cartService.removeItem(item.productId, item.variantId).catch(() => {});
       }
       for (const item of updated) {
-        cartService.updateItem(item.productId, item.quantity).catch(() => {});
+        cartService.updateItem(item.productId, item.quantity, item.variantId).catch(() => {});
       }
     });
 

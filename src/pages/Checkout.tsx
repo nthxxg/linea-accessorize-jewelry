@@ -155,6 +155,7 @@ const Checkout = () => {
         items: cartItems.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          ...(item.variantId && { variantId: item.variantId }),
         })),
         recipientName,
         recipientPhone: customerDetails.phone,

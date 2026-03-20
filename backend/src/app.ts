@@ -8,7 +8,7 @@ import { corsOptions } from './config/cors.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './routes/authRoute.js';
 import categoryRoutes from './routes/categoryRoute.js';
-import brandRoutes from './routes/brandRoute.js';
+
 import productRoutes from './routes/productRoute.js';
 import userRoutes from './routes/userRoute.js';
 import cartRoutes from './routes/cartRoute.js';
@@ -62,7 +62,7 @@ app.get('/api/health', (req, res) => {
 // --- Routes ---
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
-app.use('/api/brands', brandRoutes);
+
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/cart', cartRoutes);

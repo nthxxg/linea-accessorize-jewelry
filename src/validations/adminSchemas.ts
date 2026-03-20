@@ -14,16 +14,6 @@ export const categoryFormSchema = z.object({
 
 export type CategoryFormData = z.infer<typeof categoryFormSchema>;
 
-export const brandFormSchema = z.object({
-  name: z.string().trim().min(1, "Brand name is required").max(100, "Name must be 100 characters or less"),
-  slug: z.string().trim().max(120).regex(slugRegex, "Slug must be lowercase alphanumeric with hyphens").optional().or(z.literal("")),
-  description: z.string().max(500, "Description must be 500 characters or less").optional().or(z.literal("")),
-  logoUrl: z.string().optional().or(z.literal("")),
-  isActive: z.boolean().default(true),
-});
-
-export type BrandFormData = z.infer<typeof brandFormSchema>;
-
 export const supplierFormSchema = z.object({
   name: z.string().trim().min(1, "Company name is required").max(150, "Name must be 150 characters or less"),
   contactPerson: z.string().trim().min(1, "Contact person is required").max(100, "Contact person must be 100 characters or less"),
@@ -36,3 +26,23 @@ export const supplierFormSchema = z.object({
 });
 
 export type SupplierFormData = z.infer<typeof supplierFormSchema>;
+
+const productSlugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const productFormSchema = z.object({
+  name: z.string().trim().min(1, "Tên sản phẩm là bắt buộc").max(200, "Tên tối đa 200 ký tự"),
+  categoryId: z.string().min(1, "Danh mục là bắt buộc"),
+  price: z.number().positive("Giá phải lớn hơn 0"),
+  slug: z.string().trim().min(1, "Slug là bắt buộc").regex(productSlugRegex, "Slug chỉ gồm chữ thường, số và dấu gạch ngang"),
+  discountPrice: z.number().positive("Giá khuyến mãi phải lớn hơn 0").optional(),
+  costPrice: z.number().positive("Giá vốn phải lớn hơn 0").optional(),
+  stockQuantity: z.number().int("Số lượng phải là số nguyên").min(0, "Số lượng không được âm").default(0),
+  minStockLevel: z.number().int("Tồn kho tối thiểu phải là số nguyên").min(0, "Tồn kho tối thiểu không được âm").default(0),
+  metaTitle: z.string().max(70, "Meta title tối đa 70 ký tự").optional().or(z.literal("")),
+  metaDescription: z.string().max(160, "Meta description tối đa 160 ký tự").optional().or(z.literal("")),
+}).refine(
+  (data) => !data.discountPrice || data.discountPrice < data.price,
+  { message: "Giá khuyến mãi phải nhỏ hơn giá gốc", path: ["discountPrice"] },
+);
+
+export type ProductFormData = z.infer<typeof productFormSchema>;

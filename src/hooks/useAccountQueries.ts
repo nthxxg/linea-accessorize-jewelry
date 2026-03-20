@@ -4,6 +4,7 @@ import type { AddressPayload } from '@/services/addressService';
 import { userService } from '@/services/userService';
 import { orderService } from '@/services/orderService';
 import { useAuthStore } from '@/stores/authStore';
+import type { Order } from '@/types/api.types';
 
 // ── Address Queries ──────────────────────────────────────────
 
@@ -79,5 +80,21 @@ export function useMyOrders(params?: { page?: number; limit?: number; status?: s
   return useQuery({
     queryKey: ['myOrders', params],
     queryFn: () => orderService.getMyOrders(params),
+  });
+}
+
+export function useOrderDetail(orderId: string | undefined) {
+  return useQuery({
+    queryKey: ['myOrders', 'detail', orderId],
+    queryFn: () => orderService.getOrder(orderId!),
+    enabled: !!orderId,
+  });
+}
+
+export function useCancelMyOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => orderService.cancelOrder(orderId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['myOrders'] }),
   });
 }

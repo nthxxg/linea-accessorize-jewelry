@@ -5,7 +5,7 @@ import { generateOrderCode } from '../utils/orderCode.js';
 import { Prisma, OrderStatus, PaymentMethod } from '@prisma/client';
 
 interface CreateOrderInput {
-  items: Array<{ productId: string; quantity: number }>;
+  items: Array<{ productId: string; quantity: number; variantId?: string }>;
   paymentMethod: PaymentMethod;
   recipientName: string;
   recipientPhone: string;
@@ -30,10 +30,29 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
         if (!product || product.status !== 'ACTIVE') {
           throw ApiError.badRequest(`Product ${item.productId} is not available`);
         }
-        if (product.stockQuantity < item.quantity) {
-          throw ApiError.badRequest(`Insufficient stock for ${product.name}`);
+
+        let variant = null;
+        if (product.hasVariants) {
+          if (!item.variantId) {
+            throw ApiError.badRequest(`Variant selection is required for ${product.name}`);
+          }
+          variant = await tx.productVariant.findFirst({
+            where: { id: item.variantId, productId: product.id, isActive: true },
+            include: { attributes: true },
+          });
+          if (!variant) {
+            throw ApiError.badRequest(`Variant not found for ${product.name}`);
+          }
+          if (variant.stockQuantity < item.quantity) {
+            throw ApiError.badRequest(`Insufficient stock for ${product.name} variant`);
+          }
+        } else {
+          if (product.stockQuantity < item.quantity) {
+            throw ApiError.badRequest(`Insufficient stock for ${product.name}`);
+          }
         }
-        return { product, quantity: item.quantity };
+
+        return { product, variant, quantity: item.quantity, variantId: item.variantId };
       }),
     );
 
@@ -42,14 +61,25 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
 
     // 3. Calculate pricing
     let subtotal = new Prisma.Decimal(0);
-    const orderItems = products.map(({ product, quantity }) => {
-      const unitPrice = product.discountPrice ?? product.price;
+    const orderItems = products.map(({ product, variant, quantity, variantId }) => {
+      const unitPrice = variant
+        ? (variant.discountPrice ?? variant.price)
+        : (product.discountPrice ?? product.price);
       const totalPrice = unitPrice.mul(quantity);
       subtotal = subtotal.add(totalPrice);
+
+      const variantAttributes = variant
+        ? JSON.stringify(
+            Object.fromEntries(variant.attributes.map((a) => [a.name, a.value])),
+          )
+        : null;
+
       return {
         productId: product.id,
+        variantId: variantId ?? null,
         productName: product.name,
         productImage: product.images[0]?.url ?? null,
+        variantAttributes,
         quantity,
         unitPrice,
         totalPrice,
@@ -140,14 +170,32 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
     });
 
     // 6. Deduct stock and record inventory transactions
-    for (const { product, quantity } of products) {
-      await tx.product.update({
-        where: { id: product.id },
-        data: { stockQuantity: { decrement: quantity } },
-      });
+    for (const { product, variant, quantity, variantId } of products) {
+      if (variant && variantId) {
+        // Deduct from variant stock, then rollup to product
+        await tx.productVariant.update({
+          where: { id: variantId },
+          data: { stockQuantity: { decrement: quantity } },
+        });
+        // Rollup: recalculate product stock as sum of active variant stocks
+        const agg = await tx.productVariant.aggregate({
+          where: { productId: product.id, isActive: true },
+          _sum: { stockQuantity: true },
+        });
+        await tx.product.update({
+          where: { id: product.id },
+          data: { stockQuantity: agg._sum.stockQuantity ?? 0 },
+        });
+      } else {
+        await tx.product.update({
+          where: { id: product.id },
+          data: { stockQuantity: { decrement: quantity } },
+        });
+      }
       await tx.inventoryTransaction.create({
         data: {
           productId: product.id,
+          variantId: variantId ?? null,
           type: 'ORDER_DEDUCT',
           quantity: -quantity,
           reason: `Order ${orderCode}`,
@@ -363,19 +411,41 @@ export const adminCancelOrder = async (orderId: string, staffId: string) => {
 
 // Shared cancel logic: restore stock, update status
 async function cancelOrderTransaction(
-  order: { id: string; status: OrderStatus; orderCode: string; items: Array<{ productId: string; quantity: number }> },
+  order: {
+    id: string;
+    status: OrderStatus;
+    orderCode: string;
+    items: Array<{ productId: string; variantId?: string | null; quantity: number }>;
+  },
   changedBy: string,
 ) {
   return prisma.$transaction(async (tx) => {
     // Restore stock
     for (const item of order.items) {
-      await tx.product.update({
-        where: { id: item.productId },
-        data: { stockQuantity: { increment: item.quantity } },
-      });
+      if (item.variantId) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: { stockQuantity: { increment: item.quantity } },
+        });
+        // Rollup product stock
+        const agg = await tx.productVariant.aggregate({
+          where: { productId: item.productId, isActive: true },
+          _sum: { stockQuantity: true },
+        });
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: agg._sum.stockQuantity ?? 0 },
+        });
+      } else {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { increment: item.quantity } },
+        });
+      }
       await tx.inventoryTransaction.create({
         data: {
           productId: item.productId,
+          variantId: item.variantId ?? null,
           type: 'RETURN_ADD',
           quantity: item.quantity,
           reason: `Cancelled order ${order.orderCode}`,

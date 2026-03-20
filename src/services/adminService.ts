@@ -2,7 +2,7 @@
  * Admin Service
  *
  * Centralized API calls for all admin operations.
- * Groups endpoints by domain: reports, products, orders, users, categories, brands,
+ * Groups endpoints by domain: reports, products, orders, users, categories,
  * inventory, vouchers, settings, banners, suppliers, audit logs.
  */
 import apiClient from './apiClient';
@@ -10,7 +10,6 @@ import type {
   Product,
   ProductListItem,
   Category,
-  Brand,
   Order,
   OrderStatus,
   User,
@@ -55,7 +54,6 @@ export interface AdminProductParams {
   limit?: number;
   search?: string;
   categoryId?: string;
-  brandId?: string;
   status?: string;
   sort?: string;
   order?: 'asc' | 'desc';
@@ -85,15 +83,16 @@ export interface CreateProductPayload {
   stockQuantity: number;
   minStockLevel?: number;
   sku?: string;
+  barcode?: string;
   material?: string;
   color?: string;
   weight?: number;
   status?: string;
   isFeatured?: boolean;
+  hasVariants?: boolean;
   metaTitle?: string;
   metaDescription?: string;
   categoryId: string;
-  brandId?: string;
   images?: ProductImageInput[];
 }
 
@@ -202,6 +201,35 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ─── Helpers ─────────────────────────────────────────────────
+
+function buildProductFormData(
+  payload: CreateProductPayload | UpdateProductPayload,
+  imageFiles?: File[],
+): FormData {
+  const fd = new FormData();
+  const { images, ...scalar } = payload;
+
+  for (const [key, value] of Object.entries(scalar)) {
+    if (value === undefined || value === null) continue;
+    fd.append(key, String(value));
+  }
+
+  // Existing images (URLs already in Cloudinary) go as a JSON string
+  if (images && images.length > 0) {
+    fd.append('existingImages', JSON.stringify(images));
+  }
+
+  // New file uploads
+  if (imageFiles) {
+    for (const file of imageFiles) {
+      fd.append('images', file);
+    }
+  }
+
+  return fd;
+}
+
 // ═══════════════════════════════════════════════════════════════
 // Admin Service
 // ═══════════════════════════════════════════════════════════════
@@ -261,13 +289,15 @@ export const adminService = {
     return data.data;
   },
 
-  async createProduct(payload: CreateProductPayload): Promise<Product> {
-    const { data } = await apiClient.post<ApiSuccessResponse<Product>>('/products', payload);
+  async createProduct(payload: CreateProductPayload, imageFiles?: File[]): Promise<Product> {
+    const formData = buildProductFormData(payload, imageFiles);
+    const { data } = await apiClient.post<ApiSuccessResponse<Product>>('/products', formData);
     return data.data;
   },
 
-  async updateProduct(id: string, payload: UpdateProductPayload): Promise<Product> {
-    const { data } = await apiClient.put<ApiSuccessResponse<Product>>(`/products/${id}`, payload);
+  async updateProduct(id: string, payload: UpdateProductPayload, imageFiles?: File[]): Promise<Product> {
+    const formData = buildProductFormData(payload, imageFiles);
+    const { data } = await apiClient.put<ApiSuccessResponse<Product>>(`/products/${id}`, formData);
     return data.data;
   },
 
@@ -281,7 +311,67 @@ export const adminService = {
     const { data } = await apiClient.post<ApiSuccessResponse<ProductImageUploadResult>>(
       '/products/images/upload',
       formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data.data;
+  },
+
+  async deleteProductImage(publicId: string): Promise<void> {
+    await apiClient.delete('/products/images', { data: { publicId } });
+  },
+
+  async bulkUpdateStatus(productIds: string[], status: string): Promise<{ count: number }> {
+    const { data } = await apiClient.patch<ApiSuccessResponse<{ count: number }>>(
+      '/products/bulk-status',
+      { productIds, status },
+    );
+    return data.data;
+  },
+
+  // ─── Variants (Admin) ──────────────────────────────────────
+
+  async getProductVariants(productId: string): Promise<import('@/types/api.types').ProductVariant[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<import('@/types/api.types').ProductVariant[]>>(
+      `/products/${productId}/variants/admin`,
+    );
+    return data.data;
+  },
+
+  async createVariant(
+    productId: string,
+    payload: { sku: string; price: number; attributes: { name: string; value: string }[]; stockQuantity?: number; discountPrice?: number; costPrice?: number; weight?: number; isActive?: boolean },
+  ): Promise<import('@/types/api.types').ProductVariant> {
+    const { data } = await apiClient.post<ApiSuccessResponse<import('@/types/api.types').ProductVariant>>(
+      `/products/${productId}/variants`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async updateVariant(
+    productId: string,
+    variantId: string,
+    payload: Record<string, unknown>,
+  ): Promise<import('@/types/api.types').ProductVariant> {
+    const { data } = await apiClient.put<ApiSuccessResponse<import('@/types/api.types').ProductVariant>>(
+      `/products/${productId}/variants/${variantId}`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async deleteVariant(productId: string, variantId: string): Promise<void> {
+    await apiClient.delete(`/products/${productId}/variants/${variantId}`);
+  },
+
+  async generateVariants(
+    productId: string,
+    axes: Record<string, string[]>,
+    basePrice?: number,
+    baseSku?: string,
+  ): Promise<import('@/types/api.types').ProductVariant[]> {
+    const { data } = await apiClient.post<ApiSuccessResponse<import('@/types/api.types').ProductVariant[]>>(
+      `/products/${productId}/variants/generate`,
+      { axes, basePrice, baseSku },
     );
     return data.data;
   },
@@ -325,22 +415,6 @@ export const adminService = {
 
   async deleteCategory(id: string): Promise<void> {
     await apiClient.delete(`/categories/${id}`);
-  },
-
-  // ─── Brands (Admin) ────────────────────────────────────────
-
-  async createBrand(payload: Partial<Brand>): Promise<Brand> {
-    const { data } = await apiClient.post<ApiSuccessResponse<Brand>>('/brands', payload);
-    return data.data;
-  },
-
-  async updateBrand(id: string, payload: Partial<Brand>): Promise<Brand> {
-    const { data } = await apiClient.put<ApiSuccessResponse<Brand>>(`/brands/${id}`, payload);
-    return data.data;
-  },
-
-  async deleteBrand(id: string): Promise<void> {
-    await apiClient.delete(`/brands/${id}`);
   },
 
   // ─── Users (Admin) ─────────────────────────────────────────

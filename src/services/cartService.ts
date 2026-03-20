@@ -15,6 +15,7 @@ import type { ApiSuccessResponse } from '@/types/api.types';
 
 export interface ServerCartItem {
   productId: string;
+  variantId?: string | null;
   quantity: number;
   product: {
     id: string;
@@ -23,9 +24,19 @@ export interface ServerCartItem {
     price: number;
     discountPrice?: number | null;
     stockQuantity: number;
+    hasVariants: boolean;
     images: { url: string; altText?: string | null; isPrimary: boolean }[];
     category: { id: string; name: string; slug: string };
   };
+  variant?: {
+    id: string;
+    sku: string;
+    price: number;
+    discountPrice?: number | null;
+    stockQuantity: number;
+    isActive: boolean;
+    attributes: { name: string; value: string }[];
+  } | null;
 }
 
 export interface ServerCart {
@@ -38,25 +49,30 @@ export const cartService = {
     return data.data;
   },
 
-  async addToCart(productId: string, quantity: number): Promise<ServerCart> {
+  async addToCart(productId: string, quantity: number, variantId?: string | null): Promise<ServerCart> {
     const { data } = await apiClient.post<ApiSuccessResponse<ServerCart>>('/cart', {
       productId,
       quantity,
+      variantId: variantId ?? undefined,
     });
     return data.data;
   },
 
-  async updateItem(productId: string, quantity: number): Promise<ServerCart> {
+  async updateItem(productId: string, quantity: number, variantId?: string | null): Promise<ServerCart> {
+    const params = variantId ? { variantId } : {};
     const { data } = await apiClient.put<ApiSuccessResponse<ServerCart>>(
       `/cart/${productId}`,
       { quantity },
+      { params },
     );
     return data.data;
   },
 
-  async removeItem(productId: string): Promise<ServerCart> {
+  async removeItem(productId: string, variantId?: string | null): Promise<ServerCart> {
+    const params = variantId ? { variantId } : {};
     const { data } = await apiClient.delete<ApiSuccessResponse<ServerCart>>(
       `/cart/${productId}`,
+      { params },
     );
     return data.data;
   },

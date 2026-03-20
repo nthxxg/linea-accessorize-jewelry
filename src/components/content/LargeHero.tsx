@@ -10,7 +10,7 @@ const LargeHero = () => {
           src={heroImage}
           alt="Bộ sưu tập trang sức hiện đại"
           className="w-full h-full object-cover"
-          fetchPriority="high"
+          fetchpriority="high"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
         <div className="absolute bottom-12 left-6 md:bottom-16 md:left-12 max-w-lg">

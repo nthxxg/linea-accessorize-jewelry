@@ -1,7 +1,7 @@
 /**
  * Product Service
  *
- * API calls for products, categories, and brands.
+ * API calls for products and categories.
  * Used by React Query hooks in useProductQueries.ts.
  *
  * Endpoints:
@@ -10,14 +10,13 @@
  *   GET /api/products?isFeatured=true    - Get featured products
  *   GET /api/products/related/:slug      - Get related products
  *   GET /api/categories                  - List all active categories
- *   GET /api/brands                      - List all active brands
  */
 import apiClient from './apiClient';
 import type {
   Product,
   ProductListItem,
+  ProductVariant,
   Category,
-  Brand,
   PaginatedResponse,
   ApiSuccessResponse,
 } from '@/types/api.types';
@@ -28,7 +27,6 @@ export interface ProductQueryParams {
   page?: number;
   limit?: number;
   categoryId?: string;
-  brandId?: string;
   minPrice?: number;
   maxPrice?: number;
   search?: string;
@@ -91,10 +89,13 @@ export const productService = {
   },
 
   /**
-   * Get all active brands
+   * Get active variants for a product
    */
-  async getBrands(): Promise<Brand[]> {
-    const { data } = await apiClient.get<ApiSuccessResponse<Brand[]>>('/brands');
+  async getProductVariants(productId: string): Promise<ProductVariant[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<ProductVariant[]>>(
+      `/products/${productId}/variants`,
+    );
     return data.data;
   },
+
 };

@@ -97,29 +97,18 @@ async function main() {
   console.log('  Created', categories.length, 'categories');
 
   // ========================================
-  // 3. Create Brands
-  // ========================================
-
-  const brands = await Promise.all([
-    prisma.brand.create({ data: { name: 'Linea', slug: 'linea' } }),
-    prisma.brand.create({ data: { name: 'Pandora', slug: 'pandora' } }),
-    prisma.brand.create({ data: { name: 'Swarovski', slug: 'swarovski' } }),
-  ]);
-  console.log('  Created', brands.length, 'brands');
-
-  // ========================================
-  // 4. Create Products
+  // 3. Create Products
   // ========================================
   // Product names match the mock data currently used in ProductCarousel.tsx
   // costPrice is set to 40% of selling price (for profit reporting)
 
   const productData = [
-    { name: 'Pantheon', slug: 'pantheon', price: 2850, category: 0, brand: 0, featured: true },
-    { name: 'Eclipse', slug: 'eclipse', price: 3200, category: 1, brand: 0, featured: true },
-    { name: 'Halo', slug: 'halo', price: 1950, category: 0, brand: 0, featured: true },
-    { name: 'Oblique', slug: 'oblique', price: 1650, category: 0, brand: 1, featured: false },
-    { name: 'Lintel', slug: 'lintel', price: 2250, category: 0, brand: 1, featured: false },
-    { name: 'Shadowline', slug: 'shadowline', price: 3950, category: 1, brand: 2, featured: true },
+    { name: 'Pantheon', slug: 'pantheon', price: 2850, category: 0, featured: true },
+    { name: 'Eclipse', slug: 'eclipse', price: 3200, category: 1, featured: true },
+    { name: 'Halo', slug: 'halo', price: 1950, category: 0, featured: true },
+    { name: 'Oblique', slug: 'oblique', price: 1650, category: 0, featured: false },
+    { name: 'Lintel', slug: 'lintel', price: 2250, category: 0, featured: false },
+    { name: 'Shadowline', slug: 'shadowline', price: 3950, category: 1, featured: true },
   ];
 
   for (const p of productData) {
@@ -133,7 +122,6 @@ async function main() {
         costPrice: Math.round(p.price * 0.4),  // 40% of selling price
         stockQuantity: Math.floor(Math.random() * 50) + 10,
         categoryId: categories[p.category].id,
-        brandId: brands[p.brand].id,
         status: ProductStatus.ACTIVE,
         isFeatured: p.featured,
         material: '18k Gold Plated Sterling Silver',

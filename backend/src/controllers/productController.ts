@@ -1,13 +1,88 @@
 import { Request, Response, NextFunction } from 'express';
 import * as productService from '../services/productService.js';
 import { paginatedResponse } from '../utils/pagination.js';
-import { uploadProductImage as uploadProductImageToCloudinary } from '../middlewares/upload.js';
+import { uploadProductImage as uploadProductImageToCloudinary, deleteCloudinaryImage } from '../middlewares/upload.js';
 import { ApiError } from '../utils/ApiError.js';
+import { createProductMultipartSchema, updateProductMultipartSchema, bulkStatusSchema } from '../validations/productValidation.js';
+
+interface ImageInput {
+  url: string;
+  publicId?: string;
+  altText?: string;
+  isPrimary?: boolean;
+  displayOrder?: number;
+}
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const product = await productService.createProduct(req.body);
-    res.status(201).json({ success: true, data: product });
+    // 1. Validate multipart body
+    const parsed = createProductMultipartSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const message = parsed.error.errors.map((e) => e.message).join(', ');
+      throw ApiError.badRequest(message);
+    }
+
+    const { existingImages: existingImagesJson, ...productData } = parsed.data;
+
+    // 2. Parse existing images (for duplicates that retain prior images)
+    let existingImages: ImageInput[] = [];
+    if (existingImagesJson) {
+      try { existingImages = JSON.parse(existingImagesJson); } catch { /* ignore */ }
+    }
+
+    // 3. Upload new files to Cloudinary
+    const files = (req.files as Express.Multer.File[]) ?? [];
+    const uploadedImages: { url: string; publicId: string }[] = [];
+
+    if (files.length > 0) {
+      const results = await Promise.allSettled(
+        files.map((f) => uploadProductImageToCloudinary(f.buffer)),
+      );
+
+      const failed = results.filter((r) => r.status === 'rejected');
+      if (failed.length > 0) {
+        // Clean up successful uploads
+        const successful = results.filter((r) => r.status === 'fulfilled') as PromiseFulfilledResult<any>[];
+        await Promise.allSettled(
+          successful.map((r) => deleteCloudinaryImage(r.value.public_id).catch(() => {})),
+        );
+        throw new ApiError(500, 'Failed to upload one or more images');
+      }
+
+      for (const r of results) {
+        if (r.status === 'fulfilled') {
+          uploadedImages.push({ url: r.value.secure_url, publicId: r.value.public_id });
+        }
+      }
+    }
+
+    // 4. Merge images: existing first, then new uploads
+    const images: ImageInput[] = [
+      ...existingImages,
+      ...uploadedImages.map((img, i) => ({
+        url: img.url,
+        publicId: img.publicId,
+        isPrimary: existingImages.length === 0 && i === 0,
+        displayOrder: existingImages.length + i,
+      })),
+    ];
+
+    // 5. Create product
+    try {
+      const product = await productService.createProduct({
+        ...productData,
+        images: images.length > 0 ? images : undefined,
+      });
+      res.status(201).json({ success: true, data: product });
+    } catch (dbError) {
+      // Clean up newly uploaded Cloudinary images on DB failure
+      if (uploadedImages.length > 0) {
+        await Promise.allSettled(
+          uploadedImages.map((img) => deleteCloudinaryImage(img.publicId).catch(() => {})),
+        );
+      }
+      throw dbError;
+    }
   } catch (error) {
     next(error);
   }
@@ -15,8 +90,77 @@ export const create = async (req: Request, res: Response, next: NextFunction) =>
 
 export const update = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const product = await productService.updateProduct(req.params.id, req.body);
-    res.json({ success: true, data: product });
+    // 1. Validate multipart body
+    const parsed = updateProductMultipartSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const message = parsed.error.errors.map((e) => e.message).join(', ');
+      throw ApiError.badRequest(message);
+    }
+
+    const { existingImages: existingImagesJson, ...productData } = parsed.data;
+
+    // 2. Parse existing images
+    let existingImages: ImageInput[] | undefined;
+    if (existingImagesJson) {
+      try { existingImages = JSON.parse(existingImagesJson); } catch { /* ignore */ }
+    }
+
+    // 3. Upload new files to Cloudinary
+    const files = (req.files as Express.Multer.File[]) ?? [];
+    const uploadedImages: { url: string; publicId: string }[] = [];
+
+    if (files.length > 0) {
+      const results = await Promise.allSettled(
+        files.map((f) => uploadProductImageToCloudinary(f.buffer)),
+      );
+
+      const failed = results.filter((r) => r.status === 'rejected');
+      if (failed.length > 0) {
+        const successful = results.filter((r) => r.status === 'fulfilled') as PromiseFulfilledResult<any>[];
+        await Promise.allSettled(
+          successful.map((r) => deleteCloudinaryImage(r.value.public_id).catch(() => {})),
+        );
+        throw new ApiError(500, 'Failed to upload one or more images');
+      }
+
+      for (const r of results) {
+        if (r.status === 'fulfilled') {
+          uploadedImages.push({ url: r.value.secure_url, publicId: r.value.public_id });
+        }
+      }
+    }
+
+    // 4. Merge images if any image data was provided
+    let images: ImageInput[] | undefined;
+    if (existingImages !== undefined || uploadedImages.length > 0) {
+      const kept = existingImages ?? [];
+      images = [
+        ...kept,
+        ...uploadedImages.map((img, i) => ({
+          url: img.url,
+          publicId: img.publicId,
+          isPrimary: false,
+          displayOrder: kept.length + i,
+        })),
+      ];
+    }
+
+    // 5. Update product
+    try {
+      const userRole = (req as any).user?.role;
+      const product = await productService.updateProduct(req.params.id, {
+        ...productData,
+        ...(images !== undefined && { images }),
+      }, userRole);
+      res.json({ success: true, data: product });
+    } catch (dbError) {
+      if (uploadedImages.length > 0) {
+        await Promise.allSettled(
+          uploadedImages.map((img) => deleteCloudinaryImage(img.publicId).catch(() => {})),
+        );
+      }
+      throw dbError;
+    }
   } catch (error) {
     next(error);
   }
@@ -89,5 +233,43 @@ export const uploadProductImage = async (req: Request, res: Response, next: Next
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Image upload failed';
     next(new ApiError(500, message));
+  }
+};
+
+export const bulkUpdateStatus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = bulkStatusSchema.safeParse({ body: req.body });
+    if (!parsed.success) {
+      const message = parsed.error.errors.map((e) => e.message).join(', ');
+      throw ApiError.badRequest(message);
+    }
+    const { productIds, status } = parsed.data.body;
+    const userRole = (req as any).user?.role;
+    const result = await productService.bulkUpdateStatus(productIds, status, userRole);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProductImage = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { publicId } = req.body;
+    if (!publicId) {
+      return res.status(400).json({ success: false, message: 'publicId is required' });
+    }
+
+    // Verify image exists in database before deleting
+    const image = await import('../config/database.js').then(m =>
+      m.default.productImage.findFirst({ where: { publicId } }),
+    );
+    if (!image) {
+      throw ApiError.notFound('Image not found');
+    }
+
+    await deleteCloudinaryImage(publicId);
+    return res.json({ success: true, message: 'Image deleted' });
+  } catch (error) {
+    next(error);
   }
 };

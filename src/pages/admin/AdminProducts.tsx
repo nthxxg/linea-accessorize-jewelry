@@ -17,9 +17,12 @@ import {
   Upload,
 } from "lucide-react";
 import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
+import VariantManager from "@/components/admin/VariantManager";
 import { cn, formatVND } from "@/lib/utils";
+import { MATERIAL_OPTIONS, parseMaterials, formatMaterials } from "@/constants/materials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
@@ -65,19 +68,26 @@ import {
   useCreateProduct,
   useUpdateProduct,
   useDeleteProduct,
+  useBulkUpdateStatus,
 } from "@/hooks/useAdminQueries";
-import { useCategories, useBrands } from "@/hooks/useProductQueries";
+import { useCategories } from "@/hooks/useProductQueries";
 import type { ProductListItem, Product } from "@/types/api.types";
 import type { AdminProductParams, CreateProductPayload, ProductImageInput } from "@/services/adminService";
 import { adminService } from "@/services/adminService";
+import { productFormSchema } from "@/validations/adminSchemas";
+import ExternalLink from "lucide-react/dist/esm/icons/external-link";
+import ChevronUpIcon from "lucide-react/dist/esm/icons/chevron-up";
+import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const STATUS_OPTIONS = ["All", "Active", "Inactive", "Out of Stock"];
+const STATUS_OPTIONS = ["All", "Active", "Inactive", "Draft", "Pending", "Out of Stock"];
 
 const STATUS_MAP: Record<string, string> = {
   Active: "ACTIVE",
   Inactive: "INACTIVE",
+  Draft: "DRAFT",
+  Pending: "PENDING_APPROVAL",
   "Out of Stock": "ACTIVE",
 };
 
@@ -138,25 +148,33 @@ interface ProductDialogProps {
   open: boolean;
   product: Product | null;
   productId: string | null;
-  categories: { id: string; name: string }[];
-  brands: { id: string; name: string }[];
+  categories: { id: string; name: string; slug: string }[];
+  canPublish: boolean;
   onClose: () => void;
-  onSave: (payload: CreateProductPayload, id?: string) => Promise<void>;
+  onSave: (payload: CreateProductPayload, imageFiles: File[], id?: string) => Promise<void>;
   saving: boolean;
 }
 
-function ProductDialog({ open, product, productId, categories, brands, onClose, onSave, saving }: ProductDialogProps) {
+function ProductDialog({ open, product, productId, categories, canPublish, onClose, onSave, saving }: ProductDialogProps) {
   const isEdit = !!productId;
   const isLoading = isEdit && !product;
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
+  const [shortDescription, setShortDescription] = useState(product?.shortDescription ?? "");
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
-  const [brandId, setBrandId] = useState(product?.brandId ?? "");
-  const [active, setActive] = useState(product?.status === "ACTIVE");
+  const [status, setStatus] = useState(product?.status ?? (canPublish ? "ACTIVE" : "DRAFT"));
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [salePrice, setSalePrice] = useState(product?.discountPrice ? String(product.discountPrice) : "");
+  const [costPrice, setCostPrice] = useState(product?.costPrice ? String(product.costPrice) : "");
   const [stockQuantity, setStockQuantity] = useState(product ? String(product.stockQuantity) : "0");
+  const [minStockLevel, setMinStockLevel] = useState(product ? String(product.minStockLevel) : "0");
   const [sku, setSku] = useState(product?.sku ?? "");
+  const [barcode, setBarcode] = useState(product?.barcode ?? "");
+  const [materials, setMaterials] = useState<string[]>(parseMaterials(product?.material));
+  const [color, setColor] = useState(product?.color ?? "");
+  const [weight, setWeight] = useState(product?.weight ? String(product.weight) : "");
+  const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
+  const [hasVariants, setHasVariants] = useState(product?.hasVariants ?? false);
   const [metaTitle, setMetaTitle] = useState(product?.metaTitle ?? product?.name ?? "");
   const [metaDesc, setMetaDesc] = useState(product?.metaDescription ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
@@ -166,25 +184,33 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
   const [mainPublicId, setMainPublicId] = useState<string | null>(primaryImage?.publicId ?? null);
   const [mainFile, setMainFile] = useState<File | null>(null);
 
-  interface GalleryItem { preview: string; publicId: string | null; file: File | null }
+  interface GalleryItem { preview: string; publicId: string | null; file: File | null; altText: string }
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(
     () => (product?.images?.filter(img => !img.isPrimary) ?? []).map(img => ({
       preview: img.url,
       publicId: img.publicId ?? null,
       file: null,
+      altText: img.altText ?? "",
     }))
   );
   useEffect(() => {
     if (!product) return;
     setName(product.name ?? "");
     setDescription(product.description ?? "");
+    setShortDescription(product.shortDescription ?? "");
     setCategoryId(product.categoryId ?? "");
-    setBrandId(product.brandId ?? "");
-    setActive(product.status === "ACTIVE");
+    setStatus(product.status ?? (canPublish ? "ACTIVE" : "DRAFT"));
     setPrice(String(product.price));
     setSalePrice(product.discountPrice ? String(product.discountPrice) : "");
+    setCostPrice(product.costPrice ? String(product.costPrice) : "");
     setStockQuantity(String(product.stockQuantity));
+    setMinStockLevel(String(product.minStockLevel));
     setSku(product.sku ?? "");
+    setBarcode(product.barcode ?? "");
+    setMaterials(parseMaterials(product.material));
+    setColor(product.color ?? "");
+    setWeight(product.weight ? String(product.weight) : "");
+    setIsFeatured(product.isFeatured ?? false);
     setMetaTitle(product.metaTitle ?? product.name ?? "");
     setMetaDesc(product.metaDescription ?? "");
     setSlug(product.slug ?? "");
@@ -197,9 +223,10 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
         preview: img.url,
         publicId: img.publicId ?? null,
         file: null,
+        altText: img.altText ?? "",
       }))
     );
-  }, [product]);
+  }, [product, canPublish]);
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -208,7 +235,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
   const handleNameChange = (v: string) => {
     setName(v);
     setSlug(v.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""));
-    setMetaTitle(v);
+    setMetaTitle(v.slice(0, 70));
   };
 
   const handleMainImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -226,6 +253,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
       preview: URL.createObjectURL(f),
       publicId: null,
       file: f,
+      altText: "",
     }));
     setGalleryItems((prev) => [...prev, ...newItems].slice(0, 8));
     if (galleryRef.current) galleryRef.current.value = "";
@@ -235,77 +263,122 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
     setGalleryItems((prev) => prev.filter((_, idx) => idx !== i));
   };
 
-  const handleSave = async () => {
-    if (!name.trim()) { toast.error('Product name is required.'); return; }
-    if (!categoryId) { toast.error('Category is required.'); return; }
-    if (!parseFloat(price) || parseFloat(price) <= 0) { toast.error('Price must be greater than 0.'); return; }
+  const moveGallery = (from: number, dir: -1 | 1) => {
+    setGalleryItems((prev) => {
+      const to = from + dir;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
+  };
+
+  const updateGalleryAlt = (i: number, altText: string) => {
+    setGalleryItems((prev) => prev.map((item, idx) => idx === i ? { ...item, altText } : item));
+  };
+
+  const buildAndSave = async (overrideStatus?: string) => {
+    const validation = productFormSchema.safeParse({
+      name,
+      categoryId,
+      price: parseFloat(price) || 0,
+      slug,
+      discountPrice: salePrice ? parseFloat(salePrice) : undefined,
+      costPrice: costPrice ? parseFloat(costPrice) : undefined,
+      stockQuantity: parseInt(stockQuantity) || 0,
+      minStockLevel: parseInt(minStockLevel) || 0,
+      metaTitle: metaTitle || undefined,
+      metaDescription: metaDesc || undefined,
+    });
+    if (!validation.success) {
+      const firstError = validation.error.errors[0];
+      toast.error(firstError.message);
+      return;
+    }
 
     setUploadError(null);
     setUploading(true);
     try {
-      const uploadPromises: Promise<ProductImageInput>[] = [];
+      // Separate existing images (URLs) from new files
+      const existingImages: ProductImageInput[] = [];
+      const newFiles: File[] = [];
 
       if (mainFile) {
-        uploadPromises.push(
-          adminService.uploadProductImage(mainFile).then(r => ({
-            url: r.url, publicId: r.publicId, isPrimary: true, displayOrder: 0,
-          }))
-        );
+        newFiles.push(mainFile);
       } else if (mainPreview?.startsWith('http')) {
-        uploadPromises.push(Promise.resolve({
+        existingImages.push({
           url: mainPreview, publicId: mainPublicId ?? undefined, isPrimary: true, displayOrder: 0,
-        }));
+        });
       }
 
       galleryItems.forEach((item, i) => {
         if (item.file) {
-          uploadPromises.push(
-            adminService.uploadProductImage(item.file).then(r => ({
-              url: r.url, publicId: r.publicId, isPrimary: false, displayOrder: i + 1,
-            }))
-          );
+          newFiles.push(item.file);
         } else if (item.preview.startsWith('http')) {
-          uploadPromises.push(Promise.resolve({
-            url: item.preview, publicId: item.publicId ?? undefined, isPrimary: false, displayOrder: i + 1,
-          }));
+          existingImages.push({
+            url: item.preview, publicId: item.publicId ?? undefined, altText: item.altText || undefined, isPrimary: false, displayOrder: existingImages.length + i,
+          });
         }
       });
-
-      const images = await Promise.all(uploadPromises);
 
       const payload: CreateProductPayload = {
         name,
         slug,
-        description,
+        description: description || undefined,
+        shortDescription: shortDescription || undefined,
         price: parseFloat(price),
         discountPrice: salePrice ? parseFloat(salePrice) : undefined,
+        costPrice: costPrice ? parseFloat(costPrice) : undefined,
         stockQuantity: parseInt(stockQuantity) || 0,
+        minStockLevel: parseInt(minStockLevel) || 0,
         sku: sku || undefined,
-        status: active ? "ACTIVE" : "INACTIVE",
-        isFeatured: product?.isFeatured ?? false,
+        barcode: barcode || undefined,
+        material: materials.length > 0 ? formatMaterials(materials) : undefined,
+        color: color || undefined,
+        weight: weight ? parseFloat(weight) : undefined,
+        status: overrideStatus ?? status,
+        isFeatured,
+        hasVariants,
         metaTitle: metaTitle || undefined,
         metaDescription: metaDesc || undefined,
         categoryId,
-        brandId: brandId || undefined,
-        images: images.length > 0 ? images : undefined,
+        images: existingImages.length > 0 ? existingImages : undefined,
       };
 
-      await onSave(payload, productId ?? undefined);
+      await onSave(payload, newFiles, productId ?? undefined);
     } catch {
-      toast.error('Image upload failed. Please try again.');
-      setUploadError('Image upload failed. Please try again.');
+      toast.error('Failed to save product. Please try again.');
+      setUploadError('Failed to save product. Please try again.');
     } finally {
       setUploading(false);
     }
   };
 
+  const handleSave = () => buildAndSave();
+  const handleSubmitForApproval = () => buildAndSave("PENDING_APPROVAL");
+
+  const statusLabel = STATUS_CONFIG[status]?.label ?? status;
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-[720px] !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-lg font-light">
-            {isEdit ? "Edit Product" : "Add New Product"}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="font-serif text-lg font-light">
+              {isEdit ? "Edit Product" : "Add New Product"}
+            </DialogTitle>
+            {isEdit && slug && (
+              <a
+                href={`/product/${slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ExternalLink size={12} />
+                View on Storefront
+              </a>
+            )}
+          </div>
         </DialogHeader>
 
         {isLoading ? (
@@ -334,28 +407,44 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
               <Input value={name} onChange={(e) => handleNameChange(e.target.value)} placeholder="e.g. Pantheon Earrings" className="rounded-none" />
             </div>
             <div className="space-y-1.5">
+              <Label className="text-sm font-light">Short Description <span className="text-muted-foreground">(optional)</span></Label>
+              <Textarea value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} rows={2} className="rounded-none resize-none" placeholder="Brief product summary..." />
+            </div>
+            <div className="space-y-1.5">
               <Label className="text-sm font-light">Description</Label>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="rounded-none resize-none" placeholder="Product description..." />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-sm font-light">Category</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger className="rounded-none"><SelectValue placeholder="Select category" /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-sm font-light">Brand</Label>
-                <Select value={brandId} onValueChange={setBrandId}>
-                  <SelectTrigger className="rounded-none"><SelectValue placeholder="Select brand" /></SelectTrigger>
-                  <SelectContent>
-                    {brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-light">Category</Label>
+              <Select value={categoryId} onValueChange={setCategoryId}>
+                <SelectTrigger className="rounded-none"><SelectValue placeholder="Select category" /></SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-light">Material <span className="text-muted-foreground">(optional)</span></Label>
+              <ToggleGroup
+                type="multiple"
+                value={materials}
+                onValueChange={setMaterials}
+                className="justify-start gap-2"
+              >
+                {MATERIAL_OPTIONS.map((opt) => (
+                  <ToggleGroupItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="rounded-none border border-border px-4 py-2 text-sm font-light data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background"
+                  >
+                    {opt.value}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-light">Color <span className="text-muted-foreground">(optional)</span></Label>
+              <Input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Gold" className="rounded-none" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -363,37 +452,94 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
                 <Input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. LJE-001" className="rounded-none" />
               </div>
               <div className="space-y-1.5">
+                <Label className="text-sm font-light">Barcode <span className="text-muted-foreground">(optional)</span></Label>
+                <Input value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 8901234567890" className="rounded-none" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
                 <Label className="text-sm font-light">Stock Quantity</Label>
                 <Input value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="0" type="number" className="rounded-none" />
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-light">Min Stock Level</Label>
+                <Input value={minStockLevel} onChange={(e) => setMinStockLevel(e.target.value)} placeholder="0" type="number" className="rounded-none" />
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Switch checked={active} onCheckedChange={setActive} />
-              <Label className="text-sm font-light cursor-pointer" onClick={() => setActive((p) => !p)}>
-                {active ? "Active" : "Inactive"}
-              </Label>
+            <div className="flex items-center gap-6">
+              {/* Status controls */}
+              {canPublish ? (
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-light">Status</Label>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger className="rounded-none w-44"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="DRAFT">Draft</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_CONFIG[status]?.className ?? "")}>
+                    {statusLabel}
+                  </span>
+                  {status === "DRAFT" && isEdit && (
+                    <p className="text-xs text-muted-foreground">Use "Save & Submit" to request approval</p>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center gap-3">
+                <Switch checked={isFeatured} onCheckedChange={setIsFeatured} />
+                <Label className="text-sm font-light cursor-pointer" onClick={() => setIsFeatured((p) => !p)}>
+                  Featured
+                </Label>
+              </div>
             </div>
           </TabsContent>
 
           {/* Variants & Pricing */}
           <TabsContent value="variants" className="space-y-4 pt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-sm font-light">Base Price (₫)</Label>
                 <Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" type="number" className="rounded-none" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-light">Sale Price (₫) <span className="text-muted-foreground">(optional)</span></Label>
+                <Label className="text-sm font-light">Sale Price (₫) <span className="text-muted-foreground">(opt.)</span></Label>
                 <Input value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="0" type="number" className="rounded-none" />
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-light">Cost Price (₫) <span className="text-muted-foreground">(opt.)</span></Label>
+                <Input value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="0" type="number" className="rounded-none" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-sm font-light">Weight (g) <span className="text-muted-foreground">(optional)</span></Label>
+              <Input value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="0" type="number" className="rounded-none max-w-[200px]" />
             </div>
 
             <Separator />
 
-            <div className="text-center py-8 border-2 border-dashed border-border rounded-none">
-              <p className="text-sm text-muted-foreground">Product variants (size, material, etc.) are coming soon.</p>
-              <p className="text-xs text-muted-foreground mt-1">For now, use the base price and stock quantity on the Basic Info tab.</p>
+            {/* Variant toggle */}
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="text-sm font-light">This product has variants</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">Enable to manage size/material combinations with individual pricing and stock.</p>
+              </div>
+              <Switch checked={hasVariants} onCheckedChange={setHasVariants} />
             </div>
+
+            {hasVariants && (
+              <VariantManager
+                productId={productId ?? undefined}
+                categorySlug={categories.find((c) => c.id === categoryId)?.slug}
+                basePrice={parseFloat(price) || 0}
+                baseSku={sku || slug}
+              />
+            )}
           </TabsContent>
 
           {/* Images */}
@@ -425,13 +571,39 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
 
             <div className="space-y-2">
               <Label className="text-sm font-light">Gallery Images <span className="text-muted-foreground">(up to 8)</span></Label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-3">
                 {galleryItems.map((item, i) => (
-                  <div key={i} className="relative w-20 h-20 border border-border rounded-none overflow-hidden">
-                    <img src={item.preview} alt="" className="w-full h-full object-cover" />
-                    <button onClick={() => removeGallery(i)} className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center hover:bg-black/80 transition-colors">
-                      <X size={10} className="text-white" />
-                    </button>
+                  <div key={i} className="flex flex-col gap-1 w-20">
+                    <div className="relative w-20 h-20 border border-border rounded-none overflow-hidden">
+                      <img src={item.preview} alt={item.altText} className="w-full h-full object-cover" />
+                      <button onClick={() => removeGallery(i)} className="absolute top-0.5 right-0.5 bg-black/60 rounded-full w-4 h-4 flex items-center justify-center hover:bg-black/80 transition-colors">
+                        <X size={10} className="text-white" />
+                      </button>
+                    </div>
+                    <div className="flex gap-0.5 justify-center">
+                      <button
+                        onClick={() => moveGallery(i, -1)}
+                        disabled={i === 0}
+                        className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+                        aria-label="Move up"
+                      >
+                        <ChevronUpIcon size={12} />
+                      </button>
+                      <button
+                        onClick={() => moveGallery(i, 1)}
+                        disabled={i === galleryItems.length - 1}
+                        className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+                        aria-label="Move down"
+                      >
+                        <ChevronDownIcon size={12} />
+                      </button>
+                    </div>
+                    <Input
+                      value={item.altText}
+                      onChange={(e) => updateGalleryAlt(i, e.target.value)}
+                      placeholder="Alt text"
+                      className="rounded-none text-[10px] h-6 px-1"
+                    />
                   </div>
                 ))}
                 {galleryItems.length < 8 && (
@@ -453,8 +625,8 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
           <TabsContent value="seo" className="space-y-4 pt-4">
             <div className="space-y-1.5">
               <Label className="text-sm font-light">Meta Title</Label>
-              <Input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} placeholder="Page title for search engines" className="rounded-none" />
-              <p className="text-xs text-muted-foreground">{metaTitle.length} / 60 characters</p>
+              <Input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} maxLength={70} placeholder="Page title for search engines" className="rounded-none" />
+              <p className="text-xs text-muted-foreground">{metaTitle.length} / 70 characters</p>
             </div>
             <div className="space-y-1.5">
               <Label className="text-sm font-light">Meta Description</Label>
@@ -479,16 +651,41 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
             <p className="text-xs text-destructive text-right pr-1 self-center">{uploadError}</p>
           )}
           <Button variant="ghost" onClick={onClose} className="rounded-none font-light">Cancel</Button>
-          <Button
-            onClick={handleSave}
-            disabled={uploading || saving}
-            className="rounded-none px-6 font-light min-w-[120px]"
-            style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
-          >
-            {(uploading || saving)
-              ? <><Loader2 size={14} className="animate-spin mr-2" />{uploading ? 'Uploading…' : 'Saving…'}</>
-              : 'Save Product'}
-          </Button>
+          {!canPublish && (status === "DRAFT" || !isEdit) ? (
+            <>
+              <Button
+                variant="outline"
+                onClick={handleSave}
+                disabled={uploading || saving}
+                className="rounded-none px-4 font-light"
+              >
+                {(uploading || saving)
+                  ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</>
+                  : 'Save as Draft'}
+              </Button>
+              <Button
+                onClick={handleSubmitForApproval}
+                disabled={uploading || saving}
+                className="rounded-none px-4 font-light min-w-[160px]"
+                style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
+              >
+                {(uploading || saving)
+                  ? <><Loader2 size={14} className="animate-spin mr-2" />{uploading ? 'Uploading…' : 'Submitting…'}</>
+                  : 'Save & Submit for Approval'}
+              </Button>
+            </>
+          ) : (
+            <Button
+              onClick={handleSave}
+              disabled={uploading || saving}
+              className="rounded-none px-6 font-light min-w-[120px]"
+              style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
+            >
+              {(uploading || saving)
+                ? <><Loader2 size={14} className="animate-spin mr-2" />{uploading ? 'Uploading…' : 'Saving…'}</>
+                : 'Save Product'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -500,6 +697,7 @@ function ProductDialog({ open, product, productId, categories, brands, onClose, 
 export default function AdminProducts() {
   const { can } = usePermission();
   const canDelete = can("product:delete");
+  const canPublish = can("product:publish");
   const [search, setSearch] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
@@ -528,10 +726,11 @@ export default function AdminProducts() {
   const { data: productsData, isLoading } = useAdminProducts(params);
   const { data: fullProduct } = useAdminProduct(editProductId ?? undefined);
   const { data: categoriesData } = useCategories();
-  const { data: brandsData } = useBrands();
+  const { data: pendingData } = useAdminProducts({ status: 'PENDING_APPROVAL', limit: 1 });
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
+  const bulkUpdateStatus = useBulkUpdateStatus();
 
   const products = productsData?.data ?? [];
   const pagination = productsData?.pagination;
@@ -539,7 +738,7 @@ export default function AdminProducts() {
   const totalCount = pagination?.total ?? 0;
 
   const categories = categoriesData ?? [];
-  const brands = brandsData ?? [];
+  const pendingCount = pendingData?.pagination?.total ?? 0;
 
   const toggleSort = (col: SortField) => {
     if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -553,13 +752,13 @@ export default function AdminProducts() {
   const toggleAll = () =>
     setSelected(selected.size === products.length ? new Set() : new Set(products.map((p) => p.id)));
 
-  const handleSave = async (payload: CreateProductPayload, id?: string) => {
+  const handleSave = async (payload: CreateProductPayload, imageFiles: File[], id?: string) => {
     try {
       if (id) {
-        await updateProduct.mutateAsync({ id, payload });
+        await updateProduct.mutateAsync({ id, payload, imageFiles });
         toast.success("Product updated");
       } else {
-        await createProduct.mutateAsync(payload);
+        await createProduct.mutateAsync({ payload, imageFiles });
         toast.success("Product created");
       }
       setDialogOpen(false);
@@ -636,12 +835,14 @@ export default function AdminProducts() {
               className="rounded-none border-b-2 border-transparent data-[state=active]:border-[hsl(var(--brand))] data-[state=active]:bg-transparent px-4 h-9 text-sm gap-2"
             >
               Pending Approval
-              <span
-                className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
-                style={{ background: "hsl(var(--brand))" }}
-              >
-                5
-              </span>
+              {pendingCount > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
+                  style={{ background: "hsl(var(--brand))" }}
+                >
+                  {pendingCount}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -693,6 +894,34 @@ export default function AdminProducts() {
       {selected.size > 0 && (
         <div className="flex items-center gap-3 px-4 py-2.5 bg-[hsl(var(--brand)/0.08)] border border-[hsl(var(--brand)/0.3)] rounded-none">
           <span className="text-sm font-medium">{selected.size} selected</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-7 text-xs rounded-none gap-1.5">
+                Change Status
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-40">
+              {(["ACTIVE", "INACTIVE", "DRAFT"] as const).map((s) => (
+                <DropdownMenuItem
+                  key={s}
+                  className="text-sm cursor-pointer"
+                  onClick={async () => {
+                    try {
+                      const ids = Array.from(selected);
+                      await bulkUpdateStatus.mutateAsync({ productIds: ids, status: s });
+                      setSelected(new Set());
+                      toast.success(`${ids.length} product(s) updated to ${STATUS_CONFIG[s]?.label ?? s}`);
+                    } catch (error) {
+                      toast.error(getErrorMessage(error));
+                    }
+                  }}
+                >
+                  <span className={cn("inline-block w-2 h-2 rounded-full mr-2", STATUS_CONFIG[s]?.className?.split(' ')[0])} />
+                  {STATUS_CONFIG[s]?.label ?? s}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canDelete && (
             <Button
               variant="destructive"
@@ -789,6 +1018,11 @@ export default function AdminProducts() {
                           <DropdownMenuItem onClick={() => openDuplicate(product)} className="gap-2 text-sm cursor-pointer">
                             <Copy size={13} /> Duplicate
                           </DropdownMenuItem>
+                          <DropdownMenuItem asChild className="gap-2 text-sm cursor-pointer">
+                            <a href={`/product/${product.slug}`} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink size={13} /> View
+                            </a>
+                          </DropdownMenuItem>
                           {canDelete && (
                             <>
                               <DropdownMenuSeparator />
@@ -841,8 +1075,8 @@ export default function AdminProducts() {
           open={dialogOpen}
           product={duplicateProduct ?? fullProduct ?? null}
           productId={editProductId}
-          categories={categories.map((c) => ({ id: c.id, name: c.name }))}
-          brands={brands.map((b) => ({ id: b.id, name: b.name }))}
+          categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
+          canPublish={canPublish}
           onClose={() => { setDialogOpen(false); setEditProductId(null); setDuplicateProduct(null); }}
           onSave={handleSave}
           saving={isMutating}

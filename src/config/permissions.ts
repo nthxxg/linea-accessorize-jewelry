@@ -14,7 +14,7 @@ const PAGE_ACCESS: Record<string, readonly Role[]> = {
   "/dashboard":           ADMIN_AND_STAFF,
   "/dashboard/products":  ADMIN_AND_STAFF,
   "/dashboard/categories": ADMIN_ONLY,
-  "/dashboard/brands":    ADMIN_ONLY,
+
   "/dashboard/orders":    ADMIN_AND_STAFF,
   "/dashboard/customers": ADMIN_AND_STAFF,
   "/dashboard/vouchers":  ADMIN_ONLY,
@@ -42,15 +42,17 @@ export function hasPageAccess(path: string, role: Role): boolean {
 
 export type ActionKey =
   | "product:delete"
+  | "product:publish"
   | "category:delete"
-  | "brand:delete"
+
   | "supplier:delete"
   | "order:force-cancel";
 
 const ACTION_PERMISSIONS: Record<ActionKey, readonly Role[]> = {
   "product:delete":     ADMIN_ONLY,
+  "product:publish":    ADMIN_ONLY,
   "category:delete":    ADMIN_ONLY,
-  "brand:delete":       ADMIN_ONLY,
+
   "supplier:delete":    ADMIN_ONLY,
   "order:force-cancel": ADMIN_ONLY,
 };

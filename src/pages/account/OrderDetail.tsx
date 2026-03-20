@@ -1,24 +1,24 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  MapPin,
-  CreditCard,
-  Banknote,
-  Package,
-  CheckCircle2,
-  Circle,
-  Truck,
-  ClipboardCheck,
-  PackageCheck,
-  RotateCcw,
-} from "lucide-react";
+import ArrowLeft from "lucide-react/dist/esm/icons/arrow-left";
+import MapPin from "lucide-react/dist/esm/icons/map-pin";
+import CreditCard from "lucide-react/dist/esm/icons/credit-card";
+import Banknote from "lucide-react/dist/esm/icons/banknote";
+import Package from "lucide-react/dist/esm/icons/package";
+import CheckCircle2 from "lucide-react/dist/esm/icons/check-circle-2";
+import Circle from "lucide-react/dist/esm/icons/circle";
+import Truck from "lucide-react/dist/esm/icons/truck";
+import ClipboardCheck from "lucide-react/dist/esm/icons/clipboard-check";
+import PackageCheck from "lucide-react/dist/esm/icons/package-check";
+import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import { ReorderButton } from "@/components/account/ReorderButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -48,88 +48,9 @@ import {
 } from "@/components/ui/dialog";
 import { cn, formatVND } from "@/lib/utils";
 import { toast } from "sonner";
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-type OrderStatus = "pending" | "confirmed" | "shipping" | "delivered" | "cancelled";
-type PaymentMethod = "COD" | "VNPAY" | "CARD";
-
-interface TimelineStep {
-  step: string;
-  completedAt?: string;
-}
-
-interface OrderDetail {
-  id: string;
-  orderNumber: string;
-  status: OrderStatus;
-  orderedAt: string;
-  estimatedDelivery?: string;
-  timeline: TimelineStep[];
-  items: {
-    productId: string;
-    productName: string;
-    variant: string;
-    imageUrl: string;
-    quantity: number;
-    unitPrice: number;
-  }[];
-  shippingAddress: {
-    recipientName: string;
-    phone: string;
-    fullAddress: string;
-  };
-  paymentMethod: PaymentMethod;
-  subtotal: number;
-  shippingFee: number;
-  discount: number;
-  total: number;
-}
-
-// ── Mock data ─────────────────────────────────────────────────────────────────
-
-const MOCK_ORDER: OrderDetail = {
-  id: "ord-001",
-  orderNumber: "ORD-2024-001",
-  status: "shipping",
-  orderedAt: "2025-01-15T08:30:00Z",
-  estimatedDelivery: "2025-01-20T18:00:00Z",
-  timeline: [
-    { step: "Đã đặt hàng",  completedAt: "2025-01-15T08:30:00Z" },
-    { step: "Đã xác nhận",  completedAt: "2025-01-15T10:15:00Z" },
-    { step: "Đã đóng gói",  completedAt: "2025-01-16T09:00:00Z" },
-    { step: "Đã gửi đi",    completedAt: "2025-01-17T14:20:00Z" },
-    { step: "Đã giao",      completedAt: undefined },
-  ],
-  items: [
-    {
-      productId: "p1",
-      productName: "Halo Diamond Ring",
-      variant: "Size 7 · Rose Gold",
-      imageUrl: "/arcus-bracelet.png",
-      quantity: 1,
-      unitPrice: 2_850_000,
-    },
-    {
-      productId: "p2",
-      productName: "Eclipse Drop Earrings",
-      variant: "Sterling Silver",
-      imageUrl: "/earrings-collection.png",
-      quantity: 2,
-      unitPrice: 1_200_000,
-    },
-  ],
-  shippingAddress: {
-    recipientName: "Sophia Laurent",
-    phone: "+84 901 234 567",
-    fullAddress: "12 Nguyen Hue Blvd, Ben Nghe Ward, District 1, Ho Chi Minh City",
-  },
-  paymentMethod: "VNPAY",
-  subtotal: 5_250_000,
-  shippingFee: 30_000,
-  discount: 280_000,
-  total: 5_000_000,
-};
+import { useOrderDetail, useCancelMyOrder } from "@/hooks/useAccountQueries";
+import { getErrorMessage } from "@/services/apiClient";
+import type { OrderStatus } from "@/types/api.types";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -156,47 +77,117 @@ function differenceInDays(a: Date, b: Date) {
 
 // ── StatusBadge ───────────────────────────────────────────────────────────────
 
-const STATUS_MAP: Record<OrderStatus, { label: string; className: string }> = {
-  pending:   { label: "Chờ xử lý",   className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
-  confirmed: { label: "Đã xác nhận", className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
-  shipping:  { label: "Đang giao",  className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50" },
-  delivered: { label: "Đã giao", className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
-  cancelled: { label: "Đã hủy", className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
+type StatusKey = "pending" | "confirmed" | "packaging" | "shipping" | "delivered" | "cancelled" | "return_requested" | "returned";
+
+const STATUS_MAP: Record<StatusKey, { label: string; className: string }> = {
+  pending:          { label: "Chờ xử lý",      className: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50" },
+  confirmed:        { label: "Đã xác nhận",    className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50" },
+  packaging:        { label: "Đang đóng gói",  className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50" },
+  shipping:         { label: "Đang giao",       className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50" },
+  delivered:        { label: "Đã giao",         className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50" },
+  cancelled:        { label: "Đã hủy",          className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-50" },
+  return_requested: { label: "Yêu cầu trả hàng", className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50" },
+  returned:         { label: "Đã trả hàng",     className: "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50" },
 };
 
 function StatusBadge({ status }: { status: OrderStatus }) {
-  const { label, className } = STATUS_MAP[status];
+  const key = status.toLowerCase() as StatusKey;
+  const config = STATUS_MAP[key] ?? STATUS_MAP.pending;
   return (
-    <Badge variant="outline" className={cn("text-xs font-medium", className)}>
-      {label}
+    <Badge variant="outline" className={cn("text-xs font-medium", config.className)}>
+      {config.label}
     </Badge>
   );
 }
 
-// ── Timeline step icons ───────────────────────────────────────────────────────
+// ── Timeline ─────────────────────────────────────────────────────────────────
+
+const TIMELINE_STEPS: { key: OrderStatus; label: string }[] = [
+  { key: "PENDING",    label: "Đã đặt hàng" },
+  { key: "CONFIRMED",  label: "Đã xác nhận" },
+  { key: "PACKAGING",  label: "Đã đóng gói" },
+  { key: "SHIPPING",   label: "Đã gửi đi" },
+  { key: "DELIVERED",  label: "Đã giao" },
+];
 
 const STEP_ICONS = [Package, CheckCircle2, PackageCheck, Truck, ClipboardCheck];
 
+function getActiveStepIndex(orderStatus: OrderStatus): number {
+  if (orderStatus === "CANCELLED" || orderStatus === "RETURN_REQUESTED" || orderStatus === "RETURNED") {
+    return -1;
+  }
+  const idx = TIMELINE_STEPS.findIndex((s) => s.key === orderStatus);
+  return idx >= 0 ? idx : 0;
+}
+
+// ── Loading Skeleton ─────────────────────────────────────────────────────────
+
+function OrderDetailSkeleton() {
+  return (
+    <div className="px-6 md:px-10 py-10 space-y-6">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-32 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function OrderDetail() {
+export default function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
+  const { data: order, isLoading, error } = useOrderDetail(orderId);
+  const cancelOrder = useCancelMyOrder();
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
 
-  // In a real app: fetch by orderId. For now, always show the mock.
-  const order = MOCK_ORDER;
+  if (isLoading) return <OrderDetailSkeleton />;
 
-  const canCancel  = order.status === "pending" || order.status === "confirmed";
-  const canReturn  = order.status === "delivered" &&
-    differenceInDays(new Date(), new Date(order.orderedAt)) <= 7;
+  if (error || !order) {
+    return (
+      <div className="px-6 md:px-10 py-10">
+        <Link
+          to="/account/orders"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
+        >
+          <ArrowLeft size={14} />
+          Quay lại đơn hàng
+        </Link>
+        <div className="py-24 text-center">
+          <p className="text-lg text-muted-foreground">
+            Không tìm thấy đơn hàng
+          </p>
+        </div>
+      </div>
+    );
+  }
 
-  // Current active step index (first step without completedAt)
-  const activeStepIdx = order.timeline.findIndex((s) => !s.completedAt);
+  const statusLower = order.orderStatus.toLowerCase() as StatusKey;
+  const canCancel = statusLower === "pending" || statusLower === "confirmed";
+  const canReturn =
+    statusLower === "delivered" &&
+    differenceInDays(new Date(), new Date(order.createdAt)) <= 7;
+
+  const activeStepIdx = getActiveStepIndex(order.orderStatus);
+  const isCancelled = order.orderStatus === "CANCELLED";
 
   function handleCancel() {
-    toast.success("Đã hủy đơn hàng thành công.");
+    cancelOrder.mutate(order!.id, {
+      onSuccess: () => toast.success("Đã hủy đơn hàng thành công."),
+      onError: (err) => toast.error(getErrorMessage(err)),
+    });
   }
 
   async function handleReturnSubmit() {
@@ -209,7 +200,9 @@ export default function OrderDetail() {
     setSubmittingReturn(false);
     setReturnOpen(false);
     setReturnReason("");
-    toast.success("Yêu cầu đổi trả đã được gửi. Chúng tôi sẽ xem xét trong 1-2 ngày làm việc.");
+    toast.success(
+      "Yêu cầu đổi trả đã được gửi. Chúng tôi sẽ xem xét trong 1-2 ngày làm việc.",
+    );
   }
 
   return (
@@ -226,104 +219,110 @@ export default function OrderDetail() {
       {/* ── Order header ── */}
       <div className="flex flex-wrap items-center gap-3 mb-2">
         <h2 className="font-serif text-2xl text-foreground">
-          Đơn hàng #{order.orderNumber}
+          Đơn hàng #{order.orderCode}
         </h2>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.orderStatus} />
       </div>
       <p className="text-sm text-muted-foreground mb-8">
-        Đặt ngày {formatDate(order.orderedAt)}
-        {order.estimatedDelivery && (
-          <> &nbsp;·&nbsp; Dự kiến giao: {formatDate(order.estimatedDelivery)}</>
-        )}
+        Đặt ngày {formatDate(order.createdAt)}
       </p>
 
       {/* ── Delivery Timeline ── */}
-      <Card className="rounded-2xl shadow-sm mb-8">
-        <CardContent className="px-6 py-6">
-          {/* Horizontal on desktop, vertical on mobile */}
-          <div className="flex flex-col md:flex-row gap-6 md:gap-0">
-            {order.timeline.map((step, idx) => {
-              const Icon = STEP_ICONS[idx] ?? Circle;
-              const completed = !!step.completedAt;
-              const isActive  = idx === activeStepIdx;
-              const isLast    = idx === order.timeline.length - 1;
-
-              return (
-                <div
-                  key={step.step}
-                  className="flex-1 flex md:flex-col items-center md:items-center gap-4 md:gap-0 relative"
-                >
-                  {/* Connector line — left of step on desktop */}
-                  {idx > 0 && (
-                    <div
-                      className={cn(
-                        "hidden md:block absolute top-[20px] right-[50%] left-[-50%] h-px",
-                        completed ? "bg-[hsl(var(--brand))]" : "bg-border",
-                      )}
-                    />
-                  )}
-                  {/* Connector line — mobile (vertical) */}
-                  {idx > 0 && (
-                    <div
-                      className={cn(
-                        "md:hidden absolute left-[19px] top-[-24px] w-px h-6",
-                        completed ? "bg-[hsl(var(--brand))]" : "bg-border",
-                      )}
-                    />
-                  )}
-
-                  {/* Circle icon */}
-                  <div className="relative shrink-0 z-10">
-                    {isActive && (
-                      <span
-                        className="absolute inset-0 rounded-full animate-pulse"
-                        style={{ boxShadow: "0 0 0 4px hsl(var(--brand)/0.25)" }}
+      {!isCancelled && (
+        <Card className="rounded-2xl shadow-sm mb-8">
+          <CardContent className="px-6 py-6">
+            <div className="flex flex-col md:flex-row gap-6 md:gap-0">
+              {TIMELINE_STEPS.map((step, idx) => {
+                const Icon = STEP_ICONS[idx] ?? Circle;
+                const completed = idx <= activeStepIdx;
+                const isActive = idx === activeStepIdx;
+                return (
+                  <div
+                    key={step.key}
+                    className="flex-1 flex md:flex-col items-center md:items-center gap-4 md:gap-0 relative"
+                  >
+                    {idx > 0 && (
+                      <div
+                        className={cn(
+                          "hidden md:block absolute top-[20px] right-[50%] left-[-50%] h-px",
+                          completed
+                            ? "bg-[hsl(var(--primary))]"
+                            : "bg-border",
+                        )}
                       />
                     )}
-                    <div
-                      className={cn(
-                        "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
-                        completed
-                          ? "bg-[hsl(var(--brand))]"
-                          : "bg-muted border border-border",
-                      )}
-                    >
-                      <Icon
-                        size={16}
-                        className={completed ? "text-white" : "text-muted-foreground"}
+                    {idx > 0 && (
+                      <div
+                        className={cn(
+                          "md:hidden absolute left-[19px] top-[-24px] w-px h-6",
+                          completed
+                            ? "bg-[hsl(var(--primary))]"
+                            : "bg-border",
+                        )}
                       />
+                    )}
+                    <div className="relative shrink-0 z-10">
+                      {isActive && (
+                        <span
+                          className="absolute inset-0 rounded-full animate-pulse"
+                          style={{
+                            boxShadow:
+                              "0 0 0 4px hsl(var(--primary)/0.25)",
+                          }}
+                        />
+                      )}
+                      <div
+                        className={cn(
+                          "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
+                          completed
+                            ? "bg-[hsl(var(--primary))]"
+                            : "bg-muted border border-border",
+                        )}
+                      >
+                        <Icon
+                          size={16}
+                          className={
+                            completed
+                              ? "text-white"
+                              : "text-muted-foreground"
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="md:mt-2.5 text-left md:text-center min-w-0">
+                      <p
+                        className={cn(
+                          "text-xs font-medium font-sans",
+                          completed
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                          isActive && "text-[hsl(var(--primary))]",
+                        )}
+                      >
+                        {step.label}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                        {completed ? (
+                          idx === 0
+                            ? formatDateTime(order.createdAt)
+                            : idx === activeStepIdx
+                              ? formatDateTime(order.updatedAt)
+                              : ""
+                        ) : (
+                          "Chờ xử lý"
+                        )}
+                      </p>
                     </div>
                   </div>
-
-                  {/* Labels */}
-                  <div className="md:mt-2.5 text-left md:text-center min-w-0">
-                    <p
-                      className={cn(
-                        "text-xs font-medium font-sans",
-                        completed ? "text-foreground" : "text-muted-foreground",
-                        isActive && "text-[hsl(var(--brand))]",
-                      )}
-                    >
-                      {step.step}
-                    </p>
-                    {step.completedAt ? (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        {formatDateTime(step.completedAt)}
-                      </p>
-                    ) : (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Chờ xử lý</p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Two-column layout ── */}
       <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
-
         {/* ── LEFT: Items + Actions ── */}
         <div className="flex-1 min-w-0 space-y-6">
           {/* Items table */}
@@ -353,21 +352,30 @@ export default function OrderDetail() {
                 </TableHeader>
                 <TableBody>
                   {order.items.map((item) => (
-                    <TableRow key={item.productId}>
+                    <TableRow key={item.id}>
                       <TableCell className="pl-6 py-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.productName}
-                            className="h-12 w-12 rounded-lg object-cover shrink-0 bg-muted"
-                          />
+                          {item.productImage && (
+                            <img
+                              src={item.productImage}
+                              alt={item.productName}
+                              className="h-12 w-12 rounded-lg object-cover shrink-0 bg-muted"
+                            />
+                          )}
                           <div>
                             <p className="text-sm font-medium text-foreground leading-tight">
                               {item.productName}
                             </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {item.variant}
-                            </p>
+                            {item.variantAttributes && (() => {
+                              try {
+                                const attrs = JSON.parse(item.variantAttributes);
+                                return (
+                                  <p className="text-xs text-muted-foreground mt-0.5">
+                                    {Object.values(attrs as Record<string, string>).join(" · ")}
+                                  </p>
+                                );
+                              } catch { return null; }
+                            })()}
                           </div>
                         </div>
                       </TableCell>
@@ -378,7 +386,7 @@ export default function OrderDetail() {
                         {formatVND(item.unitPrice)}
                       </TableCell>
                       <TableCell className="pr-6 text-sm text-right font-medium text-foreground">
-                        {formatVND(item.unitPrice * item.quantity)}
+                        {formatVND(item.totalPrice)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -391,30 +399,43 @@ export default function OrderDetail() {
           <div className="flex flex-wrap gap-3">
             <ReorderButton
               orderId={order.id}
-              orderNumber={order.orderNumber}
+              orderNumber={order.orderCode}
               items={order.items.map((item) => ({
                 productId: item.productId,
                 productName: item.productName,
-                variant: item.variant,
-                imageUrl: item.imageUrl,
+                variant: "",
+                imageUrl: item.productImage ?? "",
                 quantity: item.quantity,
                 price: item.unitPrice,
-                maxStock: item.productId === "p1" ? 0 : 5,
+                maxStock: 99,
               }))}
             />
             {canCancel && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive/5 hover:text-destructive">
-                    Hủy đơn hàng
+                  <Button
+                    variant="outline"
+                    className="border-destructive text-destructive hover:bg-destructive/5 hover:text-destructive"
+                    disabled={cancelOrder.isPending}
+                  >
+                    {cancelOrder.isPending ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin mr-2" />
+                        Đang hủy…
+                      </>
+                    ) : (
+                      "Hủy đơn hàng"
+                    )}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Hủy đơn hàng này?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Bạn có chắc muốn hủy đơn hàng <strong>#{order.orderNumber}</strong>? Hành động
-                      này không thể hoàn tác. Hoàn tiền sẽ được xử lý trong 3–5 ngày làm việc.
+                      Bạn có chắc muốn hủy đơn hàng{" "}
+                      <strong>#{order.orderCode}</strong>? Hành động này
+                      không thể hoàn tác. Hoàn tiền sẽ được xử lý trong 3–5
+                      ngày làm việc.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -449,8 +470,8 @@ export default function OrderDetail() {
                       </DialogTitle>
                     </DialogHeader>
                     <p className="text-sm text-muted-foreground -mt-2">
-                      Vui lòng mô tả lý do đổi trả. Đội ngũ của chúng tôi sẽ xem xét yêu cầu
-                      trong 1–2 ngày làm việc.
+                      Vui lòng mô tả lý do đổi trả. Đội ngũ của chúng tôi sẽ
+                      xem xét yêu cầu trong 1–2 ngày làm việc.
                     </p>
                     <Textarea
                       placeholder="Ví dụ: Sản phẩm bị hỏng, sai kích cỡ, v.v."
@@ -469,8 +490,8 @@ export default function OrderDetail() {
                         disabled={submittingReturn}
                         onClick={handleReturnSubmit}
                         style={{
-                          background: "hsl(var(--brand))",
-                          color: "hsl(var(--brand-foreground))",
+                          background: "hsl(var(--primary))",
+                          color: "hsl(var(--primary-foreground))",
                         }}
                       >
                         {submittingReturn ? "Đang gửi…" : "Gửi yêu cầu"}
@@ -485,22 +506,25 @@ export default function OrderDetail() {
 
         {/* ── RIGHT: Info cards (320px) ── */}
         <div className="w-full lg:w-80 shrink-0 space-y-4">
-
           {/* Shipping Address */}
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-5 pt-5 pb-2">
               <div className="flex items-center gap-2">
-                <MapPin size={14} style={{ color: "hsl(var(--brand))" }} />
+                <MapPin size={14} style={{ color: "hsl(var(--primary))" }} />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
                   Địa chỉ giao hàng
                 </CardTitle>
               </div>
             </CardHeader>
             <CardContent className="px-5 pb-5">
-              <p className="text-sm font-medium text-foreground">{order.shippingAddress.recipientName}</p>
-              <p className="text-sm text-muted-foreground mt-0.5">{order.shippingAddress.phone}</p>
+              <p className="text-sm font-medium text-foreground">
+                {order.recipientName}
+              </p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {order.recipientPhone}
+              </p>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                {order.shippingAddress.fullAddress}
+                {order.shippingAddress}
               </p>
             </CardContent>
           </Card>
@@ -509,7 +533,10 @@ export default function OrderDetail() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="px-5 pt-5 pb-2">
               <div className="flex items-center gap-2">
-                <CreditCard size={14} style={{ color: "hsl(var(--brand))" }} />
+                <CreditCard
+                  size={14}
+                  style={{ color: "hsl(var(--primary))" }}
+                />
                 <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
                   Phương thức thanh toán
                 </CardTitle>
@@ -526,8 +553,8 @@ export default function OrderDetail() {
                   {order.paymentMethod === "COD"
                     ? "Thanh toán khi nhận hàng"
                     : order.paymentMethod === "VNPAY"
-                    ? "VNPay"
-                    : "Thẻ tín dụng / Thẻ ghi nợ"}
+                      ? "VNPay"
+                      : "Chuyển khoản ngân hàng"}
                 </span>
               </div>
             </CardContent>
@@ -543,26 +570,36 @@ export default function OrderDetail() {
             <CardContent className="px-5 pb-5 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Tạm tính</span>
-                <span className="text-foreground">{formatVND(order.subtotal)}</span>
+                <span className="text-foreground">
+                  {formatVND(order.totalAmount)}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Vận chuyển</span>
-                <span className="text-foreground">{formatVND(order.shippingFee)}</span>
+                <span className="text-foreground">
+                  {formatVND(order.shippingFee)}
+                </span>
               </div>
-              {order.discount > 0 && (
+              {order.discountAmount > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Giảm giá voucher</span>
-                  <span className="text-emerald-600">−{formatVND(order.discount)}</span>
+                  <span className="text-muted-foreground">
+                    Giảm giá voucher
+                  </span>
+                  <span className="text-emerald-600">
+                    −{formatVND(order.discountAmount)}
+                  </span>
                 </div>
               )}
               <Separator className="my-2" />
               <div className="flex justify-between">
-                <span className="text-sm font-semibold text-foreground">Tổng cộng</span>
+                <span className="text-sm font-semibold text-foreground">
+                  Tổng cộng
+                </span>
                 <span
                   className="text-base font-bold"
-                  style={{ color: "hsl(var(--brand))" }}
+                  style={{ color: "hsl(var(--primary))" }}
                 >
-                  {formatVND(order.total)}
+                  {formatVND(order.finalAmount)}
                 </span>
               </div>
             </CardContent>

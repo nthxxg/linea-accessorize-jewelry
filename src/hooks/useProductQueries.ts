@@ -40,9 +40,11 @@ export function useCategories() {
   });
 }
 
-export function useBrands() {
+export function useProductVariants(productId: string | undefined) {
   return useQuery({
-    queryKey: ['brands'],
-    queryFn: productService.getBrands,
+    queryKey: ['product-variants', productId],
+    queryFn: () => productService.getProductVariants(productId!),
+    enabled: !!productId,
   });
 }
+

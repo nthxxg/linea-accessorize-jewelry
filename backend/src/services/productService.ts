@@ -4,6 +4,35 @@ import { parsePagination } from '../utils/pagination.js';
 import { deleteCloudinaryImage } from '../middlewares/upload.js';
 import { Prisma, ProductStatus } from '@prisma/client';
 
+// ── Valid status transitions ────────────────────────────────
+const VALID_TRANSITIONS: Record<ProductStatus, ProductStatus[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'ACTIVE'],
+  PENDING_APPROVAL: ['ACTIVE', 'DRAFT'],
+  ACTIVE: ['INACTIVE'],
+  INACTIVE: ['ACTIVE', 'DRAFT'],
+  DELETED: [],
+};
+
+function validateStatusTransition(
+  current: ProductStatus,
+  next: ProductStatus,
+  userRole?: string,
+) {
+  if (current === next) return; // no-op is always valid
+  const allowed = VALID_TRANSITIONS[current] ?? [];
+  if (!allowed.includes(next)) {
+    throw ApiError.badRequest(
+      `Cannot transition from ${current} to ${next}`,
+    );
+  }
+  // Staff cannot go DRAFT→ACTIVE directly (must go through approval)
+  if (userRole === 'STAFF' && current === 'DRAFT' && next === 'ACTIVE') {
+    throw ApiError.badRequest(
+      'Staff must submit for approval before activating a product',
+    );
+  }
+}
+
 interface ImageInput {
   url: string;
   publicId?: string;
@@ -18,7 +47,6 @@ export const createProduct = async (data: {
   description?: string;
   shortDescription?: string;
   categoryId: string;
-  brandId?: string | null;
   price: number;
   discountPrice?: number | null;
   costPrice?: number | null;
@@ -35,16 +63,14 @@ export const createProduct = async (data: {
   metaDescription?: string;
   images?: ImageInput[];
 }) => {
-  const [existing, category, brand, skuExists] = await Promise.all([
+  const [existing, category, skuExists] = await Promise.all([
     prisma.product.findUnique({ where: { slug: data.slug } }),
     prisma.category.findUnique({ where: { id: data.categoryId } }),
-    data.brandId ? prisma.brand.findUnique({ where: { id: data.brandId } }) : null,
     data.sku ? prisma.product.findUnique({ where: { sku: data.sku } }) : null,
   ]);
 
   if (existing) throw ApiError.badRequest('Product slug already exists');
   if (!category) throw ApiError.badRequest('Category not found');
-  if (data.brandId && !brand) throw ApiError.badRequest('Brand not found');
   if (data.sku && skuExists) throw ApiError.badRequest('SKU already exists');
 
   const { images, ...productData } = data;
@@ -60,7 +86,7 @@ export const createProduct = async (data: {
         ? { create: images }
         : undefined,
     },
-    include: { images: true, category: true, brand: true },
+    include: { images: true, category: true },
   });
 };
 
@@ -72,7 +98,6 @@ export const updateProduct = async (
     description?: string;
     shortDescription?: string;
     categoryId?: string;
-    brandId?: string | null;
     price?: number;
     discountPrice?: number | null;
     costPrice?: number | null;
@@ -89,9 +114,15 @@ export const updateProduct = async (
     metaDescription?: string;
     images?: ImageInput[];
   },
+  userRole?: string,
 ) => {
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product) throw ApiError.notFound('Product not found');
+
+  // Validate status transition
+  if (data.status && data.status !== product.status) {
+    validateStatusTransition(product.status, data.status, userRole);
+  }
 
   if (data.slug && data.slug !== product.slug) {
     const existing = await prisma.product.findUnique({ where: { slug: data.slug } });
@@ -138,7 +169,7 @@ export const updateProduct = async (
       const updated = await tx.product.update({
         where: { id },
         data: updateData,
-        include: { images: true, category: true, brand: true },
+        include: { images: true, category: true },
       });
 
       // Only delete images from Cloudinary that are not being retained
@@ -157,8 +188,35 @@ export const updateProduct = async (
   return prisma.product.update({
     where: { id },
     data: updateData,
-    include: { images: true, category: true, brand: true },
+    include: { images: true, category: true },
   });
+};
+
+export const bulkUpdateStatus = async (
+  productIds: string[],
+  status: ProductStatus,
+  userRole?: string,
+) => {
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: { id: true, status: true },
+  });
+
+  if (products.length !== productIds.length) {
+    throw ApiError.badRequest('One or more products not found');
+  }
+
+  // Validate each transition
+  for (const product of products) {
+    validateStatusTransition(product.status, status, userRole);
+  }
+
+  await prisma.product.updateMany({
+    where: { id: { in: productIds } },
+    data: { status },
+  });
+
+  return { count: products.length };
 };
 
 export const deleteProduct = async (id: string) => {
@@ -175,7 +233,11 @@ export const deleteProduct = async (id: string) => {
 export const getProductById = async (id: string) => {
   const product = await prisma.product.findUnique({
     where: { id },
-    include: { images: { orderBy: { displayOrder: 'asc' } }, category: true, brand: true },
+    include: {
+      images: { orderBy: { displayOrder: 'asc' } },
+      category: true,
+      variants: { include: { attributes: true }, orderBy: { createdAt: 'asc' } },
+    },
   });
   if (!product) throw ApiError.notFound('Product not found');
   return product;
@@ -187,8 +249,12 @@ export const getProductBySlug = async (slug: string) => {
     include: {
       images: { orderBy: { displayOrder: 'asc' } },
       category: true,
-      brand: true,
       reviews: { select: { rating: true } },
+      variants: {
+        where: { isActive: true },
+        include: { attributes: true },
+        orderBy: { createdAt: 'asc' },
+      },
     },
   });
   if (!product) throw ApiError.notFound('Product not found');
@@ -241,13 +307,15 @@ export const listProducts = async (query: {
   limit?: string;
   search?: string;
   sort?: string;
+  order?: string;
   categoryId?: string;
-  brandId?: string;
   minPrice?: string;
   maxPrice?: string;
   status?: string;
   isFeatured?: string;
   excludeId?: string;
+  material?: string;
+  color?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -274,11 +342,6 @@ export const listProducts = async (query: {
     where.categoryId = categoryIds.length === 1 ? categoryIds[0] : { in: categoryIds };
   }
 
-  if (query.brandId) {
-    const brandIds = query.brandId.split('|');
-    where.brandId = brandIds.length === 1 ? brandIds[0] : { in: brandIds };
-  }
-
   if (query.minPrice || query.maxPrice) {
     where.price = {};
     if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);
@@ -289,7 +352,10 @@ export const listProducts = async (query: {
 
   if (query.excludeId) where.id = { not: query.excludeId };
 
-  const orderBy = parseSort(query.sort) || { createdAt: 'desc' as const };
+  if (query.material) where.material = { equals: query.material, mode: 'insensitive' };
+  if (query.color) where.color = { equals: query.color, mode: 'insensitive' };
+
+  const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
 
   const [data, total] = await Promise.all([
     prisma.product.findMany({
@@ -300,7 +366,6 @@ export const listProducts = async (query: {
       include: {
         images: true,
         category: { select: { id: true, name: true, slug: true } },
-        brand: { select: { id: true, name: true, slug: true } },
         reviews: { select: { rating: true } },
       },
     }),
@@ -327,7 +392,6 @@ export const listProductsAdmin = async (query: {
   search?: string;
   sort?: string;
   categoryId?: string;
-  brandId?: string;
   status?: string;
 }) => {
   // Admin listing: all statuses except DELETED by default
@@ -338,10 +402,22 @@ export const listProductsAdmin = async (query: {
   return listProducts(adminQuery);
 };
 
-function parseSort(sort?: string): Prisma.ProductOrderByWithRelationInput | undefined {
+const SORT_ALIASES: Record<string, Prisma.ProductOrderByWithRelationInput> = {
+  newest:       { createdAt: 'desc' },
+  oldest:       { createdAt: 'asc' },
+  price_asc:    { price: 'asc' },
+  price_desc:   { price: 'desc' },
+  best_selling: { createdAt: 'desc' },
+  discount:     { discountPrice: 'asc' },
+  name_asc:     { name: 'asc' },
+  name_desc:    { name: 'desc' },
+};
+
+function parseSort(sort?: string, order?: string): Prisma.ProductOrderByWithRelationInput | undefined {
   if (!sort) return undefined;
+  if (SORT_ALIASES[sort]) return SORT_ALIASES[sort];
   const [field, direction] = sort.split(':');
   if (!field) return undefined;
-  const dir = direction === 'desc' ? 'desc' : 'asc';
+  const dir = (direction || order || 'asc') === 'desc' ? 'desc' : 'asc';
   return { [field]: dir } as Prisma.ProductOrderByWithRelationInput;
 }

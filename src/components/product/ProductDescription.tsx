@@ -4,6 +4,7 @@ import ChevronUp from "lucide-react/dist/esm/icons/chevron-up";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
 import ReportReviewDialog from "./ReportReviewDialog";
+import { parseMaterials, getMaterialLabel } from "@/constants/materials";
 import type { Product } from "@/types/api.types";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
@@ -88,7 +89,9 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
             {product.material && (
               <div className="flex justify-between">
                 <span className="text-sm font-light text-muted-foreground">Chất liệu</span>
-                <span className="text-sm font-light text-foreground">{product.material}</span>
+                <span className="text-sm font-light text-foreground">
+                  {parseMaterials(product.material).map(getMaterialLabel).join(" / ")}
+                </span>
               </div>
             )}
             {product.color && (
@@ -109,12 +112,7 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
                 <span className="text-sm font-light text-foreground">{product.category.name}</span>
               </div>
             )}
-            {product.brand && (
-              <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Thương hiệu</span>
-                <span className="text-sm font-light text-foreground">{product.brand.name}</span>
-              </div>
-            )}
+
           </div>
         )}
       </div>

@@ -8,7 +8,7 @@ import {
   LayoutDashboard,
   Package,
   Tag,
-  Bookmark,
+
   ShoppingBag,
   Users,
   Ticket,
@@ -61,7 +61,6 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Products", icon: Package, href: "/dashboard/products" },
       { label: "Categories", icon: Tag, href: "/dashboard/categories" },
-      { label: "Brands", icon: Bookmark, href: "/dashboard/brands" },
     ],
   },
   {
@@ -99,7 +98,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/dashboard/products": "Products",
   "/dashboard/categories": "Categories",
-  "/dashboard/brands": "Brands",
+
   "/dashboard/orders": "Orders",
   "/dashboard/customers": "Customers",
   "/dashboard/vouchers": "Vouchers",

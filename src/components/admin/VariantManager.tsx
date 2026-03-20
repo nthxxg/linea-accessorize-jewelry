@@ -1,0 +1,414 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import Trash2 from "lucide-react/dist/esm/icons/trash-2";
+import Plus from "lucide-react/dist/esm/icons/plus";
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
+import { toast } from "sonner";
+import { MATERIAL_OPTIONS } from "@/constants/materials";
+import { getSizesForCategorySlug, getSizeCategoryKey } from "@/constants/sizes";
+import {
+  useAdminVariants,
+  useCreateVariant,
+  useUpdateVariant,
+  useDeleteVariant,
+  useGenerateVariants,
+} from "@/hooks/useAdminQueries";
+import type { ProductVariant } from "@/types/api.types";
+import { formatVND } from "@/lib/utils";
+
+interface VariantManagerProps {
+  productId: string | undefined;
+  categorySlug: string | undefined;
+  basePrice: number;
+  baseSku: string;
+}
+
+const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: VariantManagerProps) => {
+  const { data: variants, isLoading } = useAdminVariants(productId);
+  const createVariant = useCreateVariant();
+  const updateVariant = useUpdateVariant();
+  const deleteVariant = useDeleteVariant();
+  const generateVariants = useGenerateVariants();
+
+  // State for generate form
+  const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+
+  const sizes = getSizesForCategorySlug(categorySlug);
+  const sizeCategory = getSizeCategoryKey(categorySlug);
+
+  // Inline edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState("");
+  const [editStock, setEditStock] = useState("");
+  const [editSku, setEditSku] = useState("");
+
+  // Manual add state
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newSku, setNewSku] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [newStock, setNewStock] = useState("0");
+  const [newAttrName, setNewAttrName] = useState("Size");
+  const [newAttrValue, setNewAttrValue] = useState("");
+
+  if (!productId) {
+    return (
+      <div className="text-center py-8 border-2 border-dashed border-border">
+        <p className="text-sm text-muted-foreground">Save the product first, then manage variants here.</p>
+      </div>
+    );
+  }
+
+  const handleGenerate = () => {
+    if (selectedMaterials.length === 0 && selectedSizes.length === 0) {
+      toast.error("Select at least one option axis");
+      return;
+    }
+    const axes: Record<string, string[]> = {};
+    if (selectedSizes.length > 0) axes["Size"] = selectedSizes;
+    if (selectedMaterials.length > 0) axes["Material"] = selectedMaterials;
+
+    generateVariants.mutate(
+      { productId, axes, basePrice, baseSku },
+      {
+        onSuccess: (data) => {
+          toast.success(`Generated ${data.length} variants`);
+        },
+        onError: (err: any) => {
+          toast.error(err.response?.data?.message ?? "Failed to generate variants");
+        },
+      },
+    );
+  };
+
+  const handleDelete = (variantId: string) => {
+    deleteVariant.mutate(
+      { productId, variantId },
+      {
+        onSuccess: () => toast.success("Variant deleted"),
+        onError: (err: any) => toast.error(err.response?.data?.message ?? "Delete failed"),
+      },
+    );
+  };
+
+  const startEdit = (v: ProductVariant) => {
+    setEditingId(v.id);
+    setEditPrice(String(v.price));
+    setEditStock(String(v.stockQuantity));
+    setEditSku(v.sku);
+  };
+
+  const saveEdit = (variantId: string) => {
+    updateVariant.mutate(
+      {
+        productId,
+        variantId,
+        payload: {
+          sku: editSku,
+          price: Number(editPrice),
+          stockQuantity: Number(editStock),
+        },
+      },
+      {
+        onSuccess: () => {
+          setEditingId(null);
+          toast.success("Variant updated");
+        },
+        onError: (err: any) => toast.error(err.response?.data?.message ?? "Update failed"),
+      },
+    );
+  };
+
+  const toggleActive = (v: ProductVariant) => {
+    updateVariant.mutate({
+      productId,
+      variantId: v.id,
+      payload: { isActive: !v.isActive },
+    });
+  };
+
+  const handleAddManual = () => {
+    if (!newSku || !newPrice || !newAttrValue) {
+      toast.error("Fill in SKU, price, and at least one attribute");
+      return;
+    }
+    createVariant.mutate(
+      {
+        productId,
+        payload: {
+          sku: newSku,
+          price: Number(newPrice),
+          stockQuantity: Number(newStock) || 0,
+          attributes: [{ name: newAttrName, value: newAttrValue }],
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Variant created");
+          setShowAddForm(false);
+          setNewSku("");
+          setNewPrice("");
+          setNewStock("0");
+          setNewAttrValue("");
+        },
+        onError: (err: any) => toast.error(err.response?.data?.message ?? "Create failed"),
+      },
+    );
+  };
+
+  const variantLabel = (v: ProductVariant) =>
+    v.attributes.map((a) => a.value).join(" · ");
+
+  return (
+    <div className="space-y-6">
+      {/* Generate section */}
+      <div className="space-y-4">
+        <h4 className="text-sm font-medium">Generate Variant Combinations</h4>
+
+        {/* Material selection */}
+        <div className="space-y-2">
+          <Label className="text-sm font-light">Materials</Label>
+          <div className="flex flex-wrap gap-2">
+            {MATERIAL_OPTIONS.map((m) => (
+              <button
+                key={m.value}
+                onClick={() =>
+                  setSelectedMaterials((prev) =>
+                    prev.includes(m.value)
+                      ? prev.filter((x) => x !== m.value)
+                      : [...prev, m.value],
+                  )
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-light transition-colors ${
+                  selectedMaterials.includes(m.value)
+                    ? "border-foreground bg-foreground/5"
+                    : "border-border hover:border-foreground"
+                }`}
+              >
+                <div
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: m.color }}
+                />
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Size selection (based on category) */}
+        {sizes.length > 0 && (
+          <div className="space-y-2">
+            <Label className="text-sm font-light">
+              Sizes {sizeCategory ? `(${sizeCategory})` : ""}
+            </Label>
+            <div className="flex flex-wrap gap-1.5">
+              {sizes.map((s) => (
+                <button
+                  key={s}
+                  onClick={() =>
+                    setSelectedSizes((prev) =>
+                      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s],
+                    )
+                  }
+                  className={`min-w-[2.5rem] px-2 py-1 border text-xs font-light transition-colors ${
+                    selectedSizes.includes(s)
+                      ? "border-foreground bg-foreground/5"
+                      : "border-border hover:border-foreground"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-6 rounded-none"
+                onClick={() => setSelectedSizes([...sizes])}
+              >
+                Select All
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-6 rounded-none"
+                onClick={() => setSelectedSizes([])}
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <Button
+          size="sm"
+          className="rounded-none text-xs"
+          onClick={handleGenerate}
+          disabled={generateVariants.isPending || (selectedMaterials.length === 0 && selectedSizes.length === 0)}
+        >
+          {generateVariants.isPending ? (
+            <Loader2 className="h-3 w-3 animate-spin mr-1" />
+          ) : null}
+          Generate Combinations
+          {selectedMaterials.length > 0 || selectedSizes.length > 0
+            ? ` (${(selectedMaterials.length || 1) * (selectedSizes.length || 1)})`
+            : ""}
+        </Button>
+      </div>
+
+      <Separator />
+
+      {/* Variant list */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-sm font-medium">
+            Variants {variants ? `(${variants.length})` : ""}
+          </h4>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-none text-xs gap-1"
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
+            <Plus className="h-3 w-3" />
+            Add Manually
+          </Button>
+        </div>
+
+        {/* Manual add form */}
+        {showAddForm && (
+          <div className="border border-border p-3 space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">SKU</Label>
+                <Input value={newSku} onChange={(e) => setNewSku(e.target.value)} className="rounded-none h-8 text-xs" placeholder="SKU" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Price</Label>
+                <Input value={newPrice} onChange={(e) => setNewPrice(e.target.value)} type="number" className="rounded-none h-8 text-xs" placeholder="0" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Stock</Label>
+                <Input value={newStock} onChange={(e) => setNewStock(e.target.value)} type="number" className="rounded-none h-8 text-xs" placeholder="0" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Attribute Name</Label>
+                <Select value={newAttrName} onValueChange={setNewAttrName}>
+                  <SelectTrigger className="rounded-none h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Size">Size</SelectItem>
+                    <SelectItem value="Material">Material</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Attribute Value</Label>
+                <Input value={newAttrValue} onChange={(e) => setNewAttrValue(e.target.value)} className="rounded-none h-8 text-xs" placeholder="e.g., 7 or Yellow Gold" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" className="rounded-none text-xs h-7" onClick={handleAddManual} disabled={createVariant.isPending}>
+                Add
+              </Button>
+              <Button variant="ghost" size="sm" className="rounded-none text-xs h-7" onClick={() => setShowAddForm(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="flex justify-center py-6">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : !variants || variants.length === 0 ? (
+          <div className="text-center py-6 text-sm text-muted-foreground">
+            No variants yet. Generate combinations above or add manually.
+          </div>
+        ) : (
+          <div className="border border-border divide-y divide-border">
+            {/* Header */}
+            <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-2 px-3 py-2 bg-muted/50 text-xs font-medium">
+              <span>Variant</span>
+              <span className="w-28">SKU</span>
+              <span className="w-24">Price</span>
+              <span className="w-16">Stock</span>
+              <span className="w-14">Active</span>
+              <span className="w-8"></span>
+            </div>
+            {/* Rows */}
+            {variants.map((v) => (
+              <div
+                key={v.id}
+                className={`grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-2 px-3 py-2 items-center text-xs ${
+                  !v.isActive ? "opacity-50" : ""
+                }`}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {v.attributes.map((a) => (
+                    <Badge key={a.name} variant="outline" className="text-[10px] px-1.5 py-0 rounded-none font-light whitespace-nowrap">
+                      {a.name}: {a.value}
+                    </Badge>
+                  ))}
+                </div>
+
+                {editingId === v.id ? (
+                  <>
+                    <Input value={editSku} onChange={(e) => setEditSku(e.target.value)} className="w-28 h-7 rounded-none text-xs" />
+                    <Input value={editPrice} onChange={(e) => setEditPrice(e.target.value)} type="number" className="w-24 h-7 rounded-none text-xs" />
+                    <Input value={editStock} onChange={(e) => setEditStock(e.target.value)} type="number" className="w-16 h-7 rounded-none text-xs" />
+                    <div className="w-14">
+                      <Button size="sm" className="h-6 text-[10px] rounded-none" onClick={() => saveEdit(v.id)}>
+                        Save
+                      </Button>
+                    </div>
+                    <Button variant="ghost" size="sm" className="w-8 h-7 p-0" onClick={() => setEditingId(null)}>
+                      ×
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-28 truncate font-mono text-[11px] cursor-pointer hover:text-foreground text-muted-foreground" onClick={() => startEdit(v)}>
+                      {v.sku}
+                    </span>
+                    <span className="w-24 cursor-pointer hover:text-foreground" onClick={() => startEdit(v)}>
+                      {formatVND(v.price)}
+                    </span>
+                    <span className={`w-16 cursor-pointer hover:text-foreground ${v.stockQuantity <= 0 ? "text-destructive font-medium" : ""}`} onClick={() => startEdit(v)}>
+                      {v.stockQuantity}
+                    </span>
+                    <div className="w-14">
+                      <Switch checked={v.isActive} onCheckedChange={() => toggleActive(v)} className="scale-75" />
+                    </div>
+                    <Button variant="ghost" size="sm" className="w-8 h-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(v.id)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default VariantManager;

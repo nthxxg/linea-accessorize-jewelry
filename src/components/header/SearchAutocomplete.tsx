@@ -1,5 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, X, Clock, Folder, TrendingUp } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import Search from "lucide-react/dist/esm/icons/search";
+import X from "lucide-react/dist/esm/icons/x";
+import Clock from "lucide-react/dist/esm/icons/clock";
+import Folder from "lucide-react/dist/esm/icons/folder";
+import TrendingUp from "lucide-react/dist/esm/icons/trending-up";
 import {
   Command,
   CommandEmpty,
@@ -10,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { formatVND } from "@/lib/utils";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
+import { useProducts, useCategories } from "@/hooks/useProductQueries";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,7 +23,7 @@ interface SearchSuggestion {
   id: string;
   type: "product" | "category" | "popular";
   name: string;
-  brand?: string;
+
   price?: number;
   imageUrl?: string;
   slug?: string;
@@ -28,26 +34,7 @@ interface SearchAutocompleteProps {
   onClose: () => void;
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const MOCK_PRODUCTS: SearchSuggestion[] = [
-  { id: "p1", type: "product", name: "Arcus Gold Ring", brand: "Linea", price: 4200000, imageUrl: "/arcus-bracelet.png", slug: "arcus-gold-ring" },
-  { id: "p2", type: "product", name: "Pearl Drop Earrings", brand: "Linea", price: 2800000, imageUrl: "/earrings-collection.png", slug: "pearl-drop-earrings" },
-  { id: "p3", type: "product", name: "Span Silver Bracelet", brand: "Linea", price: 3100000, imageUrl: "/span-bracelet.png", slug: "span-silver-bracelet" },
-  { id: "p4", type: "product", name: "Rose Gold Solitaire Ring", brand: "Elara", price: 6500000, imageUrl: "/rings-collection.png", slug: "rose-gold-solitaire" },
-  { id: "p5", type: "product", name: "Diamond Hoop Earrings", brand: "Elara", price: 8900000, imageUrl: "/earrings-collection.png", slug: "diamond-hoop-earrings" },
-  { id: "p6", type: "product", name: "Organic Pearl Necklace", brand: "Linea", price: 5200000, imageUrl: "/arcus-bracelet.png", slug: "organic-pearl-necklace" },
-  { id: "p7", type: "product", name: "Gold Chain Bracelet", brand: "Seraph", price: 3900000, imageUrl: "/span-bracelet.png", slug: "gold-chain-bracelet" },
-  { id: "p8", type: "product", name: "Vintage Crystal Pendant", brand: "Seraph", price: 2400000, imageUrl: "/rings-collection.png", slug: "vintage-crystal-pendant" },
-];
-
-const MOCK_CATEGORIES: SearchSuggestion[] = [
-  { id: "c1", type: "category", name: "Nhẫn", slug: "rings", productCount: 48 },
-  { id: "c2", type: "category", name: "Bông Tai", slug: "earrings", productCount: 62 },
-  { id: "c3", type: "category", name: "Vòng Tay", slug: "bracelets", productCount: 35 },
-  { id: "c4", type: "category", name: "Dây Chuyền", slug: "necklaces", productCount: 41 },
-  { id: "c5", type: "category", name: "Đồng Hồ", slug: "watches", productCount: 17 },
-];
+// ─── Static data ──────────────────────────────────────────────────────────────
 
 const POPULAR_TERMS: SearchSuggestion[] = [
   { id: "pop1", type: "popular", name: "Nhẫn Vàng" },
@@ -97,9 +84,9 @@ function SkeletonRows() {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps) {
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const { history, addSearch, removeSearch, clearHistory } = useSearchHistory();
@@ -108,13 +95,10 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
   useEffect(() => {
     if (!query) {
       setDebouncedQuery("");
-      setIsLoading(false);
       return;
     }
-    setIsLoading(true);
     const t = setTimeout(() => {
       setDebouncedQuery(query);
-      setIsLoading(false);
     }, 300);
     return () => clearTimeout(t);
   }, [query]);
@@ -130,27 +114,51 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
     return () => document.removeEventListener("mousedown", handler);
   }, [onClose]);
 
-  // Filtered results
-  const filteredProducts = useMemo(() => {
-    if (!debouncedQuery) return [];
-    const q = debouncedQuery.toLowerCase();
-    return MOCK_PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.brand && p.brand.toLowerCase().includes(q))
-    );
-  }, [debouncedQuery]);
+  // Live product search
+  const { data: productsData, isLoading: productsLoading } = useProducts(
+    debouncedQuery ? { search: debouncedQuery, limit: 6 } : undefined,
+  );
 
-  const filteredCategories = useMemo(() => {
-    if (!debouncedQuery) return [];
+  // Categories
+  const { data: categoriesData } = useCategories();
+
+  // Map API results to suggestions
+  const filteredProducts = useMemo<SearchSuggestion[]>(() => {
+    if (!debouncedQuery || !productsData?.data) return [];
+    return productsData.data.map((p) => ({
+      id: p.id,
+      type: "product" as const,
+      name: p.name,
+      price: p.discountPrice ?? p.price,
+      imageUrl: p.images?.[0]?.url ?? "/placeholder.svg",
+      slug: p.slug,
+    }));
+  }, [debouncedQuery, productsData]);
+
+  const filteredCategories = useMemo<SearchSuggestion[]>(() => {
+    if (!debouncedQuery || !categoriesData) return [];
     const q = debouncedQuery.toLowerCase();
-    return MOCK_CATEGORIES.filter((c) => c.name.toLowerCase().includes(q));
-  }, [debouncedQuery]);
+    return categoriesData
+      .filter((c) => c.name.toLowerCase().includes(q))
+      .map((c) => ({
+        id: c.id,
+        type: "category" as const,
+        name: c.name,
+        slug: c.slug,
+      }));
+  }, [debouncedQuery, categoriesData]);
+
+  const isLoading = productsLoading && !!debouncedQuery;
+
+  const navigateAndClose = (path: string) => {
+    navigate(path);
+    onClose();
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && query.trim()) {
       addSearch(query.trim());
-      console.log("Search for", query.trim());
+      navigateAndClose(`/search?q=${encodeURIComponent(query.trim())}`);
     }
     if (e.key === "Escape") {
       onClose();
@@ -158,9 +166,8 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
   };
 
   const handlePopularClick = (term: string) => {
-    setQuery(term);
     addSearch(term);
-    console.log("Search for", term);
+    navigateAndClose(`/search?q=${encodeURIComponent(term)}`);
   };
 
   const handleHistoryClick = (term: string) => {
@@ -169,13 +176,11 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
   const handleProductSelect = (product: SearchSuggestion) => {
     addSearch(product.name);
-    console.log("Navigate to product", product.id);
-    onClose();
+    navigateAndClose(`/product/${product.slug}`);
   };
 
   const handleCategorySelect = (cat: SearchSuggestion) => {
-    console.log("Navigate to category", cat.slug);
-    onClose();
+    navigateAndClose(`/category/${cat.slug}`);
   };
 
   const showEmpty =
@@ -288,7 +293,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                       <p className="text-sm font-medium text-foreground leading-tight">
                         <Highlight text={p.name} keyword={debouncedQuery} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{p.brand}</p>
+
                     </div>
                     <span className="text-sm font-medium text-brand shrink-0">
                       {formatVND(p.price!)}
@@ -312,9 +317,6 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     <span className="flex-1 text-sm text-foreground">
                       <Highlight text={c.name} keyword={debouncedQuery} />
                     </span>
-                    <Badge variant="outline" className="text-xs text-muted-foreground">
-                      {c.productCount}
-                    </Badge>
                   </CommandItem>
                 ))}
               </CommandGroup>

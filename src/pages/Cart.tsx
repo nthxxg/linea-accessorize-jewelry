@@ -2,80 +2,67 @@ import { useState } from "react";
 import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { formatVND } from "@/lib/utils";
-import type { CartItem } from "@/types/api.types";
-
-const MOCK_ITEMS: CartItem[] = [
-  {
-    productId: "p1",
-    name: "Nhẫn Kim Cương Halo",
-    slug: "nhan-kim-cuong-halo",
-    price: 4500000,
-    discountPrice: 3850000,
-    image: "/placeholder.svg",
-    category: "Nhẫn",
-    quantity: 1,
-    maxStock: 5,
-  },
-  {
-    productId: "p2",
-    name: "Bông Tai Ngọc Trai Biển",
-    slug: "bong-tai-ngoc-trai-bien",
-    price: 1200000,
-    discountPrice: null,
-    image: "/placeholder.svg",
-    category: "Bông Tai",
-    quantity: 2,
-    maxStock: 10,
-  },
-  {
-    productId: "p3",
-    name: "Vòng Tay Vàng Hồng Eclipse",
-    slug: "vong-tay-vang-hong-eclipse",
-    price: 2800000,
-    discountPrice: 2400000,
-    image: "/placeholder.svg",
-    category: "Vòng Tay",
-    quantity: 1,
-    maxStock: 3,
-  },
-];
+import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
+import { orderService } from "@/services/orderService";
+import { toast } from "sonner";
+import type { Voucher } from "@/types/api.types";
 
 export default function CartPage() {
-  const [items, setItems] = useState<CartItem[]>(MOCK_ITEMS);
-  const [voucherCode, setVoucherCode] = useState("");
+  const items = useCartStore((s) => s.items);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const subtotal = useCartStore(selectCartSubtotal);
+  const navigate = useNavigate();
 
-  const updateQuantity = (productId: string, newQty: number) => {
-    if (newQty <= 0) {
-      setItems((prev) => prev.filter((i) => i.productId !== productId));
-    } else {
-      setItems((prev) =>
-        prev.map((i) =>
-          i.productId === productId
-            ? { ...i, quantity: Math.min(newQty, i.maxStock) }
-            : i
+  const [voucherCode, setVoucherCode] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
+  const [applyingVoucher, setApplyingVoucher] = useState(false);
+
+  const discountAmount = appliedVoucher
+    ? appliedVoucher.type === "PERCENTAGE"
+      ? Math.min(
+          (subtotal * appliedVoucher.value) / 100,
+          appliedVoucher.maxDiscount ?? Infinity,
         )
-      );
+      : appliedVoucher.type === "FIXED_AMOUNT"
+        ? appliedVoucher.value
+        : 0
+    : 0;
+
+  const shippingFee =
+    appliedVoucher?.type === "FREE_SHIPPING"
+      ? 0
+      : subtotal >= 2000000
+        ? 0
+        : 30000;
+  const total = subtotal - discountAmount + shippingFee;
+
+  const handleApplyVoucher = async () => {
+    if (!voucherCode.trim()) return;
+    setApplyingVoucher(true);
+    try {
+      const voucher = await orderService.validateVoucher(voucherCode.trim());
+      if (voucher.minOrderValue && subtotal < voucher.minOrderValue) {
+        toast.error(
+          `Đơn hàng tối thiểu ${formatVND(voucher.minOrderValue)} để sử dụng mã này`,
+        );
+        return;
+      }
+      setAppliedVoucher(voucher);
+      toast.success("Đã áp dụng mã giảm giá");
+    } catch {
+      toast.error("Mã giảm giá không hợp lệ hoặc đã hết hạn");
+    } finally {
+      setApplyingVoucher(false);
     }
   };
-
-  const removeItem = (productId: string) => {
-    setItems((prev) => prev.filter((i) => i.productId !== productId));
-  };
-
-  const subtotal = items.reduce((sum, item) => {
-    const price = item.discountPrice ?? item.price;
-    return sum + price * item.quantity;
-  }, 0);
-
-  const shippingFee = subtotal >= 2000000 ? 0 : 30000;
-  const total = subtotal + shippingFee;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
@@ -140,6 +127,11 @@ export default function CartPage() {
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.category}
                       </p>
+                      {item.variantAttributes && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {Object.values(item.variantAttributes).join(" · ")}
+                        </p>
+                      )}
                       <p
                         className="text-sm mt-1 font-medium"
                         style={{ color: "#9CBCC9" }}
@@ -154,7 +146,7 @@ export default function CartPage() {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() =>
-                            updateQuantity(item.productId, item.quantity - 1)
+                            updateQuantity(item.productId, item.quantity - 1, item.variantId)
                           }
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors"
                           aria-label="Giảm số lượng"
@@ -166,7 +158,7 @@ export default function CartPage() {
                         </span>
                         <button
                           onClick={() =>
-                            updateQuantity(item.productId, item.quantity + 1)
+                            updateQuantity(item.productId, item.quantity + 1, item.variantId)
                           }
                           disabled={item.quantity >= item.maxStock}
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -183,7 +175,7 @@ export default function CartPage() {
 
                       {/* Remove link */}
                       <button
-                        onClick={() => removeItem(item.productId)}
+                        onClick={() => removeItem(item.productId, item.variantId)}
                         className="text-xs text-muted-foreground underline hover:text-destructive transition-colors"
                       >
                         Xóa
@@ -228,26 +220,52 @@ export default function CartPage() {
                       )}
                     </span>
                   </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Giảm giá</span>
+                      <span className="text-green-600">
+                        −{formatVND(discountAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <Separator className="my-4" />
 
                 {/* Voucher */}
-                <div className="flex gap-2">
-                  <Input
-                    value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="Mã giảm giá"
-                    className="rounded-none flex-1 text-sm h-9"
-                  />
-                  <Button
-                    variant="outline"
-                    className="rounded-none h-9 px-3 text-sm"
-                    onClick={() => console.log("Apply voucher", voucherCode)}
-                  >
-                    Áp dụng
-                  </Button>
-                </div>
+                {appliedVoucher ? (
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <span className="text-green-600 font-medium">
+                      Mã: {appliedVoucher.code}
+                    </span>
+                    <button
+                      onClick={() => {
+                        setAppliedVoucher(null);
+                        setVoucherCode("");
+                      }}
+                      className="text-xs text-muted-foreground underline hover:text-destructive"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Input
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value)}
+                      placeholder="Mã giảm giá"
+                      className="rounded-none flex-1 text-sm h-9"
+                    />
+                    <Button
+                      variant="outline"
+                      className="rounded-none h-9 px-3 text-sm"
+                      onClick={handleApplyVoucher}
+                      disabled={applyingVoucher}
+                    >
+                      {applyingVoucher ? "..." : "Áp dụng"}
+                    </Button>
+                  </div>
+                )}
 
                 <Separator className="my-4" />
 
@@ -262,7 +280,7 @@ export default function CartPage() {
                   size="lg"
                   className="w-full rounded-none mt-4 hover:opacity-90 transition-opacity"
                   style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
-                  onClick={() => console.log("Navigate to /checkout")}
+                  onClick={() => navigate("/checkout")}
                 >
                   Tiến hành thanh toán
                 </Button>

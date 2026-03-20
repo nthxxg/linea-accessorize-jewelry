@@ -91,6 +91,27 @@ export interface ProductImage {
   displayOrder: number;
 }
 
+export interface ProductVariantAttribute {
+  name: string;
+  value: string;
+}
+
+export interface ProductVariant {
+  id: string;
+  productId: string;
+  sku: string;
+  barcode?: string | null;
+  price: number;
+  discountPrice?: number | null;
+  costPrice?: number | null;
+  stockQuantity: number;
+  weight?: number | null;
+  isActive: boolean;
+  attributes: ProductVariantAttribute[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -103,22 +124,23 @@ export interface Product {
   stockQuantity: number;
   minStockLevel: number;
   sku?: string | null;
+  barcode?: string | null;
   material?: string | null;
   color?: string | null;
   weight?: number | null;
   status: ProductStatus;
   isFeatured: boolean;
+  hasVariants: boolean;
   metaTitle?: string | null;
   metaDescription?: string | null;
   categoryId: string;
-  brandId?: string | null;
   createdAt: string;
   updatedAt: string;
   // Relations (populated when included)
   category?: Category;
-  brand?: Brand | null;
   images?: ProductImage[];
   reviews?: Review[];
+  variants?: ProductVariant[];
 }
 
 /** Lightweight product for listing pages (API returns less data) */
@@ -132,13 +154,12 @@ export interface ProductListItem {
   isFeatured: boolean;
   status: ProductStatus;
   category: { id: string; name: string; slug: string };
-  brand?: { id: string; name: string } | null;
   images: { url: string; altText?: string | null; isPrimary: boolean }[];
   averageRating?: number;
   totalReviews?: number;
 }
 
-// ─── Category & Brand ───────────────────────────────────────
+// ─── Category ───────────────────────────────────────────────
 
 export interface Category {
   id: string;
@@ -151,19 +172,11 @@ export interface Category {
   isActive: boolean;
 }
 
-export interface Brand {
-  id: string;
-  name: string;
-  slug: string;
-  logoUrl?: string | null;
-  description?: string | null;
-  isActive: boolean;
-}
-
 // ─── Cart (Client-side only — persisted in Zustand) ─────────
 
 export interface CartItem {
   productId: string;
+  variantId?: string | null;
   name: string;
   slug: string;
   price: number;
@@ -172,6 +185,7 @@ export interface CartItem {
   category: string;
   quantity: number;
   maxStock: number;
+  variantAttributes?: Record<string, string> | null;
 }
 
 // ─── Order ──────────────────────────────────────────────────
@@ -179,8 +193,10 @@ export interface CartItem {
 export interface OrderItem {
   id: string;
   productId: string;
+  variantId?: string | null;
   productName: string;
   productImage?: string;
+  variantAttributes?: string | null; // JSON string: {"Size":"7","Material":"Rose Gold"}
   quantity: number;
   unitPrice: number;
   totalPrice: number;
@@ -208,7 +224,7 @@ export interface Order {
 }
 
 export interface CreateOrderPayload {
-  items: { productId: string; quantity: number }[];
+  items: { productId: string; quantity: number; variantId?: string }[];
   recipientName: string;
   recipientPhone: string;
   shippingAddress: string;

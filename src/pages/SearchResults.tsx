@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/accordion";
 import { Slider } from "@/components/ui/slider";
 import { cn, formatVND } from "@/lib/utils";
-import { useProducts, useCategories, useBrands } from "@/hooks/useProductQueries";
+import { useProducts, useCategories } from "@/hooks/useProductQueries";
 import type { ProductListItem } from "@/types/api.types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -38,7 +38,6 @@ interface SearchFilters {
   categories: string[];
   priceRange: [number, number];
   materials: string[];
-  brands: string[];
   sort: "relevance" | "price_asc" | "price_desc" | "newest";
 }
 
@@ -79,7 +78,6 @@ const DEFAULT_FILTERS: SearchFilters = {
   categories: [],
   priceRange:  [0, PRICE_MAX],
   materials:  [],
-  brands:     [],
   sort:       "relevance",
 };
 
@@ -90,11 +88,10 @@ interface FilterPanelProps {
   onChange: (f: SearchFilters) => void;
   onClear: () => void;
   categoryNames: string[];
-  brandNames: string[];
 }
 
-function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: FilterPanelProps) {
-  function toggleArr<K extends "categories" | "materials" | "brands">(
+function FilterPanel({ filters, onChange, onClear, categoryNames }: FilterPanelProps) {
+  function toggleArr<K extends "categories" | "materials">(
     key: K,
     value: string,
   ) {
@@ -107,7 +104,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
 
   return (
     <div className="space-y-2">
-      <Accordion type="multiple" defaultValue={["category", "price", "material", "brand"]}>
+      <Accordion type="multiple" defaultValue={["category", "price", "material"]}>
         {/* Category */}
         <AccordionItem value="category" className="border-b border-border">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
@@ -158,7 +155,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
         </AccordionItem>
 
         {/* Material */}
-        <AccordionItem value="material" className="border-b border-border">
+        <AccordionItem value="material" className="border-b-0">
           <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
             Chất liệu
           </AccordionTrigger>
@@ -182,30 +179,6 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, brandNames }: 
           </AccordionContent>
         </AccordionItem>
 
-        {/* Brand */}
-        <AccordionItem value="brand" className="border-b-0">
-          <AccordionTrigger className="py-3 text-sm font-medium font-sans hover:no-underline">
-            Thương hiệu
-          </AccordionTrigger>
-          <AccordionContent className="pb-3 space-y-2">
-            {brandNames.map((brand) => (
-              <label key={brand} className="flex items-center gap-2.5 cursor-pointer group">
-                <Checkbox
-                  checked={filters.brands.includes(brand)}
-                  onCheckedChange={() => toggleArr("brands", brand)}
-                  style={
-                    filters.brands.includes(brand)
-                      ? { backgroundColor: "hsl(var(--brand))", borderColor: "hsl(var(--brand))" }
-                      : {}
-                  }
-                />
-                <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">
-                  {brand}
-                </span>
-              </label>
-            ))}
-          </AccordionContent>
-        </AccordionItem>
       </Accordion>
 
       <button
@@ -285,7 +258,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
       {/* Info */}
       <div className="mt-3 space-y-0.5 px-0.5">
         <p className="text-[11px] font-sans uppercase tracking-widest text-muted-foreground">
-          {product.brand?.name ?? product.category.name}
+          {product.category.name}
         </p>
         <p className="text-sm font-medium text-foreground leading-snug group-hover:text-[hsl(var(--brand))] transition-colors">
           {highlightKeyword(product.name, keyword)}
@@ -313,23 +286,15 @@ export default function SearchResults() {
   const [inputValue, setInputValue] = useState(query);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Fetch categories and brands for filter options
+  // Fetch categories for filter options
   const { data: categories } = useCategories();
-  const { data: brands } = useBrands();
 
   const categoryNames = categories?.map((c) => c.name) ?? [];
-  const brandNames = brands?.map((b) => b.name) ?? [];
 
   // Resolve filter names to IDs for API call
   const categoryId = (() => {
     if (filters.categories.length === 0 || !categories) return undefined;
     const found = categories.find((c) => filters.categories.includes(c.name));
-    return found?.id;
-  })();
-
-  const brandId = (() => {
-    if (filters.brands.length === 0 || !brands) return undefined;
-    const found = brands.find((b) => filters.brands.includes(b.name));
     return found?.id;
   })();
 
@@ -340,7 +305,6 @@ export default function SearchResults() {
     page,
     limit: PAGE_SIZE,
     categoryId,
-    brandId,
     minPrice: filters.priceRange[0] > 0 ? filters.priceRange[0] : undefined,
     maxPrice: filters.priceRange[1] < PRICE_MAX ? filters.priceRange[1] : undefined,
     material: filters.materials.length > 0 ? filters.materials[0] : undefined,
@@ -375,7 +339,6 @@ export default function SearchResults() {
   const hasActiveFilters =
     filters.categories.length > 0 ||
     filters.materials.length > 0 ||
-    filters.brands.length > 0 ||
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < PRICE_MAX;
 
@@ -464,7 +427,6 @@ export default function SearchResults() {
                 onChange={(f) => { setFilters(f); setPage(1); }}
                 onClear={handleClearFilters}
                 categoryNames={categoryNames}
-                brandNames={brandNames}
               />
             </SheetContent>
           </Sheet>
@@ -480,7 +442,6 @@ export default function SearchResults() {
             onChange={(f) => { setFilters(f); setPage(1); }}
             onClear={handleClearFilters}
             categoryNames={categoryNames}
-            brandNames={brandNames}
           />
         </aside>
 

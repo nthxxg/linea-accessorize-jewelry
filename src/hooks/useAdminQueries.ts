@@ -9,7 +9,7 @@ import type {
   InventoryTransactionPayload,
   CreateSupplierPayload,
 } from '@/services/adminService';
-import type { OrderStatus, Category, Brand, Voucher } from '@/types/api.types';
+import type { OrderStatus, Category, Voucher } from '@/types/api.types';
 
 // ─── Reports ────────────────────────────────────────────────
 
@@ -75,7 +75,8 @@ export function useAdminProduct(id: string | undefined) {
 export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateProductPayload) => adminService.createProduct(payload),
+    mutationFn: ({ payload, imageFiles }: { payload: CreateProductPayload; imageFiles?: File[] }) =>
+      adminService.createProduct(payload, imageFiles),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'products'] });
       qc.invalidateQueries({ queryKey: ['products'] });
@@ -86,8 +87,8 @@ export function useCreateProduct() {
 export function useUpdateProduct() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: UpdateProductPayload }) =>
-      adminService.updateProduct(id, payload),
+    mutationFn: ({ id, payload, imageFiles }: { id: string; payload: UpdateProductPayload; imageFiles?: File[] }) =>
+      adminService.updateProduct(id, payload, imageFiles),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'products'] });
       qc.invalidateQueries({ queryKey: ['admin', 'product'] });
@@ -105,6 +106,79 @@ export function useDeleteProduct() {
       qc.invalidateQueries({ queryKey: ['admin', 'products'] });
       qc.invalidateQueries({ queryKey: ['products'] });
       qc.invalidateQueries({ queryKey: ['product'] });
+    },
+  });
+}
+
+export function useBulkUpdateStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productIds, status }: { productIds: string[]; status: string }) =>
+      adminService.bulkUpdateStatus(productIds, status),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+}
+
+// ─── Variants (Admin) ───────────────────────────────────────
+
+export function useAdminVariants(productId: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'variants', productId],
+    queryFn: () => adminService.getProductVariants(productId!),
+    enabled: !!productId,
+  });
+}
+
+export function useCreateVariant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, payload }: { productId: string; payload: Parameters<typeof adminService.createVariant>[1] }) =>
+      adminService.createVariant(productId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+    },
+  });
+}
+
+export function useUpdateVariant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, variantId, payload }: { productId: string; variantId: string; payload: Record<string, unknown> }) =>
+      adminService.updateVariant(productId, variantId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+    },
+  });
+}
+
+export function useDeleteVariant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, variantId }: { productId: string; variantId: string }) =>
+      adminService.deleteVariant(productId, variantId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+    },
+  });
+}
+
+export function useGenerateVariants() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, axes, basePrice, baseSku }: { productId: string; axes: Record<string, string[]>; basePrice?: number; baseSku?: string }) =>
+      adminService.generateVariants(productId, axes, basePrice, baseSku),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
     },
   });
 }
@@ -170,33 +244,6 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: (id: string) => adminService.deleteCategory(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['categories'] }),
-  });
-}
-
-// ─── Brands (Admin mutations) ───────────────────────────────
-
-export function useCreateBrand() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Partial<Brand>) => adminService.createBrand(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['brands'] }),
-  });
-}
-
-export function useUpdateBrand() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Partial<Brand> }) =>
-      adminService.updateBrand(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['brands'] }),
-  });
-}
-
-export function useDeleteBrand() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => adminService.deleteBrand(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['brands'] }),
   });
 }
 

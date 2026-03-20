@@ -45,6 +45,13 @@ export default function Wishlist() {
 
   const handleAddToCart = useCallback((item: NonNullable<typeof items>[number]) => {
     const product = item.product;
+
+    // For variant products, navigate to product page for variant selection
+    if (product.hasVariants) {
+      window.location.href = `/product/${product.slug}`;
+      return;
+    }
+
     const imageUrl = getPrimaryImage(product.images);
     addItem({
       productId: product.id,
@@ -149,7 +156,7 @@ export default function Wishlist() {
                   {/* Product info */}
                   <div className="mt-3 space-y-0.5">
                     <p className="text-xs text-muted-foreground font-light tracking-wide uppercase">
-                      {product.brand?.name ?? product.category.name}
+                      {product.category.name}
                     </p>
                     <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">
                       {product.name}

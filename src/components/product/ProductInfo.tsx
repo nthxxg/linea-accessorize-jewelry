@@ -1,35 +1,15 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Ruler from "lucide-react/dist/esm/icons/ruler";
-import Sparkles from "lucide-react/dist/esm/icons/sparkles";
 import { cn, formatVND } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import SizeChartDialog from "./SizeChartDialog";
-import type { Product } from "@/types/api.types";
-
-const METAL_OPTIONS = [
-  { value: "vang-14k", label: "Vàng 14K", color: "#D4AF37" },
-  { value: "vang-trang-14k", label: "Vàng trắng 14K", color: "#C0C0C0" },
-  { value: "vang-hong-14k", label: "Vàng hồng 14K", color: "#B76E79" },
-] as const;
-
-function getSizesForCategory(slug: string | undefined): string[] {
-  if (!slug) return [];
-  if (slug.includes("nhan") || slug.includes("ring")) {
-    return ["3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9"];
-  }
-  if (slug.includes("vong") || slug.includes("bracelet")) {
-    return ["6.5\"", "7\"", "7.5\"", "8\""];
-  }
-  if (slug.includes("day-chuyen") || slug.includes("necklace")) {
-    return ["16\"", "18\"", "20\"", "24\""];
-  }
-  return [];
-}
+import { parseMaterials, getMaterialLabel, getMaterialColor } from "@/constants/materials";
+import { getSizesForCategorySlug } from "@/constants/sizes";
+import type { Product, ProductVariant } from "@/types/api.types";
 
 function getDefaultTab(slug: string | undefined): "nhan" | "vong-tay" | "day-chuyen" {
   if (!slug) return "nhan";
@@ -49,43 +29,125 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const [quantity, setQuantity] = useState(1);
-  const [selectedMetal, setSelectedMetal] = useState<string>(METAL_OPTIONS[0].value);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
 
-  const displayPrice = product.discountPrice ?? product.price;
-  const hasDiscount = product.discountPrice != null && product.discountPrice < product.price;
-  const outOfStock = product.stockQuantity <= 0;
   const categorySlug = product.category?.slug;
-  const sizes = getSizesForCategory(categorySlug);
   const showBraceletKit = isBraceletCategory(categorySlug);
+  const hasVariants = product.hasVariants && (product.variants?.length ?? 0) > 0;
+  const variants = product.variants ?? [];
+
+  // Extract unique materials and sizes from variant attributes
+  const { variantMaterials, variantSizes } = useMemo(() => {
+    if (!hasVariants) return { variantMaterials: [] as string[], variantSizes: [] as string[] };
+
+    const materialsSet = new Set<string>();
+    const sizesSet = new Set<string>();
+    for (const v of variants) {
+      for (const attr of v.attributes) {
+        if (attr.name === "Material") materialsSet.add(attr.value);
+        if (attr.name === "Size") sizesSet.add(attr.value);
+      }
+    }
+    // Preserve a sensible order for sizes using the known size list
+    const knownSizes = getSizesForCategorySlug(categorySlug);
+    const orderedSizes = knownSizes.length > 0
+      ? knownSizes.filter((s) => sizesSet.has(s))
+      : Array.from(sizesSet);
+
+    return {
+      variantMaterials: Array.from(materialsSet),
+      variantSizes: orderedSizes,
+    };
+  }, [hasVariants, variants, categorySlug]);
+
+  // For non-variant products, use legacy behavior
+  const legacyMaterials = parseMaterials(product.material);
+  const legacySizes = getSizesForCategorySlug(categorySlug);
+
+  const materials = hasVariants ? variantMaterials : legacyMaterials;
+  const sizes = hasVariants ? variantSizes : legacySizes;
+
+  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(materials[0] ?? null);
+
+  // Find the matching variant for the current selection
+  const selectedVariant: ProductVariant | null = useMemo(() => {
+    if (!hasVariants) return null;
+    return variants.find((v) => {
+      const attrMap = Object.fromEntries(v.attributes.map((a) => [a.name, a.value]));
+      const materialMatch = !selectedMaterial || attrMap["Material"] === selectedMaterial;
+      const sizeMatch = !selectedSize || attrMap["Size"] === selectedSize;
+      return materialMatch && sizeMatch && v.isActive;
+    }) ?? null;
+  }, [hasVariants, variants, selectedMaterial, selectedSize]);
+
+  // Determine availability of each size for the selected material
+  const sizeAvailability = useMemo(() => {
+    if (!hasVariants) return new Map<string, boolean>();
+    const map = new Map<string, boolean>();
+    for (const size of sizes) {
+      const v = variants.find((v) => {
+        const attrMap = Object.fromEntries(v.attributes.map((a) => [a.name, a.value]));
+        const materialMatch = !selectedMaterial || attrMap["Material"] === selectedMaterial;
+        return materialMatch && attrMap["Size"] === size && v.isActive;
+      });
+      map.set(size, v ? v.stockQuantity > 0 : false);
+    }
+    return map;
+  }, [hasVariants, variants, sizes, selectedMaterial]);
+
+  // Resolve display price & stock
+  const displayPrice = hasVariants && selectedVariant
+    ? (selectedVariant.discountPrice ?? selectedVariant.price)
+    : (product.discountPrice ?? product.price);
+  const originalPrice = hasVariants && selectedVariant
+    ? selectedVariant.price
+    : product.price;
+  const hasDiscount = displayPrice < originalPrice;
+  const currentStock = hasVariants && selectedVariant
+    ? selectedVariant.stockQuantity
+    : product.stockQuantity;
+  const outOfStock = currentStock <= 0;
 
   const handleAddToBag = () => {
     const primaryImage = product.images?.find((img) => img.isPrimary);
     const imageUrl = primaryImage?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
 
+    if (hasVariants && !selectedVariant) {
+      toast.error("Vui lòng chọn phân loại", {
+        description: "Hãy chọn kích cỡ và chất liệu trước khi thêm vào giỏ.",
+      });
+      return;
+    }
+
+    const variantAttributes = selectedVariant
+      ? Object.fromEntries(selectedVariant.attributes.map((a) => [a.name, a.value]))
+      : null;
+
     addItem(
       {
         productId: product.id,
+        variantId: selectedVariant?.id ?? null,
         name: product.name,
         slug: product.slug,
-        price: product.price,
-        discountPrice: product.discountPrice,
+        price: hasVariants && selectedVariant ? selectedVariant.price : product.price,
+        discountPrice: hasVariants && selectedVariant ? selectedVariant.discountPrice : product.discountPrice,
         image: imageUrl,
         category: product.category?.name ?? "",
-        maxStock: product.stockQuantity,
+        maxStock: currentStock,
+        variantAttributes,
       },
       quantity,
     );
     toast.success("Đã thêm vào giỏ", {
-      description: `${quantity}x ${product.name} đã được thêm vào giỏ hàng của bạn.`,
+      description: `${quantity}x ${product.name}${selectedVariant ? ` (${selectedVariant.attributes.map((a) => a.value).join(", ")})` : ""} đã được thêm vào giỏ hàng của bạn.`,
     });
   };
 
   const incrementQuantity = () =>
-    setQuantity((prev) => Math.min(prev + 1, product.stockQuantity));
+    setQuantity((prev) => Math.min(prev + 1, currentStock));
   const decrementQuantity = () =>
     setQuantity((prev) => Math.max(1, prev - 1));
 
@@ -94,7 +156,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
 
       {/* Product title and price — stacked */}
       <div className="space-y-3">
-        
+
         <h1 className="text-sm md:text-2xl font-sans font-normal text-foreground">
           {product.name}
         </h1>
@@ -104,60 +166,64 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           </p>
           {hasDiscount && (
             <p className="text-sm font-light text-muted-foreground line-through">
-              {formatVND(product.price)}
+              {formatVND(originalPrice)}
             </p>
           )}
         </div>
       </div>
 
-      
-
-      
-
-      {/* Metal type selector */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-light text-foreground">Chọn chất liệu:</h3>
-        <div className="flex gap-3">
-          {METAL_OPTIONS.map((metal) => (
-            <button
-              key={metal.value}
-              onClick={() => setSelectedMetal(metal.value)}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 border text-sm font-light transition-colors",
-                selectedMetal === metal.value
-                  ? "border-foreground"
-                  : "border-border hover:border-muted-foreground"
-              )}
-            >
-              <span
-                className="w-4 h-4 rounded-full border border-border shrink-0"
-                style={{ backgroundColor: metal.color }}
-              />
-              {metal.label}
-            </button>
-          ))}
+      {/* Material */}
+      {materials.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-light text-foreground">Chất liệu:</h3>
+          <div className="flex flex-wrap gap-2">
+            {materials.map((m) => (
+              <button
+                key={m}
+                onClick={() => setSelectedMaterial(m)}
+                className={cn(
+                  "inline-flex items-center gap-2 px-5 py-2.5 border text-sm font-light transition-colors",
+                  selectedMaterial === m
+                    ? "border-foreground"
+                    : "border-border hover:border-foreground"
+                )}
+              >
+                <div
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: getMaterialColor(m) }}
+                />
+                {getMaterialLabel(m)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Size selector */}
       {sizes.length > 0 && (
         <div className="space-y-3">
           <h3 className="text-sm font-light text-foreground">Chọn kích cỡ:</h3>
           <div className="flex flex-wrap gap-2">
-            {sizes.map((size) => (
-              <button
-                key={size}
-                onClick={() => setSelectedSize(size)}
-                className={cn(
-                  "min-w-[3rem] px-3 py-2 border text-sm font-light transition-colors",
-                  selectedSize === size
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border hover:border-foreground"
-                )}
-              >
-                {size}
-              </button>
-            ))}
+            {sizes.map((size) => {
+              const isAvailable = hasVariants ? (sizeAvailability.get(size) ?? true) : true;
+              return (
+                <button
+                  key={size}
+                  onClick={() => isAvailable && setSelectedSize(size)}
+                  disabled={!isAvailable}
+                  className={cn(
+                    "min-w-[3rem] px-3 py-2 border text-sm font-light transition-colors",
+                    selectedSize === size
+                      ? "border-foreground"
+                      : isAvailable
+                        ? "border-border hover:border-foreground"
+                        : "border-border opacity-30 cursor-not-allowed line-through"
+                  )}
+                >
+                  {size}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -216,7 +282,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
               variant="ghost"
               size="sm"
               onClick={incrementQuantity}
-              disabled={outOfStock || quantity >= product.stockQuantity}
+              disabled={outOfStock || quantity >= currentStock}
               className="h-10 w-10 p-0 hover:bg-transparent hover:opacity-50 rounded-none border-none"
             >
               <Plus className="h-4 w-4" />

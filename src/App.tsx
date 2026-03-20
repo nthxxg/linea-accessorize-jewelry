@@ -42,7 +42,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminCategories from "./pages/admin/AdminCategories";
-import AdminBrands from "./pages/admin/AdminBrands";
+
 import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminInventory from "./pages/admin/AdminInventory";
 import AdminVouchers from "./pages/admin/AdminVouchers";
@@ -118,7 +118,7 @@ const App = () => {
                 <Route path="products" element={<AdminProducts />} />
                 <Route path="orders" element={<AdminOrders />} />
                 <Route path="categories" element={<AdminCategories />} />
-                <Route path="brands" element={<AdminBrands />} />
+
                 <Route path="customers" element={<AdminCustomers />} />
                 <Route path="inventory" element={<AdminInventory />} />
                 <Route path="vouchers" element={<AdminVouchers />} />

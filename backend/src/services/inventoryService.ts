@@ -2,11 +2,13 @@ import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { Prisma, InventoryType } from '@prisma/client';
+import { rollupProductStock } from './variantService.js';
 
 export const createTransaction = async (
   staffId: string,
   data: {
     productId: string;
+    variantId?: string;
     type: InventoryType;
     quantity: number;
     costPrice?: number;
@@ -16,6 +18,18 @@ export const createTransaction = async (
 ) => {
   const product = await prisma.product.findUnique({ where: { id: data.productId } });
   if (!product) throw ApiError.notFound('Product not found');
+
+  // For variant products, variantId is required
+  if (product.hasVariants && !data.variantId) {
+    throw ApiError.badRequest('Variant ID is required for products with variants');
+  }
+
+  if (data.variantId) {
+    const variant = await prisma.productVariant.findFirst({
+      where: { id: data.variantId, productId: data.productId },
+    });
+    if (!variant) throw ApiError.notFound('Variant not found');
+  }
 
   if (data.supplierId) {
     const supplier = await prisma.supplier.findUnique({ where: { id: data.supplierId } });
@@ -31,14 +45,25 @@ export const createTransaction = async (
           ? -Math.abs(data.quantity)
           : data.quantity; // ADJUSTMENT can be positive or negative
 
-    await tx.product.update({
-      where: { id: data.productId },
-      data: { stockQuantity: { increment: stockChange } },
-    });
+    if (data.variantId) {
+      // Update variant stock
+      await tx.productVariant.update({
+        where: { id: data.variantId },
+        data: { stockQuantity: { increment: stockChange } },
+      });
+      // Rollup to product level
+      await rollupProductStock(tx, data.productId);
+    } else {
+      await tx.product.update({
+        where: { id: data.productId },
+        data: { stockQuantity: { increment: stockChange } },
+      });
+    }
 
     return tx.inventoryTransaction.create({
       data: {
         productId: data.productId,
+        variantId: data.variantId ?? null,
         type: data.type,
         quantity: stockChange,
         costPrice: data.costPrice != null ? new Prisma.Decimal(data.costPrice) : null,
@@ -48,6 +73,7 @@ export const createTransaction = async (
       },
       include: {
         product: { select: { id: true, name: true, stockQuantity: true } },
+        variant: { select: { id: true, sku: true, stockQuantity: true } },
         supplier: { select: { id: true, name: true } },
       },
     });
@@ -79,6 +105,7 @@ export const listTransactions = async (query: {
       take,
       include: {
         product: { select: { id: true, name: true, sku: true } },
+        variant: { select: { id: true, sku: true } },
         supplier: { select: { id: true, name: true } },
         staff: { select: { id: true, firstName: true, lastName: true } },
       },
@@ -95,7 +122,6 @@ export const getLowStockProducts = async (threshold?: number) => {
       status: { not: 'DELETED' },
       stockQuantity: { lte: prisma.product.fields?.minStockLevel ? undefined : threshold ?? 5 },
     },
-    // Use raw comparison: stockQuantity <= minStockLevel
     select: {
       id: true,
       name: true,
@@ -108,15 +134,37 @@ export const getLowStockProducts = async (threshold?: number) => {
   });
 };
 
-// More precise low-stock query using raw SQL
+// Low-stock alerts including per-variant alerts
 export const getLowStockAlerts = async () => {
-  return prisma.$queryRaw<
-    Array<{ id: string; name: string; sku: string | null; stockQuantity: number; minStockLevel: number }>
+  // Product-level alerts (non-variant products)
+  const productAlerts = await prisma.$queryRaw<
+    Array<{ id: string; name: string; sku: string | null; stockQuantity: number; minStockLevel: number; variantSku: null; variantInfo: null }>
   >`
-    SELECT id, name, sku, "stockQuantity", "minStockLevel"
-    FROM products
-    WHERE status != 'DELETED'
-      AND "stockQuantity" <= "minStockLevel"
-    ORDER BY "stockQuantity" ASC
+    SELECT p.id, p.name, p.sku, p."stockQuantity", p."minStockLevel",
+           NULL as "variantSku", NULL as "variantInfo"
+    FROM products p
+    WHERE p.status != 'DELETED'
+      AND p."hasVariants" = false
+      AND p."stockQuantity" <= p."minStockLevel"
+    ORDER BY p."stockQuantity" ASC
   `;
+
+  // Variant-level alerts
+  const variantAlerts = await prisma.$queryRaw<
+    Array<{ id: string; name: string; sku: string | null; stockQuantity: number; minStockLevel: number; variantSku: string; variantInfo: string }>
+  >`
+    SELECT p.id, p.name, p.sku, v."stockQuantity", p."minStockLevel",
+           v.sku as "variantSku",
+           (SELECT string_agg(pva.name || ': ' || pva.value, ', ')
+            FROM product_variant_attributes pva WHERE pva."variantId" = v.id) as "variantInfo"
+    FROM products p
+    JOIN product_variants v ON v."productId" = p.id
+    WHERE p.status != 'DELETED'
+      AND p."hasVariants" = true
+      AND v."isActive" = true
+      AND v."stockQuantity" <= p."minStockLevel"
+    ORDER BY v."stockQuantity" ASC
+  `;
+
+  return [...productAlerts, ...variantAlerts];
 };

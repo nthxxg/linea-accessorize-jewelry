@@ -7,10 +7,12 @@ import {
   Package,
 } from "lucide-react";
 import { cn, formatVND } from "@/lib/utils";
+import { getErrorMessage } from "@/services/apiClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
@@ -30,153 +32,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-
-// ─── Types ─────────────────────────────────────────────────────────────────────
-
-export interface PendingProduct {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  brand: string;
-  price: number;
-  discountPrice?: number;
-  material?: string;
-  weight?: number;
-  stockQuantity: number;
-  description: string;
-  images: string[];
-  variants?: { size: string; material: string; price: number; stock: number }[];
-  status: "PENDING_APPROVAL";
-  submittedBy: { name: string; avatarUrl?: string };
-  submittedAt: string;
-}
-
-// ─── Mock Data ─────────────────────────────────────────────────────────────────
-
-const MOCK_PENDING: PendingProduct[] = [
-  {
-    id: "p1",
-    name: "Aurora Drop Earrings",
-    sku: "LJE-P001",
-    category: "Earrings",
-    brand: "Linea",
-    price: 2_650_000,
-    discountPrice: 2_350_000,
-    material: "18K Gold Vermeil",
-    weight: 4.2,
-    stockQuantity: 24,
-    description:
-      "Inspired by the aurora borealis, these drop earrings capture light beautifully with their cascading 18K gold vermeil chain links. Handcrafted in our Hanoi atelier, each pair features a subtle oxidized finish that adds depth and character. Perfect for both formal occasions and everyday elegance.",
-    images: [
-      "/earrings-collection.png",
-      "/organic-earring.png",
-      "/earrings-collection.png",
-      "/placeholder.svg",
-    ],
-    variants: [
-      { size: "Short (3cm)", material: "18K Gold Vermeil", price: 2_650_000, stock: 12 },
-      { size: "Long (5cm)", material: "18K Gold Vermeil", price: 2_950_000, stock: 12 },
-    ],
-    status: "PENDING_APPROVAL",
-    submittedBy: { name: "Minh Nguyen" },
-    submittedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-  },
-  {
-    id: "p2",
-    name: "Celestial Band Ring",
-    sku: "LJR-P002",
-    category: "Rings",
-    brand: "Arcos",
-    price: 3_200_000,
-    material: "Sterling Silver",
-    weight: 5.8,
-    stockQuantity: 18,
-    description:
-      "A minimalist band ring adorned with a constellation of tiny pavé-set cubic zirconia stones. The open-work design creates an elegant, airy silhouette that catches the light from every angle. Available in three widths.",
-    images: [
-      "/rings-collection.png",
-      "/placeholder.svg",
-      "/rings-collection.png",
-      "/placeholder.svg",
-    ],
-    variants: [
-      { size: "US 5", material: "Sterling Silver", price: 3_200_000, stock: 6 },
-      { size: "US 6", material: "Sterling Silver", price: 3_200_000, stock: 7 },
-      { size: "US 7", material: "Sterling Silver", price: 3_200_000, stock: 5 },
-    ],
-    status: "PENDING_APPROVAL",
-    submittedBy: { name: "Thu Tran" },
-    submittedAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
-  },
-  {
-    id: "p3",
-    name: "Cascade Layered Necklace",
-    sku: "LJN-P003",
-    category: "Necklaces",
-    brand: "Linea",
-    price: 4_800_000,
-    discountPrice: 4_320_000,
-    material: "14K Gold Fill",
-    weight: 8.1,
-    stockQuantity: 10,
-    description:
-      "Three delicate chains of varying lengths, pre-layered for effortless styling. The longest chain features a hand-hammered disc pendant while the shortest showcases a cluster of freshwater pearls. A statement piece for the modern woman.",
-    images: [
-      "/rings-collection.png",
-      "/earrings-collection.png",
-      "/placeholder.svg",
-      "/arcus-bracelet.png",
-    ],
-    status: "PENDING_APPROVAL",
-    submittedBy: { name: "An Pham" },
-    submittedAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
-  },
-  {
-    id: "p4",
-    name: "Lattice Cuff Bracelet",
-    sku: "LJB-P004",
-    category: "Bracelets",
-    brand: "Arcos",
-    price: 2_100_000,
-    material: "Rose Gold Plated Brass",
-    weight: 22.5,
-    stockQuantity: 15,
-    description:
-      "A bold architectural cuff featuring an open lattice design that references the geometry of Brutalist architecture. The rose gold plating adds warmth to the cool structural lines. One size fits most.",
-    images: [
-      "/arcus-bracelet.png",
-      "/span-bracelet.png",
-      "/placeholder.svg",
-      "/arcus-bracelet.png",
-    ],
-    status: "PENDING_APPROVAL",
-    submittedBy: { name: "Linh Do" },
-    submittedAt: new Date(Date.now() - 2 * 24 * 3600_000).toISOString(),
-  },
-  {
-    id: "p5",
-    name: "Solstice Stud Earrings",
-    sku: "LJE-P005",
-    category: "Earrings",
-    brand: "Linea",
-    price: 1_450_000,
-    material: "Gold Vermeil",
-    weight: 2.1,
-    stockQuantity: 40,
-    description:
-      "Simple yet striking geometric studs inspired by the summer solstice sun. The elongated hexagonal silhouette creates a modern edge to a classic silhouette. Butterfly backings for secure all-day wear.",
-    images: [
-      "/earrings-collection.png",
-      "/organic-earring.png",
-      "/placeholder.svg",
-      "/placeholder.svg",
-    ],
-    status: "PENDING_APPROVAL",
-    submittedBy: { name: "Minh Nguyen" },
-    submittedAt: new Date(Date.now() - 3 * 24 * 3600_000).toISOString(),
-  },
-];
+import {
+  useAdminProducts,
+  useAdminProduct,
+  useUpdateProduct,
+} from "@/hooks/useAdminQueries";
+import { parseMaterials } from "@/constants/materials";
+import type { ProductListItem } from "@/types/api.types";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -189,44 +51,30 @@ function formatRelativeTime(iso: string): string {
   return `${diffD} day${diffD > 1 ? "s" : ""} ago`;
 }
 
-function AvatarInitial({ name, size = 24 }: { name: string; size?: number }) {
-  return (
-    <div
-      className="rounded-full flex items-center justify-center text-[10px] font-medium shrink-0"
-      style={{
-        width: size,
-        height: size,
-        background: "hsl(var(--brand) / 0.15)",
-        color: "hsl(var(--brand))",
-      }}
-    >
-      {name[0].toUpperCase()}
-    </div>
-  );
-}
-
-// ─── Props ─────────────────────────────────────────────────────────────────────
-
-interface ProductApprovalWorkflowProps {
-  initialProducts?: PendingProduct[];
-}
-
 // ─── Component ─────────────────────────────────────────────────────────────────
 
-export default function ProductApprovalWorkflow({
-  initialProducts = MOCK_PENDING,
-}: ProductApprovalWorkflowProps) {
-  const [products, setProducts] = useState<PendingProduct[]>(initialProducts);
-  const [reviewTarget, setReviewTarget] = useState<PendingProduct | null>(null);
+export default function ProductApprovalWorkflow() {
+  const { data: pendingData, isLoading, isError, error } = useAdminProducts({
+    status: "PENDING_APPROVAL",
+    limit: 50,
+  });
+  const updateProduct = useUpdateProduct();
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [rejectMode, setRejectMode] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [loading, setLoading] = useState(false);
   const [approveAlertOpen, setApproveAlertOpen] = useState(false);
 
-  const openReview = (p: PendingProduct) => {
-    setReviewTarget(p);
+  const { data: reviewProduct, isLoading: reviewLoading } = useAdminProduct(
+    selectedId ?? undefined
+  );
+
+  const products = pendingData?.data ?? [];
+
+  const openReview = (p: ProductListItem) => {
+    setSelectedId(p.id);
     setActiveImageIdx(0);
     setRejectMode(false);
     setRejectReason("");
@@ -237,35 +85,69 @@ export default function ProductApprovalWorkflow({
     setReviewOpen(false);
     setRejectMode(false);
     setRejectReason("");
-    setReviewTarget(null);
+    setSelectedId(null);
   };
 
   const handleApproveConfirm = async () => {
-    if (!reviewTarget) return;
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setProducts((prev) => prev.filter((p) => p.id !== reviewTarget.id));
-    toast.success("Product approved and published", {
-      description: `"${reviewTarget.name}" is now visible to customers.`,
-    });
-    setLoading(false);
-    setApproveAlertOpen(false);
-    closeReview();
+    if (!selectedId) return;
+    try {
+      await updateProduct.mutateAsync({ id: selectedId, payload: { status: "ACTIVE" } });
+      toast.success("Product approved and published", {
+        description: `"${reviewProduct?.name}" is now visible to customers.`,
+      });
+      setApproveAlertOpen(false);
+      closeReview();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
   };
 
   const handleRejectConfirm = async () => {
-    if (!reviewTarget || rejectReason.trim().length < 10) return;
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setProducts((prev) => prev.filter((p) => p.id !== reviewTarget.id));
-    toast.error("Product rejected", {
-      description: `"${reviewTarget.name}" has been moved to Draft.`,
-    });
-    setLoading(false);
-    closeReview();
+    if (!selectedId || rejectReason.trim().length < 10) return;
+    try {
+      await updateProduct.mutateAsync({ id: selectedId, payload: { status: "DRAFT" } });
+      toast.error("Product rejected", {
+        description: `"${reviewProduct?.name}" has been moved to Draft.`,
+      });
+      closeReview();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
   };
 
   const rejectValid = rejectReason.trim().length >= 10;
+  const loading = updateProduct.isPending;
+
+  // ── Loading State ──
+  if (isLoading) {
+    return (
+      <div className="bg-background rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="p-5 space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4">
+              <Skeleton className="w-12 h-12 rounded-lg" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <Skeleton className="h-8 w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ── Error State ──
+  if (isError) {
+    return (
+      <div className="bg-background rounded-2xl shadow-sm border border-border flex flex-col items-center justify-center py-20 gap-3">
+        <XCircle size={48} className="text-destructive" strokeWidth={1.5} />
+        <p className="text-base font-medium text-foreground">Failed to load pending products</p>
+        <p className="text-sm text-muted-foreground">{getErrorMessage(error)}</p>
+      </div>
+    );
+  }
 
   // ── Empty State ──
   if (products.length === 0) {
@@ -290,53 +172,50 @@ export default function ProductApprovalWorkflow({
                 <th className="py-3 pr-4 text-xs font-medium text-muted-foreground">Product</th>
                 <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden md:table-cell">Category</th>
                 <th className="py-3 pr-4 text-xs font-medium text-muted-foreground text-right">Price</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden lg:table-cell">Submitted By</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden lg:table-cell">Submitted</th>
+                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden lg:table-cell text-center">Stock</th>
                 <th className="py-3 pr-5 text-xs font-medium text-muted-foreground text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {products.map((product) => (
-                <tr key={product.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="pl-5 py-3 pr-3">
-                    <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      className="w-12 h-12 rounded-lg object-cover bg-muted"
-                    />
-                  </td>
-                  <td className="py-3 pr-4">
-                    <p className="font-medium text-foreground text-sm">{product.name}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{product.sku}</p>
-                  </td>
-                  <td className="py-3 pr-4 hidden md:table-cell">
-                    <Badge variant="outline" className="text-xs font-normal">{product.category}</Badge>
-                  </td>
-                  <td className="py-3 pr-4 text-right whitespace-nowrap">
-                    <span className="text-sm font-medium">{formatVND(product.price)}</span>
-                  </td>
-                  <td className="py-3 pr-4 hidden lg:table-cell">
-                    <div className="flex items-center gap-2">
-                      <AvatarInitial name={product.submittedBy.name} />
-                      <span className="text-sm text-foreground">{product.submittedBy.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 pr-4 hidden lg:table-cell">
-                    <span className="text-xs text-muted-foreground">{formatRelativeTime(product.submittedAt)}</span>
-                  </td>
-                  <td className="py-3 pr-5 text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openReview(product)}
-                      className="h-8 text-xs rounded-none gap-1.5"
-                      style={{ borderColor: "hsl(var(--brand))", color: "hsl(var(--brand))" }}
-                    >
-                      <Eye size={13} /> Review
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+              {products.map((product) => {
+                const primaryImg = product.images?.find((img) => img.isPrimary);
+                const imgUrl = primaryImg?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
+                return (
+                  <tr key={product.id} className="hover:bg-muted/20 transition-colors">
+                    <td className="pl-5 py-3 pr-3">
+                      <img
+                        src={imgUrl}
+                        alt={product.name}
+                        className="w-12 h-12 rounded-lg object-cover bg-muted"
+                      />
+                    </td>
+                    <td className="py-3 pr-4">
+                      <p className="font-medium text-foreground text-sm">{product.name}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{product.slug}</p>
+                    </td>
+                    <td className="py-3 pr-4 hidden md:table-cell">
+                      <Badge variant="outline" className="text-xs font-normal">{product.category?.name}</Badge>
+                    </td>
+                    <td className="py-3 pr-4 text-right whitespace-nowrap">
+                      <span className="text-sm font-medium">{formatVND(product.price)}</span>
+                    </td>
+                    <td className="py-3 pr-4 hidden lg:table-cell text-center">
+                      <span className="text-sm font-medium">{product.stockQuantity}</span>
+                    </td>
+                    <td className="py-3 pr-5 text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openReview(product)}
+                        className="h-8 text-xs rounded-none gap-1.5"
+                        style={{ borderColor: "hsl(var(--brand))", color: "hsl(var(--brand))" }}
+                      >
+                        <Eye size={13} /> Review
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -348,12 +227,17 @@ export default function ProductApprovalWorkflow({
           <DialogHeader className="px-6 pt-5 pb-0 shrink-0">
             <DialogTitle className="font-serif font-light text-lg">
               Review Product —{" "}
-              <span className="text-foreground font-medium">{reviewTarget?.name}</span>
+              <span className="text-foreground font-medium">{reviewProduct?.name}</span>
             </DialogTitle>
           </DialogHeader>
 
           <ScrollArea className="flex-1 px-6 py-4">
-            {reviewTarget && (
+            {reviewLoading ? (
+              <div className="flex items-center justify-center py-16">
+                <Loader2 size={24} className="animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">Loading product data...</span>
+              </div>
+            ) : reviewProduct ? (
               <div className="space-y-5">
                 {/* ── Two-column top ── */}
                 <div className="grid grid-cols-2 gap-6">
@@ -361,37 +245,40 @@ export default function ProductApprovalWorkflow({
                   <div className="space-y-2">
                     <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border">
                       <img
-                        src={reviewTarget.images[activeImageIdx] ?? "/placeholder.svg"}
-                        alt={reviewTarget.name}
+                        src={reviewProduct.images?.[activeImageIdx]?.url ?? "/placeholder.svg"}
+                        alt={reviewProduct.name}
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="flex gap-2">
-                      {reviewTarget.images.slice(0, 4).map((img, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setActiveImageIdx(i)}
-                          className={cn(
-                            "w-14 h-14 rounded-md overflow-hidden border-2 transition-colors shrink-0",
-                            activeImageIdx === i
-                              ? "border-[hsl(var(--brand))]"
-                              : "border-border hover:border-muted-foreground"
-                          )}
-                        >
-                          <img src={img} alt="" className="w-full h-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
+                    {(reviewProduct.images?.length ?? 0) > 1 && (
+                      <div className="flex gap-2">
+                        {reviewProduct.images?.slice(0, 4).map((img, i) => (
+                          <button
+                            key={img.id}
+                            onClick={() => setActiveImageIdx(i)}
+                            className={cn(
+                              "w-14 h-14 rounded-md overflow-hidden border-2 transition-colors shrink-0",
+                              activeImageIdx === i
+                                ? "border-[hsl(var(--brand))]"
+                                : "border-border hover:border-muted-foreground"
+                            )}
+                          >
+                            <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Right: Product details */}
                   <div className="space-y-3">
                     <h3 className="font-semibold text-lg text-foreground leading-tight">
-                      {reviewTarget.name}
+                      {reviewProduct.name}
                     </h3>
                     <div className="flex gap-2 flex-wrap">
-                      <Badge variant="outline" className="text-xs">{reviewTarget.brand}</Badge>
-                      <Badge variant="outline" className="text-xs">{reviewTarget.category}</Badge>
+                      {reviewProduct.category && (
+                        <Badge variant="outline" className="text-xs">{reviewProduct.category.name}</Badge>
+                      )}
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700 border border-amber-200">
                         Pending Approval
                       </span>
@@ -403,52 +290,70 @@ export default function ProductApprovalWorkflow({
                         className="text-xl font-semibold"
                         style={{ color: "hsl(var(--brand))" }}
                       >
-                        {formatVND(reviewTarget.discountPrice ?? reviewTarget.price)}
+                        {formatVND(reviewProduct.discountPrice ?? reviewProduct.price)}
                       </span>
-                      {reviewTarget.discountPrice && (
+                      {reviewProduct.discountPrice != null && (
                         <span className="text-sm text-muted-foreground line-through">
-                          {formatVND(reviewTarget.price)}
+                          {formatVND(reviewProduct.price)}
                         </span>
                       )}
                     </div>
 
                     {/* Key-value grid */}
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                      <div>
-                        <span className="text-muted-foreground text-xs">SKU</span>
-                        <p className="font-medium text-foreground">{reviewTarget.sku}</p>
-                      </div>
-                      {reviewTarget.material && (
+                      {reviewProduct.sku && (
                         <div>
-                          <span className="text-muted-foreground text-xs">Material</span>
-                          <p className="font-medium text-foreground">{reviewTarget.material}</p>
+                          <span className="text-muted-foreground text-xs">SKU</span>
+                          <p className="font-medium text-foreground">{reviewProduct.sku}</p>
                         </div>
                       )}
-                      {reviewTarget.weight && (
+                      {reviewProduct.barcode && (
+                        <div>
+                          <span className="text-muted-foreground text-xs">Barcode</span>
+                          <p className="font-medium text-foreground">{reviewProduct.barcode}</p>
+                        </div>
+                      )}
+                      {reviewProduct.material && (
+                        <div>
+                          <span className="text-muted-foreground text-xs">Material</span>
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {parseMaterials(reviewProduct.material).map((m) => (
+                              <span key={m} className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
+                                {m}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {reviewProduct.color && (
+                        <div>
+                          <span className="text-muted-foreground text-xs">Color</span>
+                          <p className="font-medium text-foreground">{reviewProduct.color}</p>
+                        </div>
+                      )}
+                      {reviewProduct.weight != null && (
                         <div>
                           <span className="text-muted-foreground text-xs">Weight</span>
-                          <p className="font-medium text-foreground">{reviewTarget.weight}g</p>
+                          <p className="font-medium text-foreground">{reviewProduct.weight}g</p>
                         </div>
                       )}
                       <div>
                         <span className="text-muted-foreground text-xs">Stock</span>
-                        <p className="font-medium text-foreground">{reviewTarget.stockQuantity} units</p>
+                        <p className="font-medium text-foreground">{reviewProduct.stockQuantity} units</p>
                       </div>
+                      {reviewProduct.costPrice != null && (
+                        <div>
+                          <span className="text-muted-foreground text-xs">Cost Price</span>
+                          <p className="font-medium text-foreground">{formatVND(reviewProduct.costPrice)}</p>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Submitted by */}
+                    {/* Created at */}
                     <div className="pt-2">
-                      <p className="text-xs text-muted-foreground mb-1.5">Submitted by</p>
-                      <div className="flex items-center gap-2">
-                        <AvatarInitial name={reviewTarget.submittedBy.name} size={32} />
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{reviewTarget.submittedBy.name}</p>
-                          <p className="text-xs text-muted-foreground">{formatRelativeTime(reviewTarget.submittedAt)}</p>
-                        </div>
-                        <span className="ml-auto inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-600 border border-blue-200">
-                          Awaiting review
-                        </span>
-                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Created {formatRelativeTime(reviewProduct.createdAt)}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -456,36 +361,18 @@ export default function ProductApprovalWorkflow({
                 <Separator />
 
                 {/* Description */}
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Description</p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{reviewTarget.description}</p>
-                </div>
-
-                {/* Variants table */}
-                {reviewTarget.variants && reviewTarget.variants.length > 0 && (
+                {reviewProduct.description && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wide">Variants</p>
-                    <div className="rounded-lg border border-border overflow-hidden">
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/40 border-b border-border">
-                          <tr>
-                            {["Size", "Material", "Price", "Stock"].map((h) => (
-                              <th key={h} className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {reviewTarget.variants.map((v, i) => (
-                            <tr key={i} className="hover:bg-muted/20">
-                              <td className="px-3 py-2 text-sm">{v.size}</td>
-                              <td className="px-3 py-2 text-sm">{v.material}</td>
-                              <td className="px-3 py-2 text-sm">{formatVND(v.price)}</td>
-                              <td className="px-3 py-2 text-sm">{v.stock}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Description</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{reviewProduct.description}</p>
+                  </div>
+                )}
+
+                {/* Short Description */}
+                {reviewProduct.shortDescription && (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Short Description</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{reviewProduct.shortDescription}</p>
                   </div>
                 )}
 
@@ -509,7 +396,7 @@ export default function ProductApprovalWorkflow({
                   </div>
                 )}
               </div>
-            )}
+            ) : null}
           </ScrollArea>
 
           {/* ── Footer ── */}
@@ -566,7 +453,7 @@ export default function ProductApprovalWorkflow({
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif font-light">Approve this product?</AlertDialogTitle>
             <AlertDialogDescription>
-              <strong className="font-medium text-foreground">{reviewTarget?.name}</strong> will be published and
+              <strong className="font-medium text-foreground">{reviewProduct?.name}</strong> will be published and
               immediately visible to customers on the storefront.
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -30,123 +30,12 @@ import {
 import Scale from "lucide-react/dist/esm/icons/scale";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import X from "lucide-react/dist/esm/icons/x";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-interface CompareProduct {
-  id: string;
-  name: string;
-  brand: string;
-  category: string;
-  price: number;
-  imageUrl: string;
-  material: string;
-  color: string;
-  weight: number;
-  rating: number;
-  reviewCount: number;
-  stockQuantity: number;
-  description: string;
-}
-
-// ─── Mock data ─────────────────────────────────────────────────────────────────
-const MOCK_PRODUCTS: CompareProduct[] = [
-  {
-    id: "p1",
-    name: "Pantheon Earrings",
-    brand: "Linea",
-    category: "Earrings",
-    price: 3_200_000,
-    imageUrl: "/src/assets/pantheon.jpg",
-    material: "Sterling Silver, 18k Gold Plating",
-    color: "Gold",
-    weight: 4.2,
-    rating: 4.8,
-    reviewCount: 124,
-    stockQuantity: 18,
-    description:
-      "Architectural statement earrings inspired by classical Roman design. Geometric curves catch and reflect light beautifully.",
-  },
-  {
-    id: "p2",
-    name: "Eclipse Necklace",
-    brand: "Linea",
-    category: "Necklaces",
-    price: 5_600_000,
-    imageUrl: "/src/assets/eclipse.jpg",
-    material: "14k Gold",
-    color: "Gold",
-    weight: 6.8,
-    rating: 4.9,
-    reviewCount: 87,
-    stockQuantity: 9,
-    description:
-      "A minimalist pendant that plays with negative space. The eclipse silhouette creates dramatic shadow effects under light.",
-  },
-  {
-    id: "p3",
-    name: "Halo Ring",
-    brand: "Linea",
-    category: "Rings",
-    price: 4_100_000,
-    imageUrl: "/src/assets/halo.jpg",
-    material: "Sterling Silver",
-    color: "Silver",
-    weight: 3.5,
-    rating: 4.7,
-    reviewCount: 203,
-    stockQuantity: 0,
-    description:
-      "A sculptural band ring featuring a delicate halo silhouette. Smooth polished finish with a comfortable fit.",
-  },
-  {
-    id: "p4",
-    name: "Arcus Bracelet",
-    brand: "Linea",
-    category: "Bracelets",
-    price: 2_900_000,
-    imageUrl: "/public/arcus-bracelet.png",
-    material: "Rose Gold Vermeil",
-    color: "Rose Gold",
-    weight: 8.1,
-    rating: 4.6,
-    reviewCount: 56,
-    stockQuantity: 22,
-    description:
-      "A fluid arc cuff that wraps elegantly around the wrist. Inspired by architectural arches in modern design.",
-  },
-  {
-    id: "p5",
-    name: "Shadowline Ring",
-    brand: "Linea",
-    category: "Rings",
-    price: 3_500_000,
-    imageUrl: "/src/assets/shadowline.jpg",
-    material: "Blackened Sterling Silver",
-    color: "Black",
-    weight: 4.0,
-    rating: 4.5,
-    reviewCount: 41,
-    stockQuantity: 14,
-    description:
-      "An edgy statement ring with a deep matte black finish. The geometric profile creates dramatic shadow lines.",
-  },
-  {
-    id: "p6",
-    name: "Oblique Earrings",
-    brand: "Linea",
-    category: "Earrings",
-    price: 2_700_000,
-    imageUrl: "/src/assets/oblique.jpg",
-    material: "Sterling Silver",
-    color: "Silver",
-    weight: 2.8,
-    rating: 4.4,
-    reviewCount: 78,
-    stockQuantity: 31,
-    description:
-      "Asymmetric diagonal drop earrings with a brushed silver finish. Light enough for all-day wear.",
-  },
-];
+import Loader2 from "lucide-react/dist/esm/icons/loader-2";
+import { useProducts } from "@/hooks/useProductQueries";
+import { productService } from "@/services/productService";
+import { useCartStore } from "@/stores/cartStore";
+import { toast } from "sonner";
+import type { Product } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const COLOR_SWATCHES: Record<string, string> = {
@@ -157,64 +46,36 @@ const COLOR_SWATCHES: Record<string, string> = {
   White: "#F5F5F5",
 };
 
-function StarRow({ rating }: { rating: number }) {
-  const filled = Math.round(rating);
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <svg
-          key={s}
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          className={`w-3 h-3 ${s <= filled ? "text-[hsl(var(--brand))]" : "text-muted-foreground/30"}`}
-        >
-          <path
-            fillRule="evenodd"
-            d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"
-            clipRule="evenodd"
-          />
-        </svg>
-      ))}
-      <span className="text-xs text-muted-foreground ml-0.5">{rating}/5</span>
-    </div>
-  );
-}
-
 // ─── Attribute definitions ────────────────────────────────────────────────────
-type AttrRenderer = (p: CompareProduct) => React.ReactNode;
+type AttrRenderer = (p: Product) => React.ReactNode;
 
 const ATTRIBUTES: { key: string; label: string; render: AttrRenderer }[] = [
-  { key: "brand", label: "Thương hiệu", render: (p) => p.brand },
   {
     key: "category",
     label: "Danh mục",
-    render: (p) => <Badge variant="outline">{p.category}</Badge>,
+    render: (p) => <Badge variant="outline">{p.category?.name ?? "—"}</Badge>,
   },
-  { key: "material", label: "Chất liệu", render: (p) => p.material },
+  { key: "material", label: "Chất liệu", render: (p) => p.material ?? "—" },
   {
     key: "color",
     label: "Màu sắc",
-    render: (p) => (
-      <div className="flex items-center gap-2">
-        <span
-          className="w-4 h-4 rounded-full inline-block border border-border flex-shrink-0"
-          style={{ background: COLOR_SWATCHES[p.color] ?? p.color }}
-        />
-        <span>{p.color}</span>
-      </div>
-    ),
-  },
-  { key: "weight", label: "Trọng lượng", render: (p) => `${p.weight}g` },
-  {
-    key: "rating",
-    label: "Đánh giá",
-    render: (p) => <StarRow rating={p.rating} />,
+    render: (p) => {
+      if (!p.color) return "—";
+      return (
+        <div className="flex items-center gap-2">
+          <span
+            className="w-4 h-4 rounded-full inline-block border border-border flex-shrink-0"
+            style={{ background: COLOR_SWATCHES[p.color] ?? p.color }}
+          />
+          <span>{p.color}</span>
+        </div>
+      );
+    },
   },
   {
-    key: "reviews",
-    label: "Nhận xét",
-    render: (p) => `${p.reviewCount} nhận xét`,
+    key: "weight",
+    label: "Trọng lượng",
+    render: (p) => (p.weight ? `${p.weight}g` : "—"),
   },
   {
     key: "stock",
@@ -231,7 +92,7 @@ const ATTRIBUTES: { key: string; label: string; render: AttrRenderer }[] = [
     label: "Mô tả",
     render: (p) => (
       <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
-        {p.description}
+        {p.description ?? "—"}
       </p>
     ),
   },
@@ -259,33 +120,64 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 
 // ─── Compare page ─────────────────────────────────────────────────────────────
 export default function Compare() {
-  const [selected, setSelected] = useState<CompareProduct[]>([
-    MOCK_PRODUCTS[0],
-    MOCK_PRODUCTS[1],
-  ]);
+  const [selected, setSelected] = useState<Product[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
+  const addItem = useCartStore((s) => s.addItem);
+
+  // Live search for add dialog
+  const { data: searchResults, isLoading: searchLoading } = useProducts(
+    searchQuery ? { search: searchQuery, limit: 10 } : undefined,
+  );
+
+  const filteredCandidates = useMemo(() => {
+    if (!searchResults?.data) return [];
+    return searchResults.data;
+  }, [searchResults]);
 
   const removeProduct = (id: string) =>
     setSelected((prev) => prev.filter((p) => p.id !== id));
 
-  const addProduct = (product: CompareProduct) => {
+  const addProduct = async (slug: string, id: string) => {
     if (selected.length >= 4) return;
-    if (selected.some((p) => p.id === product.id)) return;
-    setSelected((prev) => [...prev, product]);
-    setDialogOpen(false);
-    setSearchQuery("");
+    if (selected.some((p) => p.id === id)) return;
+
+    setLoadingSlug(slug);
+    try {
+      const full = await productService.getProduct(slug);
+      setSelected((prev) => [...prev, full]);
+      setDialogOpen(false);
+      setSearchQuery("");
+    } catch {
+      toast.error("Không thể tải thông tin sản phẩm");
+    } finally {
+      setLoadingSlug(null);
+    }
   };
 
-  const filteredCandidates = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    return MOCK_PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+  const handleAddToCart = (product: Product) => {
+    // For variant products, navigate to product page for selection
+    if (product.hasVariants) {
+      window.location.href = `/product/${product.slug}`;
+      return;
+    }
+
+    const primaryImage = product.images?.find((img) => img.isPrimary);
+    const imageUrl = primaryImage?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
+
+    addItem({
+      productId: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: product.price,
+      discountPrice: product.discountPrice ?? null,
+      image: imageUrl,
+      category: product.category?.name ?? "",
+      maxStock: product.stockQuantity,
+    });
+    toast.success("Đã thêm vào giỏ hàng");
+  };
 
   const canAddMore = selected.length < 4;
 
@@ -318,52 +210,68 @@ export default function Compare() {
                     </TableHead>
 
                     {/* Product cols */}
-                    {selected.map((product) => (
-                      <TableHead
-                        key={product.id}
-                        className="w-[220px] min-w-[220px] p-4 align-top border-r border-border last:border-r-0"
-                      >
-                        <div className="relative flex flex-col items-center gap-3 pt-2">
-                          {/* Remove button */}
-                          <button
-                            onClick={() => removeProduct(product.id)}
-                            className="absolute -top-1 right-0 w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
-                            aria-label={`Xóa ${product.name}`}
-                          >
-                            <X size={14} />
-                          </button>
+                    {selected.map((product) => {
+                      const primaryImage = product.images?.find(
+                        (img) => img.isPrimary,
+                      );
+                      const imageUrl =
+                        primaryImage?.url ??
+                        product.images?.[0]?.url ??
+                        "/placeholder.svg";
+                      const displayPrice =
+                        product.discountPrice ?? product.price;
 
-                          {/* Image */}
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            className="w-[120px] h-[120px] rounded-xl object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "/placeholder.svg";
-                            }}
-                          />
+                      return (
+                        <TableHead
+                          key={product.id}
+                          className="w-[220px] min-w-[220px] p-4 align-top border-r border-border last:border-r-0"
+                        >
+                          <div className="relative flex flex-col items-center gap-3 pt-2">
+                            {/* Remove button */}
+                            <button
+                              onClick={() => removeProduct(product.id)}
+                              className="absolute -top-1 right-0 w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
+                              aria-label={`Xóa ${product.name}`}
+                            >
+                              <X size={14} />
+                            </button>
 
-                          {/* Name */}
-                          <p className="font-semibold text-sm text-foreground line-clamp-2 text-center leading-snug">
-                            {product.name}
-                          </p>
+                            {/* Image */}
+                            <img
+                              src={imageUrl}
+                              alt={product.name}
+                              className="w-[120px] h-[120px] rounded-xl object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "/placeholder.svg";
+                              }}
+                            />
 
-                          {/* Price */}
-                          <p className="text-sm font-medium text-[hsl(var(--brand))]">
-                            {formatVND(product.price)}
-                          </p>
+                            {/* Name */}
+                            <p className="font-semibold text-sm text-foreground line-clamp-2 text-center leading-snug">
+                              {product.name}
+                            </p>
 
-                          {/* Add to Cart */}
-                          <Button
-                            size="sm"
-                            className="w-full bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-lg text-xs"
-                          >
-                            Thêm vào giỏ
-                          </Button>
-                        </div>
-                      </TableHead>
-                    ))}
+                            {/* Price */}
+                            <p className="text-sm font-medium text-[hsl(var(--brand))]">
+                              {formatVND(displayPrice)}
+                            </p>
+
+                            {/* Add to Cart */}
+                            <Button
+                              size="sm"
+                              className="w-full bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-lg text-xs"
+                              disabled={product.stockQuantity <= 0}
+                              onClick={() => handleAddToCart(product)}
+                            >
+                              {product.stockQuantity <= 0
+                                ? "Hết hàng"
+                                : "Thêm vào giỏ"}
+                            </Button>
+                          </div>
+                        </TableHead>
+                      );
+                    })}
 
                     {/* Add product column header */}
                     {canAddMore && (
@@ -378,7 +286,9 @@ export default function Compare() {
                   {ATTRIBUTES.map((attr, idx) => (
                     <TableRow
                       key={attr.key}
-                      className={idx % 2 === 0 ? "bg-background" : "bg-muted/40"}
+                      className={
+                        idx % 2 === 0 ? "bg-background" : "bg-muted/40"
+                      }
                     >
                       {/* Sticky label */}
                       <TableCell className="sticky left-0 z-10 font-medium text-sm text-muted-foreground border-r border-border w-[180px] min-w-[180px] bg-inherit">
@@ -443,48 +353,73 @@ export default function Compare() {
               onValueChange={setSearchQuery}
             />
             <CommandList className="max-h-[340px]">
-              <CommandEmpty>Không tìm thấy sản phẩm.</CommandEmpty>
-              <CommandGroup>
-                {filteredCandidates.map((product) => {
-                  const isAdded = selected.some((p) => p.id === product.id);
-                  return (
-                    <CommandItem
-                      key={product.id}
-                      onSelect={() => !isAdded && addProduct(product)}
-                      disabled={isAdded}
-                      className="px-4 py-3 data-[selected=true]:bg-[hsl(var(--brand))]/8 cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed"
-                    >
-                      <div className="flex items-center gap-3 w-full">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="w-8 h-8 rounded object-cover flex-shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src =
-                              "/placeholder.svg";
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">
-                            {product.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatVND(product.price)}
-                          </p>
-                        </div>
-                        {isAdded && (
-                          <Badge
-                            variant="outline"
-                            className="text-xs flex-shrink-0"
-                          >
-                            Đang so sánh
-                          </Badge>
-                        )}
-                      </div>
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
+              {searchLoading && searchQuery ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 size={20} className="animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <>
+                  <CommandEmpty>Không tìm thấy sản phẩm.</CommandEmpty>
+                  <CommandGroup>
+                    {filteredCandidates.map((product) => {
+                      const isAdded = selected.some(
+                        (p) => p.id === product.id,
+                      );
+                      const imageUrl =
+                        product.images?.[0]?.url ?? "/placeholder.svg";
+                      const isLoadingThis = loadingSlug === product.slug;
+                      return (
+                        <CommandItem
+                          key={product.id}
+                          onSelect={() =>
+                            !isAdded &&
+                            !isLoadingThis &&
+                            addProduct(product.slug, product.id)
+                          }
+                          disabled={isAdded}
+                          className="px-4 py-3 data-[selected=true]:bg-[hsl(var(--brand))]/8 cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed"
+                        >
+                          <div className="flex items-center gap-3 w-full">
+                            <img
+                              src={imageUrl}
+                              alt={product.name}
+                              className="w-8 h-8 rounded object-cover flex-shrink-0"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "/placeholder.svg";
+                              }}
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">
+                                {product.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatVND(
+                                  product.discountPrice ?? product.price,
+                                )}
+                              </p>
+                            </div>
+                            {isLoadingThis && (
+                              <Loader2
+                                size={14}
+                                className="animate-spin text-muted-foreground flex-shrink-0"
+                              />
+                            )}
+                            {isAdded && (
+                              <Badge
+                                variant="outline"
+                                className="text-xs flex-shrink-0"
+                              >
+                                Đang so sánh
+                              </Badge>
+                            )}
+                          </div>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </>
+              )}
             </CommandList>
           </Command>
         </DialogContent>
