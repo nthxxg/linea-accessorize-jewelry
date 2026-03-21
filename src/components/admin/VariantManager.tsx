@@ -12,6 +12,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import Trash2 from "lucide-react/dist/esm/icons/trash-2";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
@@ -22,10 +32,12 @@ import {
   useAdminVariants,
   useCreateVariant,
   useUpdateVariant,
-  useDeleteVariant,
+  useBulkDeleteVariants,
   useGenerateVariants,
 } from "@/hooks/useAdminQueries";
 import type { ProductVariant } from "@/types/api.types";
+import { Checkbox } from "@/components/ui/checkbox";
+import X from "lucide-react/dist/esm/icons/x";
 import { formatVND } from "@/lib/utils";
 
 interface VariantManagerProps {
@@ -39,7 +51,7 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
   const { data: variants, isLoading } = useAdminVariants(productId);
   const createVariant = useCreateVariant();
   const updateVariant = useUpdateVariant();
-  const deleteVariant = useDeleteVariant();
+  const bulkDeleteVariants = useBulkDeleteVariants();
   const generateVariants = useGenerateVariants();
 
   // State for generate form
@@ -62,6 +74,10 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
   const [newStock, setNewStock] = useState("0");
   const [newAttrName, setNewAttrName] = useState("Size");
   const [newAttrValue, setNewAttrValue] = useState("");
+
+  // Multi-select state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   if (!productId) {
     return (
@@ -93,14 +109,41 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
     );
   };
 
-  const handleDelete = (variantId: string) => {
-    deleteVariant.mutate(
-      { productId, variantId },
+  const handleBulkDelete = () => {
+    if (!productId || selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    bulkDeleteVariants.mutate(
+      { productId, variantIds: ids },
       {
-        onSuccess: () => toast.success("Variant deleted"),
-        onError: (err: any) => toast.error(err.response?.data?.message ?? "Delete failed"),
+        onSuccess: () => {
+          toast.success(`${ids.length} variant${ids.length > 1 ? "s" : ""} deleted`);
+          setSelectedIds(new Set());
+          setDeleteConfirmOpen(false);
+        },
+        onError: (err: any) => {
+          toast.error(err.response?.data?.message ?? "Bulk delete failed");
+          setDeleteConfirmOpen(false);
+        },
       },
     );
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (!variants) return;
+    if (selectedIds.size === variants.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(variants.map((v) => v.id)));
+    }
   };
 
   const startEdit = (v: ProductVariant) => {
@@ -334,6 +377,31 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
           </div>
         )}
 
+        {/* Bulk action bar */}
+        {selectedIds.size > 0 && (
+          <div className="flex items-center gap-3 px-3 py-2 bg-muted/50 border border-border text-xs">
+            <span className="font-medium">{selectedIds.size} selected</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="rounded-none text-xs h-6 gap-1"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X className="h-3 w-3" />
+              Deselect
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="rounded-none text-xs h-6 gap-1 ml-auto"
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              <Trash2 className="h-3 w-3" />
+              Delete Selected ({selectedIds.size})
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex justify-center py-6">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -345,22 +413,37 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
         ) : (
           <div className="border border-border divide-y divide-border">
             {/* Header */}
-            <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-2 px-3 py-2 bg-muted/50 text-xs font-medium">
+            <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto] gap-2 px-3 py-2 bg-muted/50 text-xs font-medium items-center">
+              <Checkbox
+                checked={
+                  selectedIds.size === variants.length
+                    ? true
+                    : selectedIds.size > 0
+                      ? "indeterminate"
+                      : false
+                }
+                onCheckedChange={toggleSelectAll}
+                className="h-3.5 w-3.5"
+              />
               <span>Variant</span>
               <span className="w-28">SKU</span>
               <span className="w-24">Price</span>
               <span className="w-16">Stock</span>
               <span className="w-14">Active</span>
-              <span className="w-8"></span>
             </div>
             {/* Rows */}
             {variants.map((v) => (
               <div
                 key={v.id}
-                className={`grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-2 px-3 py-2 items-center text-xs ${
+                className={`grid grid-cols-[auto_1fr_auto_auto_auto_auto] gap-2 px-3 py-2 items-center text-xs ${
                   !v.isActive ? "opacity-50" : ""
-                }`}
+                } ${selectedIds.has(v.id) ? "bg-primary/5" : ""}`}
               >
+                <Checkbox
+                  checked={selectedIds.has(v.id)}
+                  onCheckedChange={() => toggleSelect(v.id)}
+                  className="h-3.5 w-3.5"
+                />
                 <div className="flex items-center gap-1.5 min-w-0">
                   {v.attributes.map((a) => (
                     <Badge key={a.name} variant="outline" className="text-[10px] px-1.5 py-0 rounded-none font-light whitespace-nowrap">
@@ -374,14 +457,14 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
                     <Input value={editSku} onChange={(e) => setEditSku(e.target.value)} className="w-28 h-7 rounded-none text-xs" />
                     <Input value={editPrice} onChange={(e) => setEditPrice(e.target.value)} type="number" className="w-24 h-7 rounded-none text-xs" />
                     <Input value={editStock} onChange={(e) => setEditStock(e.target.value)} type="number" className="w-16 h-7 rounded-none text-xs" />
-                    <div className="w-14">
+                    <div className="w-14 flex items-center gap-1">
                       <Button size="sm" className="h-6 text-[10px] rounded-none" onClick={() => saveEdit(v.id)}>
                         Save
                       </Button>
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setEditingId(null)}>
+                        ×
+                      </Button>
                     </div>
-                    <Button variant="ghost" size="sm" className="w-8 h-7 p-0" onClick={() => setEditingId(null)}>
-                      ×
-                    </Button>
                   </>
                 ) : (
                   <>
@@ -397,9 +480,6 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
                     <div className="w-14">
                       <Switch checked={v.isActive} onCheckedChange={() => toggleActive(v)} className="scale-75" />
                     </div>
-                    <Button variant="ghost" size="sm" className="w-8 h-7 p-0 text-destructive hover:text-destructive" onClick={() => handleDelete(v.id)}>
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
                   </>
                 )}
               </div>
@@ -407,6 +487,36 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku }: Variant
           </div>
         )}
       </div>
+
+      {/* Bulk delete confirmation dialog */}
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={(o) => !o && setDeleteConfirmOpen(false)}>
+        <AlertDialogContent className="!rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif font-light">
+              Delete {selectedIds.size} variant{selectedIds.size > 1 ? "s" : ""}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The selected variant{selectedIds.size > 1 ? "s" : ""} will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeleteVariants.isPending} className="rounded-none">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              disabled={bulkDeleteVariants.isPending}
+              className="rounded-none font-light bg-destructive hover:bg-destructive/90"
+            >
+              {bulkDeleteVariants.isPending ? (
+                <><Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />Deleting…</>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

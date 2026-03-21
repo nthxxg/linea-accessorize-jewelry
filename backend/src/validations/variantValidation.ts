@@ -33,6 +33,12 @@ export const updateVariantSchema = z.object({
   }),
 });
 
+export const bulkDeleteSchema = z.object({
+  body: z.object({
+    variantIds: z.array(z.string().min(1)).min(1, 'At least one variant ID is required'),
+  }),
+});
+
 export const generateVariantsSchema = z.object({
   body: z.object({
     axes: z.record(z.string(), z.array(z.string().min(1)).min(1)),

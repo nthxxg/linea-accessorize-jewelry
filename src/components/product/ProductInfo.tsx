@@ -67,7 +67,8 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
   const legacyMaterials = parseMaterials(product.material);
   const legacySizes = getSizesForCategorySlug(categorySlug);
 
-  const materials = hasVariants ? variantMaterials : legacyMaterials;
+  const usingVariantMaterials = hasVariants && variantMaterials.length > 0;
+  const materials = usingVariantMaterials ? variantMaterials : legacyMaterials;
   const sizes = hasVariants ? variantSizes : legacySizes;
 
   const [selectedMaterial, setSelectedMaterial] = useState<string | null>(materials[0] ?? null);
@@ -77,7 +78,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
     if (!hasVariants) return null;
     return variants.find((v) => {
       const attrMap = Object.fromEntries(v.attributes.map((a) => [a.name, a.value]));
-      const materialMatch = !selectedMaterial || attrMap["Material"] === selectedMaterial;
+      const materialMatch = !usingVariantMaterials || !selectedMaterial || attrMap["Material"] === selectedMaterial;
       const sizeMatch = !selectedSize || attrMap["Size"] === selectedSize;
       return materialMatch && sizeMatch && v.isActive;
     }) ?? null;
@@ -90,7 +91,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
     for (const size of sizes) {
       const v = variants.find((v) => {
         const attrMap = Object.fromEntries(v.attributes.map((a) => [a.name, a.value]));
-        const materialMatch = !selectedMaterial || attrMap["Material"] === selectedMaterial;
+        const materialMatch = !usingVariantMaterials || !selectedMaterial || attrMap["Material"] === selectedMaterial;
         return materialMatch && attrMap["Size"] === size && v.isActive;
       });
       map.set(size, v ? v.stockQuantity > 0 : false);
@@ -122,9 +123,13 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       return;
     }
 
-    const variantAttributes = selectedVariant
+    let variantAttributes = selectedVariant
       ? Object.fromEntries(selectedVariant.attributes.map((a) => [a.name, a.value]))
       : null;
+
+    if (variantAttributes && !usingVariantMaterials && selectedMaterial) {
+      variantAttributes["Material"] = selectedMaterial;
+    }
 
     addItem(
       {

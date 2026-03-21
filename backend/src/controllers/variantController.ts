@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as variantService from '../services/variantService.js';
-import { createVariantSchema, updateVariantSchema, generateVariantsSchema } from '../validations/variantValidation.js';
+import { createVariantSchema, updateVariantSchema, generateVariantsSchema, bulkDeleteSchema } from '../validations/variantValidation.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const list = async (req: Request, res: Response, next: NextFunction) => {
@@ -57,6 +57,23 @@ export const remove = async (req: Request, res: Response, next: NextFunction) =>
   try {
     await variantService.deleteVariant(req.params.productId, req.params.variantId);
     res.json({ success: true, message: 'Variant deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const bulkRemove = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = bulkDeleteSchema.safeParse({ body: req.body });
+    if (!parsed.success) {
+      const message = parsed.error.errors.map((e) => e.message).join(', ');
+      throw ApiError.badRequest(message);
+    }
+    const count = await variantService.bulkDeleteVariants(
+      req.params.productId,
+      parsed.data.body.variantIds,
+    );
+    res.json({ success: true, message: `${count} variant(s) deleted` });
   } catch (error) {
     next(error);
   }

@@ -13,6 +13,7 @@ router.get('/admin', verifyToken, authorize('ADMIN', 'STAFF'), variantController
 router.post('/', verifyToken, authorize('ADMIN', 'STAFF'), variantController.create);
 router.post('/generate', verifyToken, authorize('ADMIN', 'STAFF'), variantController.generate);
 router.put('/:variantId', verifyToken, authorize('ADMIN', 'STAFF'), variantController.update);
+router.delete('/bulk', verifyToken, authorize('ADMIN'), variantController.bulkRemove);
 router.delete('/:variantId', verifyToken, authorize('ADMIN'), variantController.remove);
 
 export default router;

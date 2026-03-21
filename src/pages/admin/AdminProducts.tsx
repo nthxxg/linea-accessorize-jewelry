@@ -101,6 +101,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
 
 // ─── Sort icon helper ─────────────────────────────────────────────────────────
 
+type ProductStatus = "DRAFT" | "PENDING_APPROVAL" | "ACTIVE" | "INACTIVE" | "DELETED";
 type SortField = "name" | "category" | "price" | "stockQuantity" | "status";
 
 const SORT_FIELD_API: Record<SortField, string> = {
@@ -234,7 +235,7 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
 
   const handleNameChange = (v: string) => {
     setName(v);
-    setSlug(v.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""));
+    setSlug(v.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-").replace(/^-|-$/g, ""));
     setMetaTitle(v.slice(0, 70));
   };
 
@@ -285,7 +286,7 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
       slug,
       discountPrice: salePrice ? parseFloat(salePrice) : undefined,
       costPrice: costPrice ? parseFloat(costPrice) : undefined,
-      stockQuantity: parseInt(stockQuantity) || 0,
+      stockQuantity: hasVariants && !isEdit ? 0 : parseInt(stockQuantity) || 0,
       minStockLevel: parseInt(minStockLevel) || 0,
       metaTitle: metaTitle || undefined,
       metaDescription: metaDesc || undefined,
@@ -329,7 +330,7 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
         price: parseFloat(price),
         discountPrice: salePrice ? parseFloat(salePrice) : undefined,
         costPrice: costPrice ? parseFloat(costPrice) : undefined,
-        stockQuantity: parseInt(stockQuantity) || 0,
+        stockQuantity: hasVariants && !isEdit ? 0 : parseInt(stockQuantity) || 0,
         minStockLevel: parseInt(minStockLevel) || 0,
         sku: sku || undefined,
         barcode: barcode || undefined,
@@ -372,7 +373,7 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
                 href={`/product/${slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mr-6"
               >
                 <ExternalLink size={12} />
                 View on Storefront
@@ -459,7 +460,17 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-sm font-light">Stock Quantity</Label>
-                <Input value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="0" type="number" className="rounded-none" />
+                <Input
+                  value={hasVariants ? (isEdit ? stockQuantity : "0") : stockQuantity}
+                  onChange={(e) => setStockQuantity(e.target.value)}
+                  placeholder="0"
+                  type="number"
+                  className={cn("rounded-none", hasVariants && "bg-muted text-muted-foreground cursor-not-allowed")}
+                  disabled={hasVariants}
+                />
+                {hasVariants && (
+                  <p className="text-xs text-muted-foreground">Stock is managed per variant in the Variants tab.</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-sm font-light">Min Stock Level</Label>
@@ -471,7 +482,7 @@ function ProductDialog({ open, product, productId, categories, canPublish, onClo
               {canPublish ? (
                 <div className="space-y-1.5">
                   <Label className="text-sm font-light">Status</Label>
-                  <Select value={status} onValueChange={setStatus}>
+                  <Select value={status} onValueChange={(val) => setStatus(val as ProductStatus)}>
                     <SelectTrigger className="rounded-none w-44"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="DRAFT">Draft</SelectItem>

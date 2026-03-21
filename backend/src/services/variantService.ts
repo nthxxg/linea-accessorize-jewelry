@@ -160,6 +160,34 @@ export const deleteVariant = async (productId: string, variantId: string) => {
   });
 };
 
+export const bulkDeleteVariants = async (productId: string, variantIds: string[]) => {
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw ApiError.notFound('Product not found');
+
+  return prisma.$transaction(async (tx) => {
+    // Delete attributes first (cascade may not cover all setups)
+    await tx.productVariantAttribute.deleteMany({
+      where: { variantId: { in: variantIds } },
+    });
+
+    const result = await tx.productVariant.deleteMany({
+      where: { id: { in: variantIds }, productId },
+    });
+
+    await rollupProductStock(tx, productId);
+
+    const remaining = await tx.productVariant.count({ where: { productId } });
+    if (remaining === 0) {
+      await tx.product.update({
+        where: { id: productId },
+        data: { hasVariants: false },
+      });
+    }
+
+    return result.count;
+  });
+};
+
 /**
  * Auto-generate variant matrix from option axes.
  * E.g., axes = { Size: ["5","6","7"], Material: ["Yellow Gold","Rose Gold"] }

@@ -170,6 +170,19 @@ export function useDeleteVariant() {
   });
 }
 
+export function useBulkDeleteVariants() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, variantIds }: { productId: string; variantIds: string[] }) =>
+      adminService.bulkDeleteVariants(productId, variantIds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+    },
+  });
+}
+
 export function useGenerateVariants() {
   const qc = useQueryClient();
   return useMutation({

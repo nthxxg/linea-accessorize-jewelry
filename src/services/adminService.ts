@@ -363,6 +363,10 @@ export const adminService = {
     await apiClient.delete(`/products/${productId}/variants/${variantId}`);
   },
 
+  async bulkDeleteVariants(productId: string, variantIds: string[]): Promise<void> {
+    await apiClient.delete(`/products/${productId}/variants/bulk`, { data: { variantIds } });
+  },
+
   async generateVariants(
     productId: string,
     axes: Record<string, string[]>,
