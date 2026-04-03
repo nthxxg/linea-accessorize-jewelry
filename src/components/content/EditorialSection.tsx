@@ -23,7 +23,7 @@ const EditorialSection = () => {
             ánh sáng và đường nét.
           </p>
           <Link
-            to="/about/our-story"
+            to="/gioi-thieu/cau-chuyen"
             className="inline-flex items-center gap-1 text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
           >
             <span>Đọc toàn bộ câu chuyện</span>

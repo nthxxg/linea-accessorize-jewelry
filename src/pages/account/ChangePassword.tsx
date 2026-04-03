@@ -99,7 +99,7 @@ export default function ChangePassword() {
           });
           form.reset();
           await logout();
-          navigate("/signin", { replace: true });
+          navigate("/dang-nhap", { replace: true });
         },
         onError: (error) => {
           const msg = getErrorMessage(error);

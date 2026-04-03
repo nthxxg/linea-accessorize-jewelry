@@ -54,7 +54,7 @@ const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) =
             {title}
           </h2>
           <Link
-            to="/category/shop"
+            to="/danh-muc/cua-hang"
             className="text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
           >
             Xem Tất Cả
@@ -78,7 +78,7 @@ const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) =
                 key={product.id}
                 className="basis-1/2 md:basis-1/3 lg:basis-1/4 pr-2 md:pr-4"
               >
-                <Link to={`/product/${product.slug}`}>
+                <Link to={`/san-pham/${product.slug}`}>
                   <Card className="border-none shadow-none bg-transparent group">
                     <CardContent className="p-0">
                       <div className="aspect-square mb-3 overflow-hidden bg-muted/10 relative">
@@ -91,7 +91,7 @@ const ProductCarousel = ({ products, isLoading, title }: ProductCarouselProps) =
                         {secondaryImg && (
                           <img
                             src={secondaryImg}
-                            alt={`${product.name} lifestyle`}
+                            alt={`${product.name} phong cách`}
                             className="absolute inset-0 w-full h-full object-cover transition-all duration-300 opacity-0 group-hover:opacity-100"
                             loading="lazy"
                           />

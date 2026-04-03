@@ -225,7 +225,7 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
   return (
     <div
       className="group cursor-pointer"
-      onClick={() => navigate(`/product/${product.slug}`)}
+      onClick={() => navigate(`/san-pham/${product.slug}`)}
     >
       {/* Image */}
       <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">

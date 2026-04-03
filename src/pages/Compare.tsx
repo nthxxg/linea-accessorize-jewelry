@@ -159,7 +159,7 @@ export default function Compare() {
   const handleAddToCart = (product: Product) => {
     // For variant products, navigate to product page for selection
     if (product.hasVariants) {
-      window.location.href = `/product/${product.slug}`;
+      window.location.href = `/san-pham/${product.slug}`;
       return;
     }
 

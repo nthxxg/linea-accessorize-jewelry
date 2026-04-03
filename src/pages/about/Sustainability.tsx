@@ -48,7 +48,7 @@ const Sustainability = () => {
                 <p className="text-sm text-muted-foreground">Vật liệu đóng gói tái chế</p>
               </div>
               <div>
-                <div className="text-3xl font-light text-primary mb-2">Zero</div>
+                <div className="text-3xl font-light text-primary mb-2">Không</div>
                 <p className="text-sm text-muted-foreground">Chính sách không rác thải ra bãi chôn lấp</p>
               </div>
             </div>

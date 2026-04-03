@@ -64,7 +64,7 @@ const ProductGrid = ({ products, isLoading, pagination, onPageChange }: ProductG
           const secondaryImg = getSecondaryImage(product.images);
 
           return (
-            <Link key={product.id} to={`/product/${product.slug}`}>
+            <Link key={product.id} to={`/san-pham/${product.slug}`}>
               <Card className="border-none shadow-none bg-transparent group cursor-pointer">
                 <CardContent className="p-0">
                   <div className="aspect-square mb-3 overflow-hidden bg-muted/10 relative">

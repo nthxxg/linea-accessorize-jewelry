@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 import type { Voucher } from "@/types/api.types";
 
 export default function CartPage() {
+  const { t } = useTranslation('shop');
   const items = useCartStore((s) => s.items);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
@@ -48,17 +50,17 @@ export default function CartPage() {
     if (!voucherCode.trim()) return;
     setApplyingVoucher(true);
     try {
-      const voucher = await orderService.validateVoucher(voucherCode.trim());
+      const voucher = await orderService.validateVoucher(voucherCode.trim(), subtotal);
       if (voucher.minOrderValue && subtotal < voucher.minOrderValue) {
         toast.error(
-          `Đơn hàng tối thiểu ${formatVND(voucher.minOrderValue)} để sử dụng mã này`,
+          t('cart.minOrderRequired', { amount: formatVND(voucher.minOrderValue) }),
         );
         return;
       }
       setAppliedVoucher(voucher);
-      toast.success("Đã áp dụng mã giảm giá");
+      toast.success(t('cart.voucherApplied'));
     } catch {
-      toast.error("Mã giảm giá không hợp lệ hoặc đã hết hạn");
+      toast.error(t('cart.voucherInvalid'));
     } finally {
       setApplyingVoucher(false);
     }
@@ -72,11 +74,11 @@ export default function CartPage() {
         {/* Page heading */}
         <div className="flex items-baseline justify-between mb-8">
           <h1 className="text-2xl font-light" style={{ fontFamily: "serif" }}>
-            Giỏ hàng
+            {t('cart.heading')}
           </h1>
           {items.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              {items.reduce((s, i) => s + i.quantity, 0)} sản phẩm
+              {t('cart.itemCount', { count: items.reduce((s, i) => s + i.quantity, 0) })}
             </span>
           )}
         </div>
@@ -89,14 +91,14 @@ export default function CartPage() {
               className="text-xl font-light mt-4"
               style={{ fontFamily: "serif" }}
             >
-              Giỏ hàng của bạn đang trống
+              {t('cart.empty')}
             </p>
             <Button
               variant="outline"
               className="rounded-none mt-6"
               asChild
             >
-              <Link to="/category/shop">Tiếp tục mua sắm</Link>
+              <Link to="/danh-muc/cua-hang">{t('cart.continueShopping')}</Link>
             </Button>
           </div>
         ) : (
@@ -149,7 +151,7 @@ export default function CartPage() {
                             updateQuantity(item.productId, item.quantity - 1, item.variantId)
                           }
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors"
-                          aria-label="Giảm số lượng"
+                          aria-label={t('cart.decreaseQty')}
                         >
                           <Minus size={12} />
                         </button>
@@ -162,7 +164,7 @@ export default function CartPage() {
                           }
                           disabled={item.quantity >= item.maxStock}
                           className="w-7 h-7 border border-border flex items-center justify-center text-sm hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          aria-label="Tăng số lượng"
+                          aria-label={t('cart.increaseQty')}
                         >
                           <Plus size={12} />
                         </button>
@@ -178,7 +180,7 @@ export default function CartPage() {
                         onClick={() => removeItem(item.productId, item.variantId)}
                         className="text-xs text-muted-foreground underline hover:text-destructive transition-colors"
                       >
-                        Xóa
+                        {t('cart.remove')}
                       </button>
                     </div>
                   </div>
@@ -188,7 +190,7 @@ export default function CartPage() {
               {/* Continue shopping */}
               <div className="pt-2">
                 <Button variant="outline" className="rounded-none" asChild>
-                  <Link to="/category/shop">Tiếp tục mua sắm</Link>
+                  <Link to="/danh-muc/cua-hang">{t('cart.continueShopping')}</Link>
                 </Button>
               </div>
             </div>
@@ -200,21 +202,21 @@ export default function CartPage() {
                   className="text-lg font-light mb-4"
                   style={{ fontFamily: "serif" }}
                 >
-                  Tóm tắt đơn hàng
+                  {t('cart.orderSummary')}
                 </h2>
 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tạm tính</span>
+                    <span className="text-muted-foreground">{t('cart.subtotal')}</span>
                     <span>{formatVND(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      Vận chuyển tiêu chuẩn
+                      {t('cart.standardShipping')}
                     </span>
                     <span>
                       {shippingFee === 0 ? (
-                        <span className="text-green-600">Miễn phí</span>
+                        <span className="text-green-600">{t('cart.free')}</span>
                       ) : (
                         formatVND(shippingFee)
                       )}
@@ -222,7 +224,7 @@ export default function CartPage() {
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Giảm giá</span>
+                      <span className="text-muted-foreground">{t('cart.discount')}</span>
                       <span className="text-green-600">
                         −{formatVND(discountAmount)}
                       </span>
@@ -236,7 +238,7 @@ export default function CartPage() {
                 {appliedVoucher ? (
                   <div className="flex items-center justify-between text-sm mb-2">
                     <span className="text-green-600 font-medium">
-                      Mã: {appliedVoucher.code}
+                      {t('cart.appliedCode', { code: appliedVoucher.code })}
                     </span>
                     <button
                       onClick={() => {
@@ -245,7 +247,7 @@ export default function CartPage() {
                       }}
                       className="text-xs text-muted-foreground underline hover:text-destructive"
                     >
-                      Xóa
+                      {t('cart.remove')}
                     </button>
                   </div>
                 ) : (
@@ -253,7 +255,7 @@ export default function CartPage() {
                     <Input
                       value={voucherCode}
                       onChange={(e) => setVoucherCode(e.target.value)}
-                      placeholder="Mã giảm giá"
+                      placeholder={t('cart.voucherPlaceholder')}
                       className="rounded-none flex-1 text-sm h-9"
                     />
                     <Button
@@ -262,7 +264,7 @@ export default function CartPage() {
                       onClick={handleApplyVoucher}
                       disabled={applyingVoucher}
                     >
-                      {applyingVoucher ? "..." : "Áp dụng"}
+                      {applyingVoucher ? t('cart.applying') : t('cart.applyVoucher')}
                     </Button>
                   </div>
                 )}
@@ -271,7 +273,7 @@ export default function CartPage() {
 
                 {/* Total */}
                 <div className="flex justify-between font-semibold">
-                  <span>Tổng cộng</span>
+                  <span>{t('cart.total')}</span>
                   <span className="text-lg">{formatVND(total)}</span>
                 </div>
 
@@ -280,13 +282,13 @@ export default function CartPage() {
                   size="lg"
                   className="w-full rounded-none mt-4 hover:opacity-90 transition-opacity"
                   style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
-                  onClick={() => navigate("/checkout")}
+                  onClick={() => navigate("/thanh-toan")}
                 >
-                  Tiến hành thanh toán
+                  {t('cart.checkout')}
                 </Button>
 
                 <p className="text-xs text-muted-foreground text-center mt-3">
-                  Miễn phí vận chuyển cho đơn hàng trên ₫2.000.000
+                  {t('cart.freeShippingNote')}
                 </p>
               </div>
             </div>

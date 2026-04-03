@@ -64,7 +64,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /**
-   * Register new account (does not auto-login; redirects to sign-in)
+   * Register new account (does not auto-login; redirects to email verification)
    */
   register: async (payload: RegisterPayload) => {
     set({ isLoading: true });

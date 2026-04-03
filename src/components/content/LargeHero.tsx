@@ -21,7 +21,7 @@ const LargeHero = () => {
             Trang sức đương đại được chế tác với sự thanh lịch vượt thời gian
           </p>
           <Link
-            to="/category/shop"
+            to="/danh-muc/cua-hang"
             className="inline-flex items-center gap-2 px-6 py-3 border border-white text-white text-sm font-light hover:bg-white hover:text-black transition-all duration-300"
           >
             <span>Khám Phá Bộ Sưu Tập</span>

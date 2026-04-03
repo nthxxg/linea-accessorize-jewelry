@@ -8,7 +8,7 @@ const ProtectedRoute = () => {
   // Wait for hydration to complete before deciding
   if (!isInitialized) return null;
 
-  if (!isAuthenticated) return <Navigate to="/signin" replace />;
+  if (!isAuthenticated) return <Navigate to="/dang-nhap" replace />;
 
   return <Outlet />;
 };

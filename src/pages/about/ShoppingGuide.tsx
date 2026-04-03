@@ -53,12 +53,8 @@ const PAYMENT_OPTIONS = [
     icon: Smartphone,
     title: 'VNPay',
     description: 'Thanh toán qua ví điện tử VNPay hoặc tài khoản ngân hàng liên kết. Xác nhận tức thì.',
-  },
-  {
-    icon: CreditCard,
-    title: 'Thẻ tín dụng / Thẻ ghi nợ',
-    description: 'Chấp nhận Visa, Mastercard. Bảo mật bởi Stripe.',
-  },
+  }
+  
 ];
 
 const SHIPPING_ROWS = [

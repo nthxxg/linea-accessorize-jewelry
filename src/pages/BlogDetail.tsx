@@ -124,7 +124,7 @@ function ArticleBody({ slug }: { slug: string }) {
 
 function SmallArticleCard({ post }: { post: (typeof MOCK_POSTS)[0] }) {
   return (
-    <Link to={`/blog/${post.slug}`} className="group block">
+    <Link to={`/bai-viet/${post.slug}`} className="group block">
       <Card className="rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-shadow h-full flex flex-col">
         <div className="aspect-video overflow-hidden">
           <img
@@ -162,7 +162,7 @@ export default function BlogDetail() {
         <Header />
         <div className="flex flex-col items-center justify-center py-32 gap-4">
           <p className="text-xl text-muted-foreground">Không tìm thấy bài viết.</p>
-          <Button variant="ghost" onClick={() => navigate('/blog')}>
+          <Button variant="ghost" onClick={() => navigate('/bai-viet')}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại Tạp chí
           </Button>
         </div>
@@ -199,7 +199,7 @@ export default function BlogDetail() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/blog" className="text-[hsl(var(--brand))] hover:underline">Blog</Link>
+                <Link to="/bai-viet" className="text-[hsl(var(--brand))] hover:underline">Bài Viết</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="text-[hsl(var(--brand))]" />
@@ -208,7 +208,7 @@ export default function BlogDetail() {
                 <Link
                   to={`/blog`}
                   className="text-muted-foreground hover:text-foreground"
-                  onClick={(e) => { e.preventDefault(); navigate('/blog'); }}
+                  onClick={(e) => { e.preventDefault(); navigate('/bai-viet'); }}
                 >
                   {CATEGORY_LABELS[post.category]}
                 </Link>

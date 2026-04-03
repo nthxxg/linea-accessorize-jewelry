@@ -74,7 +74,7 @@ const RelatedProductsGrid = ({ products, isLoading }: RelatedProductsGridProps) 
           return (
             <Link
               key={product.id}
-              to={`/product/${product.slug}`}
+              to={`/san-pham/${product.slug}`}
               className="group flex flex-col items-center text-center"
             >
               <div className="aspect-square w-full mb-3 overflow-hidden bg-muted/10 relative">
@@ -87,7 +87,7 @@ const RelatedProductsGrid = ({ products, isLoading }: RelatedProductsGridProps) 
                 {secondaryImg && (
                   <img
                     src={secondaryImg}
-                    alt={`${product.name} lifestyle`}
+                    alt={`${product.name} phong cách`}
                     className="absolute inset-0 w-full h-full object-cover transition-all duration-300 opacity-0 group-hover:opacity-100"
                     loading="lazy"
                   />

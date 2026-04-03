@@ -4,7 +4,6 @@ import Search from "lucide-react/dist/esm/icons/search";
 import X from "lucide-react/dist/esm/icons/x";
 import Clock from "lucide-react/dist/esm/icons/clock";
 import Folder from "lucide-react/dist/esm/icons/folder";
-import TrendingUp from "lucide-react/dist/esm/icons/trending-up";
 import {
   Command,
   CommandEmpty,
@@ -12,7 +11,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Badge } from "@/components/ui/badge";
 import { formatVND } from "@/lib/utils";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { useProducts, useCategories } from "@/hooks/useProductQueries";
@@ -36,12 +34,6 @@ interface SearchAutocompleteProps {
 
 // ─── Static data ──────────────────────────────────────────────────────────────
 
-const POPULAR_TERMS: SearchSuggestion[] = [
-  { id: "pop1", type: "popular", name: "Nhẫn Vàng" },
-  { id: "pop2", type: "popular", name: "Dây Chuyền Ngọc Trai" },
-  { id: "pop3", type: "popular", name: "Bông Tai Kim Cương" },
-  { id: "pop4", type: "popular", name: "Nhẫn Cưới" },
-];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -165,22 +157,17 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
     }
   };
 
-  const handlePopularClick = (term: string) => {
-    addSearch(term);
-    navigateAndClose(`/search?q=${encodeURIComponent(term)}`);
-  };
-
   const handleHistoryClick = (term: string) => {
     setQuery(term);
   };
 
   const handleProductSelect = (product: SearchSuggestion) => {
     addSearch(product.name);
-    navigateAndClose(`/product/${product.slug}`);
+    navigateAndClose(`/san-pham/${product.slug}`);
   };
 
   const handleCategorySelect = (cat: SearchSuggestion) => {
-    navigateAndClose(`/category/${cat.slug}`);
+    navigateAndClose(`/danh-muc/${cat.slug}`);
   };
 
   const showEmpty =
@@ -191,169 +178,158 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
   const showResults = !isLoading && debouncedQuery;
 
+  const hasDropdownContent =
+    isLoading ||
+    showEmpty ||
+    (!query && history.length > 0) ||
+    (showResults && (filteredProducts.length > 0 || filteredCategories.length > 0));
+
   return (
     <div
       ref={wrapperRef}
-      className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50 shadow-md"
+      className="absolute top-full left-0 right-0 bg-nav border-t border-border z-50"
     >
-      <div className="max-w-2xl mx-auto px-6 py-5">
-        <Command shouldFilter={false} className="bg-transparent">
-
-          {/* ── Input row ── */}
-          <div className="flex items-center border border-border rounded-xl h-12 px-4 focus-within:border-brand transition-colors bg-background">
-            <Search size={18} className="text-muted-foreground mr-3 shrink-0" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Tìm kiếm trang sức, danh mục..."
-              className="flex-1 bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="text-muted-foreground hover:text-foreground transition-colors ml-2"
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          {/* ── Dropdown list ── */}
-          <CommandList className="max-h-[400px] mt-2">
-
-            {/* Skeleton */}
-            {isLoading && query && <SkeletonRows />}
-
-            {/* Empty state */}
-            {showEmpty && (
-              <CommandEmpty className="py-8 text-center">
-                <p className="text-sm text-foreground">Không tìm thấy kết quả cho &ldquo;{debouncedQuery}&rdquo;</p>
-                <p className="text-xs text-muted-foreground mt-1">Thử từ khóa khác</p>
-              </CommandEmpty>
-            )}
-
-            {/* Recent Searches — only when input is empty */}
-            {!query && history.length > 0 && (
-              <CommandGroup
-                heading={
-                  <div className="flex items-center justify-between w-full pr-1">
-                    <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Tìm Kiếm Gần Đây</span>
-                    <button
-                      onClick={clearHistory}
-                      className="text-xs text-brand hover:text-brand/80 transition-colors font-normal"
-                    >
-                      Xóa tất cả
-                    </button>
-                  </div>
-                }
-              >
-                {history.map((term) => (
-                  <CommandItem
-                    key={term}
-                    value={`recent-${term}`}
-                    onSelect={() => handleHistoryClick(term)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer group"
-                  >
-                    <Clock size={15} className="text-muted-foreground shrink-0" />
-                    <span className="flex-1 text-sm text-foreground">{term}</span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeSearch(term);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
-                      aria-label={`Remove ${term}`}
-                    >
-                      <X size={14} />
-                    </button>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-
-            {/* Products */}
-            {showResults && filteredProducts.length > 0 && (
-              <CommandGroup heading="Sản Phẩm">
-                {filteredProducts.slice(0, 5).map((p) => (
-                  <CommandItem
-                    key={p.id}
-                    value={`product-${p.id}`}
-                    onSelect={() => handleProductSelect(p)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
-                  >
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="w-10 h-10 rounded object-cover shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground leading-tight">
-                        <Highlight text={p.name} keyword={debouncedQuery} />
-                      </p>
-
-                    </div>
-                    <span className="text-sm font-medium text-brand shrink-0">
-                      {formatVND(p.price!)}
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-
-            {/* Categories */}
-            {showResults && filteredCategories.length > 0 && (
-              <CommandGroup heading="Danh Mục">
-                {filteredCategories.slice(0, 3).map((c) => (
-                  <CommandItem
-                    key={c.id}
-                    value={`category-${c.id}`}
-                    onSelect={() => handleCategorySelect(c)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
-                  >
-                    <Folder size={16} className="text-muted-foreground shrink-0" />
-                    <span className="flex-1 text-sm text-foreground">
-                      <Highlight text={c.name} keyword={debouncedQuery} />
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-
-            {/* Popular Searches — always shown */}
-            {!isLoading && (
-              <CommandGroup heading="Tìm Kiếm Phổ Biến">
-                {POPULAR_TERMS.map((t) => (
-                  <CommandItem
-                    key={t.id}
-                    value={`popular-${t.id}`}
-                    onSelect={() => handlePopularClick(t.name)}
-                    className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
-                  >
-                    <TrendingUp size={16} className="text-muted-foreground shrink-0" />
-                    <span className="text-sm text-foreground">{t.name}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-
-          </CommandList>
-
-          {/* Footer */}
-          {debouncedQuery && (
-            <div className="border-t border-border mt-1 px-3 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              Nhấn{" "}
-              <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-brand font-mono text-[11px]">
-                Enter
-              </kbd>{" "}
-              để tìm kiếm &ldquo;{debouncedQuery}&rdquo;
-            </div>
-          )}
-
-        </Command>
+      {/* ── Search strip ── */}
+      <div className="flex items-center h-14 px-6 lg:px-12">
+        <Search size={20} className="text-muted-foreground shrink-0" />
+        <input
+          autoFocus
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Tìm kiếm..."
+          className="flex-1 bg-transparent outline-none text-lg font-light text-foreground placeholder:text-muted-foreground ml-4"
+        />
+        <button
+          onClick={onClose}
+          className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-1"
+          aria-label="Đóng tìm kiếm"
+        >
+          <X size={22} />
+        </button>
       </div>
+
+      {/* ── Dropdown results ── */}
+      {hasDropdownContent && (
+        <div className="border-t border-border">
+          <div className="max-w-2xl mx-auto px-6 py-4">
+            <Command shouldFilter={false} className="bg-transparent">
+              <CommandList className="max-h-[400px]">
+
+                {/* Skeleton */}
+                {isLoading && query && <SkeletonRows />}
+
+                {/* Empty state */}
+                {showEmpty && (
+                  <CommandEmpty className="py-8 text-center">
+                    <p className="text-sm text-foreground">Không tìm thấy kết quả cho &ldquo;{debouncedQuery}&rdquo;</p>
+                    <p className="text-xs text-muted-foreground mt-1">Thử từ khóa khác</p>
+                  </CommandEmpty>
+                )}
+
+                {/* Recent Searches — only when input is empty */}
+                {!query && history.length > 0 && (
+                  <CommandGroup
+                    heading={
+                      <div className="flex items-center justify-between w-full pr-1">
+                        <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Tìm Kiếm Gần Đây</span>
+                        <button
+                          onClick={clearHistory}
+                          className="text-xs text-brand hover:text-brand/80 transition-colors font-normal"
+                        >
+                          Xóa tất cả
+                        </button>
+                      </div>
+                    }
+                  >
+                    {history.map((term) => (
+                      <CommandItem
+                        key={term}
+                        value={`recent-${term}`}
+                        onSelect={() => handleHistoryClick(term)}
+                        className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer group"
+                      >
+                        <Clock size={15} className="text-muted-foreground shrink-0" />
+                        <span className="flex-1 text-sm text-foreground">{term}</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSearch(term);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
+                          aria-label={`Xóa "${term}"`}
+                        >
+                          <X size={14} />
+                        </button>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+
+                {/* Products */}
+                {showResults && filteredProducts.length > 0 && (
+                  <CommandGroup heading="Sản Phẩm">
+                    {filteredProducts.slice(0, 5).map((p) => (
+                      <CommandItem
+                        key={p.id}
+                        value={`product-${p.id}`}
+                        onSelect={() => handleProductSelect(p)}
+                        className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
+                      >
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          className="w-10 h-10 rounded object-cover shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground leading-tight">
+                            <Highlight text={p.name} keyword={debouncedQuery} />
+                          </p>
+                        </div>
+                        <span className="text-sm font-medium text-brand shrink-0">
+                          {formatVND(p.price!)}
+                        </span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+
+                {/* Categories */}
+                {showResults && filteredCategories.length > 0 && (
+                  <CommandGroup heading="Danh Mục">
+                    {filteredCategories.slice(0, 3).map((c) => (
+                      <CommandItem
+                        key={c.id}
+                        value={`category-${c.id}`}
+                        onSelect={() => handleCategorySelect(c)}
+                        className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer"
+                      >
+                        <Folder size={16} className="text-muted-foreground shrink-0" />
+                        <span className="flex-1 text-sm text-foreground">
+                          <Highlight text={c.name} keyword={debouncedQuery} />
+                        </span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+
+
+              </CommandList>
+
+              {/* Footer */}
+              {debouncedQuery && (
+                <div className="border-t border-border mt-1 px-3 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  Nhấn{" "}
+                  <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-brand font-mono text-[11px]">
+                    Enter
+                  </kbd>{" "}
+                  để tìm kiếm &ldquo;{debouncedQuery}&rdquo;
+                </div>
+              )}
+            </Command>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

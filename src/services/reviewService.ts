@@ -41,4 +41,8 @@ export const reviewService = {
   async deleteReview(id: string): Promise<void> {
     await apiClient.delete(`/reviews/${id}`);
   },
+
+  async reportReview(id: string, payload: { reason: string; details?: string }): Promise<void> {
+    await apiClient.post(`/reviews/${id}/report`, payload);
+  },
 };

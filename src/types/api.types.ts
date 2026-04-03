@@ -57,6 +57,33 @@ export interface UserAddress {
   isDefault: boolean;
 }
 
+// ─── Material & Size ────────────────────────────────────────
+
+export interface Material {
+  id: string;
+  productId: string;
+  product?: Product;
+  value: string;
+  label: string;
+  colorHex: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Size {
+  id: string;
+  productId: string;
+  product?: Product;
+  value: string;
+  unit: string;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   user: User;
@@ -125,8 +152,6 @@ export interface Product {
   minStockLevel: number;
   sku?: string | null;
   barcode?: string | null;
-  material?: string | null;
-  color?: string | null;
   weight?: number | null;
   status: ProductStatus;
   isFeatured: boolean;
@@ -138,6 +163,8 @@ export interface Product {
   updatedAt: string;
   // Relations (populated when included)
   category?: Category;
+  materials?: Material[];
+  sizes?: Size[];
   images?: ProductImage[];
   reviews?: Review[];
   variants?: ProductVariant[];
@@ -170,6 +197,7 @@ export interface Category {
   parentId?: string | null;
   displayOrder: number;
   isActive: boolean;
+  children?: Category[];
 }
 
 // ─── Cart (Client-side only — persisted in Zustand) ─────────
@@ -228,8 +256,11 @@ export interface CreateOrderPayload {
   recipientName: string;
   recipientPhone: string;
   shippingAddress: string;
+  shippingDistrict: string;
+  shippingWard: string;
+  shippingProvince: string;
   paymentMethod: PaymentMethod;
-  customerNote?: string;
+  shippingFee?: number;
   voucherCode?: string;
 }
 

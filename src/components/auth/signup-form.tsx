@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from 'react-i18next';
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export function SignUpForm({
   ...props
 }: React.ComponentProps<"div">) {
 
+  const { t } = useTranslation('auth');
   const registerUser = useAuthStore((s) => s.register);
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -47,8 +49,8 @@ export function SignUpForm({
         firstName: data.firstname,
         lastName: data.lastname,
       });
-      toast.success("Tạo tài khoản thành công");
-      navigate('/signin');
+      toast.success(t('signup.success'));
+      navigate('/xac-thuc-email');
     } catch (error) {
       setServerError(getErrorMessage(error));
     }
@@ -70,36 +72,36 @@ export function SignUpForm({
                   <img src="/LINEA_JEWELRY_INC.svg" alt="logo" />
                 </Link>
                 <hr />
-                <h1 className="text-2xl ">Bắt đầu</h1>
+                <h1 className="text-2xl ">{t('signup.heading')}</h1>
                 <p className="text-muted-foreground text-balance">
-                  Điền thông tin bên dưới để bắt đầu
+                  {t('signup.subheading')}
                 </p>
               </div>
               {/* Name fields */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label 
+                  <Label
                     htmlFor="lastname"
                     className="block text-sm"
-                    >Họ</Label>
+                    >{t('signup.firstNameLabel')}</Label>
                   <Input
                     type="text"
                     id="lastname"
-                    placeholder="Họ của bạn"
+                    placeholder={t('signup.firstNamePlaceholder')}
                     {...register("lastname")} />
                     {errors.lastname && (
                       <p className="text-destructive text-sm">{errors.lastname.message}</p>
                     )}
                 </div>
                 <div className="space-y-2">
-                  <Label 
+                  <Label
                     htmlFor="firstname"
                     className="block text-sm"
-                    >Tên</Label>
+                    >{t('signup.lastNameLabel')}</Label>
                   <Input
                     type="text"
                     id="firstname"
-                    placeholder="Tên của bạn" 
+                    placeholder={t('signup.lastNamePlaceholder')}
                     {...register("firstname")} />
                     {errors.firstname && (
                       <p className="text-destructive text-sm">{errors.firstname.message}</p>
@@ -108,17 +110,17 @@ export function SignUpForm({
               </div>
               {/* user name */}
               <div className="flex flex-col gap-3">
-                  <Label 
-                      htmlFor="username" 
+                  <Label
+                      htmlFor="username"
                       className="block text-sm"
                     >
-                      Tên đăng nhập
+                      {t('signup.usernameLabel')}
 
                   </Label>
                   <Input
                     type="text"
                     id="username"
-                    placeholder="Tên đăng nhập"
+                    placeholder={t('signup.usernamePlaceholder')}
                     {...register("username")} />
                     {errors.username && (
                       <p className="text-destructive text-sm">{errors.username.message}</p>
@@ -126,17 +128,17 @@ export function SignUpForm({
                 </div>
               {/* email */}
               <div className="flex flex-col gap-3">
-                 
-                  <Label 
-                      htmlFor="email" 
-                      className="block text-sm" 
+
+                  <Label
+                      htmlFor="email"
+                      className="block text-sm"
                     >
-                      Email
+                      {t('signup.emailLabel')}
                   </Label>
-                  <Input 
+                  <Input
                     type="email"
-                    id="email" 
-                    placeholder="example@gmail.com" 
+                    id="email"
+                    placeholder={t('signup.emailPlaceholder')}
                     {...register("email")} />
                     {errors.email && (
                       <p className="text-destructive text-sm">{errors.email.message}</p>
@@ -144,15 +146,15 @@ export function SignUpForm({
                 </div>
               {/* password */}
               <div className="flex flex-col gap-3">
-                  <Label 
-                      htmlFor="password" 
+                  <Label
+                      htmlFor="password"
                       className="block text-sm"
                     >
-                      Mật khẩu
+                      {t('signup.passwordLabel')}
                   </Label>
                   <PasswordInput
                     id="password"
-                    placeholder="Mật khẩu" 
+                    placeholder={t('signup.passwordPlaceholder')}
                     {...register("password")} />
                     {errors.password && (
                       <p className="text-destructive text-sm">{errors.password.message}</p>
@@ -169,13 +171,13 @@ export function SignUpForm({
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
+                  {isSubmitting ? t('signup.submitting') : t('signup.submit')}
 
               </Button>
               <div className="text-center text-sm">
-                Đã có tài khoản?{" "}
-                <Link to="/signin" className="underline underline-offset-4">
-                  Đăng nhập
+                {t('signup.hasAccount')}{" "}
+                <Link to="/dang-nhap" className="underline underline-offset-4">
+                  {t('signup.loginLink')}
                 </Link>
               </div>
             </div>
@@ -191,12 +193,12 @@ export function SignUpForm({
         </CardContent>
       </Card>
       <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offetset-4">
-        Bằng cách tiếp tục, bạn đồng ý với <Link to="/terms-of-service" className="underline underline-offset-4">
-          Điều khoản dịch vụ
-        </Link> và{" "}
-        <Link to="/privacy-policy" className="underline underline-offset-4">
-          Chính sách bảo mật
-        </Link> của chúng tôi.
+        {t('signin.termsPrefix')}{" "}<Link to="/dieu-khoan-dich-vu" className="underline underline-offset-4">
+          {t('signin.termsLink')}
+        </Link>{" "}{t('signin.termsAnd')}{" "}
+        <Link to="/chinh-sach-bao-mat" className="underline underline-offset-4">
+          {t('signin.privacyLink')}
+        </Link>{" "}{t('signin.termsSuffix')}
       </div>
     </div>
   );

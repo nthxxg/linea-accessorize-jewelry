@@ -68,7 +68,7 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
               <p className="text-muted-foreground text-balance">
                 Nếu email tồn tại trong hệ thống, bạn sẽ nhận được liên kết đặt lại mật khẩu.
               </p>
-              <Link to="/signin" className="underline underline-offset-4 text-sm">
+              <Link to="/dang-nhap" className="underline underline-offset-4 text-sm">
                 Quay lại đăng nhập
               </Link>
             </div>
@@ -109,7 +109,7 @@ function EmailPhase({ className, ...props }: React.ComponentProps<"div">) {
             </Button>
 
             <div className="text-center text-sm">
-              <Link to="/signin" className="underline underline-offset-4">Quay lại đăng nhập</Link>
+              <Link to="/dang-nhap" className="underline underline-offset-4">Quay lại đăng nhập</Link>
             </div>
           </form>
         </CardContent>
@@ -152,7 +152,7 @@ function NewPasswordPhase({
               <p className="text-muted-foreground text-balance">
                 Mật khẩu của bạn đã được đặt lại thành công.
               </p>
-              <Link to="/signin" className="underline underline-offset-4 text-sm">
+              <Link to="/dang-nhap" className="underline underline-offset-4 text-sm">
                 Đi đến đăng nhập
               </Link>
             </div>
@@ -210,7 +210,7 @@ function NewPasswordPhase({
             </Button>
 
             <div className="text-center text-sm">
-              <Link to="/signin" className="underline underline-offset-4">Quay lại đăng nhập</Link>
+              <Link to="/dang-nhap" className="underline underline-offset-4">Quay lại đăng nhập</Link>
             </div>
           </form>
         </CardContent>

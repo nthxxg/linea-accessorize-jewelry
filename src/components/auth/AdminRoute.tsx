@@ -15,7 +15,7 @@ const AdminRoute = () => {
   // Wait for hydration to complete before deciding
   if (!isInitialized) return null;
 
-  if (!isAuthenticated) return <Navigate to="/signin" replace />;
+  if (!isAuthenticated) return <Navigate to="/dang-nhap" replace />;
 
   if (role === "CUSTOMER") return <Navigate to="/" replace />;
 

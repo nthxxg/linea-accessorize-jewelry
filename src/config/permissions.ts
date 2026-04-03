@@ -8,30 +8,30 @@ const ADMIN_ONLY: readonly Role[] = ["ADMIN"] as const;
 
 /**
  * Map of dashboard paths → roles that may access them.
- * Paths are matched by prefix (e.g. "/dashboard/products" matches "/dashboard/products/123").
+ * Paths are matched by prefix (e.g. "/quan-tri/products" matches "/quan-tri/products/123").
  */
 const PAGE_ACCESS: Record<string, readonly Role[]> = {
-  "/dashboard":           ADMIN_AND_STAFF,
-  "/dashboard/products":  ADMIN_AND_STAFF,
-  "/dashboard/categories": ADMIN_ONLY,
+  "/quan-tri":             ADMIN_AND_STAFF,
+  "/quan-tri/san-pham":    ADMIN_AND_STAFF,
+  "/quan-tri/danh-muc":    ADMIN_ONLY,
 
-  "/dashboard/orders":    ADMIN_AND_STAFF,
-  "/dashboard/customers": ADMIN_AND_STAFF,
-  "/dashboard/vouchers":  ADMIN_ONLY,
-  "/dashboard/marketing": ADMIN_ONLY,
-  "/dashboard/inventory": ADMIN_AND_STAFF,
-  "/dashboard/suppliers": ADMIN_ONLY,
-  "/dashboard/staff":     ADMIN_ONLY,
-  "/dashboard/reports":   ADMIN_ONLY,
-  "/dashboard/settings":  ADMIN_ONLY,
-  "/dashboard/content":   ADMIN_ONLY,
-  "/dashboard/audit-logs": ADMIN_ONLY,
+  "/quan-tri/don-hang":    ADMIN_AND_STAFF,
+  "/quan-tri/khach-hang":  ADMIN_AND_STAFF,
+  "/quan-tri/khuyen-mai":  ADMIN_ONLY,
+  "/quan-tri/tiep-thi":    ADMIN_ONLY,
+  "/quan-tri/kho-hang":    ADMIN_AND_STAFF,
+  "/quan-tri/nha-cung-cap": ADMIN_ONLY,
+  "/quan-tri/nhan-vien":   ADMIN_ONLY,
+  "/quan-tri/bao-cao":     ADMIN_ONLY,
+  "/quan-tri/cai-dat":     ADMIN_ONLY,
+  "/quan-tri/noi-dung":    ADMIN_ONLY,
+  "/quan-tri/nhat-ky":     ADMIN_ONLY,
 };
 
 export function hasPageAccess(path: string, role: Role): boolean {
   // Exact match first
   if (PAGE_ACCESS[path]) return PAGE_ACCESS[path].includes(role);
-  // Prefix match for sub-pages (e.g. /dashboard/orders/123)
+  // Prefix match for sub-pages (e.g. /quan-tri/orders/123)
   for (const [pagePath, roles] of Object.entries(PAGE_ACCESS)) {
     if (path.startsWith(pagePath + "/")) return roles.includes(role);
   }
@@ -44,7 +44,8 @@ export type ActionKey =
   | "product:delete"
   | "product:publish"
   | "category:delete"
-
+  | "material:delete"
+  | "size:delete"
   | "supplier:delete"
   | "order:force-cancel";
 
@@ -52,7 +53,8 @@ const ACTION_PERMISSIONS: Record<ActionKey, readonly Role[]> = {
   "product:delete":     ADMIN_ONLY,
   "product:publish":    ADMIN_ONLY,
   "category:delete":    ADMIN_ONLY,
-
+  "material:delete":    ADMIN_AND_STAFF,
+  "size:delete":        ADMIN_AND_STAFF,
   "supplier:delete":    ADMIN_ONLY,
   "order:force-cancel": ADMIN_ONLY,
 };

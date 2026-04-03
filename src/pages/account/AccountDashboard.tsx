@@ -160,7 +160,7 @@ export default function AccountDashboard() {
             </CardTitle>
             {!isLoading && orders.length > 0 && (
               <Link
-                to="/account/orders"
+                to="/tai-khoan/don-hang"
                 className="text-xs font-sans text-muted-foreground underline-offset-4 hover:underline hover:text-foreground transition-colors"
               >
                 Xem tất cả
@@ -199,7 +199,7 @@ export default function AccountDashboard() {
                   color: "hsl(var(--primary-foreground))",
                 }}
               >
-                <Link to="/category/all">Mua sắm ngay</Link>
+                <Link to="/danh-muc/tat-ca">Mua sắm ngay</Link>
               </Button>
             </div>
           )}
@@ -227,7 +227,7 @@ export default function AccountDashboard() {
                       {formatVND(order.finalAmount)}
                     </p>
                     <Link
-                      to={`/account/orders/${order.id}`}
+                      to={`/tai-khoan/don-hang/${order.id}`}
                       className="text-xs font-sans underline-offset-4 hover:underline transition-colors shrink-0"
                       style={{ color: "hsl(var(--primary))" }}
                     >

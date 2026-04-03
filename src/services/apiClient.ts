@@ -124,8 +124,8 @@ export interface ApiErrorResponse {
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as ApiErrorResponse | undefined;
-    return data?.message || error.message || 'An unexpected error occurred';
+    return data?.message || error.message || 'Đã xảy ra lỗi không mong muốn';
   }
   if (error instanceof Error) return error.message;
-  return 'An unexpected error occurred';
+  return 'Đã xảy ra lỗi không mong muốn';
 }

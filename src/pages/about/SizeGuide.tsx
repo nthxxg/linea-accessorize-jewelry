@@ -51,9 +51,7 @@ const SizeGuide = () => {
               <table className="w-full border-collapse border border-border">
                 <thead>
                   <tr className="bg-muted/20">
-                    <th className="border border-border p-3 text-left font-light">Size US</th>
-                    <th className="border border-border p-3 text-left font-light">Size UK</th>
-                    <th className="border border-border p-3 text-left font-light">Size EU</th>
+                    <th className="border border-border p-3 text-left font-light">Size</th>
                     <th className="border border-border p-3 text-left font-light">Đường kính (mm)</th>
                     <th className="border border-border p-3 text-left font-light">Chu vi (mm)</th>
                   </tr>
@@ -61,9 +59,7 @@ const SizeGuide = () => {
                 <tbody>
                   {ringSizes.map((size, index) => (
                     <tr key={index} className="hover:bg-muted/10">
-                      <td className="border border-border p-3">{size.us}</td>
-                      <td className="border border-border p-3">{size.uk}</td>
-                      <td className="border border-border p-3">{size.eu}</td>
+                      <td className="border border-border p-3">{size.size}</td>
                       <td className="border border-border p-3">{size.diameter}</td>
                       <td className="border border-border p-3">{size.circumference}</td>
                     </tr>
@@ -99,7 +95,7 @@ const SizeGuide = () => {
               <div className="space-y-4">
                 {necklaceSizes.map((size, index) => (
                   <div key={index} className="flex justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">{size.label}</span>
+                    <span className="text-muted-foreground">Size {size.size}</span>
                     <span className="text-foreground">{size.length}</span>
                   </div>
                 ))}

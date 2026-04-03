@@ -88,9 +88,7 @@ const SizeChartDialog = ({
                 <table className="w-full text-sm font-light">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left p-3 font-light">Size US</th>
-                      <th className="text-left p-3 font-light">Size UK</th>
-                      <th className="text-left p-3 font-light">Size EU</th>
+                      <th className="text-left p-3 font-light">Size</th>
                       <th className="text-left p-3 font-light">Đường kính (mm)</th>
                       <th className="text-left p-3 font-light">Chu vi (mm)</th>
                     </tr>
@@ -98,9 +96,7 @@ const SizeChartDialog = ({
                   <tbody>
                     {ringSizes.map((size, i) => (
                       <tr key={i} className={i % 2 === 0 ? "" : "bg-muted/10"}>
-                        <td className="p-3">{size.us}</td>
-                        <td className="p-3">{size.uk}</td>
-                        <td className="p-3">{size.eu}</td>
+                        <td className="p-3">{size.size}</td>
                         <td className="p-3">{size.diameter}</td>
                         <td className="p-3">{size.circumference}</td>
                       </tr>
@@ -138,23 +134,15 @@ const SizeChartDialog = ({
                 <table className="w-full text-sm font-light">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left p-3 font-light">Size US</th>
-                      <th className="text-left p-3 font-light">Size UK</th>
-                      <th className="text-left p-3 font-light">Size EU</th>
-                      <th className="text-left p-3 font-light">ĐK trong (mm)</th>
-                      <th className="text-left p-3 font-light">CV trong (mm)</th>
-                      <th className="text-left p-3 font-light">CV ngón (mm)</th>
+                      <th className="text-left p-3 font-light">Size</th>
+                      <th className="text-left p-3 font-light">Chiều dài</th>
                     </tr>
                   </thead>
                   <tbody>
                     {braceletSizes.map((size, i) => (
                       <tr key={i} className={i % 2 === 0 ? "" : "bg-muted/10"}>
-                        <td className="p-3">{size.us}</td>
-                        <td className="p-3">{size.uk}</td>
-                        <td className="p-3">{size.eu}</td>
-                        <td className="p-3">{size.internalDiameter}</td>
-                        <td className="p-3">{size.internalCircumference}</td>
-                        <td className="p-3">{size.fingerCircumference}</td>
+                        <td className="p-3">{size.size}</td>
+                        <td className="p-3">{size.length}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -180,14 +168,14 @@ const SizeChartDialog = ({
                 <table className="w-full text-sm font-light">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left p-3 font-light">Kiểu</th>
+                      <th className="text-left p-3 font-light">Size</th>
                       <th className="text-left p-3 font-light">Chiều dài</th>
                     </tr>
                   </thead>
                   <tbody>
                     {necklaceSizes.map((size, i) => (
                       <tr key={i} className={i % 2 === 0 ? "" : "bg-muted/10"}>
-                        <td className="p-3">{size.label}</td>
+                        <td className="p-3">{size.size}</td>
                         <td className="p-3">{size.length}</td>
                       </tr>
                     ))}

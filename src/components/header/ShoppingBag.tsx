@@ -132,7 +132,7 @@ const ShoppingBag = ({ isOpen, onClose, cartItems, updateQuantity, onViewFavorit
                   size="lg"
                   onClick={onClose}
                 >
-                  <Link to="/checkout">
+                  <Link to="/thanh-toan">
                     Tiến Hành Thanh Toán
                   </Link>
                 </Button>
@@ -144,7 +144,7 @@ const ShoppingBag = ({ isOpen, onClose, cartItems, updateQuantity, onViewFavorit
                   onClick={onClose}
                   asChild
                 >
-                  <Link to="/category/shop">
+                  <Link to="/danh-muc/cua-hang">
                     Tiếp Tục Mua Sắm
                   </Link>
                 </Button>

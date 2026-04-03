@@ -83,7 +83,7 @@ const ProductDetail = () => {
                         {product.category && (
                           <BreadcrumbItem>
                             <BreadcrumbLink asChild>
-                              <Link to={`/category/${product.category.slug}`}>
+                              <Link to={`/danh-muc/${product.category.slug}`}>
                                 {product.category.name}
                               </Link>
                             </BreadcrumbLink>

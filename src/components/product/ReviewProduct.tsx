@@ -54,7 +54,7 @@ const StarIcon = ({
 );
 
 const ReviewProduct = ({
-  productName = "Pantheon Earrings",
+  productName = "Bông Tai Pantheon",
   productImage,
 }: ReviewProductProps) => {
   const [isOpen, setIsOpen] = useState(false);

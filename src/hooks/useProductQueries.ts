@@ -40,6 +40,14 @@ export function useCategories() {
   });
 }
 
+export function useCategoryTree() {
+  return useQuery({
+    queryKey: ['categories', 'tree'],
+    queryFn: productService.getCategoryTree,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useProductVariants(productId: string | undefined) {
   return useQuery({
     queryKey: ['product-variants', productId],

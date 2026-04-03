@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from 'react-i18next';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,8 +14,10 @@ interface CategoryHeaderProps {
 }
 
 const CategoryHeader = ({ category }: CategoryHeaderProps) => {
-  const capitalizedCategory = category.charAt(0).toUpperCase() + category.slice(1);
-  
+  const { t } = useTranslation('common');
+  const fallback = category.charAt(0).toUpperCase() + category.slice(1);
+  const displayName = t(`categories.${category}`, fallback);
+
   return (
     <section className="w-full px-6 mb-8">
         <div className="mb-6">
@@ -22,20 +25,20 @@ const CategoryHeader = ({ category }: CategoryHeaderProps) => {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/">Trang chủ</Link>
+                  <Link to="/">{t('breadcrumb.home', 'Trang chủ')}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{capitalizedCategory}</BreadcrumbPage>
+                <BreadcrumbPage>{displayName}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        
+
         <div>
           <h1 className="text-3xl md:text-4xl font-light text-foreground">
-            {capitalizedCategory}
+            {displayName}
           </h1>
         </div>
     </section>

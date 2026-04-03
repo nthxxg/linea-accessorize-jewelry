@@ -217,7 +217,7 @@ export default function OrderHistory() {
               color: "hsl(var(--primary-foreground))",
             }}
           >
-            <Link to="/category/all">Mua sắm ngay</Link>
+            <Link to="/danh-muc/tat-ca">Mua sắm ngay</Link>
           </Button>
         </div>
       )}
@@ -271,7 +271,7 @@ export default function OrderHistory() {
                           }))}
                         />
                         <Button variant="outline" size="sm" asChild className="text-xs">
-                          <Link to={`/account/orders/${order.id}`}>Xem chi tiết</Link>
+                          <Link to={`/tai-khoan/don-hang/${order.id}`}>Xem chi tiết</Link>
                         </Button>
                       </div>
                     </TableCell>
@@ -314,7 +314,7 @@ export default function OrderHistory() {
                         }))}
                       />
                       <Button variant="outline" size="sm" asChild className="text-xs">
-                        <Link to={`/account/orders/${order.id}`}>Xem chi tiết</Link>
+                        <Link to={`/tai-khoan/don-hang/${order.id}`}>Xem chi tiết</Link>
                       </Button>
                     </div>
                   </div>

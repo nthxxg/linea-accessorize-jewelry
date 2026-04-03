@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useTranslation } from 'react-i18next';
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,21 +17,22 @@ import axios from "axios";
 
 
 
-const signInSchema = z.object({
-  username: z.string().min(3, { message: "Tên đăng nhập phải có ít nhất 3 ký tự" }),
-  password: z.string().min(6, { message: "Mật khẩu phải có ít nhất 6 ký tự" }),
-});
-
-type SignInFormValues = z.infer<typeof signInSchema>;
+type SignInFormValues = { username: string; password: string };
 
 export function SignInForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
 
+  const { t } = useTranslation('auth');
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const signInSchema = useMemo(() => z.object({
+    username: z.string().min(3, { message: t("signin.validation.usernameMin") }),
+    password: z.string().min(6, { message: t("signin.validation.passwordMin") }),
+  }), [t]);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignInFormValues>({
     resolver: zodResolver(signInSchema),
@@ -39,11 +41,11 @@ export function SignInForm({
     try {
       setServerError(null);
       await login({ username: data.username, password: data.password });
-      toast.success("Đăng nhập thành công");
+      toast.success(t('signin.success'));
       navigate('/');
     } catch (error) {
       if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
-        setServerError("Thông tin tài khoản không chính xác");
+        setServerError(t('signin.error'));
       } else {
         setServerError(getErrorMessage(error));
       }
@@ -72,43 +74,43 @@ return (
                 </Link>
                 <hr />
                 <hr />
-                <h1 className="text-2xl ">Chào mừng trở lại!</h1>
+                <h1 className="text-2xl ">{t('signin.heading')}</h1>
                 <p className="text-muted-foreground text-balance">
-                  Vui lòng đăng nhập để tiếp tục
+                  {t('signin.subheading')}
                 </p>
               </div>
             
 
               {/* username */}
               <div className="flex flex-col gap-3">
-                  <Label 
-                      htmlFor="username" 
+                  <Label
+                      htmlFor="username"
                       className="block text-sm"
                     >
-                      Tên đăng nhập
+                      {t('signin.usernameLabel')}
 
                   </Label>
                   <Input
                     type="text"
                     id="username"
-                    placeholder="Tên đăng nhập"
+                    placeholder={t('signin.usernamePlaceholder')}
                     {...register("username")} />
                     {errors.username && (
                       <p className="text-destructive text-sm">{errors.username.message}</p>
                     )}
                 </div>
-             
+
               {/* password */}
               <div className="flex flex-col gap-3">
-                  <Label 
-                      htmlFor="password" 
+                  <Label
+                      htmlFor="password"
                       className="block text-sm"
                     >
-                      Mật khẩu
+                      {t('signin.passwordLabel')}
                   </Label>
                   <PasswordInput
                     id="password"
-                    placeholder="Mật khẩu" 
+                    placeholder={t('signin.passwordPlaceholder')}
                     {...register("password")} />
                     {errors.password && (
                       <p className="text-destructive text-sm">{errors.password.message}</p>
@@ -125,18 +127,18 @@ return (
                   className="w-full"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                  {isSubmitting ? t('signin.submitting') : t('signin.submit')}
 
               </Button>
               <div className="text-center text-sm">
-                <Link to="/reset-password" className="underline underline-offset-4">
-                  Quên mật khẩu?
+                <Link to="/dat-lai-mat-khau" className="underline underline-offset-4">
+                  {t('signin.forgotPassword')}
                 </Link>
               </div>
               <div className="text-center text-sm">
-                Chưa có tài khoản?{" "}
-                <Link to="/signup" className="underline underline-offset-4">
-                  Đăng ký
+                {t('signin.noAccount')}{" "}
+                <Link to="/dang-ky" className="underline underline-offset-4">
+                  {t('signin.registerLink')}
                 </Link>
               </div>
             </div>
@@ -144,12 +146,12 @@ return (
         </CardContent>
       </Card>
       <div className=" text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offetset-4">
-        Bằng cách tiếp tục, bạn đồng ý với <Link to="/terms-of-service" className="underline underline-offset-4">
-          Điều khoản dịch vụ
-        </Link> và{" "}
-        <Link to="/privacy-policy" className="underline underline-offset-4">
-          Chính sách bảo mật
-        </Link> của chúng tôi.
+        {t('signin.termsPrefix')}{" "}<Link to="/dieu-khoan-dich-vu" className="underline underline-offset-4">
+          {t('signin.termsLink')}
+        </Link>{" "}{t('signin.termsAnd')}{" "}
+        <Link to="/chinh-sach-bao-mat" className="underline underline-offset-4">
+          {t('signin.privacyLink')}
+        </Link>{" "}{t('signin.termsSuffix')}
       </div>
     </div>
   );

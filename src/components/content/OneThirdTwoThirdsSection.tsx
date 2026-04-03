@@ -14,7 +14,7 @@ const OneThirdTwoThirdsSection = () => {
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
-          <Link to="/category/rings" className="block group">
+          <Link to="/danh-muc/nhan" className="block group">
             <div className="w-full aspect-[3/4] mb-3 overflow-hidden relative">
               <img
                 src={organicEarring}
@@ -32,7 +32,7 @@ const OneThirdTwoThirdsSection = () => {
               Sản phẩm thủ công với sự chú trọng tỉ mỉ đến từng chi tiết
             </p>
             <Link
-              to="/category/rings"
+              to="/danh-muc/nhan"
               className="inline-flex items-center gap-1 text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
             >
               <span>Khám Phá</span>
@@ -42,7 +42,7 @@ const OneThirdTwoThirdsSection = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <Link to="/category/necklaces" className="block group">
+          <Link to="/danh-muc/day-chuyen" className="block group">
             <div className="w-full aspect-[3/4] lg:aspect-[4/3] mb-3 overflow-hidden relative">
               <img
                 src={circularCollection}
@@ -60,7 +60,7 @@ const OneThirdTwoThirdsSection = () => {
               Sự hoàn hảo hình học giao hòa cùng phong cách tối giản đương đại
             </p>
             <Link
-              to="/category/necklaces"
+              to="/danh-muc/day-chuyen"
               className="inline-flex items-center gap-1 text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
             >
               <span>Khám Phá</span>

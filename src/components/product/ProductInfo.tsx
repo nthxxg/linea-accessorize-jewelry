@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
@@ -7,8 +8,7 @@ import { cn, formatVND } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import SizeChartDialog from "./SizeChartDialog";
-import { parseMaterials, getMaterialLabel, getMaterialColor } from "@/constants/materials";
-import { getSizesForCategorySlug } from "@/constants/sizes";
+import { getMaterialLabel as getConstantsMaterialLabel, getMaterialColor as getConstantsMaterialColor } from "@/constants/materials";
 import type { Product, ProductVariant } from "@/types/api.types";
 
 function getDefaultTab(slug: string | undefined): "nhan" | "vong-tay" | "day-chuyen" {
@@ -28,6 +28,7 @@ interface ProductInfoProps {
 }
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
+  const { t } = useTranslation('shop');
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
@@ -38,6 +39,16 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
   const showBraceletKit = isBraceletCategory(categorySlug);
   const hasVariants = product.hasVariants && (product.variants?.length ?? 0) > 0;
   const variants = product.variants ?? [];
+
+  // Materials and sizes come directly from the product (product-scoped)
+  const apiMaterials = product.materials ?? [];
+  const apiSizes = product.sizes ?? [];
+
+  // Build lookup maps from product materials
+  const materialLabelMap = useMemo(() => new Map(apiMaterials.map((m) => [m.value, m.label])), [apiMaterials]);
+  const materialColorMap = useMemo(() => new Map(apiMaterials.map((m) => [m.value, m.colorHex])), [apiMaterials]);
+  const getMaterialLabel = (value: string) => materialLabelMap.get(value) ?? getConstantsMaterialLabel(value);
+  const getMaterialColor = (value: string) => materialColorMap.get(value) ?? getConstantsMaterialColor(value);
 
   // Extract unique materials and sizes from variant attributes
   const { variantMaterials, variantSizes } = useMemo(() => {
@@ -51,8 +62,8 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         if (attr.name === "Size") sizesSet.add(attr.value);
       }
     }
-    // Preserve a sensible order for sizes using the known size list
-    const knownSizes = getSizesForCategorySlug(categorySlug);
+    // Preserve a sensible order for sizes using the product's size list
+    const knownSizes = apiSizes.map((s) => s.value);
     const orderedSizes = knownSizes.length > 0
       ? knownSizes.filter((s) => sizesSet.has(s))
       : Array.from(sizesSet);
@@ -61,15 +72,15 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       variantMaterials: Array.from(materialsSet),
       variantSizes: orderedSizes,
     };
-  }, [hasVariants, variants, categorySlug]);
-
-  // For non-variant products, use legacy behavior
-  const legacyMaterials = parseMaterials(product.material);
-  const legacySizes = getSizesForCategorySlug(categorySlug);
+  }, [hasVariants, variants, apiSizes]);
 
   const usingVariantMaterials = hasVariants && variantMaterials.length > 0;
-  const materials = usingVariantMaterials ? variantMaterials : legacyMaterials;
-  const sizes = hasVariants ? variantSizes : legacySizes;
+  // Materials to display: from variants if available, otherwise from product's material records
+  const materials = useMemo(() => {
+    if (usingVariantMaterials) return variantMaterials;
+    return apiMaterials.filter((m) => m.isActive).map((m) => m.value);
+  }, [usingVariantMaterials, variantMaterials, apiMaterials]);
+  const sizes = hasVariants ? variantSizes : apiSizes.filter((s) => s.isActive).map((s) => s.value);
 
   const [selectedMaterial, setSelectedMaterial] = useState<string | null>(materials[0] ?? null);
 
@@ -117,13 +128,13 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
     const imageUrl = primaryImage?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
 
     if (hasVariants && !selectedVariant) {
-      toast.error("Vui lòng chọn phân loại", {
-        description: "Hãy chọn kích cỡ và chất liệu trước khi thêm vào giỏ.",
+      toast.error(t('product.selectVariantTitle'), {
+        description: t('product.selectVariantDesc'),
       });
       return;
     }
 
-    let variantAttributes = selectedVariant
+    const variantAttributes = selectedVariant
       ? Object.fromEntries(selectedVariant.attributes.map((a) => [a.name, a.value]))
       : null;
 
@@ -146,8 +157,12 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       },
       quantity,
     );
-    toast.success("Đã thêm vào giỏ", {
-      description: `${quantity}x ${product.name}${selectedVariant ? ` (${selectedVariant.attributes.map((a) => a.value).join(", ")})` : ""} đã được thêm vào giỏ hàng của bạn.`,
+    toast.success(t('product.addedToCart'), {
+      description: t('product.addedToCartDesc', {
+        qty: quantity,
+        name: product.name,
+        variant: selectedVariant ? ` (${selectedVariant.attributes.map((a) => a.value).join(", ")})` : "",
+      }),
     });
   };
 
@@ -180,16 +195,17 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {/* Material */}
       {materials.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-light text-foreground">Chất liệu:</h3>
+          <h3 className="text-sm font-light text-foreground">{t('product.material')}</h3>
           <div className="flex flex-wrap gap-2">
             {materials.map((m) => (
               <button
                 key={m}
                 onClick={() => setSelectedMaterial(m)}
+                title={getMaterialLabel(m)}
                 className={cn(
-                  "inline-flex items-center gap-2 px-5 py-2.5 border text-sm font-light transition-colors",
+                  "inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-light transition-colors",
                   selectedMaterial === m
-                    ? "border-foreground"
+                    ? "border-foreground "
                     : "border-border hover:border-foreground"
                 )}
               >
@@ -207,7 +223,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {/* Size selector */}
       {sizes.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-light text-foreground">Chọn kích cỡ:</h3>
+          <h3 className="text-sm font-light text-foreground">{t('product.size')}</h3>
           <div className="flex flex-wrap gap-2">
             {sizes.map((size) => {
               const isAvailable = hasVariants ? (sizeAvailability.get(size) ?? true) : true;
@@ -237,7 +253,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {showBraceletKit && (
         <div className="space-y-3">
           <p className="text-sm font-light text-muted-foreground">
-            Xác nhận kích cỡ vòng tay để đảm bảo vừa vặn nhất — bộ đo sẽ được gửi trước:
+            {t('product.sizingKit')}
           </p>
           <div className="flex gap-3">
             <button
@@ -249,7 +265,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
                   : "border-border hover:border-foreground"
               )}
             >
-              Có
+              {t('product.yes')}
             </button>
             <button
               onClick={() => setSizingKitConfirmed(false)}
@@ -260,7 +276,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
                   : "border-border hover:border-foreground"
               )}
             >
-              Không
+              {t('product.no')}
             </button>
           </div>
         </div>
@@ -269,7 +285,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       {/* Quantity and Add to Cart */}
       <div className="space-y-4">
         <div className="flex items-center gap-4">
-          <span className="text-sm font-light text-foreground">Số lượng</span>
+          <span className="text-sm font-light text-foreground">{t('product.quantity')}</span>
           <div className="flex items-center border border-border">
             <Button
               variant="ghost"
@@ -295,21 +311,23 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           </div>
         </div>
 
-        {/* Size chart button */}
-        <button
-          onClick={() => setIsSizeChartOpen(true)}
-          className="flex items-center gap-2 text-sm font-light text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <Ruler className="h-4 w-4" />
-          Bảng kích cỡ
-        </button>
+        {/* Size chart button — only for categories with sizes */}
+        {sizes.length > 0 && (
+          <button
+            onClick={() => setIsSizeChartOpen(true)}
+            className="flex items-center gap-2 text-sm font-light text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <Ruler className="h-4 w-4" />
+            {t('product.sizeChart')}
+          </button>
+        )}
 
         <Button
           className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
           onClick={handleAddToBag}
           disabled={outOfStock}
         >
-          {outOfStock ? "Hết hàng" : "Thêm vào giỏ"}
+          {outOfStock ? t('product.outOfStock') : t('product.addToCart')}
         </Button>
       </div>
 

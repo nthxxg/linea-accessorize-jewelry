@@ -68,11 +68,19 @@ export const orderService = {
   /**
    * Validate a voucher code (check eligibility before placing order)
    */
-  async validateVoucher(code: string): Promise<Voucher> {
-    const { data } = await apiClient.post<ApiSuccessResponse<Voucher>>(
+  async validateVoucher(code: string, subtotal: number): Promise<Voucher> {
+    const { data } = await apiClient.post<ApiSuccessResponse<{ valid: boolean; voucher: Voucher }>>(
       '/vouchers/validate',
-      { code },
+      { code, subtotal },
     );
-    return data.data;
+    return data.data.voucher;
+  },
+
+  /**
+   * Submit a return request for a delivered order
+   */
+  async requestReturn(orderId: string, payload: { reason: string; evidence?: string[] }): Promise<unknown> {
+    const { data } = await apiClient.post(`/orders/me/${orderId}/return`, payload);
+    return data;
   },
 };

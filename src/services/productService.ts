@@ -81,10 +81,18 @@ export const productService = {
   },
 
   /**
-   * Get all active categories
+   * Get all categories (paginated, includes inactive — for admin use)
    */
   async getCategories(): Promise<Category[]> {
     const { data } = await apiClient.get<ApiSuccessResponse<Category[]>>('/categories');
+    return data.data;
+  },
+
+  /**
+   * Get active category tree (sorted by displayOrder, only isActive: true)
+   */
+  async getCategoryTree(): Promise<Category[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<Category[]>>('/categories/tree');
     return data.data;
   },
 

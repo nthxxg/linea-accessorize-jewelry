@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
@@ -22,6 +23,7 @@ import { formatVND } from "@/lib/utils";
 import type { PaymentMethod, Voucher } from "@/types/api.types";
 
 const Checkout = () => {
+  const { t } = useTranslation('shop');
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
@@ -93,10 +95,10 @@ const Checkout = () => {
   const shipping = getShippingCost();
   const discount = appliedVoucher
     ? appliedVoucher.type === "PERCENTAGE"
-      ? Math.min(subtotal * (appliedVoucher.value / 100), appliedVoucher.maxDiscount ?? Infinity)
+      ? Math.min(subtotal * (Number(appliedVoucher.value) / 100), Number(appliedVoucher.maxDiscount) || Infinity)
       : appliedVoucher.type === "FREE_SHIPPING"
         ? shipping
-        : appliedVoucher.value
+        : Number(appliedVoucher.value)
     : 0;
   const total = Math.max(0, subtotal + shipping - discount);
 
@@ -104,10 +106,10 @@ const Checkout = () => {
     if (!discountCode.trim()) return;
     setVoucherError("");
     try {
-      const voucher = await orderService.validateVoucher(discountCode.trim());
+      const voucher = await orderService.validateVoucher(discountCode.trim(), subtotal);
       setAppliedVoucher(voucher);
       setShowDiscountInput(false);
-      toast.success("Đã áp dụng voucher!");
+      toast.success(t('checkout.voucherApplied'));
     } catch (err) {
       setVoucherError(getErrorMessage(err));
       setAppliedVoucher(null);
@@ -128,12 +130,12 @@ const Checkout = () => {
 
   const handleCompleteOrder = async () => {
     if (!isAuthenticated) {
-      navigate(`/signin?redirect=${encodeURIComponent('/checkout')}`);
+      navigate(`/dang-nhap?redirect=${encodeURIComponent('/thanh-toan')}`);
       return;
     }
 
     if (cartItems.length === 0) {
-      toast.error("Giỏ hàng của bạn đang trống");
+      toast.error(t('checkout.emptyCart'));
       return;
     }
 
@@ -142,14 +144,6 @@ const Checkout = () => {
 
     try {
       const recipientName = `${customerDetails.firstName} ${customerDetails.lastName}`.trim();
-      const shippingAddr = [
-        shippingAddress.address,
-        shippingAddress.city,
-        shippingAddress.postalCode,
-        shippingAddress.country,
-      ]
-        .filter(Boolean)
-        .join(", ");
 
       const order = await orderService.createOrder({
         items: cartItems.map((item) => ({
@@ -159,9 +153,12 @@ const Checkout = () => {
         })),
         recipientName,
         recipientPhone: customerDetails.phone,
-        shippingAddress: shippingAddr,
+        shippingAddress: shippingAddress.address,
+        shippingDistrict: shippingAddress.city,
+        shippingWard: shippingAddress.postalCode,
+        shippingProvince: shippingAddress.country,
+        shippingFee: shipping,
         paymentMethod,
-        customerNote: undefined,
         voucherCode: appliedVoucher?.code,
       });
 
@@ -173,7 +170,7 @@ const Checkout = () => {
 
       setOrderCode(order.orderCode);
       setPaymentComplete(true);
-      toast.success("Đặt hàng thành công!");
+      toast.success(t('checkout.successHeading'));
     } catch (err) {
       setOrderError(getErrorMessage(err));
       toast.error(getErrorMessage(err));
@@ -193,7 +190,7 @@ const Checkout = () => {
             {/* Order Summary */}
             <div className="lg:col-span-1 lg:order-2">
               <div className="bg-muted/20 p-8 rounded-none sticky top-6">
-                <h2 className="text-lg font-light text-foreground mb-6">Tóm tắt đơn hàng</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.orderSummary')}</h2>
 
                 <div className="space-y-6">
                   {cartItems.map((item) => (
@@ -241,13 +238,13 @@ const Checkout = () => {
                   {appliedVoucher ? (
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-green-600">
-                        Đã áp dụng voucher &ldquo;{appliedVoucher.code}&rdquo;
+                        {t('checkout.appliedVoucher', { code: appliedVoucher.code })}
                       </span>
                       <button
                         onClick={() => { setAppliedVoucher(null); setDiscountCode(""); }}
                         className="text-muted-foreground underline hover:no-underline text-xs"
                       >
-                        Xóa
+                        {t('checkout.removeVoucher')}
                       </button>
                     </div>
                   ) : !showDiscountInput ? (
@@ -255,7 +252,7 @@ const Checkout = () => {
                       onClick={() => setShowDiscountInput(true)}
                       className="text-sm text-foreground underline hover:no-underline transition-all"
                     >
-                      Mã giảm giá
+                      {t('checkout.voucherButton')}
                     </button>
                   ) : (
                     <div className="space-y-2">
@@ -264,14 +261,14 @@ const Checkout = () => {
                           type="text"
                           value={discountCode}
                           onChange={(e) => setDiscountCode(e.target.value)}
-                          placeholder="Nhập mã giảm giá"
+                          placeholder={t('checkout.voucherPlaceholder')}
                           className="flex-1 rounded-none"
                         />
                         <button
                           onClick={handleDiscountSubmit}
                           className="text-sm text-foreground underline hover:no-underline transition-all px-2"
                         >
-                          Áp dụng
+                          {t('checkout.applyVoucher')}
                         </button>
                       </div>
                       {voucherError && (
@@ -283,18 +280,18 @@ const Checkout = () => {
 
                 <div className="border-t border-muted-foreground/20 mt-4 pt-6 space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Tạm tính</span>
+                    <span className="text-muted-foreground">{t('checkout.subtotal')}</span>
                     <span className="text-foreground">{formatVND(subtotal)}</span>
                   </div>
                   {shipping > 0 && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Vận chuyển</span>
+                      <span className="text-muted-foreground">{t('checkout.shipping')}</span>
                       <span className="text-foreground">{formatVND(shipping)}</span>
                     </div>
                   )}
                   {discount > 0 && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Giảm giá</span>
+                      <span className="text-muted-foreground">{t('checkout.discount')}</span>
                       <span className="text-green-600">-{formatVND(discount)}</span>
                     </div>
                   )}
@@ -307,12 +304,12 @@ const Checkout = () => {
 
               {/* Customer Details Form */}
               <div className="bg-muted/20 p-8 rounded-none">
-                <h2 className="text-lg font-light text-foreground mb-6">Thông tin khách hàng</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.customerInfo')}</h2>
 
                 <div className="space-y-6">
                   <div>
                     <Label htmlFor="email" className="text-sm font-light text-foreground">
-                      Địa chỉ email *
+                      {t('checkout.emailRequired')}
                     </Label>
                     <Input
                       id="email"
@@ -320,14 +317,14 @@ const Checkout = () => {
                       value={customerDetails.email}
                       onChange={(e) => handleCustomerDetailsChange("email", e.target.value)}
                       className="mt-2 rounded-none"
-                      placeholder="Nhập email của bạn"
+                      placeholder={t('checkout.emailPlaceholder')}
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="firstName" className="text-sm font-light text-foreground">
-                        Họ *
+                        {t('checkout.firstNameRequired')}
                       </Label>
                       <Input
                         id="firstName"
@@ -335,12 +332,12 @@ const Checkout = () => {
                         value={customerDetails.firstName}
                         onChange={(e) => handleCustomerDetailsChange("firstName", e.target.value)}
                         className="mt-2 rounded-none"
-                        placeholder="Họ"
+                        placeholder={t('checkout.firstNamePlaceholder')}
                       />
                     </div>
                     <div>
                       <Label htmlFor="lastName" className="text-sm font-light text-foreground">
-                        Tên *
+                        {t('checkout.lastNameRequired')}
                       </Label>
                       <Input
                         id="lastName"
@@ -348,14 +345,14 @@ const Checkout = () => {
                         value={customerDetails.lastName}
                         onChange={(e) => handleCustomerDetailsChange("lastName", e.target.value)}
                         className="mt-2 rounded-none"
-                        placeholder="Tên"
+                        placeholder={t('checkout.lastNamePlaceholder')}
                       />
                     </div>
                   </div>
 
                   <div>
                     <Label htmlFor="phone" className="text-sm font-light text-foreground">
-                      Số điện thoại *
+                      {t('checkout.phoneRequired')}
                     </Label>
                     <Input
                       id="phone"
@@ -363,18 +360,18 @@ const Checkout = () => {
                       value={customerDetails.phone}
                       onChange={(e) => handleCustomerDetailsChange("phone", e.target.value)}
                       className="mt-2 rounded-none"
-                      placeholder="Nhập số điện thoại"
+                      placeholder={t('checkout.phonePlaceholder')}
                     />
                   </div>
 
                   {/* Shipping Address */}
                   <div className="border-t border-muted-foreground/20 pt-6 mt-8">
-                    <h3 className="text-base font-light text-foreground mb-4">Địa chỉ giao hàng</h3>
+                    <h3 className="text-base font-light text-foreground mb-4">{t('checkout.shippingAddress')}</h3>
 
                     <div className="space-y-4">
                       <div>
                         <Label htmlFor="shippingAddress" className="text-sm font-light text-foreground">
-                          Địa chỉ *
+                          {t('checkout.addressRequired')}
                         </Label>
                         <Input
                           id="shippingAddress"
@@ -382,14 +379,14 @@ const Checkout = () => {
                           value={shippingAddress.address}
                           onChange={(e) => handleShippingAddressChange("address", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Địa chỉ đường"
+                          placeholder={t('checkout.addressPlaceholder')}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="shippingCity" className="text-sm font-light text-foreground">
-                            Quận / Huyện *
+                            {t('checkout.districtRequired')}
                           </Label>
                           <Input
                             id="shippingCity"
@@ -397,12 +394,12 @@ const Checkout = () => {
                             value={shippingAddress.city}
                             onChange={(e) => handleShippingAddressChange("city", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Quận / Huyện"
+                            placeholder={t('checkout.districtPlaceholder')}
                           />
                         </div>
                         <div>
                           <Label htmlFor="shippingPostalCode" className="text-sm font-light text-foreground">
-                            Phường / Xã *
+                            {t('checkout.wardRequired')}
                           </Label>
                           <Input
                             id="shippingPostalCode"
@@ -410,14 +407,14 @@ const Checkout = () => {
                             value={shippingAddress.postalCode}
                             onChange={(e) => handleShippingAddressChange("postalCode", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Phường / Xã"
+                            placeholder={t('checkout.wardPlaceholder')}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="shippingCountry" className="text-sm font-light text-foreground">
-                          Tỉnh / Thành phố *
+                          {t('checkout.provinceRequired')}
                         </Label>
                         <Input
                           id="shippingCountry"
@@ -425,7 +422,7 @@ const Checkout = () => {
                           value={shippingAddress.country}
                           onChange={(e) => handleShippingAddressChange("country", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Tỉnh / Thành phố"
+                          placeholder={t('checkout.provincePlaceholder')}
                         />
                       </div>
                     </div>
@@ -443,18 +440,18 @@ const Checkout = () => {
                         htmlFor="separateBilling"
                         className="text-sm font-light text-foreground cursor-pointer"
                       >
-                        Địa chỉ thanh toán khác
+                        {t('checkout.differentBillingAddress')}
                       </Label>
                     </div>
                   </div>
 
                   {hasSeparateBilling && (
                     <div className="space-y-6 pt-4">
-                      <h3 className="text-base font-light text-foreground">Thông tin thanh toán</h3>
+                      <h3 className="text-base font-light text-foreground">{t('checkout.billingInfo')}</h3>
 
                       <div>
                         <Label htmlFor="billingEmail" className="text-sm font-light text-foreground">
-                          Địa chỉ email *
+                          {t('checkout.billingEmailRequired')}
                         </Label>
                         <Input
                           id="billingEmail"
@@ -462,14 +459,14 @@ const Checkout = () => {
                           value={billingDetails.email}
                           onChange={(e) => handleBillingDetailsChange("email", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Nhập email thanh toán"
+                          placeholder={t('checkout.billingEmailPlaceholder')}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="billingFirstName" className="text-sm font-light text-foreground">
-                            Họ *
+                            {t('checkout.firstNameRequired')}
                           </Label>
                           <Input
                             id="billingFirstName"
@@ -477,12 +474,12 @@ const Checkout = () => {
                             value={billingDetails.firstName}
                             onChange={(e) => handleBillingDetailsChange("firstName", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Họ"
+                            placeholder={t('checkout.firstNamePlaceholder')}
                           />
                         </div>
                         <div>
                           <Label htmlFor="billingLastName" className="text-sm font-light text-foreground">
-                            Tên *
+                            {t('checkout.lastNameRequired')}
                           </Label>
                           <Input
                             id="billingLastName"
@@ -490,14 +487,14 @@ const Checkout = () => {
                             value={billingDetails.lastName}
                             onChange={(e) => handleBillingDetailsChange("lastName", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Tên"
+                            placeholder={t('checkout.lastNamePlaceholder')}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="billingPhone" className="text-sm font-light text-foreground">
-                          Số điện thoại
+                          {t('checkout.billingPhoneLabel')}
                         </Label>
                         <Input
                           id="billingPhone"
@@ -505,13 +502,13 @@ const Checkout = () => {
                           value={billingDetails.phone}
                           onChange={(e) => handleBillingDetailsChange("phone", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Nhập số điện thoại thanh toán"
+                          placeholder={t('checkout.billingPhonePlaceholder')}
                         />
                       </div>
 
                       <div>
                         <Label htmlFor="billingAddress" className="text-sm font-light text-foreground">
-                          Địa chỉ *
+                          {t('checkout.billingAddressRequired')}
                         </Label>
                         <Input
                           id="billingAddress"
@@ -519,14 +516,14 @@ const Checkout = () => {
                           value={billingDetails.address}
                           onChange={(e) => handleBillingDetailsChange("address", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Địa chỉ đường"
+                          placeholder={t('checkout.addressPlaceholder')}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="billingCity" className="text-sm font-light text-foreground">
-                            Thành phố *
+                            {t('checkout.billingCityRequired')}
                           </Label>
                           <Input
                             id="billingCity"
@@ -534,12 +531,12 @@ const Checkout = () => {
                             value={billingDetails.city}
                             onChange={(e) => handleBillingDetailsChange("city", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Thành phố"
+                            placeholder={t('checkout.billingCityPlaceholder')}
                           />
                         </div>
                         <div>
                           <Label htmlFor="billingPostalCode" className="text-sm font-light text-foreground">
-                            Mã bưu điện *
+                            {t('checkout.billingPostcodeRequired')}
                           </Label>
                           <Input
                             id="billingPostalCode"
@@ -547,14 +544,14 @@ const Checkout = () => {
                             value={billingDetails.postalCode}
                             onChange={(e) => handleBillingDetailsChange("postalCode", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Mã bưu điện"
+                            placeholder={t('checkout.billingPostcodePlaceholder')}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="billingCountry" className="text-sm font-light text-foreground">
-                          Quốc gia *
+                          {t('checkout.billingCountryRequired')}
                         </Label>
                         <Input
                           id="billingCountry"
@@ -562,7 +559,7 @@ const Checkout = () => {
                           value={billingDetails.country}
                           onChange={(e) => handleBillingDetailsChange("country", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Quốc gia"
+                          placeholder={t('checkout.billingCountryPlaceholder')}
                         />
                       </div>
                     </div>
@@ -572,7 +569,7 @@ const Checkout = () => {
 
               {/* Shipping Options */}
               <div className="bg-muted/20 p-8 rounded-none">
-                <h2 className="text-lg font-light text-foreground mb-6">Phương thức vận chuyển</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.shippingMethod')}</h2>
 
                 <RadioGroup
                   value={shippingOption}
@@ -583,11 +580,11 @@ const Checkout = () => {
                     <div className="flex items-center space-x-3">
                       <RadioGroupItem value="standard" id="standard" />
                       <Label htmlFor="standard" className="font-light text-foreground">
-                        Giao hàng tiêu chuẩn
+                        {t('checkout.standardDelivery')}
                       </Label>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Miễn phí - 3-5 ngày làm việc
+                      {t('checkout.standardDeliveryDesc')}
                     </div>
                   </div>
 
@@ -595,11 +592,11 @@ const Checkout = () => {
                     <div className="flex items-center space-x-3">
                       <RadioGroupItem value="express" id="express" />
                       <Label htmlFor="express" className="font-light text-foreground">
-                        Giao hàng nhanh
+                        {t('checkout.expressDelivery')}
                       </Label>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {formatVND(30_000)} - 1-2 ngày làm việc
+                      {formatVND(30_000)} - {t('checkout.expressDays')}
                     </div>
                   </div>
 
@@ -607,11 +604,11 @@ const Checkout = () => {
                     <div className="flex items-center space-x-3">
                       <RadioGroupItem value="overnight" id="overnight" />
                       <Label htmlFor="overnight" className="font-light text-foreground">
-                        Giao hàng trong ngày
+                        {t('checkout.sameDayDelivery')}
                       </Label>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {formatVND(50_000)} - Ngày làm việc tiếp theo
+                      {formatVND(50_000)} - {t('checkout.sameDayDesc')}
                     </div>
                   </div>
                 </RadioGroup>
@@ -619,7 +616,7 @@ const Checkout = () => {
 
               {/* Payment Method */}
               <div className="bg-muted/20 p-8 rounded-none">
-                <h2 className="text-lg font-light text-foreground mb-6">Phương thức thanh toán</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.paymentMethod')}</h2>
 
                 {!paymentComplete ? (
                   <div className="space-y-6">
@@ -631,20 +628,20 @@ const Checkout = () => {
                       <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
                         <RadioGroupItem value="COD" id="cod" />
                         <Label htmlFor="cod" className="font-light text-foreground">
-                          Thanh toán khi nhận hàng (COD)
+                          {t('checkout.cod')}
                         </Label>
                       </div>
                       <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
                         <RadioGroupItem value="BANK_TRANSFER" id="bank" />
                         <Label htmlFor="bank" className="font-light text-foreground">
-                          Chuyển khoản ngân hàng
+                          {t('checkout.bankTransfer')}
                         </Label>
                       </div>
                       <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
                         <RadioGroupItem value="VNPAY" id="vnpay" />
                         <Label htmlFor="vnpay" className="font-light text-foreground flex items-center gap-2">
                           <CreditCard className="h-4 w-4" />
-                          VNPay
+                          {t('checkout.vnpay')}
                         </Label>
                       </div>
                     </RadioGroup>
@@ -652,23 +649,23 @@ const Checkout = () => {
                     {/* Order Total Summary */}
                     <div className="bg-muted/10 p-6 rounded-none border border-muted-foreground/20 space-y-3">
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Tạm tính</span>
+                        <span className="text-muted-foreground">{t('checkout.subtotal')}</span>
                         <span className="text-foreground">{formatVND(subtotal)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Vận chuyển</span>
+                        <span className="text-muted-foreground">{t('checkout.shipping')}</span>
                         <span className="text-foreground">
-                          {shipping === 0 ? "Miễn phí" : formatVND(shipping)}
+                          {shipping === 0 ? t('checkout.free') : formatVND(shipping)}
                         </span>
                       </div>
                       {discount > 0 && (
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Giảm giá</span>
+                          <span className="text-muted-foreground">{t('checkout.discount')}</span>
                           <span className="text-green-600">-{formatVND(discount)}</span>
                         </div>
                       )}
                       <div className="flex justify-between text-lg font-medium border-t border-muted-foreground/20 pt-3">
-                        <span className="text-foreground">Tổng cộng</span>
+                        <span className="text-foreground">{t('checkout.total')}</span>
                         <span className="text-foreground">{formatVND(total)}</span>
                       </div>
                     </div>
@@ -679,14 +676,14 @@ const Checkout = () => {
 
                     {!isAuthenticated && (
                       <p className="text-sm text-muted-foreground">
-                        Vui lòng{" "}
+                        {t('checkout.loginPromptPrefix')}{" "}
                         <button
-                          onClick={() => navigate(`/signin?redirect=${encodeURIComponent('/checkout')}`)}
+                          onClick={() => navigate(`/dang-nhap?redirect=${encodeURIComponent('/thanh-toan')}`)}
                           className="underline text-foreground hover:no-underline"
                         >
-                          đăng nhập
+                          {t('checkout.loginLink')}
                         </button>{" "}
-                        để hoàn tất đơn hàng.
+                        {t('checkout.loginPromptSuffix')}
                       </p>
                     )}
 
@@ -702,10 +699,10 @@ const Checkout = () => {
                       className="w-full rounded-none h-12 text-base"
                     >
                       {isProcessing
-                        ? "Đang xử lý..."
+                        ? t('checkout.processing')
                         : !isAuthenticated
-                          ? "Đăng nhập để hoàn tất đơn hàng"
-                          : `Hoàn tất đơn hàng - ${formatVND(total)}`}
+                          ? t('checkout.loginToComplete')
+                          : t('checkout.placeOrder', { amount: formatVND(total) })}
                     </Button>
                   </div>
                 ) : (
@@ -713,21 +710,21 @@ const Checkout = () => {
                     <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
                       <Check className="h-8 w-8 text-green-600" />
                     </div>
-                    <h3 className="text-xl font-light text-foreground mb-2">Đặt hàng thành công!</h3>
+                    <h3 className="text-xl font-light text-foreground mb-2">{t('checkout.successHeading')}</h3>
                     {orderCode && (
                       <p className="text-sm font-medium text-foreground mb-2">
-                        Mã đơn hàng: {orderCode}
+                        {t('checkout.orderCode', { code: orderCode })}
                       </p>
                     )}
                     <p className="text-muted-foreground mb-6">
-                      Cảm ơn bạn đã mua hàng. Xác nhận đơn hàng đã được gửi đến email của bạn.
+                      {t('checkout.successMessage')}
                     </p>
                     <Button
                       variant="outline"
-                      onClick={() => navigate("/account/orders")}
+                      onClick={() => navigate("/tai-khoan/don-hang")}
                       className="rounded-none"
                     >
-                      Xem đơn hàng của tôi
+                      {t('checkout.viewOrder')}
                     </Button>
                   </div>
                 )}

@@ -3,7 +3,7 @@ import Check from "lucide-react/dist/esm/icons/check";
 import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
 import MapPin from "lucide-react/dist/esm/icons/map-pin";
 import CreditCard from "lucide-react/dist/esm/icons/credit-card";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { Button } from "@/components/ui/button";
@@ -109,6 +109,7 @@ const DATE_FMT: Intl.DateTimeFormatOptions = {
 };
 
 export default function OrderConfirmation() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<Order | null>(null);
 
@@ -165,7 +166,7 @@ export default function OrderConfirmation() {
               Không tìm thấy đơn hàng
             </p>
             <Button variant="outline" className="rounded-none mt-6" asChild>
-              <Link to="/account/orders">Xem đơn hàng của tôi</Link>
+              <Link to="/tai-khoan/don-hang">Xem đơn hàng của tôi</Link>
             </Button>
           </div>
         ) : (
@@ -331,7 +332,7 @@ export default function OrderConfirmation() {
                 variant="outline"
                 size="lg"
                 className="rounded-none"
-                onClick={() => console.log("Navigate to /category/shop")}
+                onClick={() => navigate("/danh-muc/cua-hang")}
               >
                 Tiếp tục mua sắm
               </Button>
@@ -340,7 +341,7 @@ export default function OrderConfirmation() {
                 className="rounded-none hover:opacity-90 transition-opacity"
                 style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
                 onClick={() =>
-                  console.log(`Navigate to /account/orders/${order.id}`)
+                  navigate(`/tai-khoan/don-hang/${order.id}`)
                 }
               >
                 Xem chi tiết đơn hàng

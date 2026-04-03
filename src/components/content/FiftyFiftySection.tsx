@@ -14,7 +14,7 @@ const FiftyFiftySection = () => {
     >
       <div className="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-6">
         <div>
-          <Link to="/category/earrings" className="block group">
+          <Link to="/danh-muc/bong-tai" className="block group">
             <div className="w-full aspect-[4/5] md:aspect-square mb-3 overflow-hidden relative">
               <img
                 src={earringsCollection}
@@ -32,7 +32,7 @@ const FiftyFiftySection = () => {
               Những tác phẩm lấy cảm hứng từ thiên nhiên với chi tiết điêu khắc mềm mại
             </p>
             <Link
-              to="/category/earrings"
+              to="/danh-muc/bong-tai"
               className="inline-flex items-center gap-1 text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
             >
               <span>Khám Phá</span>
@@ -42,7 +42,7 @@ const FiftyFiftySection = () => {
         </div>
 
         <div>
-          <Link to="/category/bracelets" className="block group">
+          <Link to="/danh-muc/vong-tay" className="block group">
             <div className="w-full aspect-[4/5] md:aspect-square mb-3 overflow-hidden relative">
               <img
                 src={linkBracelet}
@@ -60,7 +60,7 @@ const FiftyFiftySection = () => {
               Những mắt xích tinh tế từ kim loại quý
             </p>
             <Link
-              to="/category/bracelets"
+              to="/danh-muc/vong-tay"
               className="inline-flex items-center gap-1 text-sm font-light text-foreground hover:text-foreground/70 transition-colors duration-200"
             >
               <span>Khám Phá</span>

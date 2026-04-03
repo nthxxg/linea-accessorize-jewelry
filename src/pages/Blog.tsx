@@ -174,7 +174,7 @@ function formatDate(iso: string) {
 
 function ArticleCard({ post }: { post: BlogPost }) {
   return (
-    <Link to={`/blog/${post.slug}`} className="group block">
+    <Link to={`/bai-viet/${post.slug}`} className="group block">
       <Card className="rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-shadow duration-300 h-full flex flex-col">
         <div className="aspect-video overflow-hidden">
           <img
@@ -259,7 +259,7 @@ export default function Blog() {
 
         {/* Featured article */}
         {(activeCategory === 'all' || activeCategory === featured.category) && (
-          <Link to={`/blog/${featured.slug}`} className="group block mb-12">
+          <Link to={`/bai-viet/${featured.slug}`} className="group block mb-12">
             <Card className="rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-shadow duration-300">
               <div className="flex flex-col md:flex-row">
                 <div className="md:w-3/5 aspect-video md:aspect-auto overflow-hidden">

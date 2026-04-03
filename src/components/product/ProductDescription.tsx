@@ -4,7 +4,7 @@ import ChevronUp from "lucide-react/dist/esm/icons/chevron-up";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
 import ReportReviewDialog from "./ReportReviewDialog";
-import { parseMaterials, getMaterialLabel } from "@/constants/materials";
+import { useMemo } from "react";
 import type { Product } from "@/types/api.types";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
@@ -31,6 +31,10 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isCareOpen, setIsCareOpen] = useState(false);
   const [isReviewsOpen, setIsReviewsOpen] = useState(false);
+
+  const productMaterials = product.materials ?? [];
+  const materialLabelMap = useMemo(() => new Map(productMaterials.map((m) => [m.value, m.label])), [productMaterials]);
+  const getMaterialLabel = (value: string) => materialLabelMap.get(value) ?? value;
 
   const reviews = product.reviews ?? [];
   const avgRating = reviews.length > 0
@@ -86,18 +90,12 @@ const ProductDescription = ({ product }: ProductDescriptionProps) => {
                 <span className="text-sm font-light text-foreground">{product.sku}</span>
               </div>
             )}
-            {product.material && (
+            {productMaterials.length > 0 && (
               <div className="flex justify-between">
                 <span className="text-sm font-light text-muted-foreground">Chất liệu</span>
                 <span className="text-sm font-light text-foreground">
-                  {parseMaterials(product.material).map(getMaterialLabel).join(" / ")}
+                  {productMaterials.map((m) => getMaterialLabel(m.value)).join(" / ")}
                 </span>
-              </div>
-            )}
-            {product.color && (
-              <div className="flex justify-between">
-                <span className="text-sm font-light text-muted-foreground">Màu sắc</span>
-                <span className="text-sm font-light text-foreground">{product.color}</span>
               </div>
             )}
             {product.weight && (

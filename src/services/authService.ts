@@ -88,4 +88,5 @@ export const authService = {
   async resendVerification(): Promise<void> {
     await apiClient.post('/auth/resend-verification');
   },
+
 };

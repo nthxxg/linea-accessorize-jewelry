@@ -48,7 +48,7 @@ export default function Wishlist() {
 
     // For variant products, navigate to product page for variant selection
     if (product.hasVariants) {
-      window.location.href = `/product/${product.slug}`;
+      window.location.href = `/san-pham/${product.slug}`;
       return;
     }
 
@@ -104,7 +104,7 @@ export default function Wishlist() {
               Hãy bắt đầu thêm những sản phẩm bạn yêu thích
             </p>
             <Button
-              onClick={() => navigate("/category/rings")}
+              onClick={() => navigate("/danh-muc/nhan")}
               className="mt-2 h-11 px-8 bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 rounded-none font-light"
             >
               Khám phá sản phẩm
@@ -123,7 +123,7 @@ export default function Wishlist() {
                   {/* Image */}
                   <div
                     className="relative aspect-square rounded-xl overflow-hidden bg-muted cursor-pointer"
-                    onClick={() => navigate(`/product/${product.slug}`)}
+                    onClick={() => navigate(`/san-pham/${product.slug}`)}
                   >
                     <img
                       src={imageUrl}
