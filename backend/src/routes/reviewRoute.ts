@@ -21,5 +21,9 @@ router.get('/', verifyToken, authorize('ADMIN', 'STAFF'), reviewController.admin
 router.post('/', verifyToken, validate(createReviewSchema), reviewController.create);
 router.put('/:id', verifyToken, validate(updateReviewSchema), reviewController.update);
 router.delete('/:id', verifyToken, reviewController.remove);
+router.post('/:id/report', verifyToken, reviewController.report);
+
+// Admin: dismiss reported review
+router.put('/:id/dismiss-report', verifyToken, authorize('ADMIN'), reviewController.dismissReport);
 
 export default router;

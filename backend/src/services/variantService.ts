@@ -222,44 +222,74 @@ export const generateVariants = async (
   const price = basePrice ?? Number(product.price);
   const skuBase = baseSku ?? product.sku ?? product.slug.toUpperCase().replace(/-/g, '');
 
+  // Build candidate SKUs and map them to their attribute combos
+  const candidateSkus: string[] = [];
+  const comboBySkuMap = new Map<string, Record<string, string>>();
+  for (const combo of combinations) {
+    const skuSuffix = Object.values(combo)
+      .map((v) => v.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase())
+      .join('-');
+    const sku = `${skuBase}-${skuSuffix}`;
+    candidateSkus.push(sku);
+    comboBySkuMap.set(sku, combo);
+  }
+
+  // Batch check existing SKUs OUTSIDE the transaction (1 query instead of N)
+  const existingVariants = await prisma.productVariant.findMany({
+    where: { sku: { in: candidateSkus } },
+    select: { sku: true },
+  });
+  const existingSkuSet = new Set(existingVariants.map((v) => v.sku));
+
+  // Filter to only new SKUs
+  const newSkus = candidateSkus.filter((sku) => !existingSkuSet.has(sku));
+  if (newSkus.length === 0) return [];
+
+  // Batch create inside a single transaction (~5 queries instead of ~146)
   return prisma.$transaction(async (tx) => {
-    const created = [];
+    // 1. Batch insert all variants at once
+    await tx.productVariant.createMany({
+      data: newSkus.map((sku) => ({
+        productId,
+        sku,
+        price: new Prisma.Decimal(price),
+        stockQuantity: 0,
+        isActive: true,
+      })),
+      skipDuplicates: true,
+    });
 
-    for (let i = 0; i < combinations.length; i++) {
-      const combo = combinations[i];
-      const skuSuffix = Object.values(combo)
-        .map((v) => v.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase())
-        .join('-');
-      const sku = `${skuBase}-${skuSuffix}`;
+    // 2. Fetch back the created variants to get their IDs
+    const createdVariants = await tx.productVariant.findMany({
+      where: { sku: { in: newSkus } },
+      select: { id: true, sku: true },
+    });
 
-      // Skip if SKU already exists
-      const exists = await tx.productVariant.findUnique({ where: { sku } });
-      if (exists) continue;
-
-      const variant = await tx.productVariant.create({
-        data: {
-          productId,
-          sku,
-          price: new Prisma.Decimal(price),
-          stockQuantity: 0,
-          isActive: true,
-          attributes: {
-            create: Object.entries(combo).map(([name, value]) => ({ name, value })),
-          },
-        },
-        include: { attributes: true },
-      });
-      created.push(variant);
+    // 3. Batch insert all variant attributes at once
+    const attributeData: Array<{ variantId: string; name: string; value: string }> = [];
+    for (const variant of createdVariants) {
+      const combo = comboBySkuMap.get(variant.sku);
+      if (!combo) continue;
+      for (const [name, value] of Object.entries(combo)) {
+        attributeData.push({ variantId: variant.id, name, value });
+      }
+    }
+    if (attributeData.length > 0) {
+      await tx.productVariantAttribute.createMany({ data: attributeData });
     }
 
-    if (created.length > 0) {
-      await tx.product.update({
-        where: { id: productId },
-        data: { hasVariants: true },
-      });
-      await rollupProductStock(tx, productId);
-    }
+    // 4. Update product flags + stock rollup
+    await tx.product.update({
+      where: { id: productId },
+      data: { hasVariants: true },
+    });
+    await rollupProductStock(tx, productId);
 
-    return created;
+    // 5. Return full variant data with attributes
+    return tx.productVariant.findMany({
+      where: { sku: { in: newSkus } },
+      include: { attributes: true },
+      orderBy: { createdAt: 'asc' },
+    });
   });
 };

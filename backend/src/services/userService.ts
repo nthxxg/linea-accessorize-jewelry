@@ -166,3 +166,60 @@ function parseSort(sort?: string): Prisma.UserOrderByWithRelationInput | undefin
   const dir = direction === 'desc' ? 'desc' : 'asc';
   return { [field]: dir } as Prisma.UserOrderByWithRelationInput;
 }
+
+// ─── Analytics ────────────────────────────────────────────────────────────────
+
+export const getUserAnalytics = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  });
+  if (!user) throw ApiError.notFound('User not found');
+
+  if (user.role === 'CUSTOMER') {
+    return getCustomerAnalytics(userId);
+  }
+  return getStaffAnalytics(userId);
+};
+
+async function getCustomerAnalytics(userId: string) {
+  const [orderStats, recentOrders, reviewCount] = await Promise.all([
+    prisma.order.aggregate({
+      where: { userId },
+      _count: { id: true },
+      _sum: { totalAmount: true },
+      _avg: { totalAmount: true },
+    }),
+    prisma.order.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: { id: true, orderCode: true, totalAmount: true, status: true, createdAt: true },
+    }),
+    prisma.review.count({ where: { userId } }),
+  ]);
+
+  return {
+    type: 'customer' as const,
+    totalOrders: orderStats._count.id,
+    totalSpending: orderStats._sum.totalAmount ?? 0,
+    averageOrderValue: orderStats._avg.totalAmount ?? 0,
+    reviewCount,
+    recentOrders,
+  };
+}
+
+async function getStaffAnalytics(userId: string) {
+  const [ordersProcessed, inventoryTxCount, grnCount] = await Promise.all([
+    prisma.orderStatusHistory.count({ where: { changedBy: userId } }),
+    prisma.inventoryTransaction.count({ where: { staffId: userId } }),
+    prisma.goodsReceiptNote.count({ where: { staffId: userId } }),
+  ]);
+
+  return {
+    type: 'staff' as const,
+    ordersProcessed,
+    inventoryTransactions: inventoryTxCount,
+    goodsReceiptNotes: grnCount,
+  };
+}

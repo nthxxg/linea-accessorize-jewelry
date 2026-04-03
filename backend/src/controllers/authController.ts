@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import type { User } from '@prisma/client';
 import prisma from '../config/database.js';
 import { hashPassword, comparePassword } from '../utils/hash.js';
 import {
@@ -23,7 +24,7 @@ const REFRESH_TOKEN_COOKIE_OPTIONS = {
   path: '/',
 };
 
-const serializeUser = (user: Record<string, any>) => {
+const serializeUser = (user: User) => {
   const { passwordHash, ...safeUser } = user;
   return safeUser;
 };
@@ -320,3 +321,4 @@ export const resendVerification = async (req: Request, res: Response, next: Next
     next(error);
   }
 };
+

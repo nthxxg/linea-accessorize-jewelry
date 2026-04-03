@@ -13,5 +13,7 @@ router.get('/orders-by-status', reportController.ordersByStatus);
 router.get('/products-by-status', reportController.productsByStatus);
 router.get('/products-by-category', reportController.productsByCategory);
 router.get('/top-selling', reportController.topSelling);
+router.get('/customer-analytics', reportController.customerAnalytics);
+router.get('/export', reportController.exportReport);
 
 export default router;

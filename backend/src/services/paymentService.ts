@@ -93,7 +93,11 @@ export const handleVNPayCallback = async (query: Record<string, string>) => {
   const hmac = crypto.createHmac('sha512', secretKey);
   const checkSum = hmac.update(Buffer.from(signData, 'utf-8')).digest('hex');
 
-  if (secureHash !== checkSum) {
+  // Use timing-safe comparison to prevent timing attacks
+  if (
+    secureHash.length !== checkSum.length ||
+    !crypto.timingSafeEqual(Buffer.from(secureHash, 'hex'), Buffer.from(checkSum, 'hex'))
+  ) {
     return { RspCode: '97', Message: 'Invalid signature' };
   }
 
@@ -146,6 +150,99 @@ export const handleVNPayCallback = async (query: Record<string, string>) => {
   });
 
   return { RspCode: '00', Message: 'Confirm' };
+};
+
+/**
+ * Admin: Manually mark a bank transfer or COD payment as paid.
+ */
+export const manualPaymentUpdate = async (
+  orderId: string,
+  staffId: string,
+  data: { status: 'PAID' | 'FAILED'; note?: string },
+) => {
+  const payment = await prisma.payment.findUnique({
+    where: { orderId },
+    include: { order: true },
+  });
+  if (!payment) throw ApiError.notFound('Payment not found');
+  if (payment.status === 'PAID') throw ApiError.badRequest('Payment already marked as paid');
+
+  return prisma.$transaction(async (tx) => {
+    await tx.payment.update({
+      where: { orderId },
+      data: {
+        status: data.status,
+        paidAt: data.status === 'PAID' ? new Date() : undefined,
+      },
+    });
+
+    if (data.status === 'PAID' && payment.order.status === 'PENDING') {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: 'CONFIRMED',
+          statusHistory: {
+            create: {
+              fromStatus: payment.order.status,
+              toStatus: 'CONFIRMED',
+              note: data.note || 'Manual payment confirmation',
+              changedBy: staffId,
+            },
+          },
+        },
+      });
+    }
+
+    return { success: true };
+  });
+};
+
+/**
+ * Admin: Get payment reconciliation data.
+ * Lists orders with payment status mismatches or pending payments.
+ */
+export const getReconciliation = async (query: { dateFrom?: string; dateTo?: string }) => {
+  const where: Record<string, unknown> = {};
+  if (query.dateFrom || query.dateTo) {
+    where.createdAt = {};
+    if (query.dateFrom) (where.createdAt as Record<string, Date>).gte = new Date(query.dateFrom);
+    if (query.dateTo) (where.createdAt as Record<string, Date>).lte = new Date(query.dateTo + 'T23:59:59.999Z');
+  }
+
+  const payments = await prisma.payment.findMany({
+    where,
+    include: {
+      order: {
+        select: {
+          id: true,
+          orderCode: true,
+          totalAmount: true,
+          status: true,
+          recipientName: true,
+          createdAt: true,
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  return payments.map((p) => ({
+    paymentId: p.id,
+    orderId: p.orderId,
+    orderCode: p.order.orderCode,
+    recipientName: p.order.recipientName,
+    amount: p.amount,
+    method: p.method,
+    paymentStatus: p.status,
+    orderStatus: p.order.status,
+    transactionId: p.transactionId,
+    paidAt: p.paidAt,
+    createdAt: p.createdAt,
+    // Flag mismatches
+    hasMismatch: (p.order.status === 'DELIVERED' && p.status !== 'PAID') ||
+                 (p.status === 'PAID' && p.order.status === 'CANCELLED'),
+  }));
 };
 
 function formatVNPayDate(date: Date): string {

@@ -3,6 +3,7 @@ import { validate } from '../middlewares/validate.js';
 import { verifyToken } from '../middlewares/auth.js';
 import { authorize } from '../middlewares/authorize.js';
 import * as orderController from '../controllers/orderController.js';
+import * as returnController from '../controllers/returnController.js';
 import { createOrderSchema, updateOrderStatusSchema } from '../validations/orderValidation.js';
 
 const router = Router();
@@ -12,6 +13,7 @@ router.post('/', verifyToken, validate(createOrderSchema), orderController.creat
 router.get('/me', verifyToken, orderController.getMyOrders);
 router.get('/me/:id', verifyToken, orderController.getMyOrderDetail);
 router.put('/me/:id/cancel', verifyToken, orderController.cancelMyOrder);
+router.post('/me/:id/return', verifyToken, returnController.createReturnRequest);
 
 // Admin/Staff routes
 router.get('/', verifyToken, authorize('ADMIN', 'STAFF'), orderController.adminList);

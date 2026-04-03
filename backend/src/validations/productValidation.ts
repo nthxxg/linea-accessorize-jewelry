@@ -23,8 +23,6 @@ export const createProductSchema = z.object({
     stockQuantity: z.number().int().min(0).optional(),
     minStockLevel: z.number().int().min(0).optional(),
     weight: z.number().positive().optional().nullable(),
-    color: z.string().optional(),
-    material: z.string().optional(),
     status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']).optional(),
     isFeatured: z.boolean().optional(),
     hasVariants: z.boolean().optional(),
@@ -52,8 +50,6 @@ export const updateProductSchema = z.object({
     stockQuantity: z.number().int().min(0).optional(),
     minStockLevel: z.number().int().min(0).optional(),
     weight: z.number().positive().optional().nullable(),
-    color: z.string().optional(),
-    material: z.string().optional(),
     status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']).optional(),
     isFeatured: z.boolean().optional(),
     hasVariants: z.boolean().optional(),
@@ -98,18 +94,20 @@ export const createProductMultipartSchema = z.object({
     (v) => (v === '' || v === undefined || v === null ? undefined : v),
     z.coerce.number().positive().optional(),
   ),
-  color: z.string().optional(),
-  material: z.string().optional(),
   status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']).optional(),
   isFeatured: booleanFromString.optional(),
   hasVariants: booleanFromString.optional(),
   metaTitle: z.string().max(70).optional(),
   metaDescription: z.string().max(160).optional(),
   existingImages: z.string().optional(), // JSON string of ProductImageInput[]
+  materials: z.string().optional(),     // JSON string of MaterialInput[]
+  sizes: z.string().optional(),         // JSON string of SizeInput[]
 });
 
 export const updateProductMultipartSchema = createProductMultipartSchema.partial().extend({
   existingImages: z.string().optional(),
+  materials: z.string().optional(),
+  sizes: z.string().optional(),
 });
 
 export const bulkStatusSchema = z.object({
@@ -132,7 +130,5 @@ export const listProductsSchema = z.object({
     status: z.string().optional(),
     isFeatured: z.string().optional(),
     excludeId: z.string().optional(),
-    material: z.string().optional(),
-    color: z.string().optional(),
   }),
 });

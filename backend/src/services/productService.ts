@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { deleteCloudinaryImage } from '../middlewares/upload.js';
 import { Prisma, ProductStatus } from '@prisma/client';
+import { rollupProductStock } from './variantService.js';
 
 // ── Valid status transitions ────────────────────────────────
 const VALID_TRANSITIONS: Record<ProductStatus, ProductStatus[]> = {
@@ -25,11 +26,17 @@ function validateStatusTransition(
       `Cannot transition from ${current} to ${next}`,
     );
   }
-  // Staff cannot go DRAFT→ACTIVE directly (must go through approval)
-  if (userRole === 'STAFF' && current === 'DRAFT' && next === 'ACTIVE') {
-    throw ApiError.badRequest(
-      'Staff must submit for approval before activating a product',
-    );
+  if (userRole === 'STAFF') {
+    // Staff cannot publish products (any transition to ACTIVE requires admin)
+    if (next === 'ACTIVE') {
+      throw ApiError.badRequest('Only admins can publish products');
+    }
+    // Staff cannot reject from approval queue (admin review action)
+    if (current === 'PENDING_APPROVAL' && next === 'DRAFT') {
+      throw ApiError.badRequest(
+        'Only admins can reject products from approval',
+      );
+    }
   }
 }
 
@@ -38,6 +45,19 @@ interface ImageInput {
   publicId?: string;
   altText?: string;
   isPrimary?: boolean;
+  displayOrder?: number;
+}
+
+interface MaterialInput {
+  value: string;
+  label: string;
+  colorHex?: string | null;
+  displayOrder?: number;
+}
+
+interface SizeInput {
+  value: string;
+  unit?: string;
   displayOrder?: number;
 }
 
@@ -55,25 +75,27 @@ export const createProduct = async (data: {
   stockQuantity?: number;
   minStockLevel?: number;
   weight?: number | null;
-  color?: string;
-  material?: string;
   status?: ProductStatus;
   isFeatured?: boolean;
   metaTitle?: string;
   metaDescription?: string;
   images?: ImageInput[];
+  materials?: MaterialInput[];
+  sizes?: SizeInput[];
 }) => {
-  const [existing, category, skuExists] = await Promise.all([
+  const [existing, category, skuExists, nameExists] = await Promise.all([
     prisma.product.findUnique({ where: { slug: data.slug } }),
     prisma.category.findUnique({ where: { id: data.categoryId } }),
     data.sku ? prisma.product.findUnique({ where: { sku: data.sku } }) : null,
+    prisma.product.findFirst({ where: { name: { equals: data.name, mode: 'insensitive' } } }),
   ]);
 
+  if (nameExists) throw ApiError.badRequest('Tên sản phẩm đã tồn tại');
   if (existing) throw ApiError.badRequest('Product slug already exists');
   if (!category) throw ApiError.badRequest('Category not found');
   if (data.sku && skuExists) throw ApiError.badRequest('SKU already exists');
 
-  const { images, ...productData } = data;
+  const { images, materials, sizes, ...productData } = data;
 
   return prisma.product.create({
     data: {
@@ -85,8 +107,14 @@ export const createProduct = async (data: {
       images: images?.length
         ? { create: images }
         : undefined,
+      materials: materials?.length
+        ? { create: materials }
+        : undefined,
+      sizes: sizes?.length
+        ? { create: sizes }
+        : undefined,
     },
-    include: { images: true, category: true },
+    include: { images: true, category: true, materials: { orderBy: { displayOrder: 'asc' } }, sizes: { orderBy: { displayOrder: 'asc' } } },
   });
 };
 
@@ -106,8 +134,6 @@ export const updateProduct = async (
     stockQuantity?: number;
     minStockLevel?: number;
     weight?: number | null;
-    color?: string;
-    material?: string;
     status?: ProductStatus;
     isFeatured?: boolean;
     metaTitle?: string;
@@ -122,6 +148,13 @@ export const updateProduct = async (
   // Validate status transition
   if (data.status && data.status !== product.status) {
     validateStatusTransition(product.status, data.status, userRole);
+  }
+
+  if (data.name && data.name !== product.name) {
+    const nameExists = await prisma.product.findFirst({
+      where: { name: { equals: data.name, mode: 'insensitive' }, id: { not: id } },
+    });
+    if (nameExists) throw ApiError.badRequest('Tên sản phẩm đã tồn tại');
   }
 
   if (data.slug && data.slug !== product.slug) {
@@ -150,6 +183,13 @@ export const updateProduct = async (
     }),
   };
 
+  // For variant products, stockQuantity is derived from rollup — never from the request
+  if (product.hasVariants) {
+    delete (updateData as any).stockQuantity;
+  }
+
+  const productInclude = { images: true, category: true, materials: { orderBy: { displayOrder: 'asc' } }, sizes: { orderBy: { displayOrder: 'asc' } } } as const;
+
   // Replace images in a transaction if provided
   if (images) {
     return prisma.$transaction(async (tx) => {
@@ -169,8 +209,12 @@ export const updateProduct = async (
       const updated = await tx.product.update({
         where: { id },
         data: updateData,
-        include: { images: true, category: true },
+        include: productInclude,
       });
+
+      if (product.hasVariants) {
+        await rollupProductStock(tx, id);
+      }
 
       // Only delete images from Cloudinary that are not being retained
       const newPublicIds = new Set(
@@ -185,10 +229,22 @@ export const updateProduct = async (
     });
   }
 
+  if (product.hasVariants) {
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.product.update({
+        where: { id },
+        data: updateData,
+        include: productInclude,
+      });
+      await rollupProductStock(tx, id);
+      return updated;
+    });
+  }
+
   return prisma.product.update({
     where: { id },
     data: updateData,
-    include: { images: true, category: true },
+    include: productInclude,
   });
 };
 
@@ -223,10 +279,15 @@ export const deleteProduct = async (id: string) => {
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product) throw ApiError.notFound('Product not found');
 
-  // Soft delete
+  // Soft delete — append suffix to free unique slug/sku for reuse
+  const suffix = `_deleted_${Date.now()}`;
   return prisma.product.update({
     where: { id },
-    data: { status: 'DELETED' },
+    data: {
+      status: 'DELETED',
+      slug: `${product.slug}${suffix}`,
+      sku: product.sku ? `${product.sku}${suffix}` : null,
+    },
   });
 };
 
@@ -236,6 +297,8 @@ export const getProductById = async (id: string) => {
     include: {
       images: { orderBy: { displayOrder: 'asc' } },
       category: true,
+      materials: { orderBy: { displayOrder: 'asc' } },
+      sizes: { orderBy: { displayOrder: 'asc' } },
       variants: { include: { attributes: true }, orderBy: { createdAt: 'asc' } },
     },
   });
@@ -249,6 +312,8 @@ export const getProductBySlug = async (slug: string) => {
     include: {
       images: { orderBy: { displayOrder: 'asc' } },
       category: true,
+      materials: { orderBy: { displayOrder: 'asc' } },
+      sizes: { orderBy: { displayOrder: 'asc' } },
       reviews: { select: { rating: true } },
       variants: {
         where: { isActive: true },
@@ -314,8 +379,6 @@ export const listProducts = async (query: {
   status?: string;
   isFeatured?: string;
   excludeId?: string;
-  material?: string;
-  color?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -351,9 +414,6 @@ export const listProducts = async (query: {
   if (query.isFeatured === 'true') where.isFeatured = true;
 
   if (query.excludeId) where.id = { not: query.excludeId };
-
-  if (query.material) where.material = { equals: query.material, mode: 'insensitive' };
-  if (query.color) where.color = { equals: query.color, mode: 'insensitive' };
 
   const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
 
@@ -411,6 +471,30 @@ const SORT_ALIASES: Record<string, Prisma.ProductOrderByWithRelationInput> = {
   discount:     { discountPrice: 'asc' },
   name_asc:     { name: 'asc' },
   name_desc:    { name: 'desc' },
+};
+
+// ─── Autocomplete ──────────────────────────────────────────────────────────
+
+export const autocomplete = async (q: string, limit = 5) => {
+  if (!q || q.length < 2) return [];
+  return prisma.product.findMany({
+    where: {
+      status: 'ACTIVE',
+      OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        { sku: { contains: q, mode: 'insensitive' } },
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      images: { take: 1, orderBy: { displayOrder: 'asc' }, select: { url: true } },
+    },
+    take: limit,
+    orderBy: { name: 'asc' },
+  });
 };
 
 function parseSort(sort?: string, order?: string): Prisma.ProductOrderByWithRelationInput | undefined {

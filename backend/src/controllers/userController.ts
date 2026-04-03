@@ -90,3 +90,12 @@ export const adminList = async (req: Request, res: Response, next: NextFunction)
     next(error);
   }
 };
+
+export const getUserAnalytics = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await userService.getUserAnalytics(req.params.id);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};

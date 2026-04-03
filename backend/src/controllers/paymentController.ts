@@ -24,3 +24,22 @@ export const vnpayCallback = async (req: Request, res: Response, next: NextFunct
     next(error);
   }
 };
+
+export const manualPaymentUpdate = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const staffId = req.user!.userId;
+    const result = await paymentService.manualPaymentUpdate(req.params.orderId, staffId, req.body);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const reconciliation = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await paymentService.getReconciliation(req.query as Record<string, string>);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};

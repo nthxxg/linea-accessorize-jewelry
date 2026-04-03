@@ -3,6 +3,12 @@ import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { generateOrderCode } from '../utils/orderCode.js';
 import { Prisma, OrderStatus, PaymentMethod } from '@prisma/client';
+import {
+  sendOrderConfirmationEmail,
+  sendShippingNotificationEmail,
+  sendDeliveryConfirmationEmail,
+  sendOrderCancellationEmail,
+} from './emailService.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -19,7 +25,7 @@ interface CreateOrderInput {
 }
 
 export const createOrder = async (userId: string, input: CreateOrderInput) => {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // 1. Validate products and stock
     const products = await Promise.all(
       input.items.map(async (item) => {
@@ -225,6 +231,14 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
 
     return order;
   });
+
+  // Send order confirmation email (fire-and-forget, outside transaction)
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (user?.email) {
+    sendOrderConfirmationEmail(user.email, result).catch(() => {});
+  }
+
+  return result;
 };
 
 export const getMyOrders = async (
@@ -272,14 +286,21 @@ export const getMyOrderDetail = async (userId: string, orderId: string) => {
 export const cancelMyOrder = async (userId: string, orderId: string) => {
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId },
-    include: { items: true },
+    include: { items: true, user: { select: { email: true } } },
   });
   if (!order) throw ApiError.notFound('Order not found');
   if (order.status !== 'PENDING') {
     throw ApiError.badRequest('Only pending orders can be cancelled');
   }
 
-  return cancelOrderTransaction(order, userId);
+  const result = await cancelOrderTransaction(order, userId);
+
+  // Send cancellation email
+  if (order.user?.email) {
+    sendOrderCancellationEmail(order.user.email, order).catch(() => {});
+  }
+
+  return result;
 };
 
 export const adminListOrders = async (query: {
@@ -356,7 +377,7 @@ export const adminUpdateOrderStatus = async (
 ) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { items: true },
+    include: { items: true, user: { select: { email: true } } },
   });
   if (!order) throw ApiError.notFound('Order not found');
 
@@ -365,7 +386,7 @@ export const adminUpdateOrderStatus = async (
     throw ApiError.badRequest(`Cannot transition from ${order.status} to ${data.status}`);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updateData: Prisma.OrderUpdateInput = {
       status: data.status,
       statusHistory: {
@@ -394,19 +415,39 @@ export const adminUpdateOrderStatus = async (
       include: { items: true, payment: true, statusHistory: { orderBy: { createdAt: 'asc' } } },
     });
   });
+
+  // Send status-specific email notifications (fire-and-forget)
+  const email = order.user?.email;
+  if (email) {
+    const orderData = { ...order, trackingNumber: data.trackingNumber || order.trackingNumber };
+    if (data.status === 'SHIPPING') {
+      sendShippingNotificationEmail(email, orderData).catch(() => {});
+    } else if (data.status === 'DELIVERED') {
+      sendDeliveryConfirmationEmail(email, orderData).catch(() => {});
+    }
+  }
+
+  return result;
 };
 
 export const adminCancelOrder = async (orderId: string, staffId: string) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { items: true },
+    include: { items: true, user: { select: { email: true } } },
   });
   if (!order) throw ApiError.notFound('Order not found');
   if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
     throw ApiError.badRequest('Can only cancel pending or confirmed orders');
   }
 
-  return cancelOrderTransaction(order, staffId);
+  const result = await cancelOrderTransaction(order, staffId);
+
+  // Send cancellation email
+  if (order.user?.email) {
+    sendOrderCancellationEmail(order.user.email, order).catch(() => {});
+  }
+
+  return result;
 };
 
 // Shared cancel logic: restore stock, update status

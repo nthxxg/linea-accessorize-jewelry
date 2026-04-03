@@ -22,12 +22,22 @@ export const create = async (req: Request, res: Response, next: NextFunction) =>
       throw ApiError.badRequest(message);
     }
 
-    const { existingImages: existingImagesJson, ...productData } = parsed.data;
+    const { existingImages: existingImagesJson, materials: materialsJson, sizes: sizesJson, ...productData } = parsed.data;
 
     // 2. Parse existing images (for duplicates that retain prior images)
     let existingImages: ImageInput[] = [];
     if (existingImagesJson) {
       try { existingImages = JSON.parse(existingImagesJson); } catch { /* ignore */ }
+    }
+
+    // 2b. Parse inline materials/sizes
+    let materials: { value: string; label: string; colorHex?: string | null; displayOrder?: number }[] | undefined;
+    let sizes: { value: string; unit?: string; displayOrder?: number }[] | undefined;
+    if (materialsJson) {
+      try { materials = JSON.parse(materialsJson); } catch { /* ignore */ }
+    }
+    if (sizesJson) {
+      try { sizes = JSON.parse(sizesJson); } catch { /* ignore */ }
     }
 
     // 3. Upload new files to Cloudinary
@@ -72,6 +82,8 @@ export const create = async (req: Request, res: Response, next: NextFunction) =>
       const product = await productService.createProduct({
         ...productData,
         images: images.length > 0 ? images : undefined,
+        materials,
+        sizes,
       });
       res.status(201).json({ success: true, data: product });
     } catch (dbError) {
@@ -269,6 +281,17 @@ export const deleteProductImage = async (req: Request, res: Response, next: Next
 
     await deleteCloudinaryImage(publicId);
     return res.json({ success: true, message: 'Image deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const autocomplete = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = (req.query.q as string) || '';
+    const limit = Math.min(Number(req.query.limit) || 5, 10);
+    const data = await productService.autocomplete(q, limit);
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

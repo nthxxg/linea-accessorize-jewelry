@@ -34,6 +34,7 @@ router.put('/me/addresses/:id/default', verifyToken, addressController.setDefaul
 
 // ─── Admin ──────────────────────────────────────────────
 router.get('/', verifyToken, authorize('ADMIN'), validate(listUsersSchema), userController.adminList);
+router.get('/:id/analytics', verifyToken, authorize('ADMIN'), userController.getUserAnalytics);
 router.get('/:id', verifyToken, authorize('ADMIN'), userController.adminGetById);
 router.post('/', verifyToken, authorize('ADMIN'), validate(adminCreateUserSchema), userController.adminCreate);
 router.put('/:id', verifyToken, authorize('ADMIN'), validate(adminUpdateUserSchema), userController.adminUpdate);

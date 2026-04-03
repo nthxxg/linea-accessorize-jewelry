@@ -10,6 +10,7 @@ import variantRoutes from './variantRoute.js';
 const router = Router();
 
 // Public routes
+router.get('/autocomplete', productController.autocomplete);
 router.get('/', validate(listProductsSchema), productController.list);
 router.get('/slug/:slug', productController.getBySlug);
 router.get('/related/:slug', productController.getRelated);
