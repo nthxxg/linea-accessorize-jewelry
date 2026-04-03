@@ -24,6 +24,13 @@ import bannerRoutes from './routes/bannerRoute.js';
 import systemSettingRoutes from './routes/systemSettingRoute.js';
 import supplierRoutes from './routes/supplierRoute.js';
 import auditLogRoutes from './routes/auditLogRoute.js';
+import emailTemplateRoutes from './routes/emailTemplateRoute.js';
+import returnRoutes from './routes/returnRoute.js';
+import grnRoutes from './routes/grnRoute.js';
+import blogRoutes from './routes/blogRoute.js';
+import materialRoutes from './routes/materialRoute.js';
+import sizeRoutes from './routes/sizeRoute.js';
+import { auditLogger } from './middlewares/auditLogger.js';
 import { v2 as cloudinary } from 'cloudinary';
 
 cloudinary.config({
@@ -59,6 +66,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// --- Audit Logger (logs POST/PUT/PATCH/DELETE on all API routes) ---
+app.use(auditLogger);
+
 // --- Routes ---
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -78,6 +88,12 @@ app.use('/api/banners', bannerRoutes);
 app.use('/api/settings', systemSettingRoutes);
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
+app.use('/api/email-templates', emailTemplateRoutes);
+app.use('/api/returns', returnRoutes);
+app.use('/api/grn', grnRoutes);
+app.use('/api/blog', blogRoutes);
+app.use('/api/materials', materialRoutes);
+app.use('/api/sizes', sizeRoutes);
 
 // --- Global Error Handler (must be registered LAST) ---
 // Express v5: automatically catches errors thrown in async route handlers

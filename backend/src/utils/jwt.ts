@@ -28,7 +28,7 @@ export interface JwtPayload {
  */
 export const generateAccessToken = (payload: JwtPayload): string => {
   const options: SignOptions = {
-    expiresIn: env.JWT_EXPIRES_IN as any,
+    expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn'],
   };
   return jwt.sign(payload, env.JWT_SECRET, options);
 };
@@ -39,7 +39,7 @@ export const generateAccessToken = (payload: JwtPayload): string => {
  */
 export const generateRefreshToken = (payload: JwtPayload): string => {
   const options: SignOptions = {
-    expiresIn: env.JWT_REFRESH_EXPIRES_IN as any,
+    expiresIn: env.JWT_REFRESH_EXPIRES_IN as SignOptions['expiresIn'],
   };
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, options);
 };
