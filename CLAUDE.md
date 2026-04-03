@@ -38,6 +38,63 @@ npm run preview    # Preview production build
 
 **Backend:** Express + Prisma in `backend/`. Deployed separately. Schema in `backend/prisma/schema.prisma`.
 
+## New Module Workflow
+
+**MANDATORY:** When the user requests a **new module** to be implemented in this project, Claude MUST follow this workflow before writing any implementation code. The user is a student working on a capstone project for the first time, so all explanations must be clear, detailed, and beginner-friendly — avoid jargon without explanation, and include concrete examples wherever possible.
+
+**EXCEPTION — Minor tasks do NOT require a workflow document.** Small, low-complexity tasks can be implemented directly without creating a `.md` file. Examples of minor tasks:
+- Styling changes (Tailwind CSS adjustments, spacing, colors, responsive tweaks)
+- Route adjustments (adding/renaming a route in `App.tsx`)
+- UI fixes (button text, label changes, icon swaps)
+- Adding `maxLength`, validation counters, or similar small UX improvements
+- Bug fixes with a clear, isolated scope
+
+**Rule of thumb:** If the task doesn't introduce new business logic, new database models, or new API endpoints, skip the workflow document and implement directly.
+
+### Step 1 — Deep Codebase Scan
+Perform a thorough scan across the entire stack (frontend, backend, database schema) to understand the current architecture, existing modules, data models, and inter-module dependencies.
+
+### Step 2 — Create a Workflow Document
+Before any implementation, generate a `.md` file in `docs/` that documents the proposed module workflow. The document must be written in a way that a student with limited system design experience can fully understand. It must cover:
+
+1. **How the workflow operates** — Describe the full flow step by step: what the user sees and does on the screen, what API calls are made, what happens in the backend, and how data is stored/updated in the database. Use numbered steps and include illustrative examples.
+
+   *Example format:*
+   > **Ví dụ: Module "Đơn hàng" (Order)**
+   > 1. Khách hàng nhấn "Đặt hàng" trên trang Checkout
+   > 2. Frontend gửi POST `/api/orders` với thông tin giỏ hàng + địa chỉ giao
+   > 3. Backend nhận request → kiểm tra tồn kho từng sản phẩm → nếu đủ hàng, tạo bản ghi Order với trạng thái `PENDING` trong database
+   > 4. Backend trừ số lượng tồn kho (stockQuantity) của từng sản phẩm
+   > 5. Backend gửi email xác nhận đơn hàng cho khách
+   > 6. Frontend chuyển hướng sang trang "Đặt hàng thành công"
+
+2. **Why this approach, and pros/cons** — Explain the reasoning behind the chosen design in plain language. Compare it against how real-world e-commerce systems (like Shopee, Tiki, or Shopify) handle the same concern. List concrete pros and cons so the user can evaluate.
+
+   *Example format:*
+   > **Tại sao chọn cách này?**
+   > - Trừ tồn kho ngay khi đặt hàng (không đợi thanh toán) — giống cách Shopee hoạt động
+   > - **Ưu điểm:** Đơn giản, tránh trường hợp 2 khách đặt cùng 1 sản phẩm cuối cùng
+   > - **Nhược điểm:** Nếu khách đặt nhưng không thanh toán, tồn kho bị "khoá" → cần có cơ chế tự động huỷ đơn sau X phút (hiện tại chưa có)
+   > - **So sánh thực tế:** Tiki giữ hàng 30 phút rồi tự huỷ. Shopify để tuỳ chọn merchant cấu hình
+
+3. **Trade-offs and cross-module impact** — Identify potential logical errors or side effects that could affect other existing modules. List every module that this new module references or depends on. Clearly flag whether those modules need supplemental changes after implementation. Use a checklist format so nothing is missed.
+
+   *Example format:*
+   > **Module liên quan và ảnh hưởng:**
+   > - [ ] **Product (Sản phẩm):** Cần trừ `stockQuantity` khi đặt hàng → nếu huỷ đơn phải hoàn lại tồn kho. Hiện tại chưa có logic hoàn tồn kho khi huỷ.
+   > - [ ] **Payment (Thanh toán):** Đơn hàng tạo với trạng thái `PENDING` → module Payment cần cập nhật thành `PAID` khi thanh toán thành công. Nếu module Payment chưa tồn tại, đơn hàng sẽ mãi ở trạng thái `PENDING`.
+   > - [ ] **Email (Thông báo):** Cần gửi email xác nhận → module Email phải có template `order-confirmation`. Nếu chưa có, phải tạo thêm.
+   > - **Rủi ro logic:** Nếu 2 request đặt hàng cùng lúc cho sản phẩm chỉ còn 1, có thể xảy ra race condition → cần dùng database transaction.
+
+### Step 3 — User Review
+Present the workflow document to the user and **wait for explicit approval** before proceeding with implementation. Do not begin coding until the user has reviewed and confirmed. If the user has questions or wants changes, update the document accordingly.
+
+### Why This Rule Exists
+Claude's code generation can deviate from actual business logic if it doesn't first align with the user on the intended workflow. This is especially important for a student capstone project where understanding the "why" behind each design decision is just as valuable as the code itself. This process ensures:
+- The user fully understands what will be built and why
+- Misalignments with real business logic are caught early, before code is written
+- Cross-module side effects are identified upfront, not discovered as bugs later
+
 ## React Performance Rules
 
 Source: Vercel React Best Practices skill (`.agents/skills/vercel-react-best-practices`). Applied and adapted for this Vite SPA (no Next.js/RSC).

@@ -1608,131 +1608,873 @@ Build a dedicated e-commerce system for women's jewelry accessories with the fol
 
 ---
 
+## 3.5 Analysis Class Diagram
+
+This section defines the **16 business-domain classes** at the analysis level, describing the key attributes, methods, and relationships needed for the UML Analysis Class Diagram (Hình 3.5 in the report).
+
+> **Note:** Infrastructure/technical classes (RefreshToken, AuditLog, SystemSetting, etc.) are excluded from the analysis class diagram. They appear only in the design-level ER model (Section 4.1).
+
+---
+
+### 3.5.1 Class Definitions
+
+#### 1. NguoiDung (User)
+**Attributes:**
+- maNguoiDung: String (PK)
+- email: String (UNIQUE)
+- tenDangNhap: String (UNIQUE)
+- matKhauHash: String
+- ho: String
+- ten: String
+- soDienThoai: String
+- vaiTro: VaiTro {KHACH_HANG, NHAN_VIEN, GIAM_DOC}
+- trangThai: Boolean
+
+**Methods:**
+- dangKy()
+- dangNhap()
+- capNhatThongTin()
+- doiMatKhau()
+
+---
+
+#### 2. DanhMuc (Category)
+**Attributes:**
+- maDanhMuc: String (PK)
+- tenDanhMuc: String
+- slug: String (UNIQUE)
+- moTa: String
+- hinhAnh: String
+- maDanhMucCha: String (FK, nullable)
+- thuTuHienThi: Int
+- trangThai: Boolean
+
+**Methods:**
+- themDanhMuc()
+- suaDanhMuc()
+- xoaDanhMuc()
+- layDanhSachCon()
+
+---
+
+#### 3. ChatLieu (Material)
+**Attributes:**
+- maChatLieu: String (PK)
+- giaTri: String (UNIQUE)
+- nhan: String
+- mauHex: String
+- thuTuHienThi: Int
+- trangThai: Boolean
+
+**Methods:**
+- themChatLieu()
+- suaChatLieu()
+- xoaChatLieu()
+
+---
+
+#### 4. KichThuoc (Size)
+**Attributes:**
+- maKichThuoc: String (PK)
+- maDanhMuc: String (FK)
+- giaTri: String
+- donVi: String
+- thuTuHienThi: Int
+- trangThai: Boolean
+
+**Methods:**
+- themKichThuoc()
+- suaKichThuoc()
+- xoaKichThuoc()
+
+---
+
+#### 5. SanPham (Product)
+**Attributes:**
+- maSanPham: String (PK)
+- tenSanPham: String
+- slug: String (UNIQUE)
+- moTa: String
+- maDanhMuc: String (FK)
+- giaBan: Decimal
+- giaKhuyenMai: Decimal
+- giaNhap: Decimal
+- maSKU: String (UNIQUE)
+- soLuongTon: Int
+- trangThaiDuyet: TrangThaiSP {NHAP, CHO_DUYET, HOAT_DONG, AN, DA_XOA}
+- noiBat: Boolean
+- coBienThe: Boolean
+
+**Methods:**
+- themSanPham()
+- suaSanPham()
+- xoaSanPham()
+- duyetSanPham()
+- timKiem()
+
+---
+
+#### 6. BienTheSanPham (ProductVariant)
+**Attributes:**
+- maBienThe: String (PK)
+- maSanPham: String (FK)
+- maSKU: String (UNIQUE)
+- giaBan: Decimal
+- giaKhuyenMai: Decimal
+- soLuongTon: Int
+- trangThai: Boolean
+
+**Methods:**
+- themBienThe()
+- suaBienThe()
+- xoaBienThe()
+- kiemTraTonKho()
+
+---
+
+#### 7. GioHang (CartItem)
+**Attributes:**
+- maGioHang: String (PK)
+- maNguoiDung: String (FK)
+- maSanPham: String (FK)
+- maBienThe: String (FK, nullable)
+- soLuong: Int
+
+**Methods:**
+- themVaoGio()
+- capNhatSoLuong()
+- xoaKhoiGio()
+
+---
+
+#### 8. DonHang (Order)
+**Attributes:**
+- maDonHang: String (PK)
+- maDon: String (UNIQUE)
+- maNguoiDung: String (FK)
+- tongTienHang: Decimal
+- tienGiam: Decimal
+- phiVanChuyen: Decimal
+- tongThanhToan: Decimal
+- maVoucher: String (FK, nullable)
+- tenNguoiNhan: String
+- soDienThoaiNhan: String
+- diaChiGiao: String
+- trangThai: TrangThaiDH {CHO_XAC_NHAN, DA_XAC_NHAN, DANG_DONG_GOI, DANG_GIAO, DA_GIAO, DA_HUY, YEU_CAU_TRA, DA_TRA}
+- ghiChu: String
+- maVanDon: String
+
+**Methods:**
+- taoDonHang()
+- xacNhanDon()
+- huyDon()
+- capNhatTrangThai()
+- inHoaDon()
+
+---
+
+#### 9. ChiTietDonHang (OrderItem)
+**Attributes:**
+- maChiTiet: String (PK)
+- maDonHang: String (FK)
+- maSanPham: String (FK)
+- maBienThe: String (FK, nullable)
+- tenSanPham: String (snapshot)
+- soLuong: Int
+- donGia: Decimal
+- thanhTien: Decimal
+
+**Methods:**
+- tinhThanhTien()
+
+---
+
+#### 10. ThanhToan (Payment)
+**Attributes:**
+- maThanhToan: String (PK)
+- maDonHang: String (FK, UNIQUE)
+- phuongThuc: PhuongThucTT {COD, VNPAY, CHUYEN_KHOAN}
+- trangThai: TrangThaiTT {CHO, DA_THANH_TOAN, THAT_BAI, HOAN_TIEN}
+- soTien: Decimal
+- maGiaoDich: String
+
+**Methods:**
+- xacNhanThanhToan()
+- hoanTien()
+
+---
+
+#### 11. MaGiamGia (Voucher)
+**Attributes:**
+- maVoucher: String (PK)
+- maCoupon: String (UNIQUE)
+- loai: LoaiVoucher {PHAN_TRAM, SO_TIEN, MIEN_PHI_SHIP}
+- giaTri: Decimal
+- giaTriDonToiThieu: Decimal
+- giamToiDa: Decimal
+- gioiHanSuDung: Int
+- gioiHanMoiNguoi: Int
+- daSuDung: Int
+- batDau: DateTime
+- ketThuc: DateTime
+- trangThai: Boolean
+
+**Methods:**
+- taoVoucher()
+- kiemTraHopLe()
+- apDung()
+- voHieuHoa()
+
+---
+
+#### 12. DanhGia (Review)
+**Attributes:**
+- maDanhGia: String (PK)
+- maSanPham: String (FK)
+- maNguoiDung: String (FK)
+- soSao: Int (1-5)
+- binhLuan: String
+- hinhAnh: String[]
+- daMuaHang: Boolean
+- biBaoCao: Boolean
+
+**Methods:**
+- taoDanhGia()
+- suaDanhGia()
+- xoaDanhGia()
+- baoCao()
+
+---
+
+#### 13. NhaCungCap (Supplier)
+**Attributes:**
+- maNCC: String (PK)
+- tenNCC: String
+- maSoThue: String
+- diaChi: String
+- soDienThoai: String
+- email: String
+- nguoiLienHe: String
+- dieuKhoanThanhToan: String
+- trangThai: Boolean
+
+**Methods:**
+- themNCC()
+- suaNCC()
+- xoaNCC()
+- xemLichSuNhap()
+
+---
+
+#### 14. PhieuNhapKho (GoodsReceiptNote)
+**Attributes:**
+- maPhieu: String (PK)
+- maPhieuNhap: String (UNIQUE)
+- maNCC: String (FK)
+- maNhanVien: String (FK)
+- trangThai: TrangThaiPN {NHAP, DA_XAC_NHAN}
+- ngayNhap: DateTime
+- ghiChu: String
+- tongTien: Decimal
+
+**Methods:**
+- taoPhieuNhap()
+- xacNhanPhieu()
+- inPhieu()
+
+---
+
+#### 15. YeuCauDoiTra (ReturnRequest)
+**Attributes:**
+- maYeuCau: String (PK)
+- maDonHang: String (FK)
+- maNguoiDung: String (FK)
+- lyDo: String
+- bangChung: String[]
+- trangThai: TrangThaiDoiTra {CHO, CHAP_NHAN, TU_CHOI, DANG_HOAN, HOAN_THANH}
+- soTienHoan: Decimal
+- phuongThucHoan: String
+
+**Methods:**
+- taoYeuCau()
+- duyetYeuCau()
+- tuChoiYeuCau()
+- xacNhanHoanTien()
+
+---
+
+#### 16. DanhSachYeuThich (WishlistItem)
+**Attributes:**
+- maYeuThich: String (PK)
+- maNguoiDung: String (FK)
+- maSanPham: String (FK)
+
+**Methods:**
+- themYeuThich()
+- xoaYeuThich()
+
+---
+
+### 3.5.2 Class Relationships
+
+| # | From | To | Type | Cardinality | Description |
+|---|------|----|------|-------------|-------------|
+| 1 | DanhMuc | DanhMuc | Association (self) | 0..1 — 0..* | Category tree (parent-child) |
+| 2 | DanhMuc | SanPham | Association | 1 — 0..* | Category contains products |
+| 3 | DanhMuc | KichThuoc | Association | 1 — 0..* | Category defines available sizes |
+| 4 | SanPham | BienTheSanPham | Composition | 1 — 0..* | Product has variants |
+| 5 | SanPham | DanhGia | Association | 1 — 0..* | Product has reviews |
+| 6 | NguoiDung | DonHang | Association | 1 — 0..* | Customer places orders |
+| 7 | NguoiDung | GioHang | Association | 1 — 0..* | Customer has cart items |
+| 8 | NguoiDung | DanhGia | Association | 1 — 0..* | Customer writes reviews |
+| 9 | NguoiDung | DanhSachYeuThich | Association | 1 — 0..* | Customer has wishlist |
+| 10 | NguoiDung | YeuCauDoiTra | Association | 1 — 0..* | Customer submits return requests |
+| 11 | DonHang | ChiTietDonHang | Composition | 1 — 1..* | Order contains line items |
+| 12 | DonHang | ThanhToan | Association | 1 — 1 | Order has one payment |
+| 13 | DonHang | YeuCauDoiTra | Association | 1 — 0..* | Order may have return requests |
+| 14 | DonHang | MaGiamGia | Association | 0..1 — 0..* | Order may use a voucher |
+| 15 | NhaCungCap | PhieuNhapKho | Association | 1 — 0..* | Supplier supplies via GRNs |
+| 16 | GioHang | SanPham | Association | 0..* — 1 | Cart item references a product |
+| 17 | GioHang | BienTheSanPham | Association | 0..* — 0..1 | Cart item may reference a variant |
+
+---
+
 ## 4. Supplementary Technical Requirements
 
-### 4.1 Database Schema (Proposed)
+### 4.1 Database Schema
 
-#### Core Tables:
+**34 models** organized into **8 domain groups**, plus **11 enums**.
 
-**Users**
-- userID (PK)
-- userName
-- firstName
-- lastName
-- Email
-- PasswordHash
-- phoneNumber
-- roleId (Admin / Staff / Customer)
-- IsActive
-- CreatedAt
-- UpdatedAt
+> Source of truth: `backend/prisma/schema.prisma`
 
-**Products**
-- ProductID (PK)
-- Name
-- Description
-- CategoryID (FK)
-- BrandID (FK)
-- Price
-- DiscountPrice
-- SKU
-- Barcode
-- StockQuantity
-- MinStockLevel
-- Weight
-- Color
-- Material
-- Images (JSON array)
-- IsActive
-- IsFeatured
-- CreatedAt
-- UpdatedAt
+---
 
-**Categories**
-- CategoryID (PK)
-- Name
-- Description
-- ParentCategoryID (FK, nullable)
-- ImageURL
-- DisplayOrder
-- IsActive
+#### 4.1.1 Enums
 
-**Brands**
-- BrandID (PK)
-- Name
-- LogoURL
-- Description
-- IsActive
+| Enum | Values | Description |
+|------|--------|-------------|
+| **Role** | `CUSTOMER`, `STAFF`, `ADMIN` | User role hierarchy (ADMIN > STAFF > CUSTOMER) |
+| **OrderStatus** | `PENDING`, `CONFIRMED`, `PACKAGING`, `SHIPPING`, `DELIVERED`, `CANCELLED`, `RETURN_REQUESTED`, `RETURNED` | Order lifecycle states |
+| **PaymentMethod** | `COD`, `VNPAY`, `BANK_TRANSFER` | Supported payment methods |
+| **PaymentStatus** | `PENDING`, `PAID`, `FAILED`, `REFUNDED` | Payment transaction states |
+| **ProductStatus** | `DRAFT`, `PENDING_APPROVAL`, `ACTIVE`, `INACTIVE`, `DELETED` | Product approval workflow |
+| **VoucherType** | `PERCENTAGE`, `FIXED_AMOUNT`, `FREE_SHIPPING` | Voucher discount types |
+| **InventoryType** | `IMPORT`, `EXPORT`, `ADJUSTMENT`, `ORDER_DEDUCT`, `RETURN_ADD` | Inventory transaction types |
+| **NotificationType** | `ORDER_STATUS`, `NEW_ORDER`, `LOW_STOCK`, `PROMOTION`, `SYSTEM` | In-app notification types |
+| **ReturnStatus** | `PENDING`, `APPROVED`, `REJECTED`, `REFUND_PROCESSING`, `COMPLETED` | Return request lifecycle |
+| **GrnStatus** | `DRAFT`, `CONFIRMED` | Goods receipt note states |
+| **BlogPostStatus** | `DRAFT`, `PUBLISHED` | Blog post publication states |
 
-**Orders**
-- OrderID (PK)
-- OrderCode (unique)
-- UserID (FK)
-- TotalAmount
-- DiscountAmount
-- ShippingFee
-- FinalAmount
-- PaymentMethod
-- PaymentStatus
-- ShippingAddress
-- ShippingMethod
-- TrackingNumber
-- OrderStatus
-- Notes
-- CreatedAt
-- UpdatedAt
+---
 
-**OrderItems**
-- OrderItemID (PK)
-- OrderID (FK)
-- ProductID (FK)
-- Quantity
-- UnitPrice
-- TotalPrice
+#### 4.1.2 Complete Table List
 
-**Reviews**
-- ReviewID (PK)
-- ProductID (FK)
-- UserID (FK)
-- Rating (1–5)
-- Comment
-- Images (JSON)
-- IsVerifiedPurchase
-- CreatedAt
+| # | Domain | Table | Model | Description |
+|---|--------|-------|-------|-------------|
+| 1 | Foundation | `categories` | Category | Product categories (tree structure via parentId) |
+| 2 | Foundation | `materials` | Material | Material options (e.g., Gold, Silver, Rose Gold) |
+| 3 | Foundation | `sizes` | Size | Size options per category (e.g., ring sizes, bracelet lengths) |
+| 4 | Foundation | `suppliers` | Supplier | Supplier/vendor information |
+| 5 | User & Auth | `users` | User | System users (customers, staff, admins) |
+| 6 | User & Auth | `user_addresses` | UserAddress | Customer shipping addresses |
+| 7 | User & Auth | `refresh_tokens` | RefreshToken | JWT refresh token storage |
+| 8 | User & Auth | `password_reset_tokens` | PasswordResetToken | Password recovery tokens |
+| 9 | User & Auth | `email_verification_tokens` | EmailVerificationToken | Email verification tokens |
+| 10 | Product | `products` | Product | Product catalog with approval workflow |
+| 11 | Product | `product_images` | ProductImage | Product image gallery |
+| 12 | Product | `product_variants` | ProductVariant | Product variants (size/material combinations) |
+| 13 | Product | `product_variant_attributes` | ProductVariantAttribute | Variant attribute key-value pairs |
+| 14 | Cart | `cart_items` | CartItem | Shopping cart items (supports variants) |
+| 15 | Order & Payment | `vouchers` | Voucher | Discount voucher/promo codes |
+| 16 | Order & Payment | `voucher_usages` | VoucherUsage | Per-user voucher usage tracking |
+| 17 | Order & Payment | `voucher_categories` | VoucherCategory | Voucher-to-category targeting (M:N) |
+| 18 | Order & Payment | `voucher_products` | VoucherProduct | Voucher-to-product targeting (M:N) |
+| 19 | Order & Payment | `orders` | Order | Customer orders |
+| 20 | Order & Payment | `order_items` | OrderItem | Order line items with price snapshots |
+| 21 | Order & Payment | `payments` | Payment | Payment transactions |
+| 22 | Order & Payment | `order_status_history` | OrderStatusHistory | Order status change audit trail |
+| 23 | Review & Wishlist | `reviews` | Review | Product ratings and reviews |
+| 24 | Review & Wishlist | `wishlist_items` | WishlistItem | Customer wishlists/favorites |
+| 25 | Inventory | `inventory_transactions` | InventoryTransaction | Stock import/export/adjustment log |
+| 26 | Inventory | `goods_receipt_notes` | GoodsReceiptNote | Goods receipt notes (GRN) for supplier imports |
+| 27 | Inventory | `goods_receipt_note_items` | GoodsReceiptNoteItem | GRN line items |
+| 28 | System | `banners` | Banner | Homepage banner/slider management |
+| 29 | System | `system_settings` | SystemSetting | Key-value system configuration |
+| 30 | System | `audit_logs` | AuditLog | System-wide activity audit log |
+| 31 | System | `notifications` | Notification | In-app notifications |
+| 32 | System | `email_templates` | EmailTemplate | Customizable transactional email templates |
+| 33 | System | `return_requests` | ReturnRequest | Customer return/refund requests |
+| 34 | System | `blog_posts` | BlogPost | Blog/news content management |
 
-**Vouchers**
-- VoucherID (PK)
-- Code
-- Type (percentage / fixed / freeship)
-- Value
-- MinOrderValue
-- MaxDiscount
-- UsageLimit
-- UsedCount
-- ValidFrom
-- ValidTo
-- IsActive
+---
 
-**Suppliers**
-- SupplierID (PK)
-- Name
-- TaxCode
-- Address
-- Phone
-- Email
-- ContactPerson
-- PaymentTerms
-- IsActive
+#### 4.1.3 Table Definitions
 
-**InventoryTransactions**
-- TransactionID (PK)
-- ProductID (FK)
-- Type (in / out / adjust)
-- Quantity
-- Reason
-- SupplierID (FK, nullable)
-- StaffID (FK)
-- CreatedAt
+##### Group 1: Foundation
+
+**Category** (`categories`)
+- id (PK, CUID)
+- name (String)
+- slug (String, UNIQUE)
+- description (String, nullable)
+- imageUrl (String, nullable)
+- parentId (FK → categories.id, nullable) — self-referencing tree
+- displayOrder (Int, default: 0)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+
+**Material** (`materials`)
+- id (PK, CUID)
+- value (String, UNIQUE) — machine key (e.g., "rose-gold")
+- label (String) — display name (e.g., "Rose Gold")
+- colorHex (String, nullable) — hex color for UI swatch
+- displayOrder (Int, default: 0)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+
+**Size** (`sizes`)
+- id (PK, CUID)
+- categoryId (FK → categories.id)
+- value (String) — size value (e.g., "7", "18cm")
+- unit (String, default: "mm")
+- displayOrder (Int, default: 0)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+- UNIQUE(categoryId, value)
+
+**Supplier** (`suppliers`)
+- id (PK, CUID)
+- name (String)
+- taxCode (String, nullable)
+- address (String, nullable)
+- phone (String, nullable)
+- email (String, nullable)
+- contactPerson (String, nullable)
+- paymentTerms (String, nullable)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+
+##### Group 2: User & Auth
+
+**User** (`users`)
+- id (PK, CUID)
+- email (String, UNIQUE)
+- username (String, UNIQUE)
+- passwordHash (String)
+- firstName (String)
+- lastName (String)
+- phone (String, nullable)
+- avatarUrl (String, nullable)
+- avatarId (String, nullable)
+- role (Role enum, default: CUSTOMER)
+- isActive (Boolean, default: true)
+- emailVerifiedAt (DateTime, nullable)
+- createdAt, updatedAt
+
+**UserAddress** (`user_addresses`)
+- id (PK, CUID)
+- userId (FK → users.id, CASCADE)
+- recipientName (String)
+- phone (String)
+- province (String)
+- district (String)
+- ward (String)
+- addressDetail (String)
+- isDefault (Boolean, default: false)
+- createdAt, updatedAt
+
+**RefreshToken** (`refresh_tokens`)
+- id (PK, CUID)
+- token (String, UNIQUE)
+- userId (FK → users.id, CASCADE)
+- expiresAt (DateTime)
+- createdAt
+
+**PasswordResetToken** (`password_reset_tokens`)
+- id (PK, CUID)
+- token (String, UNIQUE)
+- userId (FK → users.id, CASCADE)
+- expiresAt (DateTime)
+- usedAt (DateTime, nullable)
+- createdAt
+
+**EmailVerificationToken** (`email_verification_tokens`)
+- id (PK, CUID)
+- token (String, UNIQUE)
+- userId (FK → users.id, CASCADE)
+- expiresAt (DateTime)
+- usedAt (DateTime, nullable)
+- createdAt
+
+##### Group 3: Product
+
+**Product** (`products`)
+- id (PK, CUID)
+- name (String)
+- slug (String, UNIQUE)
+- description (String, nullable)
+- shortDescription (String, nullable)
+- categoryId (FK → categories.id)
+- price (Decimal 12,2)
+- discountPrice (Decimal 12,2, nullable)
+- costPrice (Decimal 12,2, nullable) — import/purchase price
+- sku (String, UNIQUE, nullable)
+- barcode (String, nullable)
+- stockQuantity (Int, default: 0)
+- minStockLevel (Int, default: 5) — low-stock alert threshold
+- weight (Decimal 8,2, nullable) — weight in grams
+- color (String, nullable)
+- material (String, nullable)
+- status (ProductStatus enum, default: DRAFT)
+- isFeatured (Boolean, default: false)
+- hasVariants (Boolean, default: false) — true = uses ProductVariant for pricing/stock
+- metaTitle (String, nullable)
+- metaDescription (String, nullable)
+- createdAt, updatedAt
+- INDEX(categoryId), INDEX(status), INDEX(price)
+
+**ProductImage** (`product_images`)
+- id (PK, CUID)
+- productId (FK → products.id, CASCADE)
+- variantId (FK → product_variants.id, SET NULL, nullable)
+- url (String)
+- publicId (String, nullable) — cloud storage public ID
+- altText (String, nullable)
+- isPrimary (Boolean, default: false)
+- displayOrder (Int, default: 0)
+- createdAt
+
+**ProductVariant** (`product_variants`)
+- id (PK, CUID)
+- productId (FK → products.id, CASCADE)
+- sku (String, UNIQUE)
+- barcode (String, nullable)
+- price (Decimal 12,2)
+- discountPrice (Decimal 12,2, nullable)
+- costPrice (Decimal 12,2, nullable)
+- stockQuantity (Int, default: 0)
+- weight (Decimal 8,2, nullable)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+- INDEX(productId)
+
+**ProductVariantAttribute** (`product_variant_attributes`)
+- id (PK, CUID)
+- variantId (FK → product_variants.id, CASCADE)
+- name (String) — e.g., "Size", "Material"
+- value (String) — e.g., "7", "Rose Gold"
+- UNIQUE(variantId, name)
+
+##### Group 4: Cart
+
+**CartItem** (`cart_items`)
+- id (PK, CUID)
+- userId (FK → users.id, CASCADE)
+- productId (FK → products.id)
+- variantId (FK → product_variants.id, nullable)
+- quantity (Int, default: 1)
+- createdAt, updatedAt
+- UNIQUE(userId, productId, variantId)
+
+##### Group 5: Order & Payment
+
+**Voucher** (`vouchers`)
+- id (PK, CUID)
+- code (String, UNIQUE)
+- type (VoucherType enum)
+- value (Decimal 12,2) — percentage value or fixed amount
+- minOrderValue (Decimal 12,2, nullable)
+- maxDiscount (Decimal 12,2, nullable) — cap for percentage discounts
+- usageLimit (Int, nullable) — total redemption limit
+- usageLimitPerUser (Int, nullable) — limit per individual customer
+- usedCount (Int, default: 0)
+- validFrom (DateTime)
+- validTo (DateTime)
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+
+**VoucherUsage** (`voucher_usages`)
+- id (PK, CUID)
+- voucherId (FK → vouchers.id)
+- userId (FK → users.id)
+- orderId (FK → orders.id, UNIQUE)
+- usedAt (DateTime, default: now)
+- INDEX(voucherId, userId)
+
+**VoucherCategory** (`voucher_categories`)
+- id (PK, CUID)
+- voucherId (FK → vouchers.id, CASCADE)
+- categoryId (FK → categories.id)
+- UNIQUE(voucherId, categoryId)
+
+**VoucherProduct** (`voucher_products`)
+- id (PK, CUID)
+- voucherId (FK → vouchers.id, CASCADE)
+- productId (FK → products.id)
+- UNIQUE(voucherId, productId)
+
+**Order** (`orders`)
+- id (PK, CUID)
+- orderCode (String, UNIQUE) — e.g., ORD-20260222-001
+- userId (FK → users.id)
+- subtotal (Decimal 12,2)
+- discountAmount (Decimal 12,2, default: 0)
+- shippingFee (Decimal 12,2, default: 0)
+- totalAmount (Decimal 12,2)
+- voucherId (FK → vouchers.id, nullable)
+- recipientName (String)
+- recipientPhone (String)
+- shippingProvince (String)
+- shippingDistrict (String)
+- shippingWard (String)
+- shippingAddress (String)
+- status (OrderStatus enum, default: PENDING)
+- notes (String, nullable) — customer notes
+- internalNotes (String, nullable) — staff/admin notes
+- trackingNumber (String, nullable)
+- createdAt, updatedAt
+- INDEX(userId), INDEX(status), INDEX(createdAt)
+
+**OrderItem** (`order_items`)
+- id (PK, CUID)
+- orderId (FK → orders.id, CASCADE)
+- productId (FK → products.id)
+- variantId (FK → product_variants.id, nullable)
+- productName (String) — snapshot at time of purchase
+- productImage (String, nullable) — snapshot
+- variantAttributes (String, nullable) — JSON snapshot: {"Size":"7","Material":"Rose Gold"}
+- quantity (Int)
+- unitPrice (Decimal 12,2)
+- totalPrice (Decimal 12,2)
+- createdAt
+
+**Payment** (`payments`)
+- id (PK, CUID)
+- orderId (FK → orders.id, UNIQUE) — 1:1 with Order
+- method (PaymentMethod enum)
+- status (PaymentStatus enum, default: PENDING)
+- amount (Decimal 12,2)
+- transactionId (String, nullable) — external payment gateway ID
+- paidAt (DateTime, nullable)
+- createdAt, updatedAt
+
+**OrderStatusHistory** (`order_status_history`)
+- id (PK, CUID)
+- orderId (FK → orders.id, CASCADE)
+- fromStatus (OrderStatus, nullable)
+- toStatus (OrderStatus)
+- note (String, nullable)
+- changedBy (FK → users.id, nullable)
+- createdAt
+
+##### Group 6: Review & Wishlist
+
+**Review** (`reviews`)
+- id (PK, CUID)
+- productId (FK → products.id)
+- userId (FK → users.id)
+- rating (Int, 1–5)
+- comment (String, nullable)
+- images (String[]) — array of image URLs
+- isVerifiedPurchase (Boolean, default: false)
+- isReported (Boolean, default: false)
+- reportReason (String, nullable)
+- reportDetails (String, nullable)
+- reportedAt (DateTime, nullable)
+- reportDismissed (Boolean, default: false)
+- createdAt, updatedAt
+- UNIQUE(productId, userId)
+
+**WishlistItem** (`wishlist_items`)
+- id (PK, CUID)
+- userId (FK → users.id, CASCADE)
+- productId (FK → products.id)
+- createdAt
+- UNIQUE(userId, productId)
+
+##### Group 7: Inventory
+
+**InventoryTransaction** (`inventory_transactions`)
+- id (PK, CUID)
+- productId (FK → products.id)
+- variantId (FK → product_variants.id, nullable)
+- type (InventoryType enum)
+- quantity (Int) — positive = stock in, negative = stock out
+- costPrice (Decimal 12,2, nullable)
+- reason (String, nullable)
+- supplierId (FK → suppliers.id, nullable)
+- staffId (FK → users.id, nullable)
+- grnId (FK → goods_receipt_notes.id, nullable)
+- createdAt
+- INDEX(productId), INDEX(type)
+
+**GoodsReceiptNote** (`goods_receipt_notes`)
+- id (PK, CUID)
+- grnCode (String, UNIQUE)
+- supplierId (FK → suppliers.id)
+- staffId (FK → users.id)
+- status (GrnStatus enum, default: DRAFT)
+- receiptDate (DateTime)
+- referenceNumber (String, nullable)
+- notes (String, nullable)
+- totalCost (Decimal 12,2, default: 0)
+- confirmedAt (DateTime, nullable)
+- createdAt, updatedAt
+
+**GoodsReceiptNoteItem** (`goods_receipt_note_items`)
+- id (PK, CUID)
+- grnId (FK → goods_receipt_notes.id, CASCADE)
+- productId (FK → products.id)
+- variantId (FK → product_variants.id, nullable)
+- quantity (Int)
+- unitCost (Decimal 12,2)
+
+##### Group 8: System
+
+**Banner** (`banners`)
+- id (PK, CUID)
+- title (String, nullable)
+- imageUrl (String)
+- linkUrl (String, nullable)
+- displayOrder (Int, default: 0)
+- isActive (Boolean, default: true)
+- startDate (DateTime, nullable)
+- endDate (DateTime, nullable)
+- createdAt, updatedAt
+
+**SystemSetting** (`system_settings`)
+- id (PK, CUID)
+- key (String, UNIQUE)
+- value (String)
+
+**AuditLog** (`audit_logs`)
+- id (PK, CUID)
+- userId (FK → users.id, nullable)
+- action (String) — e.g., "CREATE_PRODUCT", "CONFIRM_ORDER"
+- entity (String) — e.g., "Product", "Order"
+- entityId (String, nullable)
+- details (String, nullable) — JSON with additional context
+- ipAddress (String, nullable)
+- createdAt
+- INDEX(userId), INDEX(entity), INDEX(createdAt)
+
+**Notification** (`notifications`)
+- id (PK, CUID)
+- userId (FK → users.id, CASCADE)
+- type (NotificationType enum)
+- title (String)
+- message (String)
+- linkUrl (String, nullable) — deep link to related resource
+- isRead (Boolean, default: false)
+- createdAt
+- INDEX(userId, isRead), INDEX(createdAt)
+
+**EmailTemplate** (`email_templates`)
+- id (PK, CUID)
+- name (String) — human-readable name
+- slug (String, UNIQUE) — lookup key (e.g., "order-confirmation")
+- triggerEvent (String) — event that triggers this email
+- subject (String) — supports {{variable}} placeholders
+- body (String) — supports {{variable}} placeholders
+- isActive (Boolean, default: true)
+- createdAt, updatedAt
+
+**ReturnRequest** (`return_requests`)
+- id (PK, CUID)
+- orderId (FK → orders.id)
+- userId (FK → users.id)
+- reason (String)
+- evidence (String[]) — image URLs uploaded by customer
+- status (ReturnStatus enum, default: PENDING)
+- adminNotes (String, nullable)
+- refundAmount (Decimal 12,2, nullable)
+- refundMethod (String, nullable) — ORIGINAL, STORE_CREDIT, BANK_TRANSFER
+- processedBy (String, nullable)
+- processedAt (DateTime, nullable)
+- createdAt, updatedAt
+- INDEX(orderId), INDEX(userId), INDEX(status)
+
+**BlogPost** (`blog_posts`)
+- id (PK, CUID)
+- title (String)
+- slug (String, UNIQUE)
+- excerpt (String, nullable)
+- content (String) — rich text / HTML
+- coverImage (String, nullable)
+- category (String, nullable)
+- authorId (FK → users.id)
+- status (BlogPostStatus enum, default: DRAFT)
+- publishedAt (DateTime, nullable)
+- createdAt, updatedAt
+
+---
+
+#### 4.1.4 Relationships
+
+##### 1:1 Relationships
+| Parent | Child | FK Column | Description |
+|--------|-------|-----------|-------------|
+| Order | Payment | payment.orderId | Each order has exactly one payment record |
+| Order | VoucherUsage | voucherUsage.orderId | Each order uses at most one voucher |
+
+##### 1:N Relationships (Parent → Children)
+| Parent | Child | FK Column |
+|--------|-------|-----------|
+| Category | Category | parentId (self-referencing tree) |
+| Category | Product | categoryId |
+| Category | Size | categoryId |
+| Category | VoucherCategory | categoryId |
+| User | UserAddress | userId |
+| User | RefreshToken | userId |
+| User | PasswordResetToken | userId |
+| User | EmailVerificationToken | userId |
+| User | Order | userId |
+| User | Review | userId |
+| User | WishlistItem | userId |
+| User | CartItem | userId |
+| User | InventoryTransaction | staffId |
+| User | OrderStatusHistory | changedBy |
+| User | AuditLog | userId |
+| User | VoucherUsage | userId |
+| User | Notification | userId |
+| User | ReturnRequest | userId |
+| User | GoodsReceiptNote | staffId |
+| User | BlogPost | authorId |
+| Product | ProductImage | productId |
+| Product | ProductVariant | productId |
+| Product | OrderItem | productId |
+| Product | Review | productId |
+| Product | WishlistItem | productId |
+| Product | CartItem | productId |
+| Product | InventoryTransaction | productId |
+| Product | GoodsReceiptNoteItem | productId |
+| Product | VoucherProduct | productId |
+| ProductVariant | ProductVariantAttribute | variantId |
+| ProductVariant | ProductImage | variantId (optional) |
+| ProductVariant | CartItem | variantId (optional) |
+| ProductVariant | OrderItem | variantId (optional) |
+| ProductVariant | InventoryTransaction | variantId (optional) |
+| ProductVariant | GoodsReceiptNoteItem | variantId (optional) |
+| Voucher | Order | voucherId (optional) |
+| Voucher | VoucherUsage | voucherId |
+| Voucher | VoucherCategory | voucherId |
+| Voucher | VoucherProduct | voucherId |
+| Order | OrderItem | orderId |
+| Order | OrderStatusHistory | orderId |
+| Order | ReturnRequest | orderId |
+| Supplier | InventoryTransaction | supplierId (optional) |
+| Supplier | GoodsReceiptNote | supplierId |
+| GoodsReceiptNote | GoodsReceiptNoteItem | grnId |
+| GoodsReceiptNote | InventoryTransaction | grnId (optional) |
+
+##### N:N Relationships (via junction tables)
+| Entity A | Entity B | Junction Table |
+|----------|----------|---------------|
+| Voucher | Category | VoucherCategory |
+| Voucher | Product | VoucherProduct |
+| User | Product | Review (one review per user per product) |
+| User | Product | WishlistItem (one wishlist entry per user per product) |
+| User | Product+Variant | CartItem (one cart entry per user per product+variant) |
 
 ---
 
