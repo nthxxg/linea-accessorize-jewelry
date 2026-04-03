@@ -121,12 +121,17 @@ export const adminListReviews = async (query: {
   userId?: string;
   minRating?: string;
   maxRating?: string;
+  reported?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
   const where: Prisma.ReviewWhereInput = {};
   if (query.productId) where.productId = query.productId;
   if (query.userId) where.userId = query.userId;
+  if (query.reported === 'true') {
+    where.isReported = true;
+    where.reportDismissed = false;
+  }
   if (query.minRating || query.maxRating) {
     where.rating = {};
     if (query.minRating) where.rating.gte = parseInt(query.minRating, 10);
@@ -148,4 +153,37 @@ export const adminListReviews = async (query: {
   ]);
 
   return { data, total, page, limit };
+};
+
+// ─── Report / Dismiss ───────────────────────────────────────────────────────
+
+export const reportReview = async (
+  reviewId: string,
+  data: { reason: string; details?: string },
+) => {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw ApiError.notFound('Review not found');
+  if (review.isReported) throw ApiError.badRequest('Review is already reported');
+
+  return prisma.review.update({
+    where: { id: reviewId },
+    data: {
+      isReported: true,
+      reportReason: data.reason,
+      reportDetails: data.details,
+      reportedAt: new Date(),
+    },
+  });
+};
+
+export const dismissReport = async (reviewId: string) => {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw ApiError.notFound('Review not found');
+
+  return prisma.review.update({
+    where: { id: reviewId },
+    data: {
+      reportDismissed: true,
+    },
+  });
 };

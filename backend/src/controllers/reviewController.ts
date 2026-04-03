@@ -53,3 +53,21 @@ export const adminList = async (req: Request, res: Response, next: NextFunction)
     next(error);
   }
 };
+
+export const report = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const review = await reviewService.reportReview(req.params.id, req.body);
+    res.json({ success: true, data: review });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const dismissReport = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const review = await reviewService.dismissReport(req.params.id);
+    res.json({ success: true, data: review });
+  } catch (error) {
+    next(error);
+  }
+};

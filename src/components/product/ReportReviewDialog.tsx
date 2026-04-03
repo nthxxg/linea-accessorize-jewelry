@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Flag from "lucide-react/dist/esm/icons/flag";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/tooltip";
 // Migrated from useToast to Sonner for consistent toast notifications
 import { toast } from "sonner";
+import { reviewService } from "@/services/reviewService";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface ReportReviewData {
@@ -38,14 +40,6 @@ export interface ReportReviewDialogProps {
 }
 
 type ReasonKey = ReportReviewData["reason"];
-
-const REASONS: { value: ReasonKey; label: string }[] = [
-  { value: "spam", label: "Spam hoặc quảng cáo" },
-  { value: "inappropriate", label: "Nội dung không phù hợp hoặc xúc phạm" },
-  { value: "fake", label: "Đánh giá giả mạo hoặc gây hiểu lầm" },
-  { value: "harassment", label: "Quấy rối hoặc bắt nạt" },
-  { value: "other", label: "Khác" },
-];
 
 const MAX_DETAILS = 500;
 
@@ -82,6 +76,14 @@ export function ReportReviewDialog({
   isReported = false,
   onReport,
 }: ReportReviewDialogProps) {
+  const { t } = useTranslation('shop');
+  const REASONS: { value: ReasonKey; label: string }[] = [
+    { value: "spam", label: t('report.spam') },
+    { value: "inappropriate", label: t('report.inappropriate') },
+    { value: "fake", label: t('report.fake') },
+    { value: "harassment", label: t('report.harassment') },
+    { value: "other", label: t('report.other') },
+  ];
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(isReported);
   const [reason, setReason] = useState<ReasonKey | "">("");
@@ -101,26 +103,25 @@ export function ReportReviewDialog({
   const handleSubmit = async () => {
     if (!reason) return;
     setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    // Simulate 10% error rate
-    const isError = Math.random() < 0.1;
-    setSubmitting(false);
-
-    if (isError) {
-      toast.error("Đã xảy ra lỗi.", { description: "Vui lòng thử lại." });
-      return;
+    try {
+      await reviewService.reportReview(reviewId, {
+        reason: reason as ReasonKey,
+        details: details.trim() || undefined,
+      });
+      const data: ReportReviewData = {
+        reviewId,
+        reason: reason as ReasonKey,
+        details: details.trim() || undefined,
+      };
+      onReport?.(data);
+      setReported(true);
+      handleClose();
+      toast.success(t('report.successTitle'), { description: t('report.successDesc') });
+    } catch {
+      toast.error(t('report.errorTitle'), { description: t('report.errorDesc') });
+    } finally {
+      setSubmitting(false);
     }
-
-    const data: ReportReviewData = {
-      reviewId,
-      reason: reason as ReasonKey,
-      details: details.trim() || undefined,
-    };
-    onReport?.(data);
-    setReported(true);
-    handleClose();
-    toast.success("Đã gửi báo cáo.", { description: "Cảm ơn bạn đã giúp giữ cộng đồng an toàn." });
   };
 
   return (
@@ -137,7 +138,7 @@ export function ReportReviewDialog({
             }`}
             disabled={reported}
             onClick={handleOpen}
-            aria-label={reported ? "Đã báo cáo" : "Báo cáo đánh giá này"}
+            aria-label={reported ? t('report.reportedAriaLabel') : t('report.reportAriaLabel')}
           >
             <Flag
               size={16}
@@ -146,7 +147,7 @@ export function ReportReviewDialog({
           </Button>
         </TooltipTrigger>
         <TooltipContent side="top" className="text-xs">
-          {reported ? "Đã báo cáo" : "Báo cáo đánh giá này"}
+          {reported ? t('report.reportedTooltip') : t('report.reportTooltip')}
         </TooltipContent>
       </Tooltip>
 
@@ -154,10 +155,10 @@ export function ReportReviewDialog({
         <DialogContent className="max-w-[440px] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">
-              Báo cáo đánh giá
+              {t('report.dialogTitle')}
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Giúp chúng tôi duy trì cộng đồng an toàn
+              {t('report.dialogDesc')}
             </DialogDescription>
           </DialogHeader>
 
@@ -177,7 +178,7 @@ export function ReportReviewDialog({
           {/* Reason selection */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">
-              Lý do <span className="text-red-500">*</span>
+              {t('report.reasonLabel')} <span className="text-red-500">*</span>
             </p>
             <RadioGroup
               value={reason}
@@ -205,14 +206,14 @@ export function ReportReviewDialog({
           {/* Additional details */}
           <div className="space-y-1.5">
             <Label className="text-sm font-medium text-foreground">
-              Chi tiết bổ sung{" "}
+              {t('report.additionalLabel')}{" "}
               <span className="text-muted-foreground font-normal">
-                (không bắt buộc)
+                {t('report.additionalOptional')}
               </span>
             </Label>
             <div className="relative">
               <Textarea
-                placeholder="Cung cấp thêm thông tin về báo cáo của bạn..."
+                placeholder={t('report.additionalPlaceholder')}
                 rows={3}
                 value={details}
                 onChange={(e) =>
@@ -233,7 +234,7 @@ export function ReportReviewDialog({
               onClick={handleClose}
               className="rounded-xl text-sm"
             >
-              Hủy
+              {t('report.cancel')}
             </Button>
             <Button
               disabled={!reason || submitting}
@@ -243,10 +244,10 @@ export function ReportReviewDialog({
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Đang gửi...
+                  {t('report.submitting')}
                 </>
               ) : (
-                "Gửi báo cáo"
+                t('report.submit')
               )}
             </Button>
           </div>
