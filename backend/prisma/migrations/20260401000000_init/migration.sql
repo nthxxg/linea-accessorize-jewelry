@@ -1,3 +1,6 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "public"."Role" AS ENUM ('CUSTOMER', 'STAFF', 'ADMIN');
 
@@ -22,6 +25,15 @@ CREATE TYPE "public"."InventoryType" AS ENUM ('IMPORT', 'EXPORT', 'ADJUSTMENT', 
 -- CreateEnum
 CREATE TYPE "public"."NotificationType" AS ENUM ('ORDER_STATUS', 'NEW_ORDER', 'LOW_STOCK', 'PROMOTION', 'SYSTEM');
 
+-- CreateEnum
+CREATE TYPE "public"."ReturnStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'REFUND_PROCESSING', 'COMPLETED');
+
+-- CreateEnum
+CREATE TYPE "public"."GrnStatus" AS ENUM ('DRAFT', 'CONFIRMED');
+
+-- CreateEnum
+CREATE TYPE "public"."BlogPostStatus" AS ENUM ('DRAFT', 'PUBLISHED');
+
 -- CreateTable
 CREATE TABLE "public"."categories" (
     "id" TEXT NOT NULL,
@@ -39,17 +51,32 @@ CREATE TABLE "public"."categories" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."brands" (
+CREATE TABLE "public"."materials" (
     "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "slug" TEXT NOT NULL,
-    "logoUrl" TEXT,
-    "description" TEXT,
+    "categoryId" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "label" TEXT NOT NULL,
+    "colorHex" TEXT,
+    "displayOrder" INTEGER NOT NULL DEFAULT 0,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "brands_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "materials_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."sizes" (
+    "id" TEXT NOT NULL,
+    "categoryId" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "unit" TEXT NOT NULL DEFAULT 'mm',
+    "displayOrder" INTEGER NOT NULL DEFAULT 0,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "sizes_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -79,8 +106,10 @@ CREATE TABLE "public"."users" (
     "lastName" TEXT NOT NULL,
     "phone" TEXT,
     "avatarUrl" TEXT,
+    "avatarId" TEXT,
     "role" "public"."Role" NOT NULL DEFAULT 'CUSTOMER',
     "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "emailVerifiedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -116,6 +145,30 @@ CREATE TABLE "public"."refresh_tokens" (
 );
 
 -- CreateTable
+CREATE TABLE "public"."password_reset_tokens" (
+    "id" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "usedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "password_reset_tokens_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."email_verification_tokens" (
+    "id" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "usedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "email_verification_tokens_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "public"."products" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -123,7 +176,6 @@ CREATE TABLE "public"."products" (
     "description" TEXT,
     "shortDescription" TEXT,
     "categoryId" TEXT NOT NULL,
-    "brandId" TEXT,
     "price" DECIMAL(12,2) NOT NULL,
     "discountPrice" DECIMAL(12,2),
     "costPrice" DECIMAL(12,2),
@@ -136,6 +188,9 @@ CREATE TABLE "public"."products" (
     "material" TEXT,
     "status" "public"."ProductStatus" NOT NULL DEFAULT 'DRAFT',
     "isFeatured" BOOLEAN NOT NULL DEFAULT false,
+    "hasVariants" BOOLEAN NOT NULL DEFAULT false,
+    "metaTitle" TEXT,
+    "metaDescription" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -146,7 +201,9 @@ CREATE TABLE "public"."products" (
 CREATE TABLE "public"."product_images" (
     "id" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
+    "variantId" TEXT,
     "url" TEXT NOT NULL,
+    "publicId" TEXT,
     "altText" TEXT,
     "isPrimary" BOOLEAN NOT NULL DEFAULT false,
     "displayOrder" INTEGER NOT NULL DEFAULT 0,
@@ -156,10 +213,39 @@ CREATE TABLE "public"."product_images" (
 );
 
 -- CreateTable
+CREATE TABLE "public"."product_variants" (
+    "id" TEXT NOT NULL,
+    "productId" TEXT NOT NULL,
+    "sku" TEXT NOT NULL,
+    "barcode" TEXT,
+    "price" DECIMAL(12,2) NOT NULL,
+    "discountPrice" DECIMAL(12,2),
+    "costPrice" DECIMAL(12,2),
+    "stockQuantity" INTEGER NOT NULL DEFAULT 0,
+    "weight" DECIMAL(8,2),
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "product_variants_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."product_variant_attributes" (
+    "id" TEXT NOT NULL,
+    "variantId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+
+    CONSTRAINT "product_variant_attributes_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "public"."cart_items" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
+    "variantId" TEXT,
     "quantity" INTEGER NOT NULL DEFAULT 1,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -247,8 +333,10 @@ CREATE TABLE "public"."order_items" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
+    "variantId" TEXT,
     "productName" TEXT NOT NULL,
     "productImage" TEXT,
+    "variantAttributes" TEXT,
     "quantity" INTEGER NOT NULL,
     "unitPrice" DECIMAL(12,2) NOT NULL,
     "totalPrice" DECIMAL(12,2) NOT NULL,
@@ -294,6 +382,11 @@ CREATE TABLE "public"."reviews" (
     "comment" TEXT,
     "images" TEXT[],
     "isVerifiedPurchase" BOOLEAN NOT NULL DEFAULT false,
+    "isReported" BOOLEAN NOT NULL DEFAULT false,
+    "reportReason" TEXT,
+    "reportDetails" TEXT,
+    "reportedAt" TIMESTAMP(3),
+    "reportDismissed" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -314,15 +407,47 @@ CREATE TABLE "public"."wishlist_items" (
 CREATE TABLE "public"."inventory_transactions" (
     "id" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
+    "variantId" TEXT,
     "type" "public"."InventoryType" NOT NULL,
     "quantity" INTEGER NOT NULL,
     "costPrice" DECIMAL(12,2),
     "reason" TEXT,
     "supplierId" TEXT,
     "staffId" TEXT,
+    "grnId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "inventory_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."goods_receipt_notes" (
+    "id" TEXT NOT NULL,
+    "grnCode" TEXT NOT NULL,
+    "supplierId" TEXT NOT NULL,
+    "staffId" TEXT NOT NULL,
+    "status" "public"."GrnStatus" NOT NULL DEFAULT 'DRAFT',
+    "receiptDate" TIMESTAMP(3) NOT NULL,
+    "referenceNumber" TEXT,
+    "notes" TEXT,
+    "totalCost" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "confirmedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "goods_receipt_notes_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."goods_receipt_note_items" (
+    "id" TEXT NOT NULL,
+    "grnId" TEXT NOT NULL,
+    "productId" TEXT NOT NULL,
+    "variantId" TEXT,
+    "quantity" INTEGER NOT NULL,
+    "unitCost" DECIMAL(12,2) NOT NULL,
+
+    CONSTRAINT "goods_receipt_note_items_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -378,11 +503,66 @@ CREATE TABLE "public"."notifications" (
     CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "public"."email_templates" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "triggerEvent" TEXT NOT NULL,
+    "subject" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "email_templates_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."return_requests" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "reason" TEXT NOT NULL,
+    "evidence" TEXT[],
+    "status" "public"."ReturnStatus" NOT NULL DEFAULT 'PENDING',
+    "adminNotes" TEXT,
+    "refundAmount" DECIMAL(12,2),
+    "refundMethod" TEXT,
+    "processedBy" TEXT,
+    "processedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "return_requests_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."blog_posts" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "excerpt" TEXT,
+    "content" TEXT NOT NULL,
+    "coverImage" TEXT,
+    "category" TEXT,
+    "authorId" TEXT NOT NULL,
+    "status" "public"."BlogPostStatus" NOT NULL DEFAULT 'DRAFT',
+    "publishedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "blog_posts_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "categories_slug_key" ON "public"."categories"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "brands_slug_key" ON "public"."brands"("slug");
+CREATE UNIQUE INDEX "materials_categoryId_value_key" ON "public"."materials"("categoryId", "value");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "sizes_categoryId_value_key" ON "public"."sizes"("categoryId", "value");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "public"."users"("email");
@@ -394,6 +574,12 @@ CREATE UNIQUE INDEX "users_username_key" ON "public"."users"("username");
 CREATE UNIQUE INDEX "refresh_tokens_token_key" ON "public"."refresh_tokens"("token");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "password_reset_tokens_token_key" ON "public"."password_reset_tokens"("token");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "email_verification_tokens_token_key" ON "public"."email_verification_tokens"("token");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "products_slug_key" ON "public"."products"("slug");
 
 -- CreateIndex
@@ -403,16 +589,22 @@ CREATE UNIQUE INDEX "products_sku_key" ON "public"."products"("sku");
 CREATE INDEX "products_categoryId_idx" ON "public"."products"("categoryId");
 
 -- CreateIndex
-CREATE INDEX "products_brandId_idx" ON "public"."products"("brandId");
-
--- CreateIndex
 CREATE INDEX "products_status_idx" ON "public"."products"("status");
 
 -- CreateIndex
 CREATE INDEX "products_price_idx" ON "public"."products"("price");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "cart_items_userId_productId_key" ON "public"."cart_items"("userId", "productId");
+CREATE UNIQUE INDEX "product_variants_sku_key" ON "public"."product_variants"("sku");
+
+-- CreateIndex
+CREATE INDEX "product_variants_productId_idx" ON "public"."product_variants"("productId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "product_variant_attributes_variantId_name_key" ON "public"."product_variant_attributes"("variantId", "name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "cart_items_userId_productId_variantId_key" ON "public"."cart_items"("userId", "productId", "variantId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "vouchers_code_key" ON "public"."vouchers"("code");
@@ -457,6 +649,9 @@ CREATE INDEX "inventory_transactions_productId_idx" ON "public"."inventory_trans
 CREATE INDEX "inventory_transactions_type_idx" ON "public"."inventory_transactions"("type");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "goods_receipt_notes_grnCode_key" ON "public"."goods_receipt_notes"("grnCode");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "system_settings_key_key" ON "public"."system_settings"("key");
 
 -- CreateIndex
@@ -474,8 +669,29 @@ CREATE INDEX "notifications_userId_isRead_idx" ON "public"."notifications"("user
 -- CreateIndex
 CREATE INDEX "notifications_createdAt_idx" ON "public"."notifications"("createdAt");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "email_templates_slug_key" ON "public"."email_templates"("slug");
+
+-- CreateIndex
+CREATE INDEX "return_requests_orderId_idx" ON "public"."return_requests"("orderId");
+
+-- CreateIndex
+CREATE INDEX "return_requests_userId_idx" ON "public"."return_requests"("userId");
+
+-- CreateIndex
+CREATE INDEX "return_requests_status_idx" ON "public"."return_requests"("status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "blog_posts_slug_key" ON "public"."blog_posts"("slug");
+
 -- AddForeignKey
 ALTER TABLE "public"."categories" ADD CONSTRAINT "categories_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "public"."categories"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."materials" ADD CONSTRAINT "materials_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "public"."categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."sizes" ADD CONSTRAINT "sizes_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "public"."categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."user_addresses" ADD CONSTRAINT "user_addresses_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -484,19 +700,34 @@ ALTER TABLE "public"."user_addresses" ADD CONSTRAINT "user_addresses_userId_fkey
 ALTER TABLE "public"."refresh_tokens" ADD CONSTRAINT "refresh_tokens_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."email_verification_tokens" ADD CONSTRAINT "email_verification_tokens_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "public"."categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."products" ADD CONSTRAINT "products_brandId_fkey" FOREIGN KEY ("brandId") REFERENCES "public"."brands"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."product_images" ADD CONSTRAINT "product_images_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."product_images" ADD CONSTRAINT "product_images_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."product_images" ADD CONSTRAINT "product_images_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."product_variants" ADD CONSTRAINT "product_variants_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."product_variant_attributes" ADD CONSTRAINT "product_variant_attributes_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."cart_items" ADD CONSTRAINT "cart_items_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."cart_items" ADD CONSTRAINT "cart_items_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."cart_items" ADD CONSTRAINT "cart_items_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."voucher_usages" ADD CONSTRAINT "voucher_usages_voucherId_fkey" FOREIGN KEY ("voucherId") REFERENCES "public"."vouchers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -532,6 +763,9 @@ ALTER TABLE "public"."order_items" ADD CONSTRAINT "order_items_orderId_fkey" FOR
 ALTER TABLE "public"."order_items" ADD CONSTRAINT "order_items_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."order_items" ADD CONSTRAINT "order_items_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."payments" ADD CONSTRAINT "payments_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "public"."orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -556,13 +790,44 @@ ALTER TABLE "public"."wishlist_items" ADD CONSTRAINT "wishlist_items_productId_f
 ALTER TABLE "public"."inventory_transactions" ADD CONSTRAINT "inventory_transactions_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."inventory_transactions" ADD CONSTRAINT "inventory_transactions_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."inventory_transactions" ADD CONSTRAINT "inventory_transactions_supplierId_fkey" FOREIGN KEY ("supplierId") REFERENCES "public"."suppliers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."inventory_transactions" ADD CONSTRAINT "inventory_transactions_staffId_fkey" FOREIGN KEY ("staffId") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."inventory_transactions" ADD CONSTRAINT "inventory_transactions_grnId_fkey" FOREIGN KEY ("grnId") REFERENCES "public"."goods_receipt_notes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."goods_receipt_notes" ADD CONSTRAINT "goods_receipt_notes_supplierId_fkey" FOREIGN KEY ("supplierId") REFERENCES "public"."suppliers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."goods_receipt_notes" ADD CONSTRAINT "goods_receipt_notes_staffId_fkey" FOREIGN KEY ("staffId") REFERENCES "public"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."goods_receipt_note_items" ADD CONSTRAINT "goods_receipt_note_items_grnId_fkey" FOREIGN KEY ("grnId") REFERENCES "public"."goods_receipt_notes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."goods_receipt_note_items" ADD CONSTRAINT "goods_receipt_note_items_productId_fkey" FOREIGN KEY ("productId") REFERENCES "public"."products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."goods_receipt_note_items" ADD CONSTRAINT "goods_receipt_note_items_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "public"."product_variants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."audit_logs" ADD CONSTRAINT "audit_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."return_requests" ADD CONSTRAINT "return_requests_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "public"."orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."return_requests" ADD CONSTRAINT "return_requests_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."blog_posts" ADD CONSTRAINT "blog_posts_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "public"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
