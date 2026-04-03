@@ -1,13 +1,13 @@
 import { NavLink } from 'react-router-dom';
 
 const aboutPages = [
-  { name: 'Câu chuyện của chúng tôi', path: '/about/our-story' },
-  { name: 'Phát triển bền vững', path: '/about/sustainability' },
-  { name: 'Hướng dẫn chọn size', path: '/about/size-guide' },
-  { name: 'Chăm sóc khách hàng', path: '/about/customer-care' },
-  { name: 'Câu hỏi thường gặp', path: '/about/faq' },
-  { name: 'Hướng dẫn mua sắm', path: '/about/shopping-guide' },
-  { name: 'Tìm cửa hàng', path: '/about/store-locator' },
+  { name: 'Câu chuyện của chúng tôi', path: '/gioi-thieu/cau-chuyen' },
+  { name: 'Phát triển bền vững', path: '/gioi-thieu/phat-trien-ben-vung' },
+  { name: 'Hướng dẫn chọn size', path: '/gioi-thieu/huong-dan-kich-thuoc' },
+  { name: 'Chăm sóc khách hàng', path: '/gioi-thieu/cham-soc-khach-hang' },
+  { name: 'Câu hỏi thường gặp', path: '/gioi-thieu/cau-hoi-thuong-gap' },
+  { name: 'Hướng dẫn mua sắm', path: '/gioi-thieu/huong-dan-mua-sam' },
+  { name: 'Tìm cửa hàng', path: '/gioi-thieu/tim-cua-hang' },
 ];
 
 const AboutSidebar = () => {

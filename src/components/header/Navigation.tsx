@@ -6,13 +6,14 @@ import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import LogOut from "lucide-react/dist/esm/icons/log-out";
 import LayoutDashboard from "lucide-react/dist/esm/icons/layout-dashboard";
 import SearchAutocomplete from "./SearchAutocomplete";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useLogout } from "@/hooks/useLogout";
 import ShoppingBag from "./ShoppingBag";
-import ThemeToggle from "@/components/ThemeToggle";
 import { useCartStore, selectCartCount } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useCategoryTree } from "@/hooks/useProductQueries";
+import { useTranslation } from 'react-i18next';
 
 const Navigation = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -22,6 +23,8 @@ const Navigation = () => {
   const [isShoppingBagOpen, setIsShoppingBagOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  const { t } = useTranslation('common');
 
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
@@ -49,17 +52,17 @@ const Navigation = () => {
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const totalItems = useCartStore(selectCartCount);
-  
+
   // Preload dropdown images for faster display
   useEffect(() => {
     const imagesToPreload = [
       "/rings-collection.png",
-      "/earrings-collection.png", 
+      "/earrings-collection.png",
       "/arcus-bracelet.png",
       "/span-bracelet.png",
       "/founders.png"
     ];
-    
+
     imagesToPreload.forEach(src => {
       const img = new Image();
       img.src = src;
@@ -75,52 +78,51 @@ const Navigation = () => {
     "Bộ Sưu Tập Cổ Điển"
   ];
 
-  const navItems = [
+  const { data: categoryTree = [] } = useCategoryTree();
+
+  const navItems = useMemo(() => [
     {
-      name: "Cửa Hàng",
-      href: "/category/shop",
-      submenuItems: [
-        { label: "Nhẫn", slug: "rings" },
-        { label: "Dây Chuyền", slug: "necklaces" },
-        { label: "Bông Tai", slug: "earrings" },
-        { label: "Vòng Tay", slug: "bracelets" },
-        { label: "Đồng Hồ", slug: "watches" },
-      ],
+      id: 'shop',
+      name: t('nav.shop'),
+      href: "/danh-muc/cua-hang",
+      submenuItems: categoryTree.map((c) => ({ label: t(`categories.${c.slug}`, c.name), slug: c.slug })),
       images: [
-        { src: "/rings-collection.png", alt: "Bộ sưu tập nhẫn", label: "Nhẫn", href: "/category/rings" },
-        { src: "/earrings-collection.png", alt: "Bộ sưu tập bông tai", label: "Bông Tai", href: "/category/earrings" }
+        { src: "/rings-collection.png", alt: t('nav.shopRingsAlt'), label: t('nav.shopRingsLabel'), href: "/danh-muc/nhan" },
+        { src: "/earrings-collection.png", alt: t('nav.shopEarringsAlt'), label: t('nav.shopEarringsLabel'), href: "/danh-muc/bong-tai" }
       ]
     },
     {
-      name: "Hàng Mới",
-      href: "/category/new-in",
+      id: 'hang-moi',
+      name: t('nav.newIn'),
+      href: "/danh-muc/hang-moi",
       submenuItems: [
-        { label: "Hàng Mới Trong Tuần", slug: "this-week's-arrivals" },
-        { label: "Bộ Sưu Tập Xuân", slug: "spring-collection" },
-        { label: "Nhà Thiết Kế Nổi Bật", slug: "featured-designers" },
-        { label: "Phiên Bản Giới Hạn", slug: "limited-edition" },
-        { label: "Đặt Trước", slug: "pre-orders" },
+        { label: t('nav.thisWeekArrivals'), slug: "hang-moi-trong-tuan" },
+        { label: t('nav.springCollection'), slug: "bo-suu-tap-xuan" },
+        { label: t('nav.featuredDesigners'), slug: "nha-thiet-ke-noi-bat" },
+        { label: t('nav.limitedEdition'), slug: "phien-ban-gioi-han" },
+        { label: t('nav.preOrders'), slug: "dat-truoc" },
       ],
       images: [
-        { src: "/arcus-bracelet.png", alt: "Vòng tay Arcus", label: "Vòng Tay Arcus", href: "/product/arcus-bracelet" },
-        { src: "/span-bracelet.png", alt: "Vòng tay Span", label: "Vòng Tay Span", href: "/product/span-bracelet" }
+        { src: "/arcus-bracelet.png", alt: "Vòng tay Arcus", label: "Vòng Tay Arcus", href: "/san-pham/arcus-bracelet" },
+        { src: "/span-bracelet.png", alt: "Vòng tay Span", label: "Vòng Tay Span", href: "/san-pham/span-bracelet" }
       ]
     },
     {
-      name: "Giới Thiệu",
-      href: "/about/our-story",
+      id: 'about',
+      name: t('nav.about'),
+      href: "/gioi-thieu/cau-chuyen",
       submenuItems: [
-        { label: "Câu Chuyện Của Chúng Tôi", slug: "our-story" },
-        { label: "Phát Triển Bền Vững", slug: "sustainability" },
-        { label: "Hướng Dẫn Chọn Size", slug: "size-guide" },
-        { label: "Chăm Sóc Khách Hàng", slug: "customer-care" },
-        { label: "Tìm Cửa Hàng", slug: "store-locator" },
+        { label: t('nav.ourStory'), slug: "cau-chuyen" },
+        { label: t('nav.sustainability'), slug: "phat-trien-ben-vung" },
+        { label: t('nav.sizeGuide'), slug: "huong-dan-kich-thuoc" },
+        { label: t('nav.customerCare'), slug: "cham-soc-khach-hang" },
+        { label: t('nav.storeLocator'), slug: "tim-cua-hang" },
       ],
       images: [
-        { src: "/founders.png", alt: "Nhà sáng lập", label: "Đọc câu chuyện", href: "/about/our-story" }
+        { src: "/founders.png", alt: t('nav.foundersAlt'), label: t('nav.readStory'), href: "/gioi-thieu/cau-chuyen" }
       ]
     }
-  ];
+  ], [categoryTree, t]);
 
   return (
     <nav className="relative bg-nav/90 backdrop-blur-[10px]">
@@ -129,7 +131,7 @@ const Navigation = () => {
         <button
           className="lg:hidden p-2 mt-0.5 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          aria-label="Toggle menu"
+          aria-label={t('nav.toggleMenu')}
         >
           <div className="w-5 h-5 relative">
             <span className={`absolute block w-5 h-px bg-current transform transition-all duration-300 ${
@@ -148,9 +150,9 @@ const Navigation = () => {
         <div className="hidden lg:flex space-x-8">
           {navItems.map((item) => (
             <div
-              key={item.name}
+              key={item.id}
               className="relative"
-              onMouseEnter={() => setActiveDropdown(item.name)}
+              onMouseEnter={() => setActiveDropdown(item.id)}
               onMouseLeave={() => setActiveDropdown(null)}
             >
               <Link
@@ -168,9 +170,9 @@ const Navigation = () => {
         {/* Center logo */}
         <div className="absolute left-1/2 transform -translate-x-1/2">
           <Link to="/" className="block">
-            <img 
-              src="/LINEA-1.svg" 
-              alt="LINEA" 
+            <img
+              src="/LINEA-1.svg"
+              alt="LINEA"
               className="h-6 w-auto"
             />
           </Link>
@@ -178,13 +180,12 @@ const Navigation = () => {
 
         {/* Right icons */}
         <div className="flex items-center space-x-2">
-          <ThemeToggle />
           <div className="hidden lg:block relative" ref={userMenuRef}>
             {isAuthenticated ? (
               <>
                 <button
                   className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-                  aria-label="User menu"
+                  aria-label={t('nav.userMenu')}
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                 >
                   <User className="w-5 h-5" />
@@ -192,32 +193,32 @@ const Navigation = () => {
                 {isUserMenuOpen && (
                   <div className="absolute right-0 top-full mt-1 w-56 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
                     <div className="px-4 py-2 text-sm text-nav-foreground border-b border-border">
-                      Xin chào, {user?.firstName}
+                      {t('nav.greeting', { name: user?.firstName })}
                     </div>
                     {isAdminOrStaff && (
                       <Link
-                        to="/dashboard"
+                        to="/quan-tri"
                         onClick={() => setIsUserMenuOpen(false)}
                         className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                       >
                         <LayoutDashboard className="w-4 h-4" />
-                        Dashboard
+                        {t('nav.dashboard')}
                       </Link>
                     )}
                     <Link
-                      to="/account"
+                      to="/tai-khoan"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <UserCircle className="w-4 h-4" />
-                      Tài Khoản
+                      {t('nav.account')}
                     </Link>
                     <button
                       onClick={() => { setIsUserMenuOpen(false); handleLogout(); }}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
-                      Đăng Xuất
+                      {t('nav.logout')}
                     </button>
                   </div>
                 )}
@@ -226,7 +227,7 @@ const Navigation = () => {
               <>
                 <button
                   className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-                  aria-label="Đăng nhập / Đăng ký"
+                  aria-label={t('nav.loginRegisterAriaLabel')}
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                 >
                   <User className="w-5 h-5" />
@@ -234,38 +235,38 @@ const Navigation = () => {
                 {isUserMenuOpen && (
                   <div className="absolute right-0 top-full mt-1 w-48 bg-nav border border-border rounded-md shadow-lg z-50 py-2">
                     <Link
-                      to="/signin"
+                      to="/dang-nhap"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <User className="w-4 h-4" />
-                      Đăng Nhập
+                      {t('nav.login')}
                     </Link>
                     <Link
-                      to="/signup"
+                      to="/dang-ky"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
                     >
                       <UserPlus className="w-4 h-4" />
-                      Đăng Ký
+                      {t('nav.register')}
                     </Link>
                   </div>
                 )}
               </>
             )}
           </div>
-          <button 
+          <button
             className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-            aria-label="Search"
+            aria-label={t('nav.searchAriaLabel')}
             onClick={() => setIsSearchOpen(!isSearchOpen)}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
               <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
             </svg>
           </button>
-          <button 
+          <button
             className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 relative"
-            aria-label="Shopping bag"
+            aria-label={t('nav.shoppingBag')}
             onClick={() => setIsShoppingBagOpen(true)}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
@@ -282,7 +283,7 @@ const Navigation = () => {
 
       {/* Full width dropdown */}
       {activeDropdown && (
-        <div 
+        <div
           className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50"
           onMouseEnter={() => setActiveDropdown(activeDropdown)}
           onMouseLeave={() => setActiveDropdown(null)}
@@ -293,11 +294,11 @@ const Navigation = () => {
               <div className="flex-1">
                 <ul className="space-y-2">
                    {navItems
-                     .find(item => item.name === activeDropdown)
+                     .find(item => item.id === activeDropdown)
                      ?.submenuItems.map((subItem, index) => (
                       <li key={index}>
                         <Link
-                          to={activeDropdown === "Giới Thiệu" ? `/about/${subItem.slug}` : `/category/${subItem.slug}`}
+                          to={activeDropdown === 'about' ? `/gioi-thieu/${subItem.slug}` : `/danh-muc/${subItem.slug}`}
                           className="text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-sm font-light block py-2"
                         >
                           {subItem.label}
@@ -310,7 +311,7 @@ const Navigation = () => {
               {/* Right side - Images */}
               <div className="flex space-x-6">
                 {navItems
-                  .find(item => item.name === activeDropdown)
+                  .find(item => item.id === activeDropdown)
                   ?.images.map((image, index) => (
                       <Link key={index} to={image.href} className="w-[400px] h-[280px] cursor-pointer group relative overflow-hidden block">
                         <img
@@ -341,7 +342,7 @@ const Navigation = () => {
           <div className="px-6 py-8">
             <div className="space-y-6">
               {navItems.map((item, index) => (
-                <div key={item.name}>
+                <div key={item.id}>
                   <Link
                     to={item.href}
                     className="text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light block py-2"
@@ -353,7 +354,7 @@ const Navigation = () => {
                      {item.submenuItems.map((subItem, subIndex) => (
                        <Link
                          key={subIndex}
-                         to={item.name === "Giới Thiệu" ? `/about/${subItem.slug}` : `/category/${subItem.slug}`}
+                         to={item.id === 'about' ? `/gioi-thieu/${subItem.slug}` : `/danh-muc/${subItem.slug}`}
                          className="text-nav-foreground/70 hover:text-nav-hover text-sm font-light block py-1"
                          onClick={() => setIsMobileMenuOpen(false)}
                        >
@@ -367,21 +368,21 @@ const Navigation = () => {
                 <div className="border-t border-border pt-6 space-y-2">
                   {isAdminOrStaff && (
                     <Link
-                      to="/dashboard"
+                      to="/quan-tri"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                     >
                       <LayoutDashboard className="w-5 h-5" />
-                      Dashboard
+                      {t('nav.dashboard')}
                     </Link>
                   )}
                   <Link
-                    to="/account"
+                    to="/tai-khoan"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <UserCircle className="w-5 h-5" />
-                    Tài Khoản
+                    {t('nav.account')}
                   </Link>
                   <button
                     onClick={() => {
@@ -391,26 +392,26 @@ const Navigation = () => {
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <LogOut className="w-5 h-5" />
-                    Đăng Xuất
+                    {t('nav.logout')}
                   </button>
                 </div>
               ) : (
                 <div className="border-t border-border pt-6 space-y-3">
                   <Link
-                    to="/signin"
+                    to="/dang-nhap"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <User className="w-5 h-5" />
-                    Đăng Nhập
+                    {t('nav.login')}
                   </Link>
                   <Link
-                    to="/signup"
+                    to="/dang-ky"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-lg font-light py-2"
                   >
                     <UserPlus className="w-5 h-5" />
-                    Đăng Ký
+                    {t('nav.register')}
                   </Link>
                 </div>
               )}
@@ -418,9 +419,9 @@ const Navigation = () => {
           </div>
         </div>
       )}
-      
+
       {/* Shopping Bag Component */}
-      <ShoppingBag 
+      <ShoppingBag
         isOpen={isShoppingBagOpen}
         onClose={() => setIsShoppingBagOpen(false)}
         cartItems={cartItems}
@@ -430,34 +431,34 @@ const Navigation = () => {
           setOffCanvasType('favorites');
         }}
       />
-      
+
       {/* Favorites Off-canvas overlay */}
       {offCanvasType === 'favorites' && (
         <div className="fixed inset-0 z-50 h-screen">
           {/* Backdrop */}
-          <div 
+          <div
             className="absolute inset-0 bg-black/50 h-screen"
             onClick={() => setOffCanvasType(null)}
           />
-          
+
           {/* Off-canvas panel */}
           <div className="absolute right-0 top-0 h-screen w-96 bg-background border-l border-border animate-slide-in-right flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-border">
-              <h2 className="text-lg font-light text-foreground">Yêu Thích Của Bạn</h2>
+              <h2 className="text-lg font-light text-foreground">{t('nav.wishlistTitle')}</h2>
               <button
                 onClick={() => setOffCanvasType(null)}
                 className="p-2 text-foreground hover:text-muted-foreground transition-colors"
-                aria-label="Close"
+                aria-label={t('actions.close')}
               >
                 <X size={20} />
               </button>
             </div>
-            
+
             {/* Content */}
             <div className="p-6">
               <p className="text-muted-foreground text-sm mb-6">
-                Bạn chưa thêm mục yêu thích nào. Khám phá bộ sưu tập và nhấn biểu tượng trái tim để lưu sản phẩm bạn thích.
+                {t('nav.wishlistEmpty')}
               </p>
             </div>
           </div>

@@ -58,6 +58,7 @@ import ShoppingGuide from "./pages/about/ShoppingGuide";
 import Blog from "./pages/Blog";
 import BlogDetail from "./pages/BlogDetail";
 import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
+import AdminProductForm from "./pages/admin/AdminProductForm";
 import CartPage from "./pages/Cart";
 import OrderConfirmation from "./pages/OrderConfirmation";
 
@@ -82,7 +83,7 @@ const App = () => {
 
   return (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light" disableTransitionOnChange>
       <TooltipProvider>
         {/* Sonner toast provider — sole toast system (legacy shadcn Toaster removed) */}
         <Sonner />
@@ -95,71 +96,73 @@ const App = () => {
 
             {/* Auth router — redirects to / if already logged in */}
             <Route element={<GuestRoute />}>
-              <Route path="/signin" element={<SignInPage />} />
-              <Route path="/signup" element={<SignUpPage />} />
-              <Route path="/reset-password" element={<ResetPassWord />} />
+              <Route path="/dang-nhap" element={<SignInPage />} />
+              <Route path="/dang-ky" element={<SignUpPage />} />
+              <Route path="/dat-lai-mat-khau" element={<ResetPassWord />} />
             </Route>
 
             {/* Category / Product / Checkout */}
-            <Route path="/category/:category" element={<Category />} />
-            <Route path="/product/:productId" element={<ProductDetail />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/search" element={<SearchResults />} />
-            <Route path="/verify-email" element={<VerifyEmail />} />
-            <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
+            <Route path="/danh-muc/:category" element={<Category />} />
+            <Route path="/san-pham/:productId" element={<ProductDetail />} />
+            <Route path="/thanh-toan" element={<Checkout />} />
+            <Route path="/tim-kiem" element={<SearchResults />} />
+            <Route path="/xac-thuc-email" element={<VerifyEmail />} />
+            <Route path="/yeu-thich" element={<Wishlist />} />
+            <Route path="/thong-bao" element={<Notifications />} />
+            <Route path="/gio-hang" element={<CartPage />} />
+            <Route path="/xac-nhan-don-hang/:orderId" element={<OrderConfirmation />} />
 
             {/* Admin routes — requires ADMIN or STAFF role */}
             <Route element={<AdminRoute />}>
-              <Route path="/dashboard" element={<AdminLayout />}>
+              <Route path="/quan-tri" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
-                <Route path="products" element={<AdminProducts />} />
-                <Route path="orders" element={<AdminOrders />} />
-                <Route path="categories" element={<AdminCategories />} />
+                <Route path="san-pham" element={<AdminProducts />} />
+                <Route path="san-pham/them-moi" element={<AdminProductForm />} />
+                <Route path="san-pham/:id/chinh-sua" element={<AdminProductForm />} />
+                <Route path="don-hang" element={<AdminOrders />} />
+                <Route path="danh-muc" element={<AdminCategories />} />
 
-                <Route path="customers" element={<AdminCustomers />} />
-                <Route path="inventory" element={<AdminInventory />} />
-                <Route path="vouchers" element={<AdminVouchers />} />
-                <Route path="reports" element={<AdminReports />} />
-                <Route path="suppliers" element={<AdminSuppliers />} />
-                <Route path="staff" element={<AdminStaff />} />
-                <Route path="settings" element={<AdminSystemSettings />} />
-                <Route path="content" element={<AdminContent />} />
-                <Route path="marketing" element={<AdminMarketing />} />
-                <Route path="audit-logs" element={<AdminAuditLogs />} />
+                <Route path="khach-hang" element={<AdminCustomers />} />
+                <Route path="kho-hang" element={<AdminInventory />} />
+                <Route path="khuyen-mai" element={<AdminVouchers />} />
+                <Route path="bao-cao" element={<AdminReports />} />
+                <Route path="nha-cung-cap" element={<AdminSuppliers />} />
+                <Route path="nhan-vien" element={<AdminStaff />} />
+                <Route path="cai-dat" element={<AdminSystemSettings />} />
+                <Route path="noi-dung" element={<AdminContent />} />
+                <Route path="tiep-thi" element={<AdminMarketing />} />
+                <Route path="nhat-ky" element={<AdminAuditLogs />} />
               </Route>
             </Route>
 
             {/* Account routes — protected, requires authentication */}
             <Route element={<ProtectedRoute />}>
-              <Route path="/account" element={<AccountLayout />}>
+              <Route path="/tai-khoan" element={<AccountLayout />}>
                 <Route index element={<AccountDashboard />} />
-                <Route path="dashboard" element={<AccountDashboard />} />
-                <Route path="profile" element={<EditProfile />} />
-                <Route path="addresses" element={<ManageAddresses />} />
-                <Route path="change-password" element={<ChangePassword />} />
-                <Route path="orders" element={<OrderHistory />} />
-                <Route path="orders/:orderId" element={<OrderDetail />} />
+                <Route path="tong-quan" element={<AccountDashboard />} />
+                <Route path="ho-so" element={<EditProfile />} />
+                <Route path="dia-chi" element={<ManageAddresses />} />
+                <Route path="doi-mat-khau" element={<ChangePassword />} />
+                <Route path="don-hang" element={<OrderHistory />} />
+                <Route path="don-hang/:orderId" element={<OrderDetail />} />
               </Route>
             </Route>
 
             {/* About router */}
-            <Route path="/about/our-story" element={<OurStory />} />
-            <Route path="/about/sustainability" element={<Sustainability />} />
-            <Route path="/about/size-guide" element={<SizeGuide />} />
-            <Route path="/about/customer-care" element={<CustomerCare />} />
-            <Route path="/about/store-locator" element={<StoreLocator />} />
-            <Route path="/about/faq" element={<FAQ />} />
-            <Route path="/about/shopping-guide" element={<ShoppingGuide />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-            <Route path="/terms-of-service" element={<TermsOfService />} />
+            <Route path="/gioi-thieu/cau-chuyen" element={<OurStory />} />
+            <Route path="/gioi-thieu/phat-trien-ben-vung" element={<Sustainability />} />
+            <Route path="/gioi-thieu/huong-dan-kich-thuoc" element={<SizeGuide />} />
+            <Route path="/gioi-thieu/cham-soc-khach-hang" element={<CustomerCare />} />
+            <Route path="/gioi-thieu/tim-cua-hang" element={<StoreLocator />} />
+            <Route path="/gioi-thieu/cau-hoi-thuong-gap" element={<FAQ />} />
+            <Route path="/gioi-thieu/huong-dan-mua-sam" element={<ShoppingGuide />} />
+            <Route path="/chinh-sach-bao-mat" element={<PrivacyPolicy />} />
+            <Route path="/dieu-khoan-dich-vu" element={<TermsOfService />} />
             {/* Blog routes */}
-            <Route path="/blog" element={<Blog />} />
-            <Route path="/blog/:slug" element={<BlogDetail />} />
+            <Route path="/bai-viet" element={<Blog />} />
+            <Route path="/bai-viet/:slug" element={<BlogDetail />} />
             {/* Not Found router */}
-            <Route path="/compare" element={<Compare />} />
+            <Route path="/so-sanh" element={<Compare />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

@@ -1,0 +1,40 @@
+{
+  "category": {
+    "nameRequired": "Tên danh mục là bắt buộc",
+    "nameMax": "Tên tối đa 100 ký tự",
+    "slugPattern": "Slug chỉ gồm chữ thường, số và dấu gạch ngang",
+    "descMax": "Mô tả tối đa 500 ký tự"
+  },
+  "supplier": {
+    "companyRequired": "Tên công ty là bắt buộc",
+    "companyMax": "Tên tối đa 150 ký tự",
+    "contactRequired": "Người liên hệ là bắt buộc",
+    "contactMax": "Tối đa 100 ký tự",
+    "phoneRequired": "Số điện thoại là bắt buộc",
+    "phoneMax": "Tối đa 20 ký tự",
+    "emailRequired": "Email là bắt buộc",
+    "emailInvalid": "Email không hợp lệ",
+    "emailMax": "Tối đa 100 ký tự",
+    "addressRequired": "Địa chỉ là bắt buộc",
+    "addressMax": "Địa chỉ tối đa 300 ký tự",
+    "taxCodeMax": "Mã số thuế tối đa 30 ký tự",
+    "paymentTermsMax": "Điều khoản thanh toán tối đa 100 ký tự"
+  },
+  "product": {
+    "nameRequired": "Tên sản phẩm là bắt buộc",
+    "nameMax": "Tên tối đa 200 ký tự",
+    "categoryRequired": "Danh mục là bắt buộc",
+    "pricePositive": "Giá phải lớn hơn 0",
+    "slugRequired": "Slug là bắt buộc",
+    "slugPattern": "Slug chỉ gồm chữ thường, số và dấu gạch ngang",
+    "salePricePositive": "Giá khuyến mãi phải lớn hơn 0",
+    "costPricePositive": "Giá vốn phải lớn hơn 0",
+    "stockInteger": "Số lượng phải là số nguyên",
+    "stockNonNegative": "Số lượng không được âm",
+    "minStockInteger": "Tồn kho tối thiểu phải là số nguyên",
+    "minStockNonNegative": "Tồn kho tối thiểu không được âm",
+    "metaTitleMax": "Meta title tối đa 70 ký tự",
+    "metaDescMax": "Meta description tối đa 160 ký tự",
+    "salePriceLtOriginal": "Giá khuyến mãi phải nhỏ hơn giá gốc"
+  }
+}

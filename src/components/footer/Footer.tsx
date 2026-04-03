@@ -1,8 +1,12 @@
 import { Link } from "react-router-dom";
+import { useCategoryTree } from "@/hooks/useProductQueries";
+import { useTranslation } from 'react-i18next';
 
 const Footer = () => {
+  const { data: categories = [] } = useCategoryTree();
+  const { t } = useTranslation('common');
   return (
-    <footer className="w-full bg-background text-foreground pt-8 pb-2 px-6 border-t border-border mt-16">
+    <footer className="w-full text-foreground pt-8 pb-2 px-6 border-t border-border mt-16" style={{ backgroundColor: '#e2e2e2' }}>
       <div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-8">
           {/* Brand - Left side */}
@@ -16,12 +20,12 @@ const Footer = () => {
             {/* Contact Information */}
             <div className="space-y-2 text-sm font-light text-muted-foreground">
               <div>
-                <p className="font-normal text-foreground mb-1">Địa Chỉ</p>
-                <p>12 Nguyễn Huệ, Quận 1</p>
-                <p>TP. Hồ Chí Minh, Việt Nam</p>
+                <p className="font-normal text-foreground mb-1">{t('footer.address')}</p>
+                <p>{t('footer.addressLine1')}</p>
+                <p>{t('footer.addressLine2')}</p>
               </div>
               <div>
-                <p className="font-normal text-foreground mb-1 mt-3">Liên Hệ</p>
+                <p className="font-normal text-foreground mb-1 mt-3">{t('footer.contact')}</p>
                 <p>+84 (123) 555-0123</p>
                 <p>lineajewelry.work@gmail.com</p>
               </div>
@@ -63,35 +67,38 @@ const Footer = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Shop */}
             <div>
-              <h4 className="text-sm font-normal mb-4">Cửa Hàng</h4>
+              <h4 className="text-sm font-normal mb-4">{t('footer.shopSection')}</h4>
               <ul className="space-y-2">
-                <li><Link to="/category/new-in" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Hàng Mới</Link></li>
-                <li><Link to="/category/rings" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Nhẫn</Link></li>
-                <li><Link to="/category/earrings" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Bông Tai</Link></li>
-                <li><Link to="/category/bracelets" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Vòng Tay</Link></li>
-                <li><Link to="/category/necklaces" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Dây Chuyền</Link></li>
+                <li><Link to="/danh-muc/hang-moi" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.newIn')}</Link></li>
+                {categories.map((cat) => (
+                  <li key={cat.id}>
+                    <Link to={`/danh-muc/${cat.slug}`} className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
+                      {t(`categories.${cat.slug}`, cat.name)}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
             {/* Support */}
             <div>
-              <h4 className="text-sm font-normal mb-4">Hỗ Trợ</h4>
+              <h4 className="text-sm font-normal mb-4">{t('footer.support')}</h4>
               <ul className="space-y-2">
-                <li><Link to="/about/size-guide" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Hướng Dẫn Chọn Size</Link></li>
-                <li><Link to="/about/customer-care" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Chăm Sóc Khách Hàng</Link></li>
-                <li><Link to="/about/shopping-guide" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Hướng Dẫn Mua Hàng</Link></li>
-                <li><Link to="/about/store-locator" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Tìm Cửa Hàng</Link></li>
-                <li><Link to="/about/faq" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">FAQ</Link></li>
+                <li><Link to="/gioi-thieu/huong-dan-kich-thuoc" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.sizeGuide')}</Link></li>
+                <li><Link to="/gioi-thieu/cham-soc-khach-hang" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.customerCare')}</Link></li>
+                <li><Link to="/gioi-thieu/huong-dan-mua-sam" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.buyingGuide')}</Link></li>
+                <li><Link to="/gioi-thieu/tim-cua-hang" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.storeLocator')}</Link></li>
+                <li><Link to="/gioi-thieu/cau-hoi-thuong-gap" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.faq')}</Link></li>
               </ul>
             </div>
 
             {/* About */}
             <div>
-              <h4 className="text-sm font-normal mb-4">Về Linea</h4>
+              <h4 className="text-sm font-normal mb-4">{t('footer.aboutSection')}</h4>
               <ul className="space-y-2">
-                <li><Link to="/about/our-story" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Câu Chuyện</Link></li>
-                <li><Link to="/about/sustainability" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Phát Triển Bền Vững</Link></li>
-                <li><Link to="/blog" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">Blog</Link></li>
+                <li><Link to="/gioi-thieu/cau-chuyen" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.story')}</Link></li>
+                <li><Link to="/gioi-thieu/phat-trien-ben-vung" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.sustainability')}</Link></li>
+                <li><Link to="/bai-viet" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.blog')}</Link></li>
               </ul>
             </div>
           </div>
@@ -102,14 +109,14 @@ const Footer = () => {
       <div className="border-t border-border -mx-6 px-6 pt-2">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <p className="text-sm font-light text-muted-foreground mb-1 md:mb-0">
-            © {new Date().getFullYear()} Linea Jewelry
+            {t('footer.copyright', { year: new Date().getFullYear() })}
           </p>
           <div className="flex space-x-6">
-            <Link to="/privacy-policy" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
-              Chính Sách Bảo Mật
+            <Link to="/chinh-sach-bao-mat" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
+              {t('footer.privacyPolicy')}
             </Link>
-            <Link to="/terms-of-service" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
-              Điều Khoản Dịch Vụ
+            <Link to="/dieu-khoan-dich-vu" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">
+              {t('footer.termsOfService')}
             </Link>
           </div>
         </div>

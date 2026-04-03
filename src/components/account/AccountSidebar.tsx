@@ -18,11 +18,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Tổng quan",          href: "/account/dashboard", icon: Home },
-  { label: "Hồ sơ của tôi",     href: "/account/profile",   icon: User },
-  { label: "Địa chỉ của tôi",   href: "/account/addresses", icon: MapPin },
-  { label: "Đơn hàng của tôi",  href: "/account/orders",    icon: Package },
-  { label: "Đổi mật khẩu",      href: "/account/change-password",  icon: Lock },
+  { label: "Tổng quan",          href: "/tai-khoan/tong-quan", icon: Home },
+  { label: "Hồ sơ của tôi",     href: "/tai-khoan/ho-so",   icon: User },
+  { label: "Địa chỉ của tôi",   href: "/tai-khoan/dia-chi", icon: MapPin },
+  { label: "Đơn hàng của tôi",  href: "/tai-khoan/don-hang",    icon: Package },
+  { label: "Đổi mật khẩu",      href: "/tai-khoan/doi-mat-khau",  icon: Lock },
 ];
 
 export function AccountSidebar() {
@@ -61,8 +61,8 @@ export function AccountSidebar() {
         {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
           const isActive =
             pathname === href ||
-            (href === "/account/dashboard" && pathname === "/account") ||
-            (href === "/account/orders" && pathname.startsWith("/account/orders/"));
+            (href === "/tai-khoan/tong-quan" && pathname === "/tai-khoan") ||
+            (href === "/tai-khoan/don-hang" && pathname.startsWith("/tai-khoan/don-hang/"));
           return (
             <button
               key={href}
