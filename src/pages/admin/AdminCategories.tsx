@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
@@ -88,6 +89,7 @@ interface CategoryDialogProps {
 }
 
 function CategoryDialog({ open, category, categories, defaultParentId, onClose, onSave, saving }: CategoryDialogProps) {
+  const { t } = useTranslation("admin");
   const isEdit = !!category;
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [parentId, setParentId] = useState<string>(category?.parentId ?? defaultParentId ?? "none");
@@ -138,7 +140,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
       <DialogContent className="max-w-[520px] !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-lg font-light">
-            {isEdit ? "Edit Category" : "Add Category"}
+            {isEdit ? t("categories.dialog.editTitle") : t("categories.dialog.addTitle")}
           </DialogTitle>
         </DialogHeader>
 
@@ -146,11 +148,11 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
           {/* Name */}
           <div className="space-y-1.5">
             <Label className="text-sm font-light">
-              Category Name <span className="text-destructive">*</span>
+              {t("categories.dialog.nameLabel")} <span className="text-destructive">*</span>
             </Label>
             <Input
               {...form.register("name")}
-              placeholder="e.g. Earrings"
+              placeholder="VD: Bông Tai"
               className={cn("rounded-none", form.formState.errors.name && "border-destructive")}
             />
             {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
@@ -158,10 +160,10 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 
           {/* Slug */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-light">Slug</Label>
+            <Label className="text-sm font-light">{t("categories.dialog.slugLabel")}</Label>
             <Input
               {...form.register("slug", { onChange: () => setSlugTouched(true) })}
-              placeholder="e.g. earrings"
+              placeholder="VD: bong-tai"
               className={cn("rounded-none", form.formState.errors.slug && "border-destructive")}
             />
             {form.formState.errors.slug && <p className="text-xs text-destructive">{form.formState.errors.slug.message}</p>}
@@ -169,13 +171,13 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 
           {/* Parent */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-light">Parent Category</Label>
+            <Label className="text-sm font-light">{t("categories.dialog.parentLabel")}</Label>
             <Select value={parentId} onValueChange={setParentId}>
               <SelectTrigger className="rounded-none">
-                <SelectValue placeholder="None / Top Level" />
+                <SelectValue placeholder={t("categories.dialog.parentPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None / Top Level</SelectItem>
+                <SelectItem value="none">{t("categories.dialog.parentPlaceholder")}</SelectItem>
                 {topLevelCats.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                 ))}
@@ -185,19 +187,19 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-light">Description <span className="text-muted-foreground">(optional)</span></Label>
+            <Label className="text-sm font-light">{t("categories.dialog.descLabel")} <span className="text-muted-foreground">{t("categories.dialog.optional")}</span></Label>
             <Textarea
               {...form.register("description")}
               rows={2}
               className={cn("rounded-none resize-none", form.formState.errors.description && "border-destructive")}
-              placeholder="Short description for this category..."
+              placeholder={t("categories.dialog.descPlaceholder")}
             />
             {form.formState.errors.description && <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>}
           </div>
 
           {/* Image upload */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-light">Category Image</Label>
+            <Label className="text-sm font-light">{t("categories.dialog.imageLabel")}</Label>
             <div
               onClick={() => imageRef.current?.click()}
               className="border-2 border-dashed border-border rounded-none flex flex-col items-center justify-center cursor-pointer hover:border-[hsl(var(--brand))] transition-colors overflow-hidden"
@@ -217,7 +219,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
               ) : (
                 <>
                   <Upload size={18} className="text-muted-foreground mb-1" />
-                  <span className="text-[10px] text-muted-foreground">Upload image</span>
+                  <span className="text-[10px] text-muted-foreground">{t("categories.dialog.uploadHint")}</span>
                 </>
               )}
             </div>
@@ -229,11 +231,11 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
             <div className="flex items-center gap-2">
               <Switch checked={form.watch("isActive")} onCheckedChange={(v) => form.setValue("isActive", v)} id="cat-active" />
               <Label htmlFor="cat-active" className="text-sm font-light cursor-pointer">
-                {form.watch("isActive") ? "Active" : "Inactive"}
+                {form.watch("isActive") ? t("categories.dialog.statusActive") : t("categories.dialog.statusInactive")}
               </Label>
             </div>
             <div className="flex items-center gap-2 flex-1">
-              <Label className="text-sm font-light whitespace-nowrap">Display Order</Label>
+              <Label className="text-sm font-light whitespace-nowrap">{t("categories.dialog.sortOrderLabel")}</Label>
               <Input
                 {...form.register("displayOrder")}
                 type="number"
@@ -244,14 +246,14 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
           </div>
 
           <DialogFooter className="gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={onClose} className="rounded-none font-light">Cancel</Button>
+            <Button type="button" variant="ghost" onClick={onClose} className="rounded-none font-light">{t("categories.dialog.cancel")}</Button>
             <Button
               type="submit"
               disabled={saving}
               className="rounded-none px-6 font-light min-w-[100px]"
               style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
             >
-              {saving ? <><Loader2 size={14} className="animate-spin mr-2" />Saving…</> : "Save"}
+              {saving ? <><Loader2 size={14} className="animate-spin mr-2" />{t("categories.dialog.saving")}</> : t("categories.dialog.save")}
             </Button>
           </DialogFooter>
         </form>
@@ -263,6 +265,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminCategories() {
+  const { t } = useTranslation("admin");
   const { can } = usePermission();
   const canDelete = can("category:delete");
   const { data: categories = [], isLoading } = useCategories();
@@ -284,10 +287,10 @@ export default function AdminCategories() {
     try {
       if (id) {
         await updateCategory.mutateAsync({ id, payload });
-        toast.success("Category updated");
+        toast.success(t("categories.toastUpdated"));
       } else {
         await createCategory.mutateAsync(payload);
-        toast.success("Category created");
+        toast.success(t("categories.toastCreated"));
       }
       setDialogOpen(false);
       setEditCat(null);
@@ -301,7 +304,7 @@ export default function AdminCategories() {
     updateCategory.mutate(
       { id: cat.id, payload: { isActive: !cat.isActive } },
       {
-        onSuccess: () => toast.success(`Category ${cat.isActive ? "deactivated" : "activated"}`),
+        onSuccess: () => toast.success(t("categories.toastUpdated")),
         onError: (error) => toast.error(getErrorMessage(error)),
       },
     );
@@ -311,7 +314,7 @@ export default function AdminCategories() {
     deleteCategory.mutate(id, {
       onSuccess: () => {
         setDeleteId(null);
-        toast.success("Category deleted");
+        toast.success(t("categories.toastDeleted"));
       },
       onError: (error) => toast.error(getErrorMessage(error)),
     });
@@ -345,7 +348,7 @@ export default function AdminCategories() {
       {/* ── Toolbar ── */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-foreground text-base">Categories</h2>
+          <h2 className="font-semibold text-foreground text-base">{t("categories.heading")}</h2>
           <Badge variant="secondary" className="text-xs font-normal">{categories.length}</Badge>
         </div>
         <Button
@@ -353,7 +356,7 @@ export default function AdminCategories() {
           className="h-9 rounded-none gap-1.5 font-light"
           style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
         >
-          <Plus size={15} /> Add Category
+          <Plus size={15} /> {t("categories.addButton")}
         </Button>
       </div>
 
@@ -364,11 +367,11 @@ export default function AdminCategories() {
             <thead className="border-b border-border">
               <tr className="text-left">
                 <th className="pl-4 pr-2 py-3.5 w-8" />
-                <th className="px-3 py-3.5 w-12 text-xs font-medium text-muted-foreground">Icon</th>
-                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">Name</th>
-                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Parent</th>
-                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
-                <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Actions</th>
+                <th className="px-3 py-3.5 w-12 text-xs font-medium text-muted-foreground">{t("categories.colIcon")}</th>
+                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">{t("categories.colName")}</th>
+                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">{t("categories.colParent")}</th>
+                <th className="px-3 py-3.5 text-xs font-medium text-muted-foreground">{t("categories.colStatus")}</th>
+                <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">{t("categories.colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -441,14 +444,14 @@ export default function AdminCategories() {
                             onClick={() => openEdit(cat)}
                             className="gap-2 text-sm cursor-pointer"
                           >
-                            Edit
+                            {t("categories.actionEdit")}
                           </DropdownMenuItem>
                           {!isChild && (
                             <DropdownMenuItem
                               onClick={() => openAddSub(cat.id)}
                               className="gap-2 text-sm cursor-pointer"
                             >
-                              Add Subcategory
+                              {t("categories.actionAddChild")}
                             </DropdownMenuItem>
                           )}
                           {canDelete && (
@@ -458,7 +461,7 @@ export default function AdminCategories() {
                                 onClick={() => setDeleteId(cat.id)}
                                 className="gap-2 text-sm cursor-pointer text-destructive focus:text-destructive"
                               >
-                                Delete
+                                {t("categories.actionDelete")}
                               </DropdownMenuItem>
                             </>
                           )}
@@ -490,21 +493,21 @@ export default function AdminCategories() {
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">Delete "{deleteName}"?</AlertDialogTitle>
+            <AlertDialogTitle className="font-serif font-light">{t("categories.deleteDialogTitleWithChildren", { name: deleteName })}</AlertDialogTitle>
             <AlertDialogDescription>
               {hasChildren
-                ? `This will also delete all subcategories under "${deleteName}". This action cannot be undone.`
-                : "This action cannot be undone."}
+                ? t("categories.deleteDialogDescWithChildren", { name: deleteName })
+                : t("categories.deleteDialogDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-none font-light">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-none font-light">{t("categories.dialog.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteId && handleDelete(deleteId)}
               disabled={deleteCategory.isPending}
               className="rounded-none font-light bg-destructive hover:bg-destructive/90"
             >
-              {deleteCategory.isPending ? <><Loader2 size={14} className="animate-spin mr-2" />Deleting…</> : "Delete"}
+              {deleteCategory.isPending ? <><Loader2 size={14} className="animate-spin mr-2" />{t("categories.deleting")}</> : t("categories.actionDelete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

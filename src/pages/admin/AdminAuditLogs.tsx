@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Shield, Search, RefreshCw, Download, ChevronDown, Clipboard,
 } from "lucide-react";
@@ -38,19 +39,19 @@ function getActionType(action: string): string {
 }
 
 function formatTimestamp(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", {
+  return new Date(iso).toLocaleString("vi-VN", {
     month: "short", day: "numeric", year: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit",
     hour12: false,
   });
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: (key: string, opts?: object) => string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffH  = diffMs / 3_600_000;
-  if (diffH < 1)   return `${Math.floor(diffMs / 60000)} min ago`;
-  if (diffH < 24)  return `${Math.floor(diffH)} hours ago`;
-  return `${Math.floor(diffH / 24)} days ago`;
+  if (diffH < 1)   return t("auditLogs.minutesAgo", { count: Math.floor(diffMs / 60000) });
+  if (diffH < 24)  return t("auditLogs.hoursAgo",   { count: Math.floor(diffH) });
+  return t("auditLogs.daysAgo", { count: Math.floor(diffH / 24) });
 }
 
 function describeAction(log: AuditLog & { userRole?: string }): string {
@@ -85,6 +86,7 @@ interface EnrichedAuditLog extends AuditLog {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AdminAuditLogs() {
+  const { t } = useTranslation("admin");
   const [search,       setSearch]       = useState("");
   const [actionFilter, setActionFilter] = useState("all");
   const [entityFilter, setEntityFilter] = useState("all");
@@ -148,12 +150,12 @@ export default function AdminAuditLogs() {
     const a    = document.createElement("a");
     a.href = url; a.download = "audit-logs.csv"; a.click();
     URL.revokeObjectURL(url);
-    toast.success("Logs exported successfully");
+    toast.success(t("auditLogs.toastExported"));
   }
 
   function copyJson(details: string | null | undefined) {
     if (!details) return;
-    navigator.clipboard.writeText(details).then(() => toast.success("JSON copied to clipboard"));
+    navigator.clipboard.writeText(details).then(() => toast.success(t("auditLogs.toastJsonCopied")));
   }
 
   function toggleExpand(id: string) {
@@ -171,9 +173,9 @@ export default function AdminAuditLogs() {
           <Shield className="h-5 w-5 text-[hsl(var(--brand))]" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-foreground">Audit Logs</h2>
+          <h2 className="text-lg font-bold text-foreground">{t("auditLogs.heading")}</h2>
           <p className="text-sm text-muted-foreground">
-            Track all administrative actions for accountability and debugging
+            {t("auditLogs.description")}
           </p>
         </div>
       </div>
@@ -181,10 +183,10 @@ export default function AdminAuditLogs() {
       {/* Stats row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Actions", value: totalEntries, color: "" },
-          { label: "Today",         value: todayCount,   color: "" },
-          { label: "Unique Users",  value: uniqueUsers,  color: "" },
-          { label: "Alerts",        value: deleteCount,  color: deleteCount > 0 ? "text-red-600 dark:text-red-400" : "" },
+          { label: t("auditLogs.kpiTotal"),    value: totalEntries, color: "" },
+          { label: t("auditLogs.kpiToday"),    value: todayCount,   color: "" },
+          { label: t("auditLogs.kpiUsers"),    value: uniqueUsers,  color: "" },
+          { label: t("auditLogs.kpiWarnings"), value: deleteCount,  color: deleteCount > 0 ? "text-red-600 dark:text-red-400" : "" },
         ].map(stat => (
           <div key={stat.label} className="rounded-xl border bg-card p-4 shadow-sm">
             <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
@@ -204,32 +206,37 @@ export default function AdminAuditLogs() {
           <Input
             value={search}
             onChange={e => { setSearch(e.target.value); }}
-            placeholder="Search by user or action..."
+            placeholder={t("auditLogs.searchPlaceholder")}
             className="pl-8 h-8 text-sm"
           />
         </div>
 
         <Select value={actionFilter} onValueChange={v => { setActionFilter(v); }}>
           <SelectTrigger className="h-8 text-xs w-[130px]">
-            <SelectValue placeholder="Action type" />
+            <SelectValue placeholder={t("auditLogs.actionFilterPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all" className="text-xs">All Actions</SelectItem>
-            {ALL_ACTION_TYPES.map(a => (
-              <SelectItem key={a} value={a} className="text-xs">{a}</SelectItem>
-            ))}
+            <SelectItem value="all" className="text-xs">{t("auditLogs.allActions")}</SelectItem>
+            <SelectItem value="CREATE" className="text-xs">{t("auditLogs.actionCreate")}</SelectItem>
+            <SelectItem value="UPDATE" className="text-xs">{t("auditLogs.actionUpdate")}</SelectItem>
+            <SelectItem value="DELETE" className="text-xs">{t("auditLogs.actionDelete")}</SelectItem>
+            <SelectItem value="LOGIN" className="text-xs">{t("auditLogs.actionLogin")}</SelectItem>
+            <SelectItem value="EXPORT" className="text-xs">{t("auditLogs.actionExport")}</SelectItem>
           </SelectContent>
         </Select>
 
         <Select value={entityFilter} onValueChange={v => { setEntityFilter(v); }}>
           <SelectTrigger className="h-8 text-xs w-[130px]">
-            <SelectValue placeholder="Entity type" />
+            <SelectValue placeholder={t("auditLogs.entityFilterPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all" className="text-xs">All Entities</SelectItem>
-            {ALL_ENTITY_TYPES.map(e => (
-              <SelectItem key={e} value={e} className="text-xs">{e}</SelectItem>
-            ))}
+            <SelectItem value="all" className="text-xs">{t("auditLogs.allEntities")}</SelectItem>
+            <SelectItem value="Product" className="text-xs">{t("auditLogs.entityProduct")}</SelectItem>
+            <SelectItem value="Order" className="text-xs">{t("auditLogs.entityOrder")}</SelectItem>
+            <SelectItem value="Customer" className="text-xs">{t("auditLogs.entityCustomer")}</SelectItem>
+            <SelectItem value="Voucher" className="text-xs">{t("auditLogs.entityVoucher")}</SelectItem>
+            <SelectItem value="Settings" className="text-xs">{t("auditLogs.entitySettings")}</SelectItem>
+            <SelectItem value="Staff" className="text-xs">{t("auditLogs.entityStaff")}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -238,14 +245,14 @@ export default function AdminAuditLogs() {
           value={dateFrom}
           onChange={e => { setDateFrom(e.target.value); }}
           className="h-8 text-xs w-[130px]"
-          placeholder="From"
+          placeholder={t("auditLogs.fromDate")}
         />
         <Input
           type="date"
           value={dateTo}
           onChange={e => { setDateTo(e.target.value); }}
           className="h-8 text-xs w-[130px]"
-          placeholder="To"
+          placeholder={t("auditLogs.toDate")}
         />
 
         <Button
@@ -256,7 +263,7 @@ export default function AdminAuditLogs() {
           disabled={isFetching}
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
-          Refresh
+          {t("auditLogs.refreshButton")}
         </Button>
 
         <Button
@@ -267,7 +274,7 @@ export default function AdminAuditLogs() {
           disabled={isLoading || logs.length === 0}
         >
           <Download className="h-3.5 w-3.5" />
-          Export Logs
+          {t("auditLogs.exportButton")}
         </Button>
       </div>
 
@@ -276,12 +283,12 @@ export default function AdminAuditLogs() {
         <table className="w-full text-sm">
           <thead className="bg-muted/40">
             <tr>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground whitespace-nowrap">Timestamp</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">User</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Action</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Entity</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground max-w-[200px]">Description</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">IP Address</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground whitespace-nowrap">{t("auditLogs.colTime")}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">{t("auditLogs.colUser")}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">{t("auditLogs.colAction")}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">{t("auditLogs.colEntity")}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground max-w-[200px]">{t("auditLogs.colDescription")}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">{t("auditLogs.colIpAddress")}</th>
               <th className="px-4 py-3 w-8" />
             </tr>
           </thead>
@@ -299,7 +306,7 @@ export default function AdminAuditLogs() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                  No audit logs match your filters
+                  {t("auditLogs.empty")}
                 </td>
               </tr>
             ) : (
@@ -320,7 +327,7 @@ export default function AdminAuditLogs() {
                     {/* Timestamp */}
                     <td className="px-4 py-3 align-top whitespace-nowrap">
                       <span className="font-mono text-xs text-foreground block">{formatTimestamp(log.createdAt)}</span>
-                      <span className="text-[11px] text-muted-foreground">{relativeTime(log.createdAt)}</span>
+                      <span className="text-[11px] text-muted-foreground">{relativeTime(log.createdAt, t)}</span>
                     </td>
 
                     {/* User */}
@@ -346,7 +353,7 @@ export default function AdminAuditLogs() {
                                   : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                               )}
                             >
-                              {log.userRole === "admin" ? "Admin" : "Staff"}
+                              {log.userRole === "admin" ? t("auditLogs.roleAdmin") : t("auditLogs.roleStaff")}
                             </Badge>
                           )}
                         </div>
@@ -398,7 +405,7 @@ export default function AdminAuditLogs() {
                       <td colSpan={7} className="px-0 py-0">
                         <div className="border-l-4 border-[hsl(var(--brand))] bg-muted/30 dark:bg-muted/10 px-6 py-4">
                           <div className="flex items-center justify-between mb-2">
-                            <p className="text-xs font-semibold text-foreground">Details</p>
+                            <p className="text-xs font-semibold text-foreground">{t("auditLogs.detailsLabel")}</p>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -406,7 +413,7 @@ export default function AdminAuditLogs() {
                               onClick={e => { e.stopPropagation(); copyJson(log.details); }}
                             >
                               <Clipboard className="h-3 w-3" />
-                              Copy JSON
+                              {t("auditLogs.copyJson")}
                             </Button>
                           </div>
                           <pre
@@ -429,7 +436,7 @@ export default function AdminAuditLogs() {
       {/* Pagination */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
-          Showing {totalEntries === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalEntries)} of {totalEntries} entries
+          {t("auditLogs.pagination", { start: totalEntries === 0 ? 0 : (page - 1) * PAGE_SIZE + 1, end: Math.min(page * PAGE_SIZE, totalEntries), total: totalEntries })}
         </span>
         <div className="flex items-center gap-1">
           <Button
@@ -439,7 +446,7 @@ export default function AdminAuditLogs() {
             disabled={page <= 1}
             onClick={() => setPage(p => p - 1)}
           >
-            Previous
+            {t("auditLogs.prev")}
           </Button>
           {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
             <Button
@@ -462,7 +469,7 @@ export default function AdminAuditLogs() {
             disabled={page >= totalPages}
             onClick={() => setPage(p => p + 1)}
           >
-            Next
+            {t("auditLogs.next")}
           </Button>
         </div>
       </div>

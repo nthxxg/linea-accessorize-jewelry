@@ -30,16 +30,16 @@ export class AdminErrorBoundary extends Component<Props, State> {
         <div className="flex flex-col items-center justify-center min-h-[40vh] text-center px-4 gap-4">
           <AlertTriangle size={40} className="text-destructive" />
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-1">Something went wrong</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-1">Đã xảy ra lỗi</h2>
             <p className="text-sm text-muted-foreground max-w-sm">
-              {this.state.error?.message ?? "An unexpected error occurred on this page."}
+              {this.state.error?.message ?? "Đã xảy ra lỗi không mong muốn trên trang này."}
             </p>
           </div>
           <a
-            href="/dashboard"
+            href="/quan-tri"
             className="text-sm font-medium underline text-[hsl(var(--brand))] hover:opacity-80 transition-opacity"
           >
-            Return to Dashboard
+            Quay về Bảng Điều Khiển
           </a>
         </div>
       );

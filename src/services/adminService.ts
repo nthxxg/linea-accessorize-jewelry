@@ -14,6 +14,8 @@ import type {
   OrderStatus,
   User,
   Voucher,
+  Material,
+  Size,
   PaginatedResponse,
   ApiSuccessResponse,
 } from '@/types/api.types';
@@ -72,6 +74,19 @@ export interface ProductImageUploadResult {
   publicId: string;
 }
 
+export interface MaterialInput {
+  value: string;
+  label: string;
+  colorHex?: string | null;
+  displayOrder?: number;
+}
+
+export interface SizeInput {
+  value: string;
+  unit?: string;
+  displayOrder?: number;
+}
+
 export interface CreateProductPayload {
   name: string;
   slug?: string;
@@ -80,12 +95,10 @@ export interface CreateProductPayload {
   price: number;
   discountPrice?: number;
   costPrice?: number;
-  stockQuantity: number;
+  stockQuantity?: number;
   minStockLevel?: number;
   sku?: string;
   barcode?: string;
-  material?: string;
-  color?: string;
   weight?: number;
   status?: string;
   isFeatured?: boolean;
@@ -94,6 +107,8 @@ export interface CreateProductPayload {
   metaDescription?: string;
   categoryId: string;
   images?: ProductImageInput[];
+  materials?: MaterialInput[];
+  sizes?: SizeInput[];
 }
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;
@@ -138,6 +153,58 @@ export interface InventoryTransactionPayload {
   type: 'IN' | 'OUT' | 'ADJUSTMENT';
   quantity: number;
   reason?: string;
+}
+
+// ─── GRN Types ─────────────────────────────────────────────
+
+export interface GrnItemInput {
+  productId: string;
+  variantId?: string;
+  quantity: number;
+  unitCost: number;
+}
+
+export interface CreateGrnPayload {
+  supplierId: string;
+  receiptDate: string;
+  referenceNumber?: string;
+  notes?: string;
+  items: GrnItemInput[];
+}
+
+export interface GrnListItem {
+  id: string;
+  grnCode: string;
+  supplierId: string;
+  supplier: { id: string; name: string };
+  staff: { id: string; firstName: string; lastName: string };
+  status: 'DRAFT' | 'CONFIRMED';
+  receiptDate: string;
+  referenceNumber?: string;
+  totalCost: number;
+  _count: { items: number };
+  confirmedAt?: string;
+  createdAt: string;
+}
+
+export interface GrnDetail extends Omit<GrnListItem, '_count'> {
+  notes?: string;
+  items: {
+    id: string;
+    productId: string;
+    product: { id: string; name: string; sku?: string };
+    variantId?: string;
+    variant?: { id: string; sku: string };
+    quantity: number;
+    unitCost: number;
+  }[];
+}
+
+export interface BulkImportResult {
+  grn: GrnDetail;
+  imported: number;
+  errors: string[];
+  total: number;
 }
 
 // ─── Banner Types ───────────────────────────────────────────
@@ -201,6 +268,50 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ─── Return Request Types ────────────────────────────────────
+
+export interface ReturnRequest {
+  id: string;
+  orderId: string;
+  userId: string;
+  reason: string;
+  evidence: string[];
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REFUND_PROCESSING' | 'COMPLETED';
+  adminNotes?: string;
+  refundAmount?: number;
+  refundMethod?: string;
+  processedBy?: string;
+  processedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  order?: {
+    orderCode: string;
+    totalAmount: number;
+    recipientName: string;
+    items: Array<{ productName: string; quantity: number; price: number }>;
+  };
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+}
+
+// ─── Email Template Types ────────────────────────────────────
+
+export interface EmailTemplate {
+  id: string;
+  name: string;
+  slug: string;
+  triggerEvent: string;
+  subject: string;
+  body: string;
+  isActive: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+
 // ─── Helpers ─────────────────────────────────────────────────
 
 function buildProductFormData(
@@ -208,11 +319,19 @@ function buildProductFormData(
   imageFiles?: File[],
 ): FormData {
   const fd = new FormData();
-  const { images, ...scalar } = payload;
+  const { images, materials, sizes, ...scalar } = payload as CreateProductPayload;
 
   for (const [key, value] of Object.entries(scalar)) {
     if (value === undefined || value === null) continue;
     fd.append(key, String(value));
+  }
+
+  // Materials and sizes as JSON strings
+  if (materials && materials.length > 0) {
+    fd.append('materials', JSON.stringify(materials));
+  }
+  if (sizes && sizes.length > 0) {
+    fd.append('sizes', JSON.stringify(sizes));
   }
 
   // Existing images (URLs already in Cloudinary) go as a JSON string
@@ -394,8 +513,8 @@ export const adminService = {
 
   async updateOrderStatus(id: string, status: OrderStatus, staffNote?: string): Promise<Order> {
     const { data } = await apiClient.put<ApiSuccessResponse<Order>>(`/orders/${id}/status`, {
-      orderStatus: status,
-      staffNote,
+      status,
+      note: staffNote,
     });
     return data.data;
   },
@@ -454,6 +573,12 @@ export const adminService = {
     await apiClient.delete(`/users/${id}`);
   },
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async getUserAnalytics(id: string): Promise<any> {
+    const { data } = await apiClient.get(`/users/${id}/analytics`);
+    return (data as ApiSuccessResponse<unknown>).data;
+  },
+
   // ─── Inventory ─────────────────────────────────────────────
 
   async getInventory(params?: { page?: number; limit?: number; search?: string }): Promise<PaginatedResponse<InventoryItem>> {
@@ -468,6 +593,33 @@ export const adminService = {
 
   async createInventoryTransaction(payload: InventoryTransactionPayload): Promise<void> {
     await apiClient.post('/inventory', payload);
+  },
+
+  // ─── GRN (Goods Receipt Notes) ─────────────────────────────
+
+  async getGrns(params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<PaginatedResponse<GrnListItem>> {
+    const { data } = await apiClient.get<PaginatedResponse<GrnListItem>>('/grn', { params });
+    return data;
+  },
+
+  async getGrnDetail(id: string): Promise<GrnDetail> {
+    const { data } = await apiClient.get<ApiSuccessResponse<GrnDetail>>(`/grn/${id}`);
+    return data.data;
+  },
+
+  async createGrn(payload: CreateGrnPayload): Promise<GrnDetail> {
+    const { data } = await apiClient.post<ApiSuccessResponse<GrnDetail>>('/grn', payload);
+    return data.data;
+  },
+
+  async confirmGrn(id: string): Promise<GrnDetail> {
+    const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(`/grn/${id}/confirm`);
+    return data.data;
+  },
+
+  async bulkImport(supplierId: string, rows: { sku: string; quantity: number; costPrice?: number }[]): Promise<BulkImportResult> {
+    const { data } = await apiClient.post<ApiSuccessResponse<BulkImportResult>>('/grn/bulk-import', { supplierId, rows });
+    return data.data;
   },
 
   // ─── Vouchers ──────────────────────────────────────────────
@@ -574,5 +726,97 @@ export const adminService = {
   async getAuditLogs(params?: { page?: number; limit?: number; userId?: string }): Promise<PaginatedResponse<AuditLog>> {
     const { data } = await apiClient.get<PaginatedResponse<AuditLog>>('/audit-logs', { params });
     return data;
+  },
+
+  // ─── Email Templates ──────────────────────────────────────────
+
+  async getEmailTemplates(): Promise<{ data: EmailTemplate[] }> {
+    const { data } = await apiClient.get<{ data: EmailTemplate[] }>('/email-templates');
+    return data;
+  },
+
+  async getEmailTemplate(slug: string): Promise<EmailTemplate> {
+    const { data } = await apiClient.get<EmailTemplate>(`/email-templates/${slug}`);
+    return data;
+  },
+
+  async updateEmailTemplate(slug: string, payload: { subject?: string; body?: string; isActive?: boolean }): Promise<EmailTemplate> {
+    const { data } = await apiClient.put<EmailTemplate>(`/email-templates/${slug}`, payload);
+    return data;
+  },
+
+  // ─── Returns / Refunds ────────────────────────────────────────
+
+  async getReturnRequests(params?: { page?: number; limit?: number; status?: string; search?: string }): Promise<PaginatedResponse<ReturnRequest>> {
+    const { data } = await apiClient.get<PaginatedResponse<ReturnRequest>>('/returns', { params });
+    return data;
+  },
+
+  async getReturnRequest(id: string): Promise<ReturnRequest> {
+    const { data } = await apiClient.get<ReturnRequest>(`/returns/${id}`);
+    return data;
+  },
+
+  async approveReturn(id: string, payload: { refundAmount: number; adminNotes?: string }): Promise<unknown> {
+    const { data } = await apiClient.put(`/returns/${id}/approve`, payload);
+    return data;
+  },
+
+  async rejectReturn(id: string, payload: { adminNotes: string }): Promise<unknown> {
+    const { data } = await apiClient.put(`/returns/${id}/reject`, payload);
+    return data;
+  },
+
+  async processRefund(id: string, payload: { refundAmount: number; refundMethod: string; adminNotes?: string }): Promise<unknown> {
+    const { data } = await apiClient.post(`/returns/${id}/refund`, payload);
+    return data;
+  },
+
+  // ─── Materials ──────────────────────────────────────────────
+
+  async getMaterials(productId?: string, active?: boolean): Promise<Material[]> {
+    const params: Record<string, string> = {};
+    if (productId) params.productId = productId;
+    if (active !== undefined) params.active = String(active);
+    const { data } = await apiClient.get<ApiSuccessResponse<Material[]>>('/materials', { params });
+    return data.data;
+  },
+
+  async createMaterial(payload: { productId: string; value: string; label: string; colorHex?: string | null; displayOrder?: number; isActive?: boolean }): Promise<Material> {
+    const { data } = await apiClient.post<ApiSuccessResponse<Material>>('/materials', payload);
+    return data.data;
+  },
+
+  async updateMaterial(id: string, payload: Partial<{ value: string; label: string; colorHex: string | null; displayOrder: number; isActive: boolean }>): Promise<Material> {
+    const { data } = await apiClient.put<ApiSuccessResponse<Material>>(`/materials/${id}`, payload);
+    return data.data;
+  },
+
+  async deleteMaterial(id: string): Promise<void> {
+    await apiClient.delete(`/materials/${id}`);
+  },
+
+  // ─── Sizes ──────────────────────────────────────────────────
+
+  async getSizes(productId?: string, active?: boolean): Promise<Size[]> {
+    const params: Record<string, string> = {};
+    if (productId) params.productId = productId;
+    if (active !== undefined) params.active = String(active);
+    const { data } = await apiClient.get<ApiSuccessResponse<Size[]>>('/sizes', { params });
+    return data.data;
+  },
+
+  async createSize(payload: { productId: string; value: string; unit?: string; displayOrder?: number; isActive?: boolean }): Promise<Size> {
+    const { data } = await apiClient.post<ApiSuccessResponse<Size>>('/sizes', payload);
+    return data.data;
+  },
+
+  async updateSize(id: string, payload: Partial<{ value: string; unit: string; displayOrder: number; isActive: boolean }>): Promise<Size> {
+    const { data } = await apiClient.put<ApiSuccessResponse<Size>>(`/sizes/${id}`, payload);
+    return data.data;
+  },
+
+  async deleteSize(id: string): Promise<void> {
+    await apiClient.delete(`/sizes/${id}`);
   },
 };

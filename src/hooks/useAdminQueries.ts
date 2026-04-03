@@ -8,6 +8,7 @@ import type {
   UpdateProductPayload,
   InventoryTransactionPayload,
   CreateSupplierPayload,
+  CreateGrnPayload,
 } from '@/services/adminService';
 import type { OrderStatus, Category, Voucher } from '@/types/api.types';
 
@@ -306,6 +307,14 @@ export function useDeleteUser() {
   });
 }
 
+export function useUserAnalytics(id: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'user-analytics', id],
+    queryFn: () => adminService.getUserAnalytics(id!),
+    enabled: !!id,
+  });
+}
+
 // ─── Inventory ──────────────────────────────────────────────
 
 export function useInventory(params?: { page?: number; limit?: number; search?: string }) {
@@ -328,6 +337,57 @@ export function useCreateInventoryTransaction() {
     mutationFn: (payload: InventoryTransactionPayload) =>
       adminService.createInventoryTransaction(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'inventory'] }),
+  });
+}
+
+// ─── GRN ────────────────────────────────────────────────────
+
+export function useGrns(params?: { page?: number; limit?: number; search?: string; status?: string }) {
+  return useQuery({
+    queryKey: ['admin', 'grn', params],
+    queryFn: () => adminService.getGrns(params),
+  });
+}
+
+export function useGrnDetail(id: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'grn', id],
+    queryFn: () => adminService.getGrnDetail(id!),
+    enabled: !!id,
+  });
+}
+
+export function useCreateGrn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateGrnPayload) => adminService.createGrn(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+    },
+  });
+}
+
+export function useConfirmGrn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminService.confirmGrn(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+    },
+  });
+}
+
+export function useBulkImport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ supplierId, rows }: { supplierId: string; rows: { sku: string; quantity: number; costPrice?: number }[] }) =>
+      adminService.bulkImport(supplierId, rows),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+    },
   });
 }
 
@@ -475,5 +535,81 @@ export function useAuditLogs(params?: { page?: number; limit?: number; userId?: 
   return useQuery({
     queryKey: ['admin', 'audit-logs', params],
     queryFn: () => adminService.getAuditLogs(params),
+  });
+}
+
+// ─── Materials ──────────────────────────────────────────────
+
+export function useMaterials(productId?: string, active?: boolean) {
+  return useQuery({
+    queryKey: ['materials', productId, active],
+    queryFn: () => adminService.getMaterials(productId, active),
+  });
+}
+
+export function useCreateMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof adminService.createMaterial>[0]) =>
+      adminService.createMaterial(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['materials'] }),
+  });
+}
+
+export function useUpdateMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Parameters<typeof adminService.updateMaterial>[1] }) =>
+      adminService.updateMaterial(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['materials'] }),
+  });
+}
+
+export function useDeleteMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminService.deleteMaterial(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['materials'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['product'] });
+    },
+  });
+}
+
+// ─── Sizes ──────────────────────────────────────────────────
+
+export function useSizes(productId?: string, active?: boolean) {
+  return useQuery({
+    queryKey: ['sizes', productId, active],
+    queryFn: () => adminService.getSizes(productId, active),
+  });
+}
+
+export function useCreateSize() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof adminService.createSize>[0]) =>
+      adminService.createSize(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sizes'] }),
+  });
+}
+
+export function useUpdateSize() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Parameters<typeof adminService.updateSize>[1] }) =>
+      adminService.updateSize(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sizes'] }),
+  });
+}
+
+export function useDeleteSize() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminService.deleteSize(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sizes'] }),
   });
 }

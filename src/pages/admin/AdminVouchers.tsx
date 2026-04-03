@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { format, isPast } from "date-fns";
 import {
   Search, Plus, Copy, Edit2, Trash2, ChevronLeft, ChevronRight,
@@ -94,16 +95,18 @@ const PAGE_SIZE = 10;
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 
 const VoucherStatusBadge = ({ v }: { v: Voucher }) => {
+  const { t } = useTranslation("admin");
   const s = getVoucherStatus(v);
-  if (s === "active")   return <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50">Active</Badge>;
-  if (s === "expired")  return <Badge className="bg-destructive/10 text-destructive border-destructive/20 hover:bg-destructive/10">Expired</Badge>;
-  return <Badge variant="secondary">Inactive</Badge>;
+  if (s === "active")   return <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50">{t("vouchers.statusActive")}</Badge>;
+  if (s === "expired")  return <Badge className="bg-destructive/10 text-destructive border-destructive/20 hover:bg-destructive/10">{t("vouchers.statusExpired")}</Badge>;
+  return <Badge variant="secondary">{t("vouchers.statusInactive")}</Badge>;
 };
 
 const TypeBadge = ({ type }: { type: VoucherType }) => {
-  if (type === "PERCENTAGE")   return <Badge className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50">Percentage</Badge>;
-  if (type === "FIXED_AMOUNT") return <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50">Fixed Amount</Badge>;
-  return <Badge className="bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-50">Free Shipping</Badge>;
+  const { t } = useTranslation("admin");
+  if (type === "PERCENTAGE")   return <Badge className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50">{t("vouchers.typePercentage")}</Badge>;
+  if (type === "FIXED_AMOUNT") return <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50">{t("vouchers.typeFixed")}</Badge>;
+  return <Badge className="bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-50">{t("vouchers.typeFreeShipping")}</Badge>;
 };
 
 // ─── Loading Skeleton ────────────────────────────────────────────────────────
@@ -132,7 +135,9 @@ function TableSkeleton() {
 interface MiniDatePickerProps {
   value: string; onChange: (v: string) => void; placeholder?: string;
 }
-function MiniDatePicker({ value, onChange, placeholder = "Pick a date" }: MiniDatePickerProps) {
+function MiniDatePicker({ value, onChange, placeholder }: MiniDatePickerProps) {
+  const { t } = useTranslation("admin");
+  const effectivePlaceholder = placeholder ?? t("vouchers.dialog.datePlaceholder");
   const [open, setOpen] = useState(false);
   const date = value ? new Date(value) : undefined;
   return (
@@ -140,7 +145,7 @@ function MiniDatePicker({ value, onChange, placeholder = "Pick a date" }: MiniDa
       <PopoverTrigger asChild>
         <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}>
           <CalendarIcon size={14} className="mr-2" />
-          {date ? format(date, "dd/MM/yyyy") : placeholder}
+          {date ? format(date, "dd/MM/yyyy") : effectivePlaceholder}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0 z-[200]" align="start">
@@ -159,6 +164,7 @@ function MiniDatePicker({ value, onChange, placeholder = "Pick a date" }: MiniDa
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminVouchers() {
+  const { t } = useTranslation("admin");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -241,19 +247,19 @@ export default function AdminVouchers() {
         { id: editingVoucher.id, payload },
         {
           onSuccess: () => {
-            toast.success("Voucher updated");
+            toast.success(t("vouchers.toastUpdated"));
             setDialogOpen(false);
           },
-          onError: () => toast.error("Failed to update voucher"),
+          onError: () => toast.error(t("vouchers.toastUpdateFailed")),
         },
       );
     } else {
       createVoucher.mutate(payload, {
         onSuccess: () => {
-          toast.success("Voucher created");
+          toast.success(t("vouchers.toastCreated"));
           setDialogOpen(false);
         },
-        onError: () => toast.error("Failed to create voucher"),
+        onError: () => toast.error(t("vouchers.toastCreateFailed")),
       });
     }
   };
@@ -263,11 +269,11 @@ export default function AdminVouchers() {
     if (!deleteTarget) return;
     deleteVoucher.mutate(deleteTarget.id, {
       onSuccess: () => {
-        toast.success("Voucher deleted");
+        toast.success(t("vouchers.toastDeleted"));
         setDeleteTarget(null);
       },
       onError: () => {
-        toast.error("Failed to delete voucher");
+        toast.error(t("vouchers.toastDeleteFailed"));
         setDeleteTarget(null);
       },
     });
@@ -275,7 +281,7 @@ export default function AdminVouchers() {
 
   // ── Copy code ─────────────────────────────────────────────────────────────
   const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code).then(() => toast.success(`Copied: ${code}`));
+    navigator.clipboard.writeText(code).then(() => toast.success(t("vouchers.toastCopied", { code })));
   };
 
   // ── Form helpers ──────────────────────────────────────────────────────────
@@ -287,33 +293,33 @@ export default function AdminVouchers() {
       {/* ── Header / Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Vouchers</h1>
-          <Badge variant="secondary" className="font-normal">{pagination?.total ?? vouchers.length} total</Badge>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("vouchers.heading")}</h1>
+          <Badge variant="secondary" className="font-normal">tổng {pagination?.total ?? vouchers.length}</Badge>
         </div>
         <div className="relative w-60">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search vouchers..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+          <Input placeholder={t("vouchers.searchPlaceholder")} className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         </div>
         <Select value={typeFilter} onValueChange={v => { setTypeFilter(v); setPage(1); }}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="percentage">Percentage</SelectItem>
-            <SelectItem value="fixed">Fixed Amount</SelectItem>
-            <SelectItem value="free_shipping">Free Shipping</SelectItem>
+            <SelectItem value="all">{t("vouchers.filterAllTypes")}</SelectItem>
+            <SelectItem value="percentage">{t("vouchers.typePercentage")}</SelectItem>
+            <SelectItem value="fixed">{t("vouchers.typeFixed")}</SelectItem>
+            <SelectItem value="free_shipping">{t("vouchers.typeFreeShipping")}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-            <SelectItem value="expired">Expired</SelectItem>
+            <SelectItem value="all">{t("vouchers.filterAllStatuses")}</SelectItem>
+            <SelectItem value="active">{t("vouchers.statusActive")}</SelectItem>
+            <SelectItem value="inactive">{t("vouchers.statusInactive")}</SelectItem>
+            <SelectItem value="expired">{t("vouchers.statusExpired")}</SelectItem>
           </SelectContent>
         </Select>
         <Button onClick={openAdd} className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2">
-          <Plus size={15} /> Add Voucher
+          <Plus size={15} /> {t("vouchers.addButton")}
         </Button>
       </div>
 
@@ -322,21 +328,21 @@ export default function AdminVouchers() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead>Code</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Discount</TableHead>
-              <TableHead>Min Order</TableHead>
-              <TableHead>Valid Period</TableHead>
-              <TableHead className="text-right">Usage</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right w-12">Actions</TableHead>
+              <TableHead>{t("vouchers.colCode")}</TableHead>
+              <TableHead>{t("vouchers.colType")}</TableHead>
+              <TableHead>{t("vouchers.colDiscount")}</TableHead>
+              <TableHead>{t("vouchers.colMinOrder")}</TableHead>
+              <TableHead>{t("vouchers.colExpiry")}</TableHead>
+              <TableHead className="text-right">{t("vouchers.colUsedCount")}</TableHead>
+              <TableHead>{t("vouchers.colStatus")}</TableHead>
+              <TableHead className="text-right w-12">{t("vouchers.colActions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableSkeleton />
             ) : paged.length === 0 ? (
-              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-12">No vouchers found.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-12">{t("vouchers.empty")}</TableCell></TableRow>
             ) : paged.map(v => (
               <TableRow key={v.id}>
                 <TableCell>
@@ -344,8 +350,8 @@ export default function AdminVouchers() {
                 </TableCell>
                 <TableCell><TypeBadge type={v.type} /></TableCell>
                 <TableCell className="font-medium">
-                  {v.type === "PERCENTAGE" ? `${v.value}%${v.maxDiscount ? ` (cap ${formatVND(v.maxDiscount)})` : ""}` :
-                   v.type === "FIXED_AMOUNT" ? formatVND(v.value) : "Free"}
+                  {v.type === "PERCENTAGE" ? `${v.value}%${v.maxDiscount ? ` (${t("vouchers.maxUsage")} ${formatVND(v.maxDiscount)})` : ""}` :
+                   v.type === "FIXED_AMOUNT" ? formatVND(v.value) : t("vouchers.free")}
                 </TableCell>
                 <TableCell className="text-muted-foreground">{formatVND(v.minOrderValue ?? 0)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
@@ -362,10 +368,10 @@ export default function AdminVouchers() {
                       <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal size={15} /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openEdit(v)} className="gap-2"><Edit2 size={14} /> Edit</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => copyCode(v.code)} className="gap-2"><Copy size={14} /> Copy Code</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openEdit(v)} className="gap-2"><Edit2 size={14} /> {t("vouchers.actionEdit")}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => copyCode(v.code)} className="gap-2"><Copy size={14} /> {t("vouchers.actionCopy")}</DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setDeleteTarget(v)} className="text-destructive gap-2"><Trash2 size={14} /> Delete</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDeleteTarget(v)} className="text-destructive gap-2"><Trash2 size={14} /> {t("vouchers.actionDelete")}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -378,7 +384,7 @@ export default function AdminVouchers() {
       {/* ── Pagination ── */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * PAGE_SIZE + 1}{"\u2013"}{Math.min(page * PAGE_SIZE, pagination?.total ?? filtered.length)} of {pagination?.total ?? filtered.length}</span>
+          <span>Hiển thị {(page - 1) * PAGE_SIZE + 1}{"\u2013"}{Math.min(page * PAGE_SIZE, pagination?.total ?? filtered.length)} trong {pagination?.total ?? filtered.length}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="icon" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></Button>
             <Button variant="outline" size="icon" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></Button>
@@ -392,29 +398,29 @@ export default function AdminVouchers() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingVoucher ? "Edit Voucher" : "Add Voucher"}</DialogTitle>
+            <DialogTitle>{editingVoucher ? t("vouchers.dialog.editTitle") : t("vouchers.dialog.addTitle")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-1">
             {/* Code + Generate */}
             <div className="space-y-1.5">
-              <Label>Voucher Code <span className="text-destructive">*</span></Label>
+              <Label>{t("vouchers.dialog.codeLabel")} <span className="text-destructive">*</span></Label>
               <div className="flex gap-2">
                 <Input
-                  placeholder="e.g. GOLD20OFF"
+                  placeholder="VD: VANG20"
                   value={form.code}
                   onChange={e => setF("code", e.target.value.toUpperCase())}
                   className="font-mono uppercase"
                 />
                 <Button variant="outline" type="button" className="shrink-0 gap-1.5" onClick={() => setF("code", generateCode())}>
-                  <RefreshCw size={13} /> Generate
+                  <RefreshCw size={13} /> {t("vouchers.dialog.generateCode")}
                 </Button>
               </div>
             </div>
 
             {/* Discount Type */}
             <div className="space-y-2">
-              <Label>Discount Type</Label>
+              <Label>{t("vouchers.dialog.discountTypeLabel")}</Label>
               <RadioGroup
                 value={form.type}
                 onValueChange={v => setF("type", v as FormType)}
@@ -422,15 +428,15 @@ export default function AdminVouchers() {
               >
                 <div className="flex items-center gap-2">
                   <RadioGroupItem value="percentage" id="pct" />
-                  <Label htmlFor="pct" className="font-normal cursor-pointer">Percentage</Label>
+                  <Label htmlFor="pct" className="font-normal cursor-pointer">{t("vouchers.typePercentage")}</Label>
                 </div>
                 <div className="flex items-center gap-2">
                   <RadioGroupItem value="fixed" id="fix" />
-                  <Label htmlFor="fix" className="font-normal cursor-pointer">Fixed Amount</Label>
+                  <Label htmlFor="fix" className="font-normal cursor-pointer">{t("vouchers.typeFixed")}</Label>
                 </div>
                 <div className="flex items-center gap-2">
                   <RadioGroupItem value="free_shipping" id="fs" />
-                  <Label htmlFor="fs" className="font-normal cursor-pointer">Free Shipping</Label>
+                  <Label htmlFor="fs" className="font-normal cursor-pointer">{t("vouchers.typeFreeShipping")}</Label>
                 </div>
               </RadioGroup>
             </div>
@@ -439,72 +445,72 @@ export default function AdminVouchers() {
             {form.type === "percentage" && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Discount % <span className="text-destructive">*</span></Label>
-                  <Input type="number" min={1} max={100} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder="e.g. 20" />
+                  <Label>{t("vouchers.dialog.percentLabel")} <span className="text-destructive">*</span></Label>
+                  <Input type="number" min={1} max={100} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder={t("vouchers.dialog.percentPlaceholder")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Max Cap ({"\u20AB"}) <span className="text-muted-foreground font-normal">(optional)</span></Label>
-                  <Input type="number" min={0} value={form.maxDiscount ?? ""} onChange={e => setF("maxDiscount", e.target.value === "" ? undefined : Number(e.target.value))} placeholder="e.g. 200000" />
+                  <Label>{t("vouchers.dialog.maxDiscountLabel")} <span className="text-muted-foreground font-normal">{t("vouchers.dialog.optional")}</span></Label>
+                  <Input type="number" min={0} value={form.maxDiscount ?? ""} onChange={e => setF("maxDiscount", e.target.value === "" ? undefined : Number(e.target.value))} placeholder="VD: 200000" />
                 </div>
               </div>
             )}
             {form.type === "fixed" && (
               <div className="space-y-1.5">
-                <Label>Discount Amount ({"\u20AB"}) <span className="text-destructive">*</span></Label>
-                <Input type="number" min={0} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder="e.g. 50000" />
+                <Label>{t("vouchers.dialog.fixedLabel")} <span className="text-destructive">*</span></Label>
+                <Input type="number" min={0} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder={t("vouchers.dialog.fixedPlaceholder")} />
               </div>
             )}
 
             {/* Min Order */}
             <div className="space-y-1.5">
-              <Label>Minimum Order Value ({"\u20AB"})</Label>
-              <Input type="number" min={0} value={form.minOrderValue} onChange={e => setF("minOrderValue", Number(e.target.value))} placeholder="e.g. 500000" />
+              <Label>{t("vouchers.dialog.minOrderLabel")}</Label>
+              <Input type="number" min={0} value={form.minOrderValue} onChange={e => setF("minOrderValue", Number(e.target.value))} placeholder={t("vouchers.dialog.minOrderPlaceholder")} />
             </div>
 
             {/* Date range */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Valid From <span className="text-destructive">*</span></Label>
+                <Label>{t("vouchers.dialog.startDateLabel")} <span className="text-destructive">*</span></Label>
                 <MiniDatePicker value={form.validFrom} onChange={v => setF("validFrom", v)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Valid To <span className="text-destructive">*</span></Label>
-                <MiniDatePicker value={form.validTo} onChange={v => setF("validTo", v)} placeholder="End date" />
+                <Label>{t("vouchers.dialog.endDateLabel")} <span className="text-destructive">*</span></Label>
+                <MiniDatePicker value={form.validTo} onChange={v => setF("validTo", v)} placeholder={t("vouchers.dialog.datePlaceholder")} />
               </div>
             </div>
 
             {/* Usage limit */}
             <div className="space-y-1.5">
-              <Label>Usage Limit</Label>
+              <Label>{t("vouchers.dialog.maxUsageLabel")}</Label>
               <Input type="number" min={0} value={form.usageLimit} onChange={e => setF("usageLimit", Number(e.target.value))} />
-              <p className="text-xs text-muted-foreground">0 = unlimited</p>
+              <p className="text-xs text-muted-foreground">{t("vouchers.dialog.maxUsageHint")}</p>
             </div>
 
             {/* Status switch */}
             <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-foreground">Status</p>
-                <p className="text-xs text-muted-foreground">{form.isActive ? "Voucher is active and can be applied" : "Voucher is disabled"}</p>
+                <p className="text-sm font-medium text-foreground">{t("vouchers.dialog.statusLabel")}</p>
+                <p className="text-xs text-muted-foreground">{form.isActive ? t("vouchers.dialog.activeDesc") : t("vouchers.dialog.inactiveDesc")}</p>
               </div>
               <Switch checked={form.isActive} onCheckedChange={v => setF("isActive", v)} />
             </div>
 
             {/* Description */}
             <div className="space-y-1.5">
-              <Label>Description / Note <span className="text-muted-foreground font-normal">(optional)</span></Label>
-              <Textarea placeholder="Internal note about this voucher..." value={form.description ?? ""} onChange={e => setF("description", e.target.value)} rows={2} />
+              <Label>{t("vouchers.dialog.notesLabel")} <span className="text-muted-foreground font-normal">{t("vouchers.dialog.optional")}</span></Label>
+              <Textarea placeholder={t("vouchers.dialog.notesPlaceholder")} value={form.description ?? ""} onChange={e => setF("description", e.target.value)} rows={2} />
             </div>
           </div>
 
           <DialogFooter className="mt-2">
-            <Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDialogOpen(false)}>{t("vouchers.dialog.cancel")}</Button>
             <Button
               onClick={handleSave}
               disabled={saving || !form.code.trim() || !form.validFrom || !form.validTo}
               className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-              {saving ? "Saving\u2026" : "Save"}
+              {saving ? t("vouchers.dialog.saving") : t("vouchers.dialog.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -514,17 +520,17 @@ export default function AdminVouchers() {
       <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Voucher</AlertDialogTitle>
+            <AlertDialogTitle>{t("vouchers.deleteDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This voucher will be permanently deleted and can no longer be applied at checkout.
+              {t("vouchers.deleteDialogDesc")}
               {deleteTarget && <span className="block mt-1 font-mono font-semibold text-foreground">{deleteTarget.code}</span>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("vouchers.deleteCancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               {deleteVoucher.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
-              Delete
+              {t("vouchers.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

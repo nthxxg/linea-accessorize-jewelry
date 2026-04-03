@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Search, Plus, ChevronLeft, ChevronRight,
   MoreHorizontal, Pencil, UserX, UserCheck,
@@ -35,17 +36,17 @@ import type { User } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function relativeTime(iso?: string): string {
+function relativeTime(iso: string | undefined, t: (key: string, opts?: object) => string): string {
   if (!iso) return "\u2014";
   const diff = Date.now() - new Date(iso).getTime();
   const mins  = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
   const days  = Math.floor(diff / 86_400_000);
-  if (mins < 2)   return "Just now";
-  if (mins < 60)  return `${mins} minutes ago`;
-  if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
-  if (days === 1) return "Yesterday";
-  return `${days} days ago`;
+  if (mins < 2)   return t('staff.justNow');
+  if (mins < 60)  return t('staff.minutesAgo', { count: mins });
+  if (hours < 24) return t('staff.hoursAgo', { count: hours });
+  if (days === 1) return t('staff.yesterday');
+  return t('staff.daysAgo', { count: days });
 }
 
 function initials(name: string) {
@@ -66,7 +67,7 @@ function computeStrength(pw: string): 0 | 1 | 2 | 3 | 4 {
   return score as 0 | 1 | 2 | 3 | 4;
 }
 
-const STRENGTH_LABEL = ["", "Weak", "Fair", "Good", "Strong"];
+const STRENGTH_LABEL_KEYS = ["", "passwordWeak", "passwordMedium", "passwordGood", "passwordStrong"];
 const STRENGTH_COLOR = [
   "",
   "bg-destructive",
@@ -86,6 +87,7 @@ const PAGE_SIZE = 10;
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AdminStaff() {
+  const { t } = useTranslation("admin");
   const [search, setSearch]             = useState("");
   const [roleFilter, setRoleFilter]     = useState<"all" | "ADMIN" | "STAFF">("all");
   const [page, setPage]                 = useState(1);
@@ -199,14 +201,14 @@ export default function AdminStaff() {
       {/* Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-semibold text-foreground">Staff Management</h1>
+          <h1 className="text-xl font-semibold text-foreground">{t("staff.heading")}</h1>
           <Badge variant="secondary">{totalCount}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search staff\u2026"
+              placeholder={t("staff.searchPlaceholder")}
               className="pl-8 w-52"
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
@@ -214,12 +216,12 @@ export default function AdminStaff() {
           </div>
           <Select value={roleFilter} onValueChange={v => { setRoleFilter(v as typeof roleFilter); setPage(1); }}>
             <SelectTrigger className="w-32">
-              <SelectValue placeholder="All roles" />
+              <SelectValue placeholder={t("staff.allRoles")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="ADMIN">Admin</SelectItem>
-              <SelectItem value="STAFF">Staff</SelectItem>
+              <SelectItem value="all">{t("staff.allRoles")}</SelectItem>
+              <SelectItem value="ADMIN">{t("staff.roleAdmin")}</SelectItem>
+              <SelectItem value="STAFF">{t("staff.roleStaff")}</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -227,7 +229,7 @@ export default function AdminStaff() {
             className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
           >
             <Plus className="h-4 w-4" />
-            Add Staff
+            {t("staff.addStaff")}
           </Button>
         </div>
       </div>
@@ -237,12 +239,12 @@ export default function AdminStaff() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Staff Member</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Username</TableHead>
-              <TableHead>Joined</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t("staff.colStaff")}</TableHead>
+              <TableHead>{t("staff.colRole")}</TableHead>
+              <TableHead>{t("staff.colUsername")}</TableHead>
+              <TableHead>{t("staff.colJoinDate")}</TableHead>
+              <TableHead>{t("staff.colStatus")}</TableHead>
+              <TableHead className="text-right">{t("staff.colActions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -268,7 +270,7 @@ export default function AdminStaff() {
             ) : staffUsers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                  No staff members found.
+                  {t("staff.empty")}
                 </TableCell>
               </TableRow>
             ) : staffUsers.map(s => (
@@ -294,11 +296,11 @@ export default function AdminStaff() {
                   {s.role === "ADMIN" ? (
                     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
                       bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))] border border-[hsl(var(--brand)/0.3)]">
-                      Admin
+                      {t("staff.roleAdmin")}
                     </span>
                   ) : (
                     <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
-                      Staff
+                      {t("staff.roleStaff")}
                     </Badge>
                   )}
                 </TableCell>
@@ -310,18 +312,18 @@ export default function AdminStaff() {
 
                 {/* Joined / created */}
                 <TableCell className="text-sm text-muted-foreground">
-                  {relativeTime(s.createdAt)}
+                  {relativeTime(s.createdAt, t)}
                 </TableCell>
 
                 {/* Status */}
                 <TableCell>
                   {s.isActive ? (
                     <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-0">
-                      Active
+                      {t("staff.statusActive")}
                     </Badge>
                   ) : (
                     <Badge variant="secondary" className="text-muted-foreground">
-                      Inactive
+                      {t("staff.statusInactive")}
                     </Badge>
                   )}
                 </TableCell>
@@ -337,7 +339,7 @@ export default function AdminStaff() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => openEdit(s)}>
                         <Pencil className="h-4 w-4 mr-2" />
-                        Edit
+                        {t("staff.actionEdit")}
                       </DropdownMenuItem>
                       {s.isActive ? (
                         <DropdownMenuItem
@@ -345,12 +347,12 @@ export default function AdminStaff() {
                           onClick={() => setDeactivateTarget(s)}
                         >
                           <UserX className="h-4 w-4 mr-2" />
-                          Deactivate
+                          {t("staff.actionDisable")}
                         </DropdownMenuItem>
                       ) : (
                         <DropdownMenuItem onClick={() => handleReactivate(s)}>
                           <UserCheck className="h-4 w-4 mr-2" />
-                          Reactivate
+                          {t("staff.actionReactivate")}
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
@@ -365,12 +367,12 @@ export default function AdminStaff() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * PAGE_SIZE + 1}\u2013{Math.min(page * PAGE_SIZE, totalCount)} of {totalCount}</span>
+          <span>{t("staff.pagination", { start: (page - 1) * PAGE_SIZE + 1, end: Math.min(page * PAGE_SIZE, totalCount), total: totalCount })}</span>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === 1} onClick={() => setPage(p => p - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="px-3">Page {page} / {totalPages}</span>
+            <span className="px-3">Trang {page} / {totalPages}</span>
             <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -382,15 +384,15 @@ export default function AdminStaff() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-[480px]">
           <DialogHeader>
-            <DialogTitle>{editingStaff ? "Edit Staff Member" : "Add Staff Member"}</DialogTitle>
+            <DialogTitle>{editingStaff ? t("staff.dialog.editTitle") : t("staff.dialog.addTitle")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             {/* First Name */}
             <div className="space-y-1.5">
-              <Label>First Name</Label>
+              <Label>{t("staff.dialog.firstNameLabel")}</Label>
               <Input
-                placeholder="Th\u1ECB Lan"
+                placeholder={t("staff.dialog.firstNamePlaceholder")}
                 value={form.fFirstName}
                 onChange={e => setF("fFirstName", e.target.value)}
               />
@@ -398,9 +400,9 @@ export default function AdminStaff() {
 
             {/* Last Name */}
             <div className="space-y-1.5">
-              <Label>Last Name</Label>
+              <Label>{t("staff.dialog.lastNameLabel")}</Label>
               <Input
-                placeholder="Nguy\u1EC5n"
+                placeholder={t("staff.dialog.lastNamePlaceholder")}
                 value={form.fLastName}
                 onChange={e => setF("fLastName", e.target.value)}
               />
@@ -409,9 +411,9 @@ export default function AdminStaff() {
             {/* Username (add only) */}
             {!editingStaff && (
               <div className="space-y-1.5">
-                <Label>Username</Label>
+                <Label>{t("staff.dialog.usernameLabel")}</Label>
                 <Input
-                  placeholder="lan.nguyen"
+                  placeholder={t("staff.dialog.usernamePlaceholder")}
                   value={form.fUsername}
                   onChange={e => setF("fUsername", e.target.value)}
                 />
@@ -420,9 +422,9 @@ export default function AdminStaff() {
 
             {/* Email */}
             <div className="space-y-1.5">
-              <Label>Email</Label>
+              <Label>{t("staff.dialog.emailLabel")}</Label>
               <Input
-                placeholder="staff@linea.vn"
+                placeholder={t("staff.dialog.emailPlaceholder")}
                 type="email"
                 value={form.fEmail}
                 onChange={e => setF("fEmail", e.target.value)}
@@ -433,10 +435,10 @@ export default function AdminStaff() {
             {/* Password (add only) */}
             {!editingStaff && (
               <div className="space-y-1.5">
-                <Label>Password</Label>
+                <Label>{t("staff.dialog.passwordLabel")}</Label>
                 <Input
                   type="password"
-                  placeholder="At least 8 characters"
+                  placeholder={t("staff.dialog.passwordPlaceholder")}
                   value={form.fPassword}
                   onChange={e => setF("fPassword", e.target.value)}
                 />
@@ -452,7 +454,7 @@ export default function AdminStaff() {
                         />
                       ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">{STRENGTH_LABEL[strength]}</p>
+                    <p className="text-xs text-muted-foreground">{STRENGTH_LABEL_KEYS[strength] ? t(`staff.${STRENGTH_LABEL_KEYS[strength]}`) : ""}</p>
                   </div>
                 )}
               </div>
@@ -460,14 +462,14 @@ export default function AdminStaff() {
 
             {/* Role */}
             <div className="space-y-1.5">
-              <Label>Role</Label>
+              <Label>{t("staff.dialog.roleLabel")}</Label>
               <Select value={form.fRole} onValueChange={v => setF("fRole", v as "ADMIN" | "STAFF")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
-                  <SelectItem value="STAFF">Staff</SelectItem>
+                  <SelectItem value="ADMIN">{t("staff.roleAdmin")}</SelectItem>
+                  <SelectItem value="STAFF">{t("staff.roleStaff")}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -476,27 +478,27 @@ export default function AdminStaff() {
                 <CollapsibleTrigger asChild>
                   <button className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-1">
                     {permOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    View role permissions
+                    {t("staff.dialog.viewPermissions")}
                   </button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="mt-2 rounded-md border bg-muted/40 p-3 text-xs space-y-2">
                     <div>
-                      <p className="font-semibold text-foreground mb-1">Admin</p>
+                      <p className="font-semibold text-foreground mb-1">{t("staff.dialog.adminPermsTitle")}</p>
                       <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        <li>Full access to all modules</li>
-                        <li>Manage staff & system settings</li>
-                        <li>View financial reports</li>
-                        <li>Manage products, orders, customers</li>
+                        <li>{t("staff.dialog.adminPerm1")}</li>
+                        <li>{t("staff.dialog.adminPerm2")}</li>
+                        <li>{t("staff.dialog.adminPerm3")}</li>
+                        <li>{t("staff.dialog.adminPerm4")}</li>
                       </ul>
                     </div>
                     <div>
-                      <p className="font-semibold text-foreground mb-1">Staff</p>
+                      <p className="font-semibold text-foreground mb-1">{t("staff.dialog.staffPermsTitle")}</p>
                       <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        <li>View and process orders</li>
-                        <li>Manage inventory levels</li>
-                        <li>View customer info (read-only)</li>
-                        <li>No access to reports or settings</li>
+                        <li>{t("staff.dialog.staffPerm1")}</li>
+                        <li>{t("staff.dialog.staffPerm2")}</li>
+                        <li>{t("staff.dialog.staffPerm3")}</li>
+                        <li>{t("staff.dialog.staffPerm4")}</li>
                       </ul>
                     </div>
                   </div>
@@ -507,22 +509,22 @@ export default function AdminStaff() {
             {/* Status */}
             <div className="flex items-center justify-between rounded-md border px-3 py-2.5">
               <div>
-                <p className="text-sm font-medium">Account Status</p>
-                <p className="text-xs text-muted-foreground">Allow this staff member to log in</p>
+                <p className="text-sm font-medium">{t("staff.dialog.accountStatusLabel")}</p>
+                <p className="text-xs text-muted-foreground">{t("staff.dialog.accountStatusHelp")}</p>
               </div>
               <Switch checked={form.fIsActive} onCheckedChange={v => setF("fIsActive", v)} />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDialogOpen(false)}>{t("staff.dialog.cancel")}</Button>
             <Button
               disabled={saving || !form.fFirstName || !form.fEmail || (!editingStaff && !form.fPassword)}
               onClick={handleSave}
               className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save
+              {t("staff.dialog.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -532,20 +534,20 @@ export default function AdminStaff() {
       <AlertDialog open={!!deactivateTarget} onOpenChange={open => !open && setDeactivateTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deactivate Staff Account</AlertDialogTitle>
+            <AlertDialogTitle>{t("staff.disableDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Deactivating this account will prevent{" "}
-              <strong>{deactivateTarget ? fullName(deactivateTarget) : ""}</strong> from logging in. Continue?
+              {t("staff.disableDialogDescPrefix")}{" "}
+              <strong>{deactivateTarget ? fullName(deactivateTarget) : ""}</strong> {t("staff.disableDialogDescSuffix")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("staff.dialog.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeactivate}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {updateUser.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-              Deactivate
+              {t("staff.disableConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

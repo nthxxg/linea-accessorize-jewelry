@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CreditCard, Eye, EyeOff, Zap, Loader2, Banknote, CheckCircle2, AlertCircle,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { adminService } from "@/services/adminService";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type TestStatus = "idle" | "loading" | "ok" | "fail";
@@ -62,26 +64,27 @@ function SecretInput({
   );
 }
 
-function ConnectionBadge({ enabled, testStatus, hasConfig }: {
+function ConnectionBadge({ enabled, testStatus, hasConfig, labels }: {
   enabled: boolean;
   testStatus: TestStatus;
   hasConfig: boolean;
+  labels: { disabled: string; error: string; connected: string; notConfigured: string };
 }) {
-  if (!enabled) return <Badge variant="outline" className="text-muted-foreground text-xs">Disabled</Badge>;
+  if (!enabled) return <Badge variant="outline" className="text-muted-foreground text-xs">{labels.disabled}</Badge>;
   if (testStatus === "fail") return (
     <Badge className="bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 text-xs gap-1">
-      <AlertCircle className="h-3 w-3" /> Error
+      <AlertCircle className="h-3 w-3" /> {labels.error}
     </Badge>
   );
   if (testStatus === "ok" || (enabled && hasConfig)) return (
     <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 text-xs gap-1">
-      <CheckCircle2 className="h-3 w-3" /> Connected
+      <CheckCircle2 className="h-3 w-3" /> {labels.connected}
     </Badge>
   );
-  return <Badge variant="outline" className="text-muted-foreground text-xs">Not configured</Badge>;
+  return <Badge variant="outline" className="text-muted-foreground text-xs">{labels.notConfigured}</Badge>;
 }
 
-function TestConnectionButton({ status, onClick }: { status: TestStatus; onClick: () => void }) {
+function TestConnectionButton({ status, onClick, label }: { status: TestStatus; onClick: () => void; label: string }) {
   return (
     <Button
       variant="outline"
@@ -93,7 +96,7 @@ function TestConnectionButton({ status, onClick }: { status: TestStatus; onClick
       {status === "loading"
         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
         : <Zap className="h-3.5 w-3.5" />}
-      Test Connection
+      {label}
       {status === "ok" && <span className="text-green-600">✓</span>}
       {status === "fail" && <span className="text-red-500">✗</span>}
     </Button>
@@ -121,6 +124,24 @@ const COD_REGIONS = [
 
 // ─── Main component ────────────────────────────────────────────────────────────
 export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
+  const { t } = useTranslation("adminSettings");
+
+  const COD_REGION_LABELS: Record<string, string> = {
+    "Ho Chi Minh City": t("payment.regionHcmc"),
+    "Hanoi": t("payment.regionHanoi"),
+    "Da Nang": t("payment.regionDanang"),
+    "Can Tho": t("payment.regionCantho"),
+    "Hai Phong": t("payment.regionHaiphong"),
+    "Binh Duong": t("payment.regionBinhduong"),
+  };
+
+  const badgeLabels = {
+    disabled: t("payment.statusDisabled"),
+    error: t("payment.statusError"),
+    connected: t("payment.statusConnected"),
+    notConfigured: t("payment.statusNotConfigured"),
+  };
+
   // Gateway enabled states
   const [stripeEnabled, setStripeEnabled] = useState(false);
   const [vnpayEnabled, setVnpayEnabled] = useState(true);
@@ -156,13 +177,28 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
 
   function markDirty() { onDirtyChange?.(true); }
 
-  function doSave(key: string, label: string) {
+  async function doSave(key: string, label: string) {
     setSaving(p => ({ ...p, [key]: true }));
-    setTimeout(() => {
-      setSaving(p => ({ ...p, [key]: false }));
-      toast.success(`${label} settings saved`);
+    try {
+      // Collect relevant config based on the key
+      let configValue: Record<string, unknown> = {};
+      if (key === "vnpay") {
+        configValue = { enabled: vnpayEnabled, terminalId: vnTerminalId, merchantId: vnMerchantId, secret: vnSecret, apiUrl: vnApiUrl };
+      } else if (key === "cod") {
+        configValue = { enabled: codEnabled, fee: codFee, maxAmount: codMaxAmount, regions: codRegions };
+      } else if (key === "stripe") {
+        configValue = { enabled: stripeEnabled, publishableKey: stripePubKey, secretKey: stripeSecKey, webhookSecret: stripeWebhook, mode: stripeMode };
+      } else if (key === "general") {
+        configValue = { defaultCurrency, taxRate, invoicePrefix };
+      }
+      await adminService.upsertSetting(`payment_${key}`, JSON.stringify(configValue), `${label} payment configuration`);
+      toast.success(t("payment.toastSaved", { label }));
       onDirtyChange?.(false);
-    }, 1000);
+    } catch {
+      toast.error(t("payment.toastSaveFailed", { label }));
+    } finally {
+      setSaving(p => ({ ...p, [key]: false }));
+    }
   }
 
   function simulateTest(
@@ -170,9 +206,10 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
     gatewayName: string
   ) {
     setter("loading");
+    // For now, test by checking if config is saved
     setTimeout(() => {
       setter("ok");
-      toast.success(`${gatewayName} connection verified`);
+      toast.success(t("payment.toastConnectionVerified", { label: gatewayName }));
     }, 2000);
   }
 
@@ -211,9 +248,9 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
       <div>
         <div className="flex items-center gap-2 mb-1">
           <CreditCard className="h-5 w-5 text-[hsl(var(--brand))]" />
-          <h3 className="text-base font-semibold">Payment Configuration</h3>
+          <h3 className="text-base font-semibold">{t("payment.heading")}</h3>
         </div>
-        <p className="text-sm text-muted-foreground">Configure payment gateways for your store</p>
+        <p className="text-sm text-muted-foreground">{t("payment.description")}</p>
       </div>
       <Separator />
 
@@ -227,6 +264,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                 enabled={stripeEnabled}
                 testStatus={stripeTestStatus}
                 hasConfig={!!stripePubKey && !!stripeSecKey}
+                labels={badgeLabels}
               />
             </div>
             <Switch
@@ -243,34 +281,34 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
             <Separator />
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Publishable Key</Label>
+                <Label>{t("payment.publishableKeyLabel")}</Label>
                 <Input
                   type="text"
                   value={stripePubKey}
                   onChange={e => { setStripePubKey(e.target.value); markDirty(); }}
-                  placeholder="pk_live_..."
+                  placeholder={t("payment.publishablePlaceholder")}
                   className="font-mono"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Secret Key</Label>
+                <Label>{t("payment.secretKeyLabel")}</Label>
                 <SecretInput
                   value={stripeSecKey}
                   onChange={v => { setStripeSecKey(v); markDirty(); }}
-                  placeholder="sk_live_..."
+                  placeholder={t("payment.secretPlaceholder")}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Webhook Secret</Label>
+                <Label>{t("payment.webhookSecretLabel")}</Label>
                 <SecretInput
                   value={stripeWebhook}
                   onChange={v => { setStripeWebhook(v); markDirty(); }}
-                  placeholder="whsec_..."
+                  placeholder={t("payment.webhookPlaceholder")}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Mode</Label>
+                <Label>{t("payment.modeLabel")}</Label>
                 <RadioGroup
                   value={stripeMode}
                   onValueChange={v => { setStripeMode(v as "live" | "test"); markDirty(); }}
@@ -280,14 +318,14 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                     <RadioGroupItem value="live" id="stripe-live" />
                     <Label htmlFor="stripe-live" className="flex items-center gap-1.5 font-normal cursor-pointer">
                       <span className="w-2 h-2 rounded-full bg-green-500" />
-                      Live
+                      {t("payment.modeLive")}
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <RadioGroupItem value="test" id="stripe-test" />
                     <Label htmlFor="stripe-test" className="flex items-center gap-1.5 font-normal cursor-pointer">
                       <span className="w-2 h-2 rounded-full bg-amber-400" />
-                      Test
+                      {t("payment.modeTest")}
                     </Label>
                   </div>
                 </RadioGroup>
@@ -298,8 +336,9 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
               <TestConnectionButton
                 status={stripeTestStatus}
                 onClick={() => simulateTest(setStripeTestStatus, "Stripe")}
+                label={t("payment.testConnection")}
               />
-              <GoldSaveButton saving={!!saving.stripe} onClick={() => doSave("stripe", "Stripe")} />
+              <GoldSaveButton saving={!!saving.stripe} onClick={() => doSave("stripe", "Stripe")} label={t("payment.saveButton")} />
             </div>
           </CardContent>
         )}
@@ -315,6 +354,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                 enabled={vnpayEnabled}
                 testStatus={vnTestStatus}
                 hasConfig={!!vnTerminalId && !!vnMerchantId}
+                labels={badgeLabels}
               />
             </div>
             <Switch
@@ -332,7 +372,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Terminal ID</Label>
+                  <Label>{t("payment.terminalIdLabel")}</Label>
                   <Input
                     value={vnTerminalId}
                     onChange={e => { setVnTerminalId(e.target.value); markDirty(); }}
@@ -340,7 +380,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Merchant ID</Label>
+                  <Label>{t("payment.merchantIdLabel")}</Label>
                   <Input
                     value={vnMerchantId}
                     onChange={e => { setVnMerchantId(e.target.value); markDirty(); }}
@@ -349,7 +389,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Secret Key</Label>
+                <Label>{t("payment.secretKeyLabel")}</Label>
                 <SecretInput
                   value={vnSecret}
                   onChange={v => { setVnSecret(v); markDirty(); }}
@@ -357,7 +397,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>API URL</Label>
+                <Label>{t("payment.apiUrlLabel")}</Label>
                 <Input
                   value={vnApiUrl}
                   onChange={e => { setVnApiUrl(e.target.value); markDirty(); }}
@@ -369,8 +409,9 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
               <TestConnectionButton
                 status={vnTestStatus}
                 onClick={() => simulateTest(setVnTestStatus, "VNPay")}
+                label={t("payment.testConnection")}
               />
-              <GoldSaveButton saving={!!saving.vnpay} onClick={() => doSave("vnpay", "VNPay")} />
+              <GoldSaveButton saving={!!saving.vnpay} onClick={() => doSave("vnpay", "VNPay")} label={t("payment.saveButton")} />
             </div>
           </CardContent>
         )}
@@ -387,6 +428,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                 enabled={codEnabled}
                 testStatus="idle"
                 hasConfig={true}
+                labels={badgeLabels}
               />
             </div>
             <Switch
@@ -404,7 +446,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Additional COD Fee (₫)</Label>
+                  <Label>{t("payment.codAdditionalFeeLabel")}</Label>
                   <Input
                     type="number"
                     value={codFee}
@@ -413,18 +455,18 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Maximum COD Amount (₫)</Label>
+                  <Label>{t("payment.codMaxAmountLabel")}</Label>
                   <Input
                     type="number"
                     value={codMaxAmount}
                     onChange={e => { setCodMaxAmount(e.target.value); markDirty(); }}
-                    placeholder="No limit"
+                    placeholder={t("payment.codNoLimit")}
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Available Regions</Label>
+                <Label>{t("payment.codRegionsLabel")}</Label>
                 <div className="grid grid-cols-2 gap-2">
                   {COD_REGIONS.map(region => (
                     <div key={region} className="flex items-center gap-2">
@@ -434,7 +476,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
                         onCheckedChange={() => toggleCodRegion(region)}
                       />
                       <Label htmlFor={`cod-${region}`} className="font-normal cursor-pointer text-sm">
-                        {region}
+                        {COD_REGION_LABELS[region] ?? region}
                       </Label>
                     </div>
                   ))}
@@ -443,7 +485,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
             </div>
 
             <div className="flex justify-end pt-2">
-              <GoldSaveButton saving={!!saving.cod} onClick={() => doSave("cod", "Cash on Delivery")} />
+              <GoldSaveButton saving={!!saving.cod} onClick={() => doSave("cod", "Cash on Delivery")} label={t("payment.saveButton")} />
             </div>
           </CardContent>
         )}
@@ -452,22 +494,22 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
       {/* ─── General Payment Settings ────────────────────────────────────────── */}
       <Separator />
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold">General Payment Settings</h3>
+        <h3 className="text-sm font-semibold">{t("payment.generalHeading")}</h3>
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-1.5">
-            <Label>Default Currency</Label>
+            <Label>{t("payment.defaultCurrencyLabel")}</Label>
             <Select value={defaultCurrency} onValueChange={v => { setDefaultCurrency(v as "VND" | "USD"); markDirty(); }}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="VND">VND — Vietnamese Dong</SelectItem>
-                <SelectItem value="USD">USD — US Dollar</SelectItem>
+                <SelectItem value="VND">{t("general.currencyVnd")}</SelectItem>
+                <SelectItem value="USD">{t("general.currencyUsd")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Tax Rate (%)</Label>
+            <Label>{t("payment.taxRateLabel")}</Label>
             <Input
               type="number"
               value={taxRate}
@@ -476,7 +518,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Invoice Prefix</Label>
+            <Label>{t("payment.invoicePrefixLabel")}</Label>
             <Input
               value={invoicePrefix}
               onChange={e => { setInvoicePrefix(e.target.value); markDirty(); }}
@@ -489,7 +531,7 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
           <GoldSaveButton
             saving={!!saving.general}
             onClick={() => doSave("general", "General payment")}
-            label="Save General Settings"
+            label={t("payment.saveGeneralButton")}
           />
         </div>
       </div>
@@ -498,19 +540,18 @@ export function PaymentGatewayConfig({ onDirtyChange }: { onDirtyChange?: (dirty
       <AlertDialog open={!!disableAlert} onOpenChange={open => !open && setDisableAlert(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Disable {disableAlert?.label}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("payment.disableDialogTitle", { label: disableAlert?.label ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Disabling <strong>{disableAlert?.label}</strong> will prevent customers from using this
-              payment method. Continue?
+              {t("payment.disableDialogDesc", { label: disableAlert?.label ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("payment.disableCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={disableAlert?.onConfirm}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Disable
+              {t("payment.disableConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

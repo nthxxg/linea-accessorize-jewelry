@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Search, Download, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +66,7 @@ function UserAvatar({ user, size = 32 }: { user: User; size?: number }) {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminCustomers() {
+  const { t } = useTranslation("admin");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -115,14 +117,14 @@ export default function AdminCustomers() {
       {/* ── Toolbar ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Customers</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("customers.heading")}</h1>
           <Badge variant="secondary" className="text-xs">{totalCount}</Badge>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
             <Input
-              placeholder="Search by name or email..."
+              placeholder={t("customers.searchPlaceholder")}
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
               className="pl-9 h-9 text-sm"
@@ -130,16 +132,16 @@ export default function AdminCustomers() {
           </div>
           <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
             <SelectTrigger className="h-9 w-36 text-sm">
-              <SelectValue placeholder="Status" />
+              <SelectValue placeholder={t("customers.statusFilterPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="locked">Locked</SelectItem>
+              <SelectItem value="all">{t("customers.statusAll")}</SelectItem>
+              <SelectItem value="active">{t("customers.statusActive")}</SelectItem>
+              <SelectItem value="locked">{t("customers.statusLocked")}</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" className="h-9 gap-2 text-sm">
-            <Download size={14} /> Export
+            <Download size={14} /> {t("customers.export")}
           </Button>
         </div>
       </div>
@@ -149,12 +151,12 @@ export default function AdminCustomers() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead>Customer</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Registered</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-28">Actions</TableHead>
+              <TableHead>{t("customers.colCustomer")}</TableHead>
+              <TableHead>{t("customers.colPhone")}</TableHead>
+              <TableHead>{t("customers.colRole")}</TableHead>
+              <TableHead>{t("customers.colRegisteredDate")}</TableHead>
+              <TableHead>{t("customers.colStatus")}</TableHead>
+              <TableHead className="w-28">{t("customers.colActions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -180,7 +182,7 @@ export default function AdminCustomers() {
             ) : users.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-16 text-muted-foreground text-sm">
-                  No customers found.
+                  {t("customers.empty")}
                 </TableCell>
               </TableRow>
             ) : users.map(user => (
@@ -214,8 +216,8 @@ export default function AdminCustomers() {
                 {/* Status */}
                 <TableCell>
                   {user.isActive
-                    ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">Active</Badge>
-                    : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">Locked</Badge>
+                    ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">{t("customers.statusActive")}</Badge>
+                    : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">{t("customers.statusLocked")}</Badge>
                   }
                 </TableCell>
 
@@ -227,12 +229,12 @@ export default function AdminCustomers() {
                       className="h-7 px-2.5 text-xs"
                       onClick={() => openDetail(user)}
                     >
-                      View
+                      {t("customers.viewAction")}
                     </Button>
                     <Button
                       variant="ghost" size="icon"
                       className="h-7 w-7"
-                      title={user.isActive ? "Lock account" : "Unlock account"}
+                      title={user.isActive ? t("customers.lockAction") : t("customers.unlockAction")}
                       onClick={() => setLockTarget({ user, action: user.isActive ? "lock" : "unlock" })}
                     >
                       {user.isActive
@@ -252,7 +254,7 @@ export default function AdminCustomers() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
-            Showing {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, totalCount)} of {totalCount}
+            {t("customers.pagination", { start: ((page - 1) * PAGE_SIZE) + 1, total: totalCount })}
           </span>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="h-8 w-8 p-0">‹</Button>
@@ -284,13 +286,13 @@ export default function AdminCustomers() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <DialogTitle className="text-lg font-semibold">{getFullName(detailUser)}</DialogTitle>
                       {detailUser.isActive
-                        ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">Active</Badge>
-                        : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">Locked</Badge>
+                        ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">{t("customers.statusActive")}</Badge>
+                        : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">{t("customers.statusLocked")}</Badge>
                       }
                     </div>
                     <p className="text-sm text-muted-foreground mt-0.5">{detailUser.email}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Registered {formatDate(detailUser.createdAt)}
+                      {t("customers.detailRegisteredOn")} {formatDate(detailUser.createdAt)}
                     </p>
                   </div>
                 </div>
@@ -300,20 +302,20 @@ export default function AdminCustomers() {
               <div className="flex-1 overflow-y-auto mt-3 pr-1 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Username</Label>
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailUsername")}</Label>
                     <p className="text-sm font-medium mt-1">{detailUser.username || "—"}</p>
                   </div>
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Phone</Label>
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailPhone")}</Label>
                     <p className="text-sm font-medium mt-1">{detailUser.phone ?? "—"}</p>
                   </div>
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Role</Label>
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailRole")}</Label>
                     <p className="text-sm font-medium mt-1 capitalize">{detailUser.role}</p>
                   </div>
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Status</Label>
-                    <p className="text-sm font-medium mt-1">{detailUser.isActive ? "Active" : "Locked"}</p>
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailStatus")}</Label>
+                    <p className="text-sm font-medium mt-1">{detailUser.isActive ? t("customers.statusActive") : t("customers.statusLocked")}</p>
                   </div>
                 </div>
               </div>
@@ -326,7 +328,7 @@ export default function AdminCustomers() {
                     className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
                     onClick={() => setLockTarget({ user: detailUser, action: "lock" })}
                   >
-                    <Lock size={14} className="mr-2" /> Lock Account
+                    <Lock size={14} className="mr-2" /> {t("customers.lockAction")}
                   </Button>
                 ) : (
                   <Button
@@ -334,7 +336,7 @@ export default function AdminCustomers() {
                     className="border-green-600 text-green-700 hover:bg-green-50"
                     onClick={() => setLockTarget({ user: detailUser, action: "unlock" })}
                   >
-                    <LockOpen size={14} className="mr-2" /> Unlock Account
+                    <LockOpen size={14} className="mr-2" /> {t("customers.unlockAction")}
                   </Button>
                 )}
               </DialogFooter>
@@ -348,17 +350,17 @@ export default function AdminCustomers() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {lockTarget?.action === "lock" ? "Lock Account?" : "Unlock Account?"}
+              {lockTarget?.action === "lock" ? t("customers.lockDialogTitle") : t("customers.unlockDialogTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {lockTarget?.action === "lock"
-                ? "This will prevent the customer from logging in. You can unlock the account at any time."
-                : `This will restore access for ${lockTarget ? getFullName(lockTarget.user) : ""}. They will be able to log in again.`
+                ? t("customers.lockDialogDesc")
+                : `${t("customers.unlockDialogDescPrefix")} ${lockTarget ? getFullName(lockTarget.user) : ""}. ${t("customers.unlockDialogDescSuffix")}`
               }
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("customers.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmLockToggle}
               disabled={updateUser.isPending}
@@ -368,8 +370,8 @@ export default function AdminCustomers() {
               }
             >
               {updateUser.isPending
-                ? "Updating..."
-                : lockTarget?.action === "lock" ? "Lock Account" : "Unlock Account"
+                ? "..."
+                : lockTarget?.action === "lock" ? t("customers.lockAction") : t("customers.unlockAction")
               }
             </AlertDialogAction>
           </AlertDialogFooter>

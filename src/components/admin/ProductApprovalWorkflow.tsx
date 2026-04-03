@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CheckCircle,
   XCircle,
@@ -37,23 +38,18 @@ import {
   useAdminProduct,
   useUpdateProduct,
 } from "@/hooks/useAdminQueries";
-import { parseMaterials } from "@/constants/materials";
+import { usePermission } from "@/hooks/usePermission";
 import type { ProductListItem } from "@/types/api.types";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const diffH = Math.floor(diffMs / 3_600_000);
-  if (diffH < 1) return "just now";
-  if (diffH < 24) return `${diffH} hour${diffH > 1 ? "s" : ""} ago`;
-  const diffD = Math.floor(diffH / 24);
-  return `${diffD} day${diffD > 1 ? "s" : ""} ago`;
-}
-
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export default function ProductApprovalWorkflow() {
+  const { t } = useTranslation("admin");
+  const { can } = usePermission();
+  const canPublish = can("product:publish");
+
   const { data: pendingData, isLoading, isError, error } = useAdminProducts({
     status: "PENDING_APPROVAL",
     limit: 50,
@@ -92,8 +88,8 @@ export default function ProductApprovalWorkflow() {
     if (!selectedId) return;
     try {
       await updateProduct.mutateAsync({ id: selectedId, payload: { status: "ACTIVE" } });
-      toast.success("Product approved and published", {
-        description: `"${reviewProduct?.name}" is now visible to customers.`,
+      toast.success(t("approval.toastApproveSuccess"), {
+        description: t("approval.toastApproveSuccessDesc", { name: reviewProduct?.name }),
       });
       setApproveAlertOpen(false);
       closeReview();
@@ -106,8 +102,8 @@ export default function ProductApprovalWorkflow() {
     if (!selectedId || rejectReason.trim().length < 10) return;
     try {
       await updateProduct.mutateAsync({ id: selectedId, payload: { status: "DRAFT" } });
-      toast.error("Product rejected", {
-        description: `"${reviewProduct?.name}" has been moved to Draft.`,
+      toast.error(t("approval.toastRejectTitle"), {
+        description: t("approval.toastRejectDesc", { name: reviewProduct?.name }),
       });
       closeReview();
     } catch (err) {
@@ -143,7 +139,7 @@ export default function ProductApprovalWorkflow() {
     return (
       <div className="bg-background rounded-2xl shadow-sm border border-border flex flex-col items-center justify-center py-20 gap-3">
         <XCircle size={48} className="text-destructive" strokeWidth={1.5} />
-        <p className="text-base font-medium text-foreground">Failed to load pending products</p>
+        <p className="text-base font-medium text-foreground">{t("approval.errorHeading")}</p>
         <p className="text-sm text-muted-foreground">{getErrorMessage(error)}</p>
       </div>
     );
@@ -154,8 +150,8 @@ export default function ProductApprovalWorkflow() {
     return (
       <div className="bg-background rounded-2xl shadow-sm border border-border flex flex-col items-center justify-center py-20 gap-3">
         <CheckCircle size={48} className="text-green-500" strokeWidth={1.5} />
-        <p className="text-base font-medium text-foreground">All products have been reviewed</p>
-        <p className="text-sm text-muted-foreground">No products are awaiting approval</p>
+        <p className="text-base font-medium text-foreground">{t("approval.emptyHeading")}</p>
+        <p className="text-sm text-muted-foreground">{t("approval.emptyDesc")}</p>
       </div>
     );
   }
@@ -168,12 +164,12 @@ export default function ProductApprovalWorkflow() {
           <table className="w-full text-sm">
             <thead className="border-b border-border">
               <tr className="text-left">
-                <th className="pl-5 py-3 pr-3 w-14 text-xs font-medium text-muted-foreground">Image</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground">Product</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden md:table-cell">Category</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground text-right">Price</th>
-                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden lg:table-cell text-center">Stock</th>
-                <th className="py-3 pr-5 text-xs font-medium text-muted-foreground text-right">Actions</th>
+                <th className="pl-5 py-3 pr-3 w-14 text-xs font-medium text-muted-foreground">{t("approval.colImage")}</th>
+                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground">{t("approval.colProduct")}</th>
+                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden md:table-cell">{t("approval.colCategory")}</th>
+                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground text-right">{t("approval.colPrice")}</th>
+                <th className="py-3 pr-4 text-xs font-medium text-muted-foreground hidden lg:table-cell text-center">{t("approval.colStock")}</th>
+                <th className="py-3 pr-5 text-xs font-medium text-muted-foreground text-right">{t("approval.colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -210,7 +206,7 @@ export default function ProductApprovalWorkflow() {
                         className="h-8 text-xs rounded-none gap-1.5"
                         style={{ borderColor: "hsl(var(--brand))", color: "hsl(var(--brand))" }}
                       >
-                        <Eye size={13} /> Review
+                        <Eye size={13} /> {t("approval.reviewButton")}
                       </Button>
                     </td>
                   </tr>
@@ -226,8 +222,7 @@ export default function ProductApprovalWorkflow() {
         <DialogContent className="max-w-[720px] !rounded-none p-0 max-h-[92vh] flex flex-col">
           <DialogHeader className="px-6 pt-5 pb-0 shrink-0">
             <DialogTitle className="font-serif font-light text-lg">
-              Review Product —{" "}
-              <span className="text-foreground font-medium">{reviewProduct?.name}</span>
+              {t("approval.dialogTitle", { name: reviewProduct?.name ?? "" })}
             </DialogTitle>
           </DialogHeader>
 
@@ -235,7 +230,7 @@ export default function ProductApprovalWorkflow() {
             {reviewLoading ? (
               <div className="flex items-center justify-center py-16">
                 <Loader2 size={24} className="animate-spin text-muted-foreground" />
-                <span className="ml-2 text-sm text-muted-foreground">Loading product data...</span>
+                <span className="ml-2 text-sm text-muted-foreground">{t("approval.loading")}</span>
               </div>
             ) : reviewProduct ? (
               <div className="space-y-5">
@@ -280,7 +275,7 @@ export default function ProductApprovalWorkflow() {
                         <Badge variant="outline" className="text-xs">{reviewProduct.category.name}</Badge>
                       )}
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700 border border-amber-200">
-                        Pending Approval
+                        {t("approval.pendingBadge")}
                       </span>
                     </div>
 
@@ -303,47 +298,41 @@ export default function ProductApprovalWorkflow() {
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       {reviewProduct.sku && (
                         <div>
-                          <span className="text-muted-foreground text-xs">SKU</span>
+                          <span className="text-muted-foreground text-xs">{t("approval.skuLabel")}</span>
                           <p className="font-medium text-foreground">{reviewProduct.sku}</p>
                         </div>
                       )}
                       {reviewProduct.barcode && (
                         <div>
-                          <span className="text-muted-foreground text-xs">Barcode</span>
+                          <span className="text-muted-foreground text-xs">{t("approval.barcodeLabel")}</span>
                           <p className="font-medium text-foreground">{reviewProduct.barcode}</p>
                         </div>
                       )}
-                      {reviewProduct.material && (
+                      {(reviewProduct.materials?.length ?? 0) > 0 && (
                         <div>
-                          <span className="text-muted-foreground text-xs">Material</span>
+                          <span className="text-muted-foreground text-xs">{t("approval.materialLabel")}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
-                            {parseMaterials(reviewProduct.material).map((m) => (
-                              <span key={m} className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
-                                {m}
+                            {reviewProduct.materials!.map((m) => (
+                              <span key={m.value} className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
+                                {m.label}
                               </span>
                             ))}
                           </div>
                         </div>
                       )}
-                      {reviewProduct.color && (
-                        <div>
-                          <span className="text-muted-foreground text-xs">Color</span>
-                          <p className="font-medium text-foreground">{reviewProduct.color}</p>
-                        </div>
-                      )}
                       {reviewProduct.weight != null && (
                         <div>
-                          <span className="text-muted-foreground text-xs">Weight</span>
-                          <p className="font-medium text-foreground">{reviewProduct.weight}g</p>
+                          <span className="text-muted-foreground text-xs">{t("approval.weightLabel")}</span>
+                          <p className="font-medium text-foreground">{reviewProduct.weight}{t("approval.weightUnit")}</p>
                         </div>
                       )}
                       <div>
-                        <span className="text-muted-foreground text-xs">Stock</span>
-                        <p className="font-medium text-foreground">{reviewProduct.stockQuantity} units</p>
+                        <span className="text-muted-foreground text-xs">{t("approval.stockLabel")}</span>
+                        <p className="font-medium text-foreground">{reviewProduct.stockQuantity} {t("approval.stockUnit")}</p>
                       </div>
                       {reviewProduct.costPrice != null && (
                         <div>
-                          <span className="text-muted-foreground text-xs">Cost Price</span>
+                          <span className="text-muted-foreground text-xs">{t("approval.costPriceLabel")}</span>
                           <p className="font-medium text-foreground">{formatVND(reviewProduct.costPrice)}</p>
                         </div>
                       )}
@@ -352,7 +341,7 @@ export default function ProductApprovalWorkflow() {
                     {/* Created at */}
                     <div className="pt-2">
                       <p className="text-xs text-muted-foreground">
-                        Created {formatRelativeTime(reviewProduct.createdAt)}
+                        {t("approval.createdAt", { time: reviewProduct.createdAt })}
                       </p>
                     </div>
                   </div>
@@ -363,7 +352,7 @@ export default function ProductApprovalWorkflow() {
                 {/* Description */}
                 {reviewProduct.description && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Description</p>
+                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">{t("approval.descriptionLabel")}</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{reviewProduct.description}</p>
                   </div>
                 )}
@@ -371,7 +360,7 @@ export default function ProductApprovalWorkflow() {
                 {/* Short Description */}
                 {reviewProduct.shortDescription && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Short Description</p>
+                    <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">{t("approval.shortDescLabel")}</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{reviewProduct.shortDescription}</p>
                   </div>
                 )}
@@ -381,16 +370,16 @@ export default function ProductApprovalWorkflow() {
                   <div className="space-y-2 pt-1">
                     <Separator />
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-destructive">Reason for Rejection</label>
+                      <label className="text-sm font-medium text-destructive">{t("approval.rejectReasonLabel")}</label>
                       <Textarea
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Explain why this product is being rejected (min 10 characters)..."
+                        placeholder={t("approval.rejectPlaceholder")}
                         rows={3}
                         className="rounded-none resize-none text-sm"
                       />
                       {rejectReason.trim().length > 0 && rejectReason.trim().length < 10 && (
-                        <p className="text-xs text-destructive">Reason must be at least 10 characters</p>
+                        <p className="text-xs text-destructive">{t("approval.rejectReasonMin")}</p>
                       )}
                     </div>
                   </div>
@@ -401,45 +390,56 @@ export default function ProductApprovalWorkflow() {
 
           {/* ── Footer ── */}
           <DialogFooter className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-between gap-3">
-            {!rejectMode ? (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setRejectMode(true)}
-                  className="rounded-none gap-1.5 border-destructive text-destructive hover:bg-destructive/5"
-                >
-                  <XCircle size={15} /> Reject
-                </Button>
-                <div className="flex gap-2 ml-auto">
-                  <Button variant="ghost" onClick={closeReview} className="rounded-none font-light">
-                    Cancel
+            {canPublish ? (
+              !rejectMode ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => setRejectMode(true)}
+                    className="rounded-none gap-1.5 border-destructive text-destructive hover:bg-destructive/5"
+                  >
+                    <XCircle size={15} /> {t("approval.rejectButton")}
+                  </Button>
+                  <div className="flex gap-2 ml-auto">
+                    <Button variant="ghost" onClick={closeReview} className="rounded-none font-light">
+                      {t("approval.cancelButton")}
+                    </Button>
+                    <Button
+                      onClick={() => setApproveAlertOpen(true)}
+                      className="rounded-none gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      <CheckCircle size={15} /> {t("approval.approveButton")}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    onClick={() => { setRejectMode(false); setRejectReason(""); }}
+                    className="rounded-none font-light"
+                    disabled={loading}
+                  >
+                    {t("approval.cancelButton")}
                   </Button>
                   <Button
-                    onClick={() => setApproveAlertOpen(true)}
-                    className="rounded-none gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                    variant="destructive"
+                    onClick={handleRejectConfirm}
+                    disabled={!rejectValid || loading}
+                    className="rounded-none gap-1.5 ml-auto"
                   >
-                    <CheckCircle size={15} /> Approve
+                    {loading ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
+                    {t("approval.confirmReject")}
                   </Button>
-                </div>
-              </>
+                </>
+              )
             ) : (
               <>
-                <Button
-                  variant="ghost"
-                  onClick={() => { setRejectMode(false); setRejectReason(""); }}
-                  className="rounded-none font-light"
-                  disabled={loading}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={handleRejectConfirm}
-                  disabled={!rejectValid || loading}
-                  className="rounded-none gap-1.5 ml-auto"
-                >
-                  {loading ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
-                  Confirm Rejection
+                <p className="text-sm text-muted-foreground">
+                  {t("approval.permissionNote")}
+                </p>
+                <Button variant="ghost" onClick={closeReview} className="rounded-none font-light ml-auto">
+                  {t("approval.closeButton")}
                 </Button>
               </>
             )}
@@ -451,21 +451,20 @@ export default function ProductApprovalWorkflow() {
       <AlertDialog open={approveAlertOpen} onOpenChange={(o) => !o && setApproveAlertOpen(false)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">Approve this product?</AlertDialogTitle>
+            <AlertDialogTitle className="font-serif font-light">{t("approval.approveDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              <strong className="font-medium text-foreground">{reviewProduct?.name}</strong> will be published and
-              immediately visible to customers on the storefront.
+              {t("approval.approveDialogDesc", { name: reviewProduct?.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-none font-light" disabled={loading}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-none font-light" disabled={loading}>{t("approval.cancelButton")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleApproveConfirm}
               disabled={loading}
               className="rounded-none gap-1.5 bg-green-600 hover:bg-green-700"
             >
               {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-              Approve & Publish
+              {t("approval.approveDialogConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

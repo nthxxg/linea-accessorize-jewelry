@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { format, subDays } from "date-fns";
 import { CalendarIcon, Download } from "lucide-react";
 import {
@@ -122,6 +123,7 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function AdminReports() {
+  const { t } = useTranslation("admin");
   const [dateFrom, setDateFrom] = useState<Date | undefined>(subDays(new Date(), 29));
   const [dateTo, setDateTo] = useState<Date | undefined>(new Date());
   const [comparePrev, setComparePrev] = useState(false);
@@ -193,12 +195,12 @@ export default function AdminReports() {
     <div className="p-6 space-y-6">
       {/* Global filter bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <DateBtn date={dateFrom} onSelect={setDateFrom} placeholder="Tu ngay" />
+        <DateBtn date={dateFrom} onSelect={setDateFrom} placeholder={t("reports.fromDate")} />
         <span className="text-muted-foreground text-sm">---</span>
-        <DateBtn date={dateTo} onSelect={setDateTo} placeholder="Den ngay" />
+        <DateBtn date={dateTo} onSelect={setDateTo} placeholder={t("reports.toDate")} />
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
           <Checkbox checked={comparePrev} onCheckedChange={(v) => setComparePrev(!!v)} />
-          So sanh ky truoc
+          {t("reports.comparePeriod")}
         </label>
         <div className="ml-auto">
           <Button
@@ -207,17 +209,17 @@ export default function AdminReports() {
             style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
             onClick={() => setExportOpen(true)}
           >
-            <Download size={14} /> Export Report
+            <Download size={14} /> {t("reports.exportButton")}
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="revenue" onValueChange={setActiveTab}>
         <TabsList className="mb-4">
-          <TabsTrigger value="revenue">Doanh thu</TabsTrigger>
-          <TabsTrigger value="products">San pham</TabsTrigger>
-          <TabsTrigger value="orders">Don hang</TabsTrigger>
-          <TabsTrigger value="customers">Khach hang</TabsTrigger>
+          <TabsTrigger value="revenue">{t("reports.tabRevenue")}</TabsTrigger>
+          <TabsTrigger value="products">{t("reports.tabProducts")}</TabsTrigger>
+          <TabsTrigger value="orders">{t("reports.tabOrders")}</TabsTrigger>
+          <TabsTrigger value="customers">{t("reports.tabCustomers")}</TabsTrigger>
         </TabsList>
 
         {/* ── Tab 1: Revenue ──────────────────────────────────────────────── */}
@@ -230,9 +232,9 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label="Tong doanh thu" value={formatVND(totalRevenue)} sub={revenueGrowth > 0 ? `+${revenueGrowth.toFixed(1)}% so voi ky truoc` : `${revenueGrowth.toFixed(1)}% so voi ky truoc`} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
-              <KpiCard label="Gia tri don TB" value={formatVND(avgOrderValue)} sub="Dua tren thang hien tai" />
-              <KpiCard label="Tang truong DT" value={`${revenueGrowth >= 0 ? "+" : ""}${revenueGrowth.toFixed(1)}%`} sub="So voi thang truoc" subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
+              <KpiCard label={t("reports.revenue.totalRevenue")} value={formatVND(totalRevenue)} sub={revenueGrowth > 0 ? `+${revenueGrowth.toFixed(1)}% ${t("reports.revenue.vsPrevPeriod")}` : `${revenueGrowth.toFixed(1)}% ${t("reports.revenue.vsPrevPeriod")}`} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
+              <KpiCard label={t("reports.revenue.avgOrderValue")} value={formatVND(avgOrderValue)} sub={t("reports.revenue.basedOnCurrentMonth")} />
+              <KpiCard label={t("reports.revenue.revenueGrowth")} value={`${revenueGrowth >= 0 ? "+" : ""}${revenueGrowth.toFixed(1)}%`} sub={t("reports.revenue.vsLastMonth")} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
             </div>
           )}
 
@@ -241,7 +243,7 @@ export default function AdminReports() {
             <ChartSkeleton height={280} />
           ) : (
             <div className="rounded-lg border bg-card p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Doanh thu theo ngay</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.dailyTrend")}</h3>
               <ResponsiveContainer width="100%" height={280}>
                 <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <defs>
@@ -254,7 +256,7 @@ export default function AdminReports() {
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke={BRAND} strokeWidth={2} fill="url(#brandGrad)" />
+                  <Area type="monotone" dataKey="revenue" name={t("reports.revenue.colRevenue")} stroke={BRAND} strokeWidth={2} fill="url(#brandGrad)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -266,14 +268,14 @@ export default function AdminReports() {
               <ChartSkeleton height={220} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">San pham theo danh muc</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.byCategory")}</h3>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={categoryPie} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={68} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="value" name="So luong" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="value" name={t("reports.orders.colCount")} radius={[4, 4, 0, 0]}>
                       {categoryPie.map((_, i) => (
                         <Cell key={i} fill={BRAND_SHADES[i % BRAND_SHADES.length]} />
                       ))}
@@ -288,12 +290,12 @@ export default function AdminReports() {
               <TableSkeleton rows={5} cols={3} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">Top 5 ngay doanh thu cao nhat</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.top5Days")}</h3>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Ngay</TableHead>
-                      <TableHead className="text-right">Doanh thu</TableHead>
+                      <TableHead>{t("reports.revenue.colDate")}</TableHead>
+                      <TableHead className="text-right">{t("reports.revenue.colRevenue")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -320,15 +322,15 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label="Tong san pham" value={String(dashboard?.totalProducts ?? 0)} sub="San pham dang hoat dong" />
+              <KpiCard label={t("reports.products.totalProducts")} value={String(dashboard?.totalProducts ?? 0)} sub={t("reports.products.activeProducts")} />
               <KpiCard
-                label="Tong don vi ban"
+                label={t("reports.products.totalUnitsSold")}
                 value={(topSelling ?? []).reduce((s, p) => s + p.totalQuantity, 0).toLocaleString()}
                 sub={formatVND((topSelling ?? []).reduce((s, p) => s + p.totalRevenue, 0))}
               />
               <KpiCard
-                label="Trang thai san pham"
-                value={`${(productsByStatus ?? []).length} loai`}
+                label={t("reports.products.productStatus")}
+                value={`${(productsByStatus ?? []).length} ${t("reports.products.statusTypes")}`}
                 sub={(productsByStatus ?? []).map((s) => `${s.status}: ${s.count}`).join(", ")}
               />
             </div>
@@ -340,14 +342,14 @@ export default function AdminReports() {
               <ChartSkeleton height={300} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">Top 10 san pham ban chay</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.products.top10Chart")}</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={topSellingChart} layout="vertical" margin={{ top: 4, right: 40, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} horizontal={false} />
                     <XAxis type="number" tick={{ fontSize: 10 }} />
                     <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 10 }} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="sold" name="Da ban" fill={BRAND} radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="sold" name={t("reports.products.soldKey")} fill={BRAND} radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -358,7 +360,7 @@ export default function AdminReports() {
               <ChartSkeleton height={300} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">San pham theo danh muc</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.byCategory")}</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie data={categoryPie} cx="50%" cy="50%" outerRadius={100} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine>
@@ -376,13 +378,13 @@ export default function AdminReports() {
             <TableSkeleton rows={10} cols={4} />
           ) : (
             <div className="rounded-lg border bg-card p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Hieu suat san pham</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.products.performanceTable")}</h3>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>San pham</TableHead>
-                    <TableHead className="text-right">Da ban</TableHead>
-                    <TableHead className="text-right">Doanh thu</TableHead>
+                    <TableHead>{t("reports.products.colProduct")}</TableHead>
+                    <TableHead className="text-right">{t("reports.products.colSold")}</TableHead>
+                    <TableHead className="text-right">{t("reports.revenue.colRevenue")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -409,9 +411,9 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label="Tong don hang" value={totalOrdersAll.toLocaleString()} sub="Trong ky da chon" />
-              <KpiCard label="Ty le hoan thanh" value={`${completionRate}%`} sub={`${deliveredCount} don giao thanh cong`} subColor="text-green-600" />
-              <KpiCard label="Ty le huy" value={`${cancellationRate}%`} sub={`${cancelledCount} don bi huy`} subColor="text-red-500" />
+              <KpiCard label={t("reports.orders.totalOrders")} value={totalOrdersAll.toLocaleString()} sub={t("reports.orders.inPeriod")} />
+              <KpiCard label={t("reports.orders.completionRate")} value={`${completionRate}%`} sub={`${deliveredCount} ${t("reports.orders.successfulDeliveries")}`} subColor="text-green-600" />
+              <KpiCard label={t("reports.orders.cancellationRate")} value={`${cancellationRate}%`} sub={`${cancelledCount} ${t("reports.orders.cancelledOrders")}`} subColor="text-red-500" />
             </div>
           )}
 
@@ -421,14 +423,14 @@ export default function AdminReports() {
               <ChartSkeleton height={240} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">Doanh thu theo ngay</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.dailyTrend")}</h3>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Line type="monotone" dataKey="revenue" name="Doanh thu" stroke={BRAND} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="revenue" name={t("reports.revenue.colRevenue")} stroke={BRAND} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -439,7 +441,7 @@ export default function AdminReports() {
               <ChartSkeleton height={240} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">Don hang theo trang thai</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.orders.byStatusChart")}</h3>
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={statusBarData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
@@ -447,7 +449,7 @@ export default function AdminReports() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip content={<CustomTooltip />} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="value" name="Don hang" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="value" name={t("reports.orders.ordersKey")} radius={[4, 4, 0, 0]}>
                       {statusBarData.map((d, i) => (
                         <Cell key={i} fill={STATUS_COLORS[d.name] ?? BRAND_SHADES[i % BRAND_SHADES.length]} />
                       ))}
@@ -463,12 +465,12 @@ export default function AdminReports() {
             <TableSkeleton rows={5} cols={2} />
           ) : (
             <div className="rounded-lg border bg-card p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Phan tich don hang theo trang thai</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.orders.statusAnalysis")}</h3>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Trang thai</TableHead>
-                    <TableHead className="text-right">So luong</TableHead>
+                    <TableHead>{t("reports.orders.colStatus")}</TableHead>
+                    <TableHead className="text-right">{t("reports.orders.colCount")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -502,18 +504,17 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label="Tong khach hang" value={(dashboard?.totalCustomers ?? 0).toLocaleString()} sub="Khach hang da dang ky" />
-              <KpiCard label="Tong don hang" value={(dashboard?.totalOrders ?? 0).toLocaleString()} sub="Don hang trong he thong" />
-              <KpiCard label="Doanh thu TB / khach" value={formatVND(dashboard?.totalCustomers ? Math.round(totalRevenue / dashboard.totalCustomers) : 0)} sub="Doanh thu trung binh" />
+              <KpiCard label={t("reports.customers.totalCustomers")} value={(dashboard?.totalCustomers ?? 0).toLocaleString()} sub={t("reports.customers.registered")} />
+              <KpiCard label={t("reports.orders.totalOrders")} value={(dashboard?.totalOrders ?? 0).toLocaleString()} sub={t("reports.orders.inPeriod")} />
+              <KpiCard label={t("reports.customers.avgRevenue")} value={formatVND(dashboard?.totalCustomers ? Math.round(totalRevenue / dashboard.totalCustomers) : 0)} sub={t("reports.customers.avgRevenueSubtitle")} />
             </div>
           )}
 
           <div className="rounded-lg border bg-card p-5">
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-lg font-semibold text-foreground mb-2">Bao cao khach hang chi tiet</p>
+              <p className="text-lg font-semibold text-foreground mb-2">{t("reports.customers.detailReportTitle")}</p>
               <p className="text-sm text-muted-foreground max-w-md">
-                Bao cao chi tiet ve khach hang (phan khuc, khach quay lai, top khach hang) dang duoc phat trien.
-                Hien tai ban co the xem tong quan khach hang qua cac chi so KPI o tren.
+                {t("reports.customers.detailReportDesc")}
               </p>
             </div>
           </div>

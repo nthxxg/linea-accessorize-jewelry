@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
 import {
@@ -56,18 +57,15 @@ type TabStatus =
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<
-  ApiOrderStatus,
-  { label: string; badge: string }
-> = {
-  PENDING:          { label: "Pending",          badge: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  CONFIRMED:        { label: "Confirmed",        badge: "bg-blue-100 text-blue-700 border-blue-200" },
-  PACKAGING:        { label: "Packaging",        badge: "bg-indigo-100 text-indigo-700 border-indigo-200" },
-  SHIPPING:         { label: "Shipping",         badge: "bg-purple-100 text-purple-700 border-purple-200" },
-  DELIVERED:        { label: "Delivered",        badge: "bg-green-100 text-green-700 border-green-200" },
-  CANCELLED:        { label: "Cancelled",        badge: "bg-red-100 text-red-600 border-red-200" },
-  RETURN_REQUESTED: { label: "Return Requested", badge: "bg-orange-100 text-orange-700 border-orange-200" },
-  RETURNED:         { label: "Returned",         badge: "bg-gray-100 text-gray-600 border-gray-200" },
+const STATUS_BADGE: Record<ApiOrderStatus, string> = {
+  PENDING:          "bg-yellow-100 text-yellow-700 border-yellow-200",
+  CONFIRMED:        "bg-blue-100 text-blue-700 border-blue-200",
+  PACKAGING:        "bg-indigo-100 text-indigo-700 border-indigo-200",
+  SHIPPING:         "bg-purple-100 text-purple-700 border-purple-200",
+  DELIVERED:        "bg-green-100 text-green-700 border-green-200",
+  CANCELLED:        "bg-red-100 text-red-600 border-red-200",
+  RETURN_REQUESTED: "bg-orange-100 text-orange-700 border-orange-200",
+  RETURNED:         "bg-gray-100 text-gray-600 border-gray-200",
 };
 
 const PAYMENT_CONFIG: Record<ApiPaymentMethod, string> = {
@@ -87,20 +85,9 @@ const NEXT_STATES: Record<ApiOrderStatus, ApiOrderStatus[]> = {
   RETURNED:         [],
 };
 
-const TABS: { value: TabStatus; label: string }[] = [
-  { value: "all",              label: "All" },
-  { value: "PENDING",          label: "Pending" },
-  { value: "CONFIRMED",        label: "Confirmed" },
-  { value: "PACKAGING",        label: "Packaging" },
-  { value: "SHIPPING",         label: "Shipping" },
-  { value: "DELIVERED",        label: "Delivered" },
-  { value: "CANCELLED",        label: "Cancelled" },
-  { value: "RETURN_REQUESTED", label: "Return Requested" },
-  { value: "RETURNED",         label: "Returned" },
-];
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return new Date(iso).toLocaleDateString("vi-VN", { month: "short", day: "numeric", year: "numeric" });
 }
 
 // ─── Order Detail Sheet ───────────────────────────────────────────────────────
@@ -116,11 +103,12 @@ function OrderDetailSheet({
   onStatusUpdate: (id: string, newStatus: ApiOrderStatus) => void;
   isUpdating: boolean;
 }) {
+  const { t } = useTranslation("admin");
   const [nextStatus, setNextStatus] = useState<ApiOrderStatus | "">("");
+  const { can } = usePermission();
 
   if (!order) return null;
 
-  const { can } = usePermission();
   const nextStates = NEXT_STATES[order.orderStatus].filter(
     (s) => s !== "CANCELLED" || can("order:force-cancel"),
   );
@@ -149,10 +137,10 @@ function OrderDetailSheet({
               <span
                 className={cn(
                   "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0",
-                  STATUS_CONFIG[order.orderStatus].badge
+                  STATUS_BADGE[order.orderStatus]
                 )}
               >
-                {STATUS_CONFIG[order.orderStatus].label}
+                {t(`orderStatus.${order.orderStatus}`)}
               </span>
             </div>
             <button
@@ -169,7 +157,7 @@ function OrderDetailSheet({
             {/* 1. Customer info */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Customer
+                {t("orders.detail.customer")}
               </h4>
               <div className="space-y-1 text-sm">
                 <p className="font-medium text-foreground">{order.recipientName}</p>
@@ -181,7 +169,7 @@ function OrderDetailSheet({
             {/* 2. Shipping address */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Shipping Address
+                {t("orders.detail.shippingAddress")}
               </h4>
               <p className="text-sm text-foreground leading-relaxed">{order.shippingAddress}</p>
             </section>
@@ -190,7 +178,7 @@ function OrderDetailSheet({
             {/* 3. Items */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Items ({order.items.length})
+                {t("orders.detail.products", { count: order.items.length })}
               </h4>
               <div className="space-y-3">
                 {order.items.map((item) => (
@@ -202,7 +190,7 @@ function OrderDetailSheet({
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
-                      <p className="text-xs text-muted-foreground">Qty {item.quantity}</p>
+                      <p className="text-xs text-muted-foreground">{t("orders.detail.qty")} {item.quantity}</p>
                     </div>
                     <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.totalPrice)}</p>
                   </div>
@@ -214,26 +202,26 @@ function OrderDetailSheet({
             {/* 4. Price breakdown */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Price Breakdown
+                {t("orders.detail.pricing")}
               </h4>
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t("orders.detail.subtotal")}</span>
                   <span className="text-foreground">{formatVND(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="text-foreground">{order.shippingFee === 0 ? "Free" : formatVND(order.shippingFee)}</span>
+                  <span className="text-muted-foreground">{t("orders.detail.shippingFee")}</span>
+                  <span className="text-foreground">{order.shippingFee === 0 ? t("orders.detail.free") : formatVND(order.shippingFee)}</span>
                 </div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Discount</span>
+                    <span className="text-muted-foreground">{t("orders.detail.discount")}</span>
                     <span className="text-green-600">{`\u2212 ${formatVND(order.discountAmount)}`}</span>
                   </div>
                 )}
                 <Separator className="my-2" />
                 <div className="flex justify-between font-semibold">
-                  <span className="text-foreground">Total</span>
+                  <span className="text-foreground">{t("orders.detail.total")}</span>
                   <span className="text-foreground">{formatVND(order.finalAmount)}</span>
                 </div>
               </div>
@@ -243,10 +231,10 @@ function OrderDetailSheet({
             {/* 5. Payment */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Payment Method
+                {t("orders.detail.paymentMethod")}
               </h4>
               <span className={cn("inline-block px-2.5 py-1 rounded-full text-xs font-medium border", PAYMENT_CONFIG[order.paymentMethod])}>
-                {order.paymentMethod}
+                {order.paymentMethod === "COD" ? t("orders.detail.cod") : order.paymentMethod === "BANK_TRANSFER" ? t("orders.detail.bankTransfer") : order.paymentMethod}
               </span>
             </section>
             <Separator />
@@ -256,24 +244,24 @@ function OrderDetailSheet({
               <>
                 <section>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                    Notes
+                    {t("orders.detail.notes")}
                   </h4>
                   <div className="space-y-2 text-sm">
                     {order.trackingNumber && (
                       <div>
-                        <p className="text-xs text-muted-foreground">Tracking Number</p>
+                        <p className="text-xs text-muted-foreground">{t("orders.detail.trackingCode")}</p>
                         <p className="font-mono text-foreground">{order.trackingNumber}</p>
                       </div>
                     )}
                     {order.customerNote && (
                       <div>
-                        <p className="text-xs text-muted-foreground">Customer Note</p>
+                        <p className="text-xs text-muted-foreground">{t("orders.detail.customerNote")}</p>
                         <p className="text-foreground">{order.customerNote}</p>
                       </div>
                     )}
                     {order.staffNote && (
                       <div>
-                        <p className="text-xs text-muted-foreground">Staff Note</p>
+                        <p className="text-xs text-muted-foreground">{t("orders.detail.staffNote")}</p>
                         <p className="text-foreground">{order.staffNote}</p>
                       </div>
                     )}
@@ -286,23 +274,23 @@ function OrderDetailSheet({
             {/* 7. Status update */}
             <section>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                Status Update
+                {t("orders.detail.updateStatus")}
               </h4>
               <div className="mb-3">
-                <p className="text-xs text-muted-foreground mb-1">Current status</p>
-                <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_CONFIG[order.orderStatus].badge)}>
-                  {STATUS_CONFIG[order.orderStatus].label}
+                <p className="text-xs text-muted-foreground mb-1">{t("orders.detail.currentStatus")}</p>
+                <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_BADGE[order.orderStatus])}>
+                  {t(`orderStatus.${order.orderStatus}`)}
                 </span>
               </div>
               {nextStates.length > 0 ? (
                 <div className="flex gap-2">
                   <Select value={nextStatus} onValueChange={(v) => setNextStatus(v as ApiOrderStatus)}>
                     <SelectTrigger className="rounded-none h-9 flex-1 text-sm">
-                      <SelectValue placeholder="Select new status\u2026" />
+                      <SelectValue placeholder={t("orders.detail.selectStatus")} />
                     </SelectTrigger>
                     <SelectContent>
                       {nextStates.map((s) => (
-                        <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
+                        <SelectItem key={s} value={s}>{t(`orderStatus.${s}`)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -312,11 +300,11 @@ function OrderDetailSheet({
                     className="rounded-none h-9 px-4 font-light shrink-0"
                     style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
                   >
-                    {isUpdating ? "Updating\u2026" : "Update"}
+                    {isUpdating ? t("orders.detail.updating") : t("orders.detail.update")}
                   </Button>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No further status updates available.</p>
+                <p className="text-xs text-muted-foreground">{t("orders.detail.noNextStatus")}</p>
               )}
             </section>
           </div>
@@ -335,14 +323,14 @@ function OrderTableSkeleton() {
         <table className="w-full text-sm">
           <thead className="border-b border-border">
             <tr className="text-left">
-              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">Order #</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Customer</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Date</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">Items</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">Total</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">Payment</th>
-              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
-              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Action</th>
+              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">—</th>
+              <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">—</th>
+              <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">—</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -373,6 +361,20 @@ function OrderTableSkeleton() {
 const PER_PAGE = 15;
 
 export default function AdminOrders() {
+  const { t } = useTranslation("admin");
+
+  const TABS: { value: TabStatus; label: string }[] = [
+    { value: "all",              label: t("orderStatus.all") || "Tất cả" },
+    { value: "PENDING",          label: t("orderStatus.PENDING") },
+    { value: "CONFIRMED",        label: t("orderStatus.CONFIRMED") },
+    { value: "PACKAGING",        label: t("orderStatus.PACKAGING") },
+    { value: "SHIPPING",         label: t("orderStatus.SHIPPING") },
+    { value: "DELIVERED",        label: t("orderStatus.DELIVERED") },
+    { value: "CANCELLED",        label: t("orderStatus.CANCELLED") },
+    { value: "RETURN_REQUESTED", label: t("orderStatus.RETURN_REQUESTED") },
+    { value: "RETURNED",         label: t("orderStatus.RETURNED") },
+  ];
+
   const [activeTab, setActiveTab] = useState<TabStatus>("all");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
@@ -443,7 +445,7 @@ export default function AdminOrders() {
           <Input
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Search by order # or customer..."
+            placeholder={t("orders.searchPlaceholder")}
             className="pl-8 h-9 rounded-none text-sm"
           />
         </div>
@@ -453,7 +455,7 @@ export default function AdminOrders() {
           <PopoverTrigger asChild>
             <Button variant="outline" className={cn("h-9 rounded-none text-sm gap-2 w-36", !dateFrom && "text-muted-foreground")}>
               <CalendarIcon size={14} />
-              {dateFrom ? format(dateFrom, "MMM d, yyyy") : "From date"}
+              {dateFrom ? format(dateFrom, "dd/MM/yyyy") : t("orders.fromDate")}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -466,7 +468,7 @@ export default function AdminOrders() {
           <PopoverTrigger asChild>
             <Button variant="outline" className={cn("h-9 rounded-none text-sm gap-2 w-36", !dateTo && "text-muted-foreground")}>
               <CalendarIcon size={14} />
-              {dateTo ? format(dateTo, "MMM d, yyyy") : "To date"}
+              {dateTo ? format(dateTo, "dd/MM/yyyy") : t("orders.toDate")}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -479,12 +481,12 @@ export default function AdminOrders() {
             onClick={() => { setDateFrom(undefined); setDateTo(undefined); setPage(1); }}
             className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
           >
-            <X size={12} /> Clear dates
+            <X size={12} /> {t("orders.clearDate")}
           </button>
         )}
 
         <Button variant="ghost" className="h-9 rounded-none text-sm gap-2 ml-auto border border-border">
-          <Download size={14} /> Export CSV
+          <Download size={14} /> {t("orders.exportCsv")}
         </Button>
       </div>
 
@@ -497,21 +499,21 @@ export default function AdminOrders() {
             <table className="w-full text-sm">
               <thead className="border-b border-border">
                 <tr className="text-left">
-                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">Order #</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Customer</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">Date</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">Items</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">Total</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">Payment</th>
-                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">Status</th>
-                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">Action</th>
+                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground">{t("orders.colCode")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">{t("orders.colCustomer")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden md:table-cell">{t("orders.colDate")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden lg:table-cell">{t("orders.colProducts")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground text-right">{t("orders.colTotal")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">{t("orders.colPayment")}</th>
+                  <th className="px-4 py-3.5 text-xs font-medium text-muted-foreground">{t("orders.colStatus")}</th>
+                  <th className="px-5 py-3.5 text-xs font-medium text-muted-foreground text-right">{t("orders.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {orders.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-16 text-center text-muted-foreground text-sm">
-                      No orders found
+                      {t("orders.empty")}
                     </td>
                   </tr>
                 ) : orders.map((order) => (
@@ -531,7 +533,7 @@ export default function AdminOrders() {
                         {order.items[0]?.productImage && (
                           <img src={order.items[0].productImage} alt="" className="w-8 h-8 rounded object-cover bg-muted" />
                         )}
-                        <span className="text-xs text-muted-foreground">{order.items.length} item{order.items.length > 1 ? "s" : ""}</span>
+                        <span className="text-xs text-muted-foreground">{t("orders.itemCount", { count: order.items.length })}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right text-sm font-medium text-foreground whitespace-nowrap">
@@ -539,12 +541,12 @@ export default function AdminOrders() {
                     </td>
                     <td className="px-4 py-3 hidden xl:table-cell">
                       <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", PAYMENT_CONFIG[order.paymentMethod])}>
-                        {order.paymentMethod}
+                        {order.paymentMethod === "COD" ? t("orders.detail.cod") : order.paymentMethod === "BANK_TRANSFER" ? t("orders.detail.bankTransfer") : order.paymentMethod}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap", STATUS_CONFIG[order.orderStatus].badge)}>
-                        {STATUS_CONFIG[order.orderStatus].label}
+                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap", STATUS_BADGE[order.orderStatus])}>
+                        {t(`orderStatus.${order.orderStatus}`)}
                       </span>
                     </td>
                      <td className="px-5 py-3 text-right">
@@ -555,7 +557,7 @@ export default function AdminOrders() {
                            onClick={() => setSelectedOrder(order)}
                            className="h-7 px-3 rounded-none text-xs"
                          >
-                           View
+                           {t("orders.viewAction")}
                          </Button>
                          {(order.orderStatus === "DELIVERED" || order.orderStatus === "RETURNED") && (
                            <Button
@@ -564,7 +566,7 @@ export default function AdminOrders() {
                              onClick={() => setRefundOrder(order)}
                              className="h-7 px-3 rounded-none text-xs text-amber-700 border-amber-300 hover:bg-amber-50 hover:text-amber-800"
                            >
-                             Refund
+                             {t("orders.refundAction")}
                            </Button>
                          )}
                          <PrintDocuments
@@ -610,7 +612,7 @@ export default function AdminOrders() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-5 py-3 border-t border-border">
               <p className="text-xs text-muted-foreground">
-                Showing {(page - 1) * PER_PAGE + 1}&ndash;{Math.min(page * PER_PAGE, totalCount)} of {totalCount}
+                {t("orders.pagination", { start: (page - 1) * PER_PAGE + 1, end: Math.min(page * PER_PAGE, totalCount), total: totalCount })}
               </p>
               <div className="flex items-center gap-1">
                 <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 w-7 p-0 rounded-none">

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Truck, Plus, Loader2, Zap, Clock, MoreHorizontal, Pencil, Trash2,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { cn, formatVND } from "@/lib/utils";
+import { adminService } from "@/services/adminService";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -153,6 +155,7 @@ function emptyZone(): ShippingZone {
 // ─── Main component ────────────────────────────────────────────────────────────
 
 export function ShippingConfig() {
+  const { t } = useTranslation("adminSettings");
   const [zones, setZones] = useState<ShippingZone[]>(INITIAL_ZONES);
   const [zoneDialogOpen, setZoneDialogOpen] = useState(false);
   const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
@@ -172,13 +175,47 @@ export function ShippingConfig() {
   });
 
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const [loaded, setLoaded] = useState(false);
 
-  function doSave(key: string, label: string) {
+  // Load shipping config from SystemSettings on mount
+  useEffect(() => {
+    async function loadConfig() {
+      try {
+        const settings = await adminService.getSettings();
+        const zonesRaw = settings.find(s => s.key === "shipping_zones");
+        const carriersRaw = settings.find(s => s.key === "shipping_carriers");
+        const freeRaw = settings.find(s => s.key === "shipping_free_rules");
+        if (zonesRaw) setZones(JSON.parse(zonesRaw.value));
+        if (carriersRaw) setCarriers(JSON.parse(carriersRaw.value));
+        if (freeRaw) setFreeShipping(JSON.parse(freeRaw.value));
+      } catch {
+        // Use defaults on first load / error
+      } finally {
+        setLoaded(true);
+      }
+    }
+    loadConfig();
+  }, []);
+
+  async function doSave(key: string, label: string) {
     setSaving(p => ({ ...p, [key]: true }));
-    setTimeout(() => {
+    try {
+      if (key === "freeShipping") {
+        // Save all three settings at once
+        await Promise.all([
+          adminService.upsertSetting("shipping_zones", JSON.stringify(zones)),
+          adminService.upsertSetting("shipping_carriers", JSON.stringify(carriers)),
+          adminService.upsertSetting("shipping_free_rules", JSON.stringify(freeShipping)),
+        ]);
+      } else if (key.startsWith("carrier-")) {
+        await adminService.upsertSetting("shipping_carriers", JSON.stringify(carriers));
+      }
+      toast.success(`Đã lưu cài đặt ${label}`);
+    } catch {
+      toast.error("Lưu cài đặt thất bại");
+    } finally {
       setSaving(p => ({ ...p, [key]: false }));
-      toast.success(`${label} settings saved`);
-    }, 1000);
+    }
   }
 
   // Zone handlers
@@ -214,7 +251,13 @@ export function ShippingConfig() {
       };
     });
     setZoneDialogOpen(false);
-    toast.success("Shipping zone saved");
+    toast.success("Đã lưu khu vực giao hàng");
+    // Persist zone changes
+    adminService.upsertSetting("shipping_zones", JSON.stringify(
+      zones.map(z => z.id === editingZone.id ? editingZone : z).find(z => z.id === editingZone.id)
+        ? zones.map(z => z.id === editingZone.id ? editingZone : z)
+        : [...zones, editingZone]
+    )).catch(() => {});
   }
 
   function deleteZone(zone: ShippingZone) {
@@ -224,7 +267,10 @@ export function ShippingConfig() {
       zoneOverrides: prev.zoneOverrides.filter(o => o.zoneId !== zone.id),
     }));
     setDeleteAlertZone(null);
-    toast.success(`Zone "${zone.name}" deleted`);
+    toast.success(`Đã xóa khu vực "${zone.name}"`);
+    // Persist zone deletion
+    const updatedZones = zones.filter(z => z.id !== zone.id);
+    adminService.upsertSetting("shipping_zones", JSON.stringify(updatedZones)).catch(() => {});
   }
 
   function toggleZoneRegion(region: string) {
@@ -268,28 +314,36 @@ export function ShippingConfig() {
     return `${regions.slice(0, 2).join(", ")} +${regions.length - 2} more`;
   };
 
+  if (!loaded) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <Truck className="h-5 w-5 text-[hsl(var(--brand))]" />
-          <h3 className="text-base font-semibold">Shipping Configuration</h3>
+          <h3 className="text-base font-semibold">{t("shipping.heading")}</h3>
         </div>
-        <p className="text-sm text-muted-foreground">Manage shipping zones, carriers, and delivery rules</p>
+        <p className="text-sm text-muted-foreground">{t("shipping.description")}</p>
       </div>
       <Separator />
 
       {/* ─── Section 1: Zones ─────────────────────────────────────────────────── */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Shipping Zones</h3>
+          <h3 className="text-sm font-semibold">{t("shipping.zonesHeading")}</h3>
           <Button
             size="sm"
             onClick={openAddZone}
             className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90 gap-1.5 h-8"
           >
-            <Plus className="h-3.5 w-3.5" /> Add Zone
+            <Plus className="h-3.5 w-3.5" /> {t("shipping.addZoneButton")}
           </Button>
         </div>
 
@@ -297,11 +351,11 @@ export function ShippingConfig() {
           <table className="w-full text-sm">
             <thead className="bg-muted/40 border-b">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Zone Name</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Regions</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Base Rate</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Est. Days</th>
-                <th className="text-center px-4 py-3 font-medium text-muted-foreground">Status</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">{t("shipping.colZoneName")}</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">{t("shipping.colRegions")}</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">{t("shipping.colBaseRate")}</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground">{t("shipping.colEstDays")}</th>
+                <th className="text-center px-4 py-3 font-medium text-muted-foreground">{t("shipping.colStatus")}</th>
                 <th className="w-12 px-4 py-3" />
               </tr>
             </thead>
@@ -333,13 +387,13 @@ export function ShippingConfig() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEditZone(zone)}>
-                          <Pencil className="h-4 w-4 mr-2" /> Edit
+                          <Pencil className="h-4 w-4 mr-2" /> {t("shipping.actionEdit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => setDeleteAlertZone(zone)}
                         >
-                          <Trash2 className="h-4 w-4 mr-2" /> Delete
+                          <Trash2 className="h-4 w-4 mr-2" /> {t("shipping.actionDelete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -353,7 +407,7 @@ export function ShippingConfig() {
 
       {/* ─── Section 2: Carriers ──────────────────────────────────────────────── */}
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold">Shipping Carriers</h3>
+        <h3 className="text-sm font-semibold">{t("shipping.carriersHeading")}</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {carriers.map(carrier => {
             const Icon = carrier.type === "express" ? Zap : carrier.type === "same_day" ? Clock : Truck;
@@ -379,17 +433,17 @@ export function ShippingConfig() {
                     {carrier.type === "standard" && (
                       <>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Tracking URL Pattern</Label>
+                          <Label className="text-xs">{t("shipping.trackingUrlLabel")}</Label>
                           <Input
                             value={carrier.trackingUrlPattern ?? ""}
                             onChange={e => updateCarrier(carrier.id, "trackingUrlPattern", e.target.value)}
-                            placeholder="https://tracking.example.com/{trackingNumber}"
+                            placeholder={t("shipping.trackingUrlPlaceholder")}
                             className="text-xs h-8"
                           />
-                          <p className="text-xs text-muted-foreground">Use {"{trackingNumber}"} as placeholder</p>
+                          <p className="text-xs text-muted-foreground">{t("shipping.trackingUrlHint")}</p>
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Rate Type</Label>
+                          <Label className="text-xs">{t("shipping.rateTypeLabel")}</Label>
                           <RadioGroup
                             value={carrier.rateType ?? "zone"}
                             onValueChange={v => updateCarrier(carrier.id, "rateType", v as "zone" | "flat")}
@@ -397,17 +451,17 @@ export function ShippingConfig() {
                           >
                             <div className="flex items-center gap-1.5">
                               <RadioGroupItem value="zone" id={`${carrier.id}-zone`} />
-                              <Label htmlFor={`${carrier.id}-zone`} className="text-xs font-normal cursor-pointer">Use zone rates</Label>
+                              <Label htmlFor={`${carrier.id}-zone`} className="text-xs font-normal cursor-pointer">{t("shipping.useZoneRates")}</Label>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <RadioGroupItem value="flat" id={`${carrier.id}-flat`} />
-                              <Label htmlFor={`${carrier.id}-flat`} className="text-xs font-normal cursor-pointer">Flat rate</Label>
+                              <Label htmlFor={`${carrier.id}-flat`} className="text-xs font-normal cursor-pointer">{t("shipping.flatRateOption")}</Label>
                             </div>
                           </RadioGroup>
                         </div>
                         {carrier.rateType === "flat" && (
                           <div className="space-y-1.5">
-                            <Label className="text-xs">Flat Rate (₫)</Label>
+                            <Label className="text-xs">{t("shipping.flatRateLabel")}</Label>
                             <Input
                               type="number"
                               value={carrier.flatRate ?? ""}
@@ -422,7 +476,7 @@ export function ShippingConfig() {
                     {carrier.type === "express" && (
                       <>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Flat Rate (₫)</Label>
+                          <Label className="text-xs">{t("shipping.flatRateLabel")}</Label>
                           <Input
                             type="number"
                             value={carrier.flatRate ?? ""}
@@ -431,7 +485,7 @@ export function ShippingConfig() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Estimated Days</Label>
+                          <Label className="text-xs">{t("shipping.estDaysLabel")}</Label>
                           <Input
                             type="number"
                             value={carrier.estimatedDays ?? ""}
@@ -440,7 +494,7 @@ export function ShippingConfig() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Surcharge Multiplier (× standard)</Label>
+                          <Label className="text-xs">{t("shipping.surchargeLabel")}</Label>
                           <Input
                             type="number"
                             step="0.1"
@@ -455,7 +509,7 @@ export function ShippingConfig() {
                     {carrier.type === "same_day" && (
                       <>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Flat Rate (₫)</Label>
+                          <Label className="text-xs">{t("shipping.flatRateLabel")}</Label>
                           <Input
                             type="number"
                             value={carrier.flatRate ?? ""}
@@ -464,7 +518,7 @@ export function ShippingConfig() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs">Order Cutoff Time</Label>
+                          <Label className="text-xs">{t("shipping.cutoffTimeLabel")}</Label>
                           <Select
                             value={carrier.cutoffTime ?? "12:00 PM"}
                             onValueChange={v => updateCarrier(carrier.id, "cutoffTime", v)}
@@ -481,7 +535,7 @@ export function ShippingConfig() {
                         </div>
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
-                          Ho Chi Minh City only
+                          {t("shipping.hcmcOnly")}
                         </p>
                       </>
                     )}
@@ -503,12 +557,12 @@ export function ShippingConfig() {
       {/* ─── Section 3: Free Shipping Rules ──────────────────────────────────── */}
       <div className="space-y-4">
         <Separator />
-        <h3 className="text-sm font-semibold">Free Shipping Rules</h3>
+        <h3 className="text-sm font-semibold">{t("shipping.freeShippingHeading")}</h3>
 
         {/* Global threshold */}
         <div className="flex items-center gap-4 p-4 rounded-xl border bg-muted/20">
           <div className="flex-1 space-y-1.5">
-            <Label>Global Free Shipping Threshold (₫)</Label>
+            <Label>{t("shipping.globalThresholdLabel")}</Label>
             <Input
               type="number"
               value={freeShipping.globalThreshold}
@@ -521,7 +575,7 @@ export function ShippingConfig() {
               checked={freeShipping.isGlobalEnabled}
               onCheckedChange={checked => setFreeShipping(p => ({ ...p, isGlobalEnabled: checked }))}
             />
-            <Label className="text-sm font-normal">Apply globally</Label>
+            <Label className="text-sm font-normal">{t("shipping.applyGloballyLabel")}</Label>
           </div>
         </div>
 
@@ -529,7 +583,7 @@ export function ShippingConfig() {
         {zones.length > 0 && (
           <div className="rounded-xl border overflow-hidden">
             <div className="bg-muted/40 px-4 py-2 border-b">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Per-zone Overrides</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("shipping.perZoneOverridesHeading")}</p>
             </div>
             <table className="w-full text-sm">
               <tbody>
@@ -548,7 +602,7 @@ export function ShippingConfig() {
                         />
                       </td>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                        {formatVND(override?.threshold ?? zone.freeShippingThreshold)} threshold
+                        {formatVND(override?.threshold ?? zone.freeShippingThreshold)} {t("shipping.thresholdText")}
                       </td>
                     </tr>
                   );
@@ -565,15 +619,15 @@ export function ShippingConfig() {
             onCheckedChange={checked => setFreeShipping(p => ({ ...p, allowVoucherFreeShipping: checked }))}
           />
           <div>
-            <Label className="font-medium cursor-pointer">Allow voucher codes to grant free shipping</Label>
-            <p className="text-xs text-muted-foreground">Vouchers with free shipping benefit will override all zone rates</p>
+            <Label className="font-medium cursor-pointer">{t("shipping.voucherFreeShippingLabel")}</Label>
+            <p className="text-xs text-muted-foreground">{t("shipping.voucherFreeShippingHint")}</p>
           </div>
         </div>
 
         <GoldSaveButton
           saving={!!saving.freeShipping}
           onClick={() => doSave("freeShipping", "Shipping")}
-          label="Save All Settings"
+          label={t("shipping.saveAllButton")}
           fullWidth
         />
       </div>
@@ -583,23 +637,23 @@ export function ShippingConfig() {
         <DialogContent className="max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif font-light text-xl">
-              {zones.find(z => z.id === editingZone?.id) ? "Edit" : "Add"} Shipping Zone
+              {zones.find(z => z.id === editingZone?.id) ? t("shipping.dialogEditTitle") : t("shipping.dialogAddTitle")}
             </DialogTitle>
           </DialogHeader>
 
           {editingZone && (
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label>Zone Name <span className="text-destructive">*</span></Label>
+                <Label>{t("shipping.zoneNameLabel")} <span className="text-destructive">*</span></Label>
                 <Input
                   value={editingZone.name}
                   onChange={e => setEditingZone({ ...editingZone, name: e.target.value })}
-                  placeholder="e.g. Southern Vietnam"
+                  placeholder={t("shipping.zoneNamePlaceholder")}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Regions</Label>
+                <Label>{t("shipping.regionsLabel")}</Label>
                 <div className="border rounded-lg p-3 max-h-[200px] overflow-y-auto">
                   <div className="grid grid-cols-2 gap-2">
                     {ALL_REGIONS.map(region => (
@@ -617,13 +671,13 @@ export function ShippingConfig() {
                   </div>
                 </div>
                 {editingZone.regions.length > 0 && (
-                  <p className="text-xs text-muted-foreground">{editingZone.regions.length} region(s) selected</p>
+                  <p className="text-xs text-muted-foreground">{t("shipping.regionsSelected", { count: editingZone.regions.length })}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Base Rate (₫)</Label>
+                  <Label>{t("shipping.baseRateLabel")}</Label>
                   <Input
                     type="number"
                     value={editingZone.baseRate}
@@ -631,7 +685,7 @@ export function ShippingConfig() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Per kg Rate (₫)</Label>
+                  <Label>{t("shipping.perKgRateLabel")}</Label>
                   <Input
                     type="number"
                     value={editingZone.perKgRate}
@@ -642,7 +696,7 @@ export function ShippingConfig() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Min Delivery Days</Label>
+                  <Label>{t("shipping.minDaysLabel")}</Label>
                   <Input
                     type="number"
                     value={editingZone.estimatedDaysMin}
@@ -650,7 +704,7 @@ export function ShippingConfig() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Max Delivery Days</Label>
+                  <Label>{t("shipping.maxDaysLabel")}</Label>
                   <Input
                     type="number"
                     value={editingZone.estimatedDaysMax}
@@ -660,12 +714,12 @@ export function ShippingConfig() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Free Shipping Threshold (₫)</Label>
+                <Label>{t("shipping.freeShippingThresholdLabel")}</Label>
                 <Input
                   type="number"
                   value={editingZone.freeShippingThreshold}
                   onChange={e => setEditingZone({ ...editingZone, freeShippingThreshold: Number(e.target.value) })}
-                  placeholder="0 = no free shipping for this zone"
+                  placeholder={t("shipping.freeShippingHint")}
                 />
               </div>
 
@@ -674,19 +728,19 @@ export function ShippingConfig() {
                   checked={editingZone.isActive}
                   onCheckedChange={checked => setEditingZone({ ...editingZone, isActive: checked })}
                 />
-                <Label className="font-normal cursor-pointer">Active</Label>
+                <Label className="font-normal cursor-pointer">{t("shipping.activeLabel")}</Label>
               </div>
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setZoneDialogOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setZoneDialogOpen(false)}>{t("shipping.deleteCancel")}</Button>
             <Button
               onClick={saveZone}
               disabled={!editingZone?.name.trim()}
               className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
-              Save Zone
+              {t("shipping.saveZoneButton")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -696,18 +750,18 @@ export function ShippingConfig() {
       <AlertDialog open={!!deleteAlertZone} onOpenChange={open => !open && setDeleteAlertZone(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete zone "{deleteAlertZone?.name}"?</AlertDialogTitle>
+            <AlertDialogTitle>{t("shipping.deleteZoneDialogTitle", { name: deleteAlertZone?.name ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Orders to these regions will use the default rate. This action cannot be undone.
+              {t("shipping.deleteZoneDialogDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("shipping.deleteCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteAlertZone && deleteZone(deleteAlertZone)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t("shipping.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -717,18 +771,18 @@ export function ShippingConfig() {
       <AlertDialog open={!!carrierDisableAlert} onOpenChange={open => !open && setCarrierDisableAlert(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Disable {carrierDisableAlert?.carrier.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("shipping.disableDialogTitle", { name: carrierDisableAlert?.carrier.name ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove <strong>{carrierDisableAlert?.carrier.name}</strong> as a delivery option for customers.
+              {t("shipping.disableDialogDesc", { name: carrierDisableAlert?.carrier.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("shipping.deleteCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={carrierDisableAlert?.onConfirm}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Disable
+              {t("shipping.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

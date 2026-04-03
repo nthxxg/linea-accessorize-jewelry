@@ -1,8 +1,11 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Mail, CheckCircle, Truck, Package, Lock, UserPlus, XCircle,
   Pencil, Monitor, Smartphone, Loader2, ChevronDown, ChevronRight,
 } from "lucide-react";
+import { adminService } from "@/services/adminService";
+import type { EmailTemplate as EmailTemplateType } from "@/services/adminService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,7 +47,7 @@ interface EmailTemplate {
   subject: string;
   body: string;
   isActive: boolean;
-  lastEditedAt?: string;
+  updatedAt?: string;
 }
 
 interface EmailTemplateVariable {
@@ -55,204 +58,95 @@ interface EmailTemplateVariable {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const VARIABLES: EmailTemplateVariable[] = [
-  { key: "customerName",  label: "Customer Name",   sampleValue: "Nguyễn Thị Mai" },
-  { key: "orderNumber",   label: "Order Number",    sampleValue: "#ORD-2026-001" },
-  { key: "orderTotal",    label: "Order Total",     sampleValue: "₫1,250,000" },
-  { key: "trackingNumber",label: "Tracking Number", sampleValue: "VN123456789" },
-  { key: "deliveryDate",  label: "Delivery Date",   sampleValue: "March 15, 2026" },
-  { key: "storeName",     label: "Store Name",      sampleValue: "Linea Jewelry" },
-  { key: "supportEmail",  label: "Support Email",   sampleValue: "care@linea.vn" },
-];
-
-const SAMPLE_VALUES: Record<string, string> = Object.fromEntries(
-  VARIABLES.map(v => [v.key, v.sampleValue])
-);
-
-const TEMPLATE_META: Record<TriggerEvent, {
+const TEMPLATE_ICON_META: Record<TriggerEvent, {
   icon: React.ElementType;
   iconBg: string;
   iconColor: string;
-  description: string;
 }> = {
   order_confirmation: {
     icon: CheckCircle,
     iconBg: "bg-green-100 dark:bg-green-900/30",
     iconColor: "text-green-600 dark:text-green-400",
-    description: "Sent when an order is successfully placed",
   },
   shipping_notification: {
     icon: Truck,
     iconBg: "bg-blue-100 dark:bg-blue-900/30",
     iconColor: "text-blue-600 dark:text-blue-400",
-    description: "Sent when the order has been shipped",
   },
   delivery_confirmed: {
     icon: Package,
     iconBg: "bg-purple-100 dark:bg-purple-900/30",
     iconColor: "text-purple-600 dark:text-purple-400",
-    description: "Sent when the order has been delivered",
   },
   password_reset: {
     icon: Lock,
     iconBg: "bg-amber-100 dark:bg-amber-900/30",
     iconColor: "text-amber-600 dark:text-amber-400",
-    description: "Sent when a customer requests a password reset",
   },
   welcome: {
     icon: UserPlus,
     iconBg: "bg-[hsl(var(--brand)/0.15)]",
     iconColor: "text-[hsl(var(--brand))]",
-    description: "Sent when a new account is created",
   },
   order_cancelled: {
     icon: XCircle,
     iconBg: "bg-red-100 dark:bg-red-900/30",
     iconColor: "text-red-600 dark:text-red-400",
-    description: "Sent when an order is cancelled",
   },
 };
 
-const INITIAL_TEMPLATES: EmailTemplate[] = [
-  {
-    id: "t1", name: "Order Confirmation", slug: "order-confirmation",
-    triggerEvent: "order_confirmation",
-    subject: "Your Linea order #{{orderNumber}} has been confirmed ✓",
-    body: `Dear {{customerName}},
-
-Thank you for your order! We're delighted to confirm that your purchase has been successfully placed.
-
-Order Details:
-  Order Number: {{orderNumber}}
-  Order Total: {{orderTotal}}
-
-We'll begin preparing your items right away and will notify you once your order has shipped.
-
-If you have any questions, please don't hesitate to contact us at {{supportEmail}}.
-
-With warmth,
-{{storeName}} Team`,
-    isActive: true, lastEditedAt: "2026-03-06T10:00:00Z",
-  },
-  {
-    id: "t2", name: "Shipping Notification", slug: "shipping-notification",
-    triggerEvent: "shipping_notification",
-    subject: "Your Linea order is on its way 🚚",
-    body: `Hi {{customerName}},
-
-Great news! Your order {{orderNumber}} has been shipped and is now on its way to you.
-
-Tracking Information:
-  Tracking Number: {{trackingNumber}}
-  Estimated Delivery: {{deliveryDate}}
-
-You can use your tracking number to monitor your shipment's progress.
-
-Thank you for choosing {{storeName}}.
-
-Warmly,
-{{storeName}} Team`,
-    isActive: true, lastEditedAt: "2026-03-05T14:30:00Z",
-  },
-  {
-    id: "t3", name: "Delivery Confirmed", slug: "delivery-confirmed",
-    triggerEvent: "delivery_confirmed",
-    subject: "Your Linea order has been delivered 📦",
-    body: `Dear {{customerName}},
-
-Your order {{orderNumber}} has been successfully delivered! We hope you love your new jewelry.
-
-If you have any concerns about your order, please contact us within 7 days at {{supportEmail}}.
-
-We'd love to hear your thoughts — please consider leaving a review to help other customers.
-
-Thank you for being a valued customer of {{storeName}}.
-
-With love,
-{{storeName}} Team`,
-    isActive: true, lastEditedAt: "2026-03-04T09:15:00Z",
-  },
-  {
-    id: "t4", name: "Password Reset", slug: "password-reset",
-    triggerEvent: "password_reset",
-    subject: "Reset your Linea account password",
-    body: `Hello {{customerName}},
-
-We received a request to reset the password for your {{storeName}} account.
-
-Click the link below to reset your password. This link will expire in 24 hours.
-
-[Reset My Password]
-
-If you did not request a password reset, please ignore this email or contact us at {{supportEmail}} if you have concerns.
-
-Security note: We will never ask for your password via email.
-
-Best regards,
-{{storeName}} Security Team`,
-    isActive: true, lastEditedAt: "2026-03-01T16:45:00Z",
-  },
-  {
-    id: "t5", name: "Welcome Email", slug: "welcome",
-    triggerEvent: "welcome",
-    subject: "Welcome to Linea Jewelry ✨",
-    body: `Dear {{customerName}},
-
-Welcome to {{storeName}}! We're thrilled to have you as part of our community.
-
-As a new member, you'll enjoy:
-  • Exclusive access to new collections
-  • Early sale notifications
-  • Personalized recommendations
-  • Dedicated customer care at {{supportEmail}}
-
-Start exploring our curated collection of premium women's jewelry — crafted with timeless elegance for the modern woman.
-
-Thank you for choosing {{storeName}}.
-
-With joy,
-{{storeName}} Team`,
-    isActive: true, lastEditedAt: undefined,
-  },
-  {
-    id: "t6", name: "Order Cancelled", slug: "order-cancelled",
-    triggerEvent: "order_cancelled",
-    subject: "Your Linea order {{orderNumber}} has been cancelled",
-    body: `Dear {{customerName}},
-
-We're sorry to inform you that your order {{orderNumber}} has been cancelled.
-
-If a payment was made, a full refund of {{orderTotal}} will be processed within 3–5 business days.
-
-If you did not request this cancellation or have any questions, please contact us immediately at {{supportEmail}}.
-
-We apologize for any inconvenience and hope to serve you again soon.
-
-Sincerely,
-{{storeName}} Team`,
-    isActive: false, lastEditedAt: "2026-02-20T11:00:00Z",
-  },
-];
+// Templates are now loaded from the API — no hardcoded data
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function relativeTime(iso?: string): string {
-  if (!iso) return "Never edited";
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const diffH  = diffMs / 3_600_000;
-  if (diffH < 1)  return "Just now";
-  if (diffH < 24) return `${Math.floor(diffH)} hours ago`;
-  return `${Math.floor(diffH / 24)} days ago`;
-}
-
-function substituteVars(text: string): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (_, k) => SAMPLE_VALUES[k] ?? `{{${k}}}`);
+function substituteVars(text: string, sampleValues: Record<string, string>): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleValues[k] ?? `{{${k}}}`);
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function EmailTemplateManager() {
-  const [templates,       setTemplates]       = useState<EmailTemplate[]>(INITIAL_TEMPLATES);
+  const { t } = useTranslation("adminSettings");
+
+  const VARIABLES: EmailTemplateVariable[] = [
+    { key: "customerName",   label: t("emailTemplates.customerNameVar"),   sampleValue: t("emailTemplates.sampleCustomerName") },
+    { key: "orderNumber",    label: t("emailTemplates.orderNumberVar"),    sampleValue: t("emailTemplates.sampleOrderNumber") },
+    { key: "orderTotal",     label: t("emailTemplates.orderTotalVar"),     sampleValue: t("emailTemplates.sampleOrderTotal") },
+    { key: "trackingNumber", label: t("emailTemplates.trackingNumberVar"), sampleValue: t("emailTemplates.sampleTrackingNumber") },
+    { key: "deliveryDate",   label: t("emailTemplates.deliveryDateVar"),   sampleValue: t("emailTemplates.sampleDeliveryDate") },
+    { key: "storeName",      label: t("emailTemplates.storeNameVar"),      sampleValue: t("emailTemplates.sampleStoreName") },
+    { key: "supportEmail",   label: t("emailTemplates.supportEmailVar"),   sampleValue: t("emailTemplates.sampleSupportEmail") },
+  ];
+
+  const SAMPLE_VALUES: Record<string, string> = Object.fromEntries(
+    VARIABLES.map(v => [v.key, v.sampleValue])
+  );
+
+  const TEMPLATE_META: Record<TriggerEvent, {
+    icon: React.ElementType;
+    iconBg: string;
+    iconColor: string;
+    description: string;
+  }> = {
+    order_confirmation:    { ...TEMPLATE_ICON_META.order_confirmation,    description: t("emailTemplates.descOrderConfirmation") },
+    shipping_notification: { ...TEMPLATE_ICON_META.shipping_notification, description: t("emailTemplates.descOrderShipped") },
+    delivery_confirmed:    { ...TEMPLATE_ICON_META.delivery_confirmed,    description: t("emailTemplates.descOrderDelivered") },
+    password_reset:        { ...TEMPLATE_ICON_META.password_reset,        description: t("emailTemplates.descPasswordReset") },
+    welcome:               { ...TEMPLATE_ICON_META.welcome,               description: t("emailTemplates.descWelcome") },
+    order_cancelled:       { ...TEMPLATE_ICON_META.order_cancelled,       description: t("emailTemplates.descOrderCancelled") },
+  };
+
+  function relativeTime(iso?: string): string {
+    if (!iso) return t("emailTemplates.neverEdited");
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const diffH  = diffMs / 3_600_000;
+    if (diffH < 1)  return t("emailTemplates.justNow");
+    if (diffH < 24) return t("emailTemplates.hoursAgo", { count: Math.floor(diffH) });
+    return t("emailTemplates.daysAgo", { count: Math.floor(diffH / 24) });
+  }
+
+  const [templates,       setTemplates]       = useState<EmailTemplate[]>([]);
+  const [loading,         setLoading]         = useState(true);
   const [sheetOpen,       setSheetOpen]       = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null);
   const [editSubject,     setEditSubject]     = useState("");
@@ -266,14 +160,29 @@ export function EmailTemplateManager() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  // ── Fetch templates from API ───────────────────────────────────────────────
+  const fetchTemplates = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await adminService.getEmailTemplates();
+      setTemplates(res.data as EmailTemplate[]);
+    } catch {
+      toast.error("Tải mẫu email thất bại");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
+
   // ── Derived ────────────────────────────────────────────────────────────────
   const isDirty = useMemo(() => {
     if (!editingTemplate) return false;
     return editSubject !== editingTemplate.subject || editBody !== editingTemplate.body;
   }, [editingTemplate, editSubject, editBody]);
 
-  const previewSubject = substituteVars(editSubject);
-  const previewBody    = substituteVars(editBody);
+  const previewSubject = substituteVars(editSubject, SAMPLE_VALUES);
+  const previewBody    = substituteVars(editBody, SAMPLE_VALUES);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
   function openEdit(t: EmailTemplate) {
@@ -295,20 +204,27 @@ export function EmailTemplateManager() {
     setDiscardOpen(false);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!editingTemplate) return;
     setSaving(true);
-    setTimeout(() => {
+    try {
+      await adminService.updateEmailTemplate(editingTemplate.slug, {
+        subject: editSubject,
+        body: editBody,
+      });
       setTemplates(prev =>
         prev.map(t => t.id === editingTemplate.id
-          ? { ...t, subject: editSubject, body: editBody, lastEditedAt: new Date().toISOString() }
+          ? { ...t, subject: editSubject, body: editBody, updatedAt: new Date().toISOString() }
           : t
         )
       );
-      setSaving(false);
-      toast.success("Template saved successfully");
+      toast.success("Đã lưu mẫu email thành công");
       closeSheet();
-    }, 900);
+    } catch {
+      toast.error("Lưu mẫu email thất bại");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function insertVariable() {
@@ -331,14 +247,22 @@ export function EmailTemplateManager() {
     if (!checked) {
       setDisableTarget(t);
     } else {
-      setTemplates(prev => prev.map(x => x.id === t.id ? { ...x, isActive: true } : x));
+      adminService.updateEmailTemplate(t.slug, { isActive: true })
+        .then(() => {
+          setTemplates(prev => prev.map(x => x.id === t.id ? { ...x, isActive: true } : x));
+        })
+        .catch(() => toast.error("Bật mẫu email thất bại"));
     }
   }
 
   function confirmDisable() {
     if (!disableTarget) return;
-    setTemplates(prev => prev.map(x => x.id === disableTarget.id ? { ...x, isActive: false } : x));
-    setDisableTarget(null);
+    adminService.updateEmailTemplate(disableTarget.slug, { isActive: false })
+      .then(() => {
+        setTemplates(prev => prev.map(x => x.id === disableTarget.id ? { ...x, isActive: false } : x));
+        setDisableTarget(null);
+      })
+      .catch(() => toast.error("Tắt mẫu email thất bại"));
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -360,6 +284,11 @@ export function EmailTemplateManager() {
       <Separator />
 
       {/* Template cards grid */}
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {templates.map(t => {
           const meta = TEMPLATE_META[t.triggerEvent];
@@ -379,7 +308,7 @@ export function EmailTemplateManager() {
                 <p className="font-semibold text-sm text-foreground">{t.name}</p>
                 <p className="text-xs text-muted-foreground leading-snug">{meta.description}</p>
                 <p className="text-[11px] text-muted-foreground/70 pt-0.5">
-                  {relativeTime(t.lastEditedAt)}
+                  {relativeTime(t.updatedAt)}
                 </p>
               </div>
 
@@ -413,6 +342,7 @@ export function EmailTemplateManager() {
           );
         })}
       </div>
+      )}
 
       {/* ── Edit Template Sheet ─────────────────────────────────────────────── */}
       <Sheet open={sheetOpen} onOpenChange={open => { if (!open) requestDiscard(); }}>
@@ -445,18 +375,18 @@ export function EmailTemplateManager() {
                     value={editSubject}
                     onChange={e => setEditSubject(e.target.value)}
                     maxLength={100}
-                    placeholder="Email subject..."
+                    placeholder="Tiêu đề email..."
                     className="text-sm"
                   />
                 </div>
 
                 {/* Variable insertion */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Insert Variable</Label>
+                  <Label className="text-xs font-medium">Chèn biến</Label>
                   <div className="flex gap-2">
                     <Select value={selectedVar} onValueChange={setSelectedVar}>
                       <SelectTrigger className="h-8 text-xs flex-1">
-                        <SelectValue placeholder="Select variable..." />
+                        <SelectValue placeholder="Chọn biến..." />
                       </SelectTrigger>
                       <SelectContent>
                         {VARIABLES.map(v => (
@@ -474,21 +404,21 @@ export function EmailTemplateManager() {
                       onClick={insertVariable}
                       disabled={!selectedVar}
                     >
-                      Insert
+                      Chèn
                     </Button>
                   </div>
                 </div>
 
                 {/* Body textarea */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Email Body</Label>
+                  <Label className="text-xs font-medium">Nội dung email</Label>
                   <Textarea
                     ref={textareaRef}
                     value={editBody}
                     onChange={e => setEditBody(e.target.value)}
                     rows={12}
                     className="font-mono text-xs resize-none"
-                    placeholder="Write your email body here..."
+                    placeholder="Viết nội dung email tại đây..."
                   />
                 </div>
 
@@ -496,12 +426,12 @@ export function EmailTemplateManager() {
                 <Collapsible open={helpOpen} onOpenChange={setHelpOpen}>
                   <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
                     {helpOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                    Formatting help
+                    Hướng dẫn định dạng
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="mt-2 rounded-lg bg-muted/50 p-3 space-y-2 text-xs text-muted-foreground">
-                      <p className="font-medium text-foreground">Variable syntax</p>
-                      <p>Use <code className="font-mono bg-background rounded px-1 text-blue-600 dark:text-blue-400">{"{{variableName}}"}</code> to insert dynamic content.</p>
+                      <p className="font-medium text-foreground">Cú pháp biến</p>
+                      <p>Sử dụng <code className="font-mono bg-background rounded px-1 text-blue-600 dark:text-blue-400">{"{{variableName}}"}</code> để chèn nội dung động.</p>
                       <div className="grid grid-cols-2 gap-1 pt-1">
                         {VARIABLES.map(v => (
                           <div key={v.key} className="flex items-center gap-1.5">
@@ -518,7 +448,7 @@ export function EmailTemplateManager() {
               {/* Right — Preview */}
               <div className="p-4 bg-muted/20 space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium">Preview</Label>
+                  <Label className="text-xs font-medium">Xem trước</Label>
                   <div className="flex items-center gap-1 border rounded-md p-0.5">
                     <button
                       onClick={() => setDeviceMode("desktop")}
@@ -526,7 +456,7 @@ export function EmailTemplateManager() {
                         "p-1 rounded transition-colors",
                         deviceMode === "desktop" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
-                      aria-label="Desktop preview"
+                      aria-label="Xem trước máy tính"
                     >
                       <Monitor className="h-3.5 w-3.5" />
                     </button>
@@ -536,7 +466,7 @@ export function EmailTemplateManager() {
                         "p-1 rounded transition-colors",
                         deviceMode === "mobile" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
-                      aria-label="Mobile preview"
+                      aria-label="Xem trước di động"
                     >
                       <Smartphone className="h-3.5 w-3.5" />
                     </button>

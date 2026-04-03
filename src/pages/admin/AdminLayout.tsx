@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
 import { useLogout } from "@/hooks/useLogout";
 import { hasPageAccess } from "@/config/permissions";
@@ -19,6 +20,8 @@ import {
   Settings,
   FileText,
   Shield,
+  Gem,
+  Ruler,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -51,75 +54,16 @@ type NavSection = {
   items: NavItem[];
 };
 
-const NAV_SECTIONS: NavSection[] = [
-  {
-    label: "OVERVIEW",
-    items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }],
-  },
-  {
-    label: "CATALOG",
-    items: [
-      { label: "Products", icon: Package, href: "/dashboard/products" },
-      { label: "Categories", icon: Tag, href: "/dashboard/categories" },
-    ],
-  },
-  {
-    label: "COMMERCE",
-    items: [
-      { label: "Orders",    icon: ShoppingBag, href: "/dashboard/orders" },
-      { label: "Customers", icon: Users,       href: "/dashboard/customers" },
-      { label: "Vouchers",  icon: Ticket,      href: "/dashboard/vouchers" },
-      { label: "Marketing", icon: Megaphone,   href: "/dashboard/marketing" },
-    ],
-  },
-  {
-    label: "OPERATIONS",
-    items: [
-      { label: "Inventory", icon: Warehouse, href: "/dashboard/inventory" },
-      { label: "Suppliers", icon: Truck, href: "/dashboard/suppliers" },
-      { label: "Staff", icon: UserCog, href: "/dashboard/staff" },
-    ],
-  },
-  {
-    label: "ANALYTICS",
-    items: [{ label: "Reports", icon: BarChart2, href: "/dashboard/reports" }],
-  },
-  {
-    label: "SETTINGS",
-    items: [
-      { label: "System Settings", icon: Settings, href: "/dashboard/settings" },
-      { label: "Content",         icon: FileText,  href: "/dashboard/content" },
-      { label: "Audit Logs",      icon: Shield,    href: "/dashboard/audit-logs" },
-    ],
-  },
-];
-
-const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/dashboard/products": "Products",
-  "/dashboard/categories": "Categories",
-
-  "/dashboard/orders": "Orders",
-  "/dashboard/customers": "Customers",
-  "/dashboard/vouchers": "Vouchers",
-  "/dashboard/inventory": "Inventory",
-  "/dashboard/suppliers": "Suppliers",
-  "/dashboard/staff": "Staff",
-  "/dashboard/reports": "Reports",
-  "/dashboard/settings": "System Settings",
-  "/dashboard/content": "Content",
-  "/dashboard/marketing": "Marketing",
-  "/dashboard/audit-logs": "Audit Logs",
-};
-
 // ─── Sidebar nav list (shared between desktop & mobile sheet) ─────────────────
 
 function SidebarNav({
   collapsed = false,
   onLinkClick,
+  navSections,
 }: {
   collapsed?: boolean;
   onLinkClick?: () => void;
+  navSections: NavSection[];
 }) {
   const { pathname } = useLocation();
   const role = useAuthStore((s) => s.user?.role);
@@ -128,13 +72,13 @@ function SidebarNav({
   // then remove sections that become empty.
   const filteredSections = useMemo(() => {
     if (!role) return [];
-    return NAV_SECTIONS
+    return navSections
       .map((section) => ({
         ...section,
         items: section.items.filter((item) => hasPageAccess(item.href, role)),
       }))
       .filter((section) => section.items.length > 0);
-  }, [role]);
+  }, [role, navSections]);
 
   return (
     <nav className="flex-1 overflow-y-auto py-4">
@@ -148,7 +92,7 @@ function SidebarNav({
           {section.items.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
+              (item.href !== "/quan-tri" && pathname.startsWith(item.href + "/"));
             const Icon = item.icon;
 
             const linkEl = (
@@ -190,6 +134,7 @@ function SidebarNav({
 // ─── Main layout ──────────────────────────────────────────────────────────────
 
 export default function AdminLayout() {
+  const { t } = useTranslation("admin");
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
@@ -201,12 +146,74 @@ export default function AdminLayout() {
     ? ((user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "")).toUpperCase()
     : "?";
   const handleLogout = useLogout();
-  const pageTitle = PAGE_TITLES[pathname] ?? "Admin";
+
+  const NAV_SECTIONS: NavSection[] = [
+    {
+      label: t("layout.sections.overview"),
+      items: [{ label: t("layout.nav.dashboard"), icon: LayoutDashboard, href: "/quan-tri" }],
+    },
+    {
+      label: t("layout.sections.catalog"),
+      items: [
+        { label: t("layout.nav.products"), icon: Package, href: "/quan-tri/san-pham" },
+        { label: t("layout.nav.categories"), icon: Tag, href: "/quan-tri/danh-muc" },
+      ],
+    },
+    {
+      label: t("layout.sections.commerce"),
+      items: [
+        { label: t("layout.nav.orders"),    icon: ShoppingBag, href: "/quan-tri/don-hang" },
+        { label: t("layout.nav.customers"), icon: Users,       href: "/quan-tri/khach-hang" },
+        { label: t("layout.nav.vouchers"),  icon: Ticket,      href: "/quan-tri/khuyen-mai" },
+        { label: t("layout.nav.marketing"), icon: Megaphone,   href: "/quan-tri/tiep-thi" },
+      ],
+    },
+    {
+      label: t("layout.sections.operations"),
+      items: [
+        { label: t("layout.nav.inventory"),  icon: Warehouse, href: "/quan-tri/kho-hang" },
+        { label: t("layout.nav.suppliers"),  icon: Truck,     href: "/quan-tri/nha-cung-cap" },
+        { label: t("layout.nav.staff"),      icon: UserCog,   href: "/quan-tri/nhan-vien" },
+      ],
+    },
+    {
+      label: t("layout.sections.analytics"),
+      items: [{ label: t("layout.nav.reports"), icon: BarChart2, href: "/quan-tri/bao-cao" }],
+    },
+    {
+      label: t("layout.sections.settings"),
+      items: [
+        { label: t("layout.nav.systemSettings"), icon: Settings, href: "/quan-tri/cai-dat" },
+        { label: t("layout.nav.content"),         icon: FileText,  href: "/quan-tri/noi-dung" },
+        { label: t("layout.nav.auditLogs"),       icon: Shield,    href: "/quan-tri/nhat-ky" },
+      ],
+    },
+  ];
+
+  const PAGE_TITLES: Record<string, string> = {
+    "/quan-tri":              t("layout.nav.dashboard"),
+    "/quan-tri/san-pham":           t("layout.nav.products"),
+    "/quan-tri/san-pham/them-moi":  t("products.dialog.addTitle"),
+    "/quan-tri/danh-muc":           t("layout.nav.categories"),
+    "/quan-tri/don-hang":     t("layout.nav.orders"),
+    "/quan-tri/khach-hang":   t("layout.nav.customers"),
+    "/quan-tri/khuyen-mai":   t("layout.nav.vouchers"),
+    "/quan-tri/kho-hang":     t("layout.nav.inventory"),
+    "/quan-tri/nha-cung-cap": t("layout.nav.suppliers"),
+    "/quan-tri/nhan-vien":    t("layout.nav.staff"),
+    "/quan-tri/bao-cao":      t("layout.nav.reports"),
+    "/quan-tri/cai-dat":      t("layout.nav.systemSettings"),
+    "/quan-tri/noi-dung":     t("layout.nav.content"),
+    "/quan-tri/tiep-thi":     t("layout.nav.marketing"),
+    "/quan-tri/nhat-ky":      t("layout.nav.auditLogs"),
+  };
+
+  const pageTitle = PAGE_TITLES[pathname] ?? "Quản trị";
 
   // Redirect if current URL is not accessible for the user's role
   useEffect(() => {
     if (role && !hasPageAccess(pathname, role)) {
-      navigate("/dashboard", { replace: true });
+      navigate("/quan-tri", { replace: true });
     }
   }, [pathname, role, navigate]);
 
@@ -234,7 +241,7 @@ export default function AdminLayout() {
               <button
                 onClick={() => setCollapsed(true)}
                 className="text-white/40 hover:text-white transition-colors ml-2 shrink-0"
-                aria-label="Collapse sidebar"
+                aria-label={t("layout.aria.collapse")}
               >
                 <ChevronLeft size={16} />
               </button>
@@ -247,13 +254,13 @@ export default function AdminLayout() {
           <button
             onClick={() => setCollapsed(false)}
             className="w-full flex items-center justify-center py-2.5 text-white/40 hover:text-white transition-colors border-b border-white/10"
-            aria-label="Expand sidebar"
+            aria-label={t("layout.aria.expand")}
           >
             <ChevronRight size={16} />
           </button>
         )}
 
-        <SidebarNav collapsed={collapsed} />
+        <SidebarNav collapsed={collapsed} navSections={NAV_SECTIONS} />
       </aside>
 
       {/* ── Mobile Sheet Sidebar ── */}
@@ -268,7 +275,7 @@ export default function AdminLayout() {
               <span className="text-white text-xl font-bold tracking-widest">LINEA</span>
             </Link>
           </div>
-          <SidebarNav onLinkClick={() => setMobileOpen(false)} />
+          <SidebarNav onLinkClick={() => setMobileOpen(false)} navSections={NAV_SECTIONS} />
         </SheetContent>
       </Sheet>
 
@@ -283,7 +290,7 @@ export default function AdminLayout() {
         <button
           className="lg:hidden p-1.5 text-muted-foreground hover:text-foreground transition-colors"
           onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
+          aria-label={t("layout.aria.openMenu")}
         >
           <Menu size={20} />
         </button>
@@ -296,14 +303,14 @@ export default function AdminLayout() {
         {/* Right actions */}
         <button
           className="p-2 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-muted"
-          aria-label="Search"
+          aria-label={t("layout.aria.search")}
         >
           <Search size={18} />
         </button>
 
         <button
           className="p-2 text-muted-foreground hover:text-foreground transition-colors relative rounded-md hover:bg-muted"
-          aria-label="Notifications"
+          aria-label={t("layout.aria.notifications")}
         >
           <Bell size={18} />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />
@@ -339,17 +346,17 @@ export default function AdminLayout() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem asChild>
-              <Link to="/account">My Profile</Link>
+              <Link to="/tai-khoan">{t("layout.userMenu.myProfile")}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/">View Store</Link>
+              <Link to="/">{t("layout.userMenu.viewStore")}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleLogout}
               className="text-destructive focus:text-destructive"
             >
-              Sign Out
+              {t("layout.userMenu.logout")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

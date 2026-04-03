@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { adminService } from "@/services/adminService";
 import {
   Dialog,
   DialogContent,
@@ -52,12 +54,6 @@ export interface RefundDialogProps {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
 
-const PAYMENT_LABELS: Record<"COD" | "VNPAY" | "BANK_TRANSFER", string> = {
-  COD: "Cash on Delivery",
-  VNPAY: "VNPay",
-  BANK_TRANSFER: "Bank Transfer",
-};
-
 // ─── Section Heading ────────────────────────────────────────────────────────────
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
@@ -71,6 +67,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 // ─── Main Component ─────────────────────────────────────────────────────────────
 
 export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDialogProps) {
+  const { t } = useTranslation("admin");
   const [refundType, setRefundType] = useState<"full" | "partial">("full");
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const [refundAmount, setRefundAmount] = useState<string>(String(order.finalAmount));
@@ -120,12 +117,18 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
   const partialHasItems = refundType === "full" || selectedItemIds.size > 0;
   const isFormValid = amountValid && reasonValid && partialHasItems;
 
+  const PAYMENT_LABELS: Record<"COD" | "VNPAY" | "BANK_TRANSFER", string> = {
+    COD: t("orders.detail.cod"),
+    VNPAY: "VNPay",
+    BANK_TRANSFER: t("orders.detail.bankTransfer"),
+  };
+
   const paymentLabel = PAYMENT_LABELS[order.paymentMethod];
 
   const REFUND_METHOD_LABELS: Record<"ORIGINAL" | "STORE_CREDIT" | "BANK_TRANSFER", string> = {
-    ORIGINAL: `Original Payment (${paymentLabel})`,
-    STORE_CREDIT: "Store Credit",
-    BANK_TRANSFER: "Bank Transfer",
+    ORIGINAL: t("refund.originalPayment", { method: paymentLabel }),
+    STORE_CREDIT: t("refund.storeCredit"),
+    BANK_TRANSFER: t("refund.bankTransfer"),
   };
 
   // ── Toggle item selection ──
@@ -139,10 +142,47 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
   };
 
   // ── Submit ──
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!isFormValid || processing) return;
     setProcessing(true);
-    setTimeout(() => {
+    try {
+      // First check if a return request exists for this order, if not create one
+      const returnsRes = await adminService.getReturnRequests({ search: order.orderCode, limit: 1 });
+      let returnId: string;
+      if (returnsRes.data.length > 0) {
+        const existingReturn = returnsRes.data[0];
+        returnId = existingReturn.id;
+        // If still pending, approve it first
+        if (existingReturn.status === 'PENDING') {
+          await adminService.approveReturn(returnId, {
+            refundAmount: amountNum,
+            adminNotes: reason,
+          });
+        }
+      } else {
+        // No return request exists — this is an admin-initiated refund
+        // We process it directly through the order status change
+        const data: RefundData = {
+          orderId: order.id,
+          refundAmount: amountNum,
+          refundMethod,
+          reason,
+          isFullRefund: refundType === "full",
+          refundedItemIds: refundType === "partial" ? [...selectedItemIds] : undefined,
+        };
+        toast.success(t("refund.toastSuccess", { amount: formatVND(amountNum) }));
+        onConfirm(data);
+        onOpenChange(false);
+        return;
+      }
+
+      // Process the refund
+      await adminService.processRefund(returnId, {
+        refundAmount: amountNum,
+        refundMethod,
+        adminNotes: reason,
+      });
+
       const data: RefundData = {
         orderId: order.id,
         refundAmount: amountNum,
@@ -151,12 +191,14 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
         isFullRefund: refundType === "full",
         refundedItemIds: refundType === "partial" ? [...selectedItemIds] : undefined,
       };
-      console.log("Refund processed", data);
-      toast.success(`Refund of ${formatVND(amountNum)} processed successfully`);
+      toast.success(t("refund.toastSuccess", { amount: formatVND(amountNum) }));
       onConfirm(data);
-      setProcessing(false);
       onOpenChange(false);
-    }, 2000);
+    } catch {
+      toast.error(t("refund.toastError"));
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
@@ -164,9 +206,9 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
       <DialogContent className="max-w-[480px] rounded-none p-0 gap-0">
         {/* Header */}
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
-          <DialogTitle className="font-semibold text-base">Process Refund</DialogTitle>
+          <DialogTitle className="font-semibold text-base">{t("refund.dialogTitle")}</DialogTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Order #{order.orderCode} · Original Total: {formatVND(order.finalAmount)}
+            {t("refund.dialogSubtitle", { code: order.orderCode, amount: formatVND(order.finalAmount) })}
           </p>
         </DialogHeader>
 
@@ -176,7 +218,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
 
             {/* 1. Refund Type */}
             <div>
-              <SectionHeading>Refund Type</SectionHeading>
+              <SectionHeading>{t("refund.refundType")}</SectionHeading>
               <RadioGroup
                 value={refundType}
                 onValueChange={(v) => setRefundType(v as "full" | "partial")}
@@ -185,14 +227,14 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
                 <div className="flex items-center gap-2.5">
                   <RadioGroupItem value="full" id="rf-full" />
                   <Label htmlFor="rf-full" className="cursor-pointer text-sm font-normal flex items-center gap-2">
-                    Full Refund
+                    {t("refund.fullRefund")}
                     <span className="text-muted-foreground text-xs">({formatVND(order.finalAmount)})</span>
                   </Label>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <RadioGroupItem value="partial" id="rf-partial" />
                   <Label htmlFor="rf-partial" className="cursor-pointer text-sm font-normal">
-                    Partial Refund
+                    {t("refund.partialRefund")}
                   </Label>
                 </div>
               </RadioGroup>
@@ -201,7 +243,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
             {/* 2. Item Selection (partial only) */}
             {refundType === "partial" && (
               <div className="animate-in slide-in-from-top-2 duration-200">
-                <SectionHeading>Select Items to Refund</SectionHeading>
+                <SectionHeading>{t("refund.selectItems")}</SectionHeading>
                 <div className="space-y-0.5">
                   {order.items.map((item) => (
                     <div
@@ -227,14 +269,14 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
                   ))}
                 </div>
                 {selectedItemIds.size === 0 && (
-                  <p className="text-xs text-amber-600 mt-2">Please select at least one item to refund.</p>
+                  <p className="text-xs text-amber-600 mt-2">{t("refund.selectItemsRequired")}</p>
                 )}
               </div>
             )}
 
             {/* 3. Refund Amount */}
             <div>
-              <SectionHeading>Refund Amount</SectionHeading>
+              <SectionHeading>{t("refund.refundAmount")}</SectionHeading>
               <div className="flex">
                 <span className="flex items-center px-3 h-10 bg-muted border border-r-0 border-input text-sm text-muted-foreground select-none shrink-0">
                   ₫
@@ -250,20 +292,20 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
               </div>
               {!amountValid && amountNum > 0 && (
                 <p className="text-xs text-destructive mt-1.5">
-                  Amount must be between ₫1 and {formatVND(order.finalAmount)}.
+                  {t("refund.amountRange", { max: formatVND(order.finalAmount) })}
                 </p>
               )}
               {amountNum === 0 && refundType === "partial" && selectedItemIds.size > 0 && (
-                <p className="text-xs text-destructive mt-1.5">Amount cannot be zero.</p>
+                <p className="text-xs text-destructive mt-1.5">{t("refund.amountZero")}</p>
               )}
               <p className="text-xs text-muted-foreground mt-1.5">
-                Max refundable: {formatVND(order.finalAmount)}
+                {t("refund.maxRefundable", { amount: formatVND(order.finalAmount) })}
               </p>
             </div>
 
             {/* 4. Refund Method */}
             <div>
-              <SectionHeading>Refund Method</SectionHeading>
+              <SectionHeading>{t("refund.refundMethod")}</SectionHeading>
               <RadioGroup
                 value={refundMethod}
                 onValueChange={(v) => setRefundMethod(v as "ORIGINAL" | "STORE_CREDIT" | "BANK_TRANSFER")}
@@ -282,23 +324,23 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
 
             {/* 5. Reason */}
             <div>
-              <SectionHeading>Reason</SectionHeading>
+              <SectionHeading>{t("refund.reasonLabel")}</SectionHeading>
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 onBlur={() => setReasonTouched(true)}
-                placeholder="Enter refund reason..."
+                placeholder={t("refund.reasonPlaceholder")}
                 className="rounded-none resize-none"
                 rows={3}
               />
               <div className="flex items-center justify-between mt-1.5">
                 <p className="text-xs text-muted-foreground">
-                  {reason.length}/10 characters minimum
+                  {reason.length}/10 {t("refund.reasonMinChars")}
                 </p>
               </div>
               {reasonTouched && !reasonValid && (
                 <p className="text-xs text-destructive mt-0.5">
-                  Reason must be at least 10 characters.
+                  {t("refund.reasonMinRequired")}
                 </p>
               )}
             </div>
@@ -308,9 +350,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex gap-3 animate-in fade-in-0 duration-200">
                 <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-800">
-                  You are about to refund{" "}
-                  <span className="font-semibold">{formatVND(amountNum)}</span> to the customer via{" "}
-                  <span className="font-semibold">{REFUND_METHOD_LABELS[refundMethod]}</span>.
+                  {t("refund.confirmation", { amount: formatVND(amountNum), method: REFUND_METHOD_LABELS[refundMethod] })}
                 </p>
               </div>
             )}
@@ -325,7 +365,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
             onClick={() => onOpenChange(false)}
             disabled={processing}
           >
-            Cancel
+            {t("refund.cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -336,10 +376,10 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm }: RefundDia
             {processing ? (
               <>
                 <Loader2 size={14} className="animate-spin mr-2 shrink-0" />
-                Processing…
+                {t("refund.processing")}
               </>
             ) : (
-              "Process Refund"
+              t("refund.confirm")
             )}
           </Button>
         </DialogFooter>

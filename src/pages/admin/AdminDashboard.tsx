@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   TrendingUp,
   ShoppingBag,
@@ -39,18 +40,15 @@ import type { OrderStatus } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<
-  string,
-  { label: string; className: string }
-> = {
-  PENDING:          { label: "Pending",   className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  CONFIRMED:        { label: "Confirmed", className: "bg-blue-100 text-blue-700 border-blue-200" },
-  PACKAGING:        { label: "Packaging", className: "bg-indigo-100 text-indigo-700 border-indigo-200" },
-  SHIPPING:         { label: "Shipping",  className: "bg-purple-100 text-purple-700 border-purple-200" },
-  DELIVERED:        { label: "Delivered", className: "bg-green-100 text-green-700 border-green-200" },
-  CANCELLED:        { label: "Cancelled", className: "bg-red-100 text-red-700 border-red-200" },
-  RETURN_REQUESTED: { label: "Return Req.", className: "bg-orange-100 text-orange-700 border-orange-200" },
-  RETURNED:         { label: "Returned",  className: "bg-gray-100 text-gray-700 border-gray-200" },
+const STATUS_CLASS: Record<string, string> = {
+  PENDING:          "bg-yellow-100 text-yellow-700 border-yellow-200",
+  CONFIRMED:        "bg-blue-100 text-blue-700 border-blue-200",
+  PACKAGING:        "bg-indigo-100 text-indigo-700 border-indigo-200",
+  SHIPPING:         "bg-purple-100 text-purple-700 border-purple-200",
+  DELIVERED:        "bg-green-100 text-green-700 border-green-200",
+  CANCELLED:        "bg-red-100 text-red-700 border-red-200",
+  RETURN_REQUESTED: "bg-orange-100 text-orange-700 border-orange-200",
+  RETURNED:         "bg-gray-100 text-gray-700 border-gray-200",
 };
 
 const PERIOD_TO_RANGE: Record<string, string> = {
@@ -79,12 +77,13 @@ interface KpiCardProps {
   label: string;
   value: string;
   trend?: number;
+  vsLastMonth?: string;
   icon: React.ElementType;
   iconColor?: string;
   iconBg?: string;
 }
 
-function KpiCard({ label, value, trend, icon: Icon, iconColor, iconBg }: KpiCardProps) {
+function KpiCard({ label, value, trend, vsLastMonth = "", icon: Icon, iconColor, iconBg }: KpiCardProps) {
   const up = trend !== undefined && trend >= 0;
   return (
     <div className="bg-background rounded-2xl p-5 shadow-sm border border-border">
@@ -108,7 +107,7 @@ function KpiCard({ label, value, trend, icon: Icon, iconColor, iconBg }: KpiCard
           <span className={cn("text-xs font-medium", up ? "text-green-500" : "text-red-400")}>
             {trend > 0 ? "+" : ""}{trend}%
           </span>
-          <span className="text-xs text-muted-foreground">vs last month</span>
+          <span className="text-xs text-muted-foreground">{vsLastMonth}</span>
         </div>
       )}
     </div>
@@ -131,6 +130,7 @@ function KpiCardSkeleton() {
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export default function AdminDashboard() {
+  const { t } = useTranslation("admin");
   const [period, setPeriod] = useState("30");
 
   const { data: dashboard, isLoading: dashboardLoading } = useAdminDashboard();
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
   const chartData = useMemo(() => {
     if (!revenueData) return [];
     return revenueData.map((point) => ({
-      date: new Date(point.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      date: new Date(point.date).toLocaleDateString("vi-VN", { month: "short", day: "numeric" }),
       revenue: point.revenue,
     }));
   }, [revenueData]);
@@ -168,31 +168,35 @@ export default function AdminDashboard() {
         ) : dashboard ? (
           <>
             <KpiCard
-              label="Total Revenue"
+              label={t("dashboard.kpi.revenue")}
               value={formatVND(dashboard.totalRevenue ?? 0)}
               trend={dashboard.revenueGrowth}
+              vsLastMonth={t("dashboard.kpi.vsLastMonth")}
               icon={TrendingUp}
               iconColor="#16a34a"
               iconBg="#16a34a1f"
             />
             <KpiCard
-              label="Total Orders"
-              value={(dashboard.totalOrders ?? 0).toLocaleString("en-US")}
+              label={t("dashboard.kpi.orders")}
+              value={(dashboard.totalOrders ?? 0).toLocaleString("vi-VN")}
               trend={dashboard.orderGrowth}
+              vsLastMonth={t("dashboard.kpi.vsLastMonth")}
               icon={ShoppingBag}
               iconColor="#0d9488"
               iconBg="#0d94881f"
             />
             <KpiCard
-              label="Total Customers"
-              value={(dashboard.totalCustomers ?? 0).toLocaleString("en-US")}
+              label={t("dashboard.kpi.customers")}
+              value={(dashboard.totalCustomers ?? 0).toLocaleString("vi-VN")}
+              vsLastMonth={t("dashboard.kpi.vsLastMonth")}
               icon={Users}
               iconColor="#635bff"
               iconBg="#635bff1f"
             />
             <KpiCard
-              label="Total Products"
-              value={(dashboard.totalProducts ?? 0).toLocaleString("en-US")}
+              label={t("dashboard.kpi.products")}
+              value={(dashboard.totalProducts ?? 0).toLocaleString("vi-VN")}
+              vsLastMonth={t("dashboard.kpi.vsLastMonth")}
               icon={BarChart2}
               iconColor="#f97316"
               iconBg="#f973161f"
@@ -205,17 +209,17 @@ export default function AdminDashboard() {
       <div className="bg-background rounded-2xl p-5 shadow-sm border border-border">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="font-semibold text-sm text-foreground">Revenue Overview</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Daily revenue trend</p>
+            <h3 className="font-semibold text-sm text-foreground">{t("dashboard.chart.revenueOverview")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("dashboard.chart.dailyTrend")}</p>
           </div>
           <Select value={period} onValueChange={setPeriod}>
             <SelectTrigger className="h-8 w-36 text-xs rounded-lg">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7">Last 7 days</SelectItem>
-              <SelectItem value="30">Last 30 days</SelectItem>
-              <SelectItem value="90">Last 90 days</SelectItem>
+              <SelectItem value="7">{t("dashboard.chart.period7")}</SelectItem>
+              <SelectItem value="30">{t("dashboard.chart.period30")}</SelectItem>
+              <SelectItem value="90">{t("dashboard.chart.period90")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -259,7 +263,7 @@ export default function AdminDashboard() {
           </ResponsiveContainer>
         ) : (
           <div className="flex items-center justify-center h-[240px] text-sm text-muted-foreground">
-            No revenue data available
+            {t("dashboard.chart.noData")}
           </div>
         )}
       </div>
@@ -269,24 +273,24 @@ export default function AdminDashboard() {
         {/* Recent Orders — 60% */}
         <div className="xl:col-span-3 bg-background rounded-2xl p-5 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm text-foreground">Recent Orders</h3>
+            <h3 className="font-semibold text-sm text-foreground">{t("dashboard.recentOrders.title")}</h3>
             <Link
-              to="/dashboard/orders"
+              to="/quan-tri/don-hang"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              View All Orders →
+              {t("dashboard.recentOrders.viewAll")}
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left border-b border-border">
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground">Order #</th>
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground">Customer</th>
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground hidden sm:table-cell">Date</th>
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">Total</th>
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">Status</th>
-                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">Action</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground">{t("dashboard.recentOrders.colCode")}</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground">{t("dashboard.recentOrders.colCustomer")}</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground hidden sm:table-cell">{t("dashboard.recentOrders.colDate")}</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">{t("dashboard.recentOrders.colTotal")}</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">{t("dashboard.recentOrders.colStatus")}</th>
+                  <th className="pb-2.5 text-xs font-medium text-muted-foreground text-right">{t("dashboard.recentOrders.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -303,25 +307,25 @@ export default function AdminDashboard() {
                   ))
                 ) : recentOrders.length > 0 ? (
                   recentOrders.map((order) => {
-                    const s = STATUS_CONFIG[order.orderStatus] ?? { label: order.orderStatus, className: "bg-gray-100 text-gray-700 border-gray-200" };
+                    const statusClass = STATUS_CLASS[order.orderStatus] ?? "bg-gray-100 text-gray-700 border-gray-200";
                     return (
                       <tr key={order.id} className="hover:bg-muted/30 transition-colors">
                         <td className="py-3 font-mono text-xs text-muted-foreground">{order.orderCode}</td>
                         <td className="py-3 text-foreground text-xs">{order.recipientName}</td>
                         <td className="py-3 text-xs text-muted-foreground hidden sm:table-cell">
-                          {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          {new Date(order.createdAt).toLocaleDateString("vi-VN", { month: "short", day: "numeric" })}
                         </td>
                         <td className="py-3 text-right text-xs font-medium text-foreground whitespace-nowrap">
                           {formatVND(order.finalAmount ?? 0)}
                         </td>
                         <td className="py-3 text-right">
-                          <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", s.className)}>
-                            {s.label}
+                          <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", statusClass)}>
+                            {t(`orderStatus.${order.orderStatus}`)}
                           </span>
                         </td>
                         <td className="py-3 text-right">
                           <Link
-                            to="/dashboard/orders"
+                            to="/quan-tri/don-hang"
                             className="p-1 text-muted-foreground hover:text-foreground transition-colors inline-block"
                           >
                             <Eye size={14} />
@@ -333,7 +337,7 @@ export default function AdminDashboard() {
                 ) : (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
-                      No orders yet
+                      {t("dashboard.recentOrders.empty")}
                     </td>
                   </tr>
                 )}
@@ -345,12 +349,12 @@ export default function AdminDashboard() {
         {/* Low Stock Alerts — 40% */}
         <div className="xl:col-span-2 bg-background rounded-2xl p-5 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm text-foreground">Low Stock Alerts</h3>
+            <h3 className="font-semibold text-sm text-foreground">{t("dashboard.lowStock.title")}</h3>
             <Link
-              to="/dashboard/inventory"
+              to="/quan-tri/kho-hang"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              View All →
+              {t("dashboard.lowStock.viewAll")}
             </Link>
           </div>
           <div className="space-y-1">
@@ -380,7 +384,7 @@ export default function AdminDashboard() {
                           : "bg-yellow-100 text-yellow-700"
                       )}
                     >
-                      {item.stockQuantity} left
+                      {t("dashboard.lowStock.remaining")} {item.stockQuantity}
                     </span>
                   </div>
                   {i < lowStockData.length - 1 && <Separator />}
@@ -388,7 +392,7 @@ export default function AdminDashboard() {
               ))
             ) : (
               <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-                No low stock items
+                {t("dashboard.lowStock.empty")}
               </div>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
@@ -46,6 +47,7 @@ const PAGE_SIZE = 10;
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function AdminSuppliers() {
+  const { t } = useTranslation("admin");
   const { can } = usePermission();
   const canDelete = can("supplier:delete");
   const [search, setSearch] = useState("");
@@ -116,13 +118,13 @@ export default function AdminSuppliers() {
     try {
       if (dialogMode === "add") {
         await createMutation.mutateAsync(payload);
-        toast.success("Supplier created");
+        toast.success(t("suppliers.toastCreated"));
       } else if (editTargetId) {
         await updateMutation.mutateAsync({
           id: editTargetId,
           payload: { ...payload, isActive: data.isActive } as Partial<CreateSupplierPayload>,
         });
-        toast.success("Supplier updated");
+        toast.success(t("suppliers.toastUpdated"));
       }
       setDialogMode(null);
       setViewingSupplier(null);
@@ -137,7 +139,7 @@ export default function AdminSuppliers() {
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
-      toast.success("Supplier deleted");
+      toast.success(t("suppliers.toastDeleted"));
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -147,7 +149,7 @@ export default function AdminSuppliers() {
     updateMutation.mutate(
       { id: s.id, payload: { isActive: !s.isActive } as Partial<CreateSupplierPayload> },
       {
-        onSuccess: () => toast.success(`Supplier ${s.isActive ? "deactivated" : "activated"}`),
+        onSuccess: () => toast.success(t("suppliers.toastUpdated")),
         onError: (error) => toast.error(getErrorMessage(error)),
       },
     );
@@ -159,21 +161,21 @@ export default function AdminSuppliers() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-foreground">Suppliers</h1>
+          <h1 className="text-xl font-bold text-foreground">{t("suppliers.heading")}</h1>
           <Badge variant="secondary">{totalItems}</Badge>
         </div>
         <div className="ml-auto flex items-center gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search suppliers..."
+              placeholder={t("suppliers.searchPlaceholder")}
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="pl-9 w-[260px]"
             />
           </div>
-          <Button onClick={openAdd} className="gap-2 bg-[#9CBCC9] hover:bg-[#7BA9B9] text-[#172D34]">
-            <Plus className="h-4 w-4" /> Add Supplier
+          <Button onClick={openAdd} className="gap-2">
+            <Plus className="h-4 w-4" /> {t("suppliers.addButton")}
           </Button>
         </div>
       </div>
@@ -183,12 +185,12 @@ export default function AdminSuppliers() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Company</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Address</TableHead>
-              <TableHead className="text-center">Status</TableHead>
-              <TableHead>Created</TableHead>
+              <TableHead>{t("suppliers.colCompany")}</TableHead>
+              <TableHead>{t("suppliers.colPhone")}</TableHead>
+              <TableHead>{t("suppliers.colEmail")}</TableHead>
+              <TableHead>{t("suppliers.colAddress")}</TableHead>
+              <TableHead className="text-center">{t("suppliers.colStatus")}</TableHead>
+              <TableHead>{t("suppliers.colCreatedDate")}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -211,7 +213,7 @@ export default function AdminSuppliers() {
             ) : suppliers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                  No suppliers found.
+                  {t("suppliers.empty")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -240,7 +242,7 @@ export default function AdminSuppliers() {
                   </TableCell>
                   {/* Created at */}
                   <TableCell className="text-sm text-muted-foreground">
-                    {new Date(s.createdAt).toLocaleDateString("en-US")}
+                    {new Date(s.createdAt).toLocaleDateString("vi-VN")}
                   </TableCell>
                   {/* Actions */}
                   <TableCell>
@@ -252,14 +254,14 @@ export default function AdminSuppliers() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setViewingSupplier(s)}>
-                          <Eye className="mr-2 h-4 w-4" /> View Details
+                          <Eye className="mr-2 h-4 w-4" /> {t("suppliers.actionView")}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => openEdit(s)}>
-                          <Pencil className="mr-2 h-4 w-4" /> Edit
+                          <Pencil className="mr-2 h-4 w-4" /> {t("suppliers.actionEdit")}
                         </DropdownMenuItem>
                         {canDelete && (
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(s)}>
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            <Trash2 className="mr-2 h-4 w-4" /> {t("suppliers.actionDelete")}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -276,7 +278,7 @@ export default function AdminSuppliers() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalItems)} of {totalItems}
+            {t("suppliers.pagination", { start: (page - 1) * PAGE_SIZE + 1, end: Math.min(page * PAGE_SIZE, totalItems), total: totalItems })}
           </p>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
@@ -294,39 +296,39 @@ export default function AdminSuppliers() {
       <Dialog open={dialogMode !== null} onOpenChange={(o) => { if (!o) { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); } }}>
         <DialogContent className="max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{dialogMode === "add" ? "Add Supplier" : "Edit Supplier"}</DialogTitle>
+            <DialogTitle>{dialogMode === "add" ? t("suppliers.dialog.addTitle") : t("suppliers.dialog.editTitle")}</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={form.handleSubmit(onValid)} className="space-y-4 py-2">
             {/* Company name */}
             <div className="space-y-1.5">
-              <Label>Company Name <span className="text-destructive">*</span></Label>
+              <Label>{t("suppliers.dialog.companyLabel")} <span className="text-destructive">*</span></Label>
               <Input
                 {...form.register("name")}
-                placeholder="e.g. Gemstone Suppliers Inc."
+                placeholder="VD: Công ty Đá Quý ABC"
                 className={form.formState.errors.name ? "border-destructive" : ""}
               />
               {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
             </div>
             {/* Contact person */}
             <div className="space-y-1.5">
-              <Label>Contact Person <span className="text-destructive">*</span></Label>
-              <Input {...form.register("contactPerson")} placeholder="Full name" className={form.formState.errors.contactPerson ? "border-destructive" : ""} />
+              <Label>{t("suppliers.dialog.contactLabel")} <span className="text-destructive">*</span></Label>
+              <Input {...form.register("contactPerson")} placeholder={t("suppliers.dialog.contactPlaceholder")} className={form.formState.errors.contactPerson ? "border-destructive" : ""} />
               {form.formState.errors.contactPerson && <p className="text-xs text-destructive">{form.formState.errors.contactPerson.message}</p>}
             </div>
             {/* Phone + Email */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Phone <span className="text-destructive">*</span></Label>
-                <Input {...form.register("phone")} placeholder="+1 (555) 000-0000" className={form.formState.errors.phone ? "border-destructive" : ""} />
+                <Label>{t("suppliers.dialog.phoneLabel")} <span className="text-destructive">*</span></Label>
+                <Input {...form.register("phone")} placeholder={t("suppliers.dialog.phonePlaceholder")} className={form.formState.errors.phone ? "border-destructive" : ""} />
                 {form.formState.errors.phone && <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label>Email <span className="text-destructive">*</span></Label>
+                <Label>{t("suppliers.dialog.emailLabel")} <span className="text-destructive">*</span></Label>
                 <Input
                   type="email"
                   {...form.register("email")}
-                  placeholder="contact@company.com"
+                  placeholder={t("suppliers.dialog.emailPlaceholder")}
                   className={form.formState.errors.email ? "border-destructive" : ""}
                 />
                 {form.formState.errors.email && <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>}
@@ -334,37 +336,37 @@ export default function AdminSuppliers() {
             </div>
             {/* Address */}
             <div className="space-y-1.5">
-              <Label>Address <span className="text-destructive">*</span></Label>
-              <Textarea {...form.register("address")} placeholder="Street, city, state..." rows={2} className={form.formState.errors.address ? "border-destructive" : ""} />
+              <Label>{t("suppliers.dialog.addressLabel")} <span className="text-destructive">*</span></Label>
+              <Textarea {...form.register("address")} placeholder={t("suppliers.dialog.addressPlaceholder")} rows={2} className={form.formState.errors.address ? "border-destructive" : ""} />
               {form.formState.errors.address && <p className="text-xs text-destructive">{form.formState.errors.address.message}</p>}
             </div>
             {/* Tax Code + Payment Terms */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Tax Code</Label>
-                <Input {...form.register("taxCode")} placeholder="e.g. US12345678" className={form.formState.errors.taxCode ? "border-destructive" : ""} />
+                <Label>{t("suppliers.dialog.taxCodeLabel")}</Label>
+                <Input {...form.register("taxCode")} placeholder={t("suppliers.dialog.taxCodePlaceholder")} className={form.formState.errors.taxCode ? "border-destructive" : ""} />
                 {form.formState.errors.taxCode && <p className="text-xs text-destructive">{form.formState.errors.taxCode.message}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label>Payment Terms</Label>
-                <Input {...form.register("paymentTerms")} placeholder="e.g. Net 30" className={form.formState.errors.paymentTerms ? "border-destructive" : ""} />
+                <Label>{t("suppliers.dialog.paymentTermsLabel")}</Label>
+                <Input {...form.register("paymentTerms")} placeholder={t("suppliers.dialog.paymentTermsPlaceholder")} className={form.formState.errors.paymentTerms ? "border-destructive" : ""} />
                 {form.formState.errors.paymentTerms && <p className="text-xs text-destructive">{form.formState.errors.paymentTerms.message}</p>}
               </div>
             </div>
             {/* Status */}
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div>
-                <p className="text-sm font-medium">Status</p>
-                <p className="text-xs text-muted-foreground">{form.watch("isActive") ? "Active" : "Inactive"}</p>
+                <p className="text-sm font-medium">{t("suppliers.dialog.statusLabel")}</p>
+                <p className="text-xs text-muted-foreground">{form.watch("isActive") ? t("suppliers.dialog.statusActive") : t("suppliers.dialog.statusInactive")}</p>
               </div>
               <Switch checked={form.watch("isActive")} onCheckedChange={(v) => form.setValue("isActive", v)} />
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); }}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="gap-2 bg-[#9CBCC9] hover:bg-[#7BA9B9] text-[#172D34]">
+              <Button type="button" variant="ghost" onClick={() => { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); }}>{t("suppliers.dialog.cancel")}</Button>
+              <Button type="submit" disabled={saving} className="gap-2">
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Save
+                {saving ? t("suppliers.dialog.saving") : t("suppliers.dialog.save")}
               </Button>
             </DialogFooter>
           </form>
@@ -389,19 +391,19 @@ export default function AdminSuppliers() {
                   )}
                 </div>
                 <Badge className={cn("shrink-0", viewingSupplier.isActive ? "bg-green-100 text-green-700 border-green-200" : "bg-muted text-muted-foreground")}>
-                  {viewingSupplier.isActive ? "Active" : "Inactive"}
+                  {viewingSupplier.isActive ? t("suppliers.dialog.statusActive") : t("suppliers.dialog.statusInactive")}
                 </Badge>
               </div>
             </DialogHeader>
 
             <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
               {[
-                { label: "Contact Person", value: viewingSupplier.contactPerson },
-                { label: "Phone", value: viewingSupplier.phone },
-                { label: "Email", value: viewingSupplier.email },
-                { label: "Tax Code", value: viewingSupplier.taxCode },
-                { label: "Payment Terms", value: viewingSupplier.paymentTerms },
-                { label: "Created", value: new Date(viewingSupplier.createdAt).toLocaleDateString("en-US") },
+                { label: t("suppliers.dialog.detailContact"), value: viewingSupplier.contactPerson },
+                { label: t("suppliers.dialog.detailPhone"), value: viewingSupplier.phone },
+                { label: t("suppliers.dialog.detailEmail"), value: viewingSupplier.email },
+                { label: t("suppliers.dialog.detailTaxCode"), value: viewingSupplier.taxCode },
+                { label: t("suppliers.dialog.detailPaymentTerms"), value: viewingSupplier.paymentTerms },
+                { label: t("suppliers.dialog.detailCreatedDate"), value: new Date(viewingSupplier.createdAt).toLocaleDateString("vi-VN") },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
@@ -410,7 +412,7 @@ export default function AdminSuppliers() {
               ))}
               {viewingSupplier.address && (
                 <div className="col-span-2">
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Address</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{t("suppliers.dialog.detailAddress")}</p>
                   <p className="text-sm text-foreground mt-0.5">{viewingSupplier.address}</p>
                 </div>
               )}
@@ -419,10 +421,10 @@ export default function AdminSuppliers() {
             <DialogFooter className="mt-4">
               <Button
                 variant="outline"
-                className="border-[#9CBCC9] text-[#9CBCC9] hover:bg-[#9CBCC9]/10"
+                className=""
                 onClick={() => { openEdit(viewingSupplier); }}
               >
-                <Pencil className="mr-2 h-4 w-4" /> Edit Supplier
+                <Pencil className="mr-2 h-4 w-4" /> {t("suppliers.dialog.editButton")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -433,17 +435,16 @@ export default function AdminSuppliers() {
       <AlertDialog open={deleteTarget !== null} onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Supplier?</AlertDialogTitle>
+            <AlertDialogTitle>{t("suppliers.deleteDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Supplier <span className="font-semibold text-foreground">"{deleteTarget?.name}"</span> will be permanently deleted.
-              This action cannot be undone.
+              {t("suppliers.deleteDialogDesc", { name: deleteTarget?.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("suppliers.deleteCancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDelete}>
               {deleteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Delete
+              {t("suppliers.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

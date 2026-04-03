@@ -1,7 +1,9 @@
 import { useState, useMemo } from "react";
-import { format, subDays, subMonths, startOfYear } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { format, subDays, startOfYear } from "date-fns";
 import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import apiClient from "@/services/apiClient";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -47,12 +49,6 @@ export interface ReportExportDialogProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const FORMAT_LABELS: Record<ExportFormat, string> = {
-  xlsx: "Excel (.xlsx)",
-  csv: "CSV (.csv)",
-  pdf: "PDF (.pdf)",
-};
-
 const FORMAT_EXT: Record<ExportFormat, string> = {
   xlsx: "xlsx",
   csv: "csv",
@@ -64,14 +60,6 @@ const FILE_SIZE_MOCK: Record<ExportFormat, string> = {
   csv: "~0.8 MB",
   pdf: "~3.1 MB",
 };
-
-const SECTION_LABELS: Array<{ key: keyof ExportConfig["sections"]; label: string }> = [
-  { key: "revenue", label: "Revenue Summary" },
-  { key: "orders", label: "Order Details" },
-  { key: "products", label: "Product Performance" },
-  { key: "customers", label: "Customer Analytics" },
-  { key: "inventory", label: "Inventory Status" },
-];
 
 function toInputDate(d: Date) {
   return format(d, "yyyy-MM-dd");
@@ -94,6 +82,22 @@ function defaultSectionsForTab(tab?: string): ExportConfig["sections"] {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExportDialogProps) {
+  const { t } = useTranslation("adminSettings");
+
+  const FORMAT_LABELS: Record<ExportFormat, string> = {
+    xlsx: t("reportExport.formatXlsx"),
+    csv: t("reportExport.formatCsv"),
+    pdf: t("reportExport.formatPdf"),
+  };
+
+  const SECTION_LABELS: Array<{ key: keyof ExportConfig["sections"]; label: string }> = [
+    { key: "revenue",   label: t("reportExport.sectionRevenue") },
+    { key: "orders",    label: t("reportExport.sectionOrders") },
+    { key: "products",  label: t("reportExport.sectionProducts") },
+    { key: "customers", label: t("reportExport.sectionCustomers") },
+    { key: "inventory", label: t("reportExport.sectionInventory") },
+  ];
+
   const [format_, setFormat] = useState<ExportFormat>("xlsx");
   const [dateFrom, setDateFrom] = useState(() => toInputDate(subDays(new Date(), 29)));
   const [dateTo, setDateTo] = useState(() => toInputDate(new Date()));
@@ -125,49 +129,47 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
     if (generateDisabled) return;
     setGenerating(true);
 
-    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      const selectedSections = SECTION_LABELS
+        .filter((s) => sections[s.key])
+        .map((s) => s.key)
+        .join(",");
 
-    // Build mock CSV content
-    const sectionNames = SECTION_LABELS
-      .filter((s) => sections[s.key])
-      .map((s) => s.label)
-      .join(", ");
+      const sectionNames = SECTION_LABELS
+        .filter((s) => sections[s.key])
+        .map((s) => s.label)
+        .join(", ");
 
-    const content = [
-      "LINEA JEWELRY — REPORT EXPORT",
-      `Export Date: ${new Date().toISOString()}`,
-      `Format: ${FORMAT_LABELS[format_]}`,
-      `Period: ${dateFrom} to ${dateTo}`,
-      `Sections: ${sectionNames}`,
-      "",
-      "--- REVENUE SUMMARY ---",
-      "Date,Revenue,Orders",
-      "2026-01-01,15000000,42",
-      "2026-01-02,18500000,51",
-      "2026-01-03,12000000,35",
-      "",
-      "--- ORDER DETAILS ---",
-      "Order#,Customer,Total,Status",
-      "ORD-2026-001,Nguyen Thi Lan,1200000,Delivered",
-      "ORD-2026-002,Tran Van Minh,850000,Pending",
-    ].join("\n");
+      const response = await apiClient.get("/reports/export", {
+        params: {
+          format: format_,
+          sections: selectedSections,
+          dateFrom,
+          dateTo,
+        },
+        responseType: "blob",
+      });
 
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `linea-report-${format_}-${new Date().toISOString().split("T")[0]}.${FORMAT_EXT[format_]}`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+      const blob = new Blob([response.data], { type: response.headers["content-type"] || "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `linea-report-${new Date().toISOString().split("T")[0]}.${FORMAT_EXT[format_]}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
 
-    toast.success("Report exported successfully", {
-      description: `${FORMAT_LABELS[format_]} · ${sectionNames}`,
-    });
+      toast.success(t("reportExport.toastSuccess"), {
+        description: `${FORMAT_LABELS[format_]} · ${sectionNames}`,
+      });
 
-    setGenerating(false);
-    onClose();
+      onClose();
+    } catch {
+      toast.error(t("reportExport.toastError"));
+    } finally {
+      setGenerating(false);
+    }
   }
 
   return (
@@ -176,17 +178,17 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
         <DialogHeader className="px-6 pt-5 pb-4 border-b border-border">
           <div className="flex items-center gap-2.5">
             <Download size={18} style={{ color: "hsl(var(--brand))" }} />
-            <DialogTitle className="text-base font-semibold">Export Report</DialogTitle>
+            <DialogTitle className="text-base font-semibold">{t("reportExport.dialogTitle")}</DialogTitle>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Configure and download your report data
+            {t("reportExport.dialogDescription")}
           </p>
         </DialogHeader>
 
         <div className="px-6 py-5 space-y-5 overflow-y-auto max-h-[70vh]">
           {/* Format */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Export Format</Label>
+            <Label className="text-xs font-medium">{t("reportExport.formatLabel")}</Label>
             <Select value={format_} onValueChange={(v) => setFormat(v as ExportFormat)}>
               <SelectTrigger className="h-9 rounded-none text-sm">
                 <SelectValue />
@@ -195,19 +197,19 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
                 <SelectItem value="xlsx">
                   <span className="flex items-center gap-2">
                     <FileSpreadsheet size={14} className="text-green-600" />
-                    Excel (.xlsx)
+                    {t("reportExport.formatXlsx")}
                   </span>
                 </SelectItem>
                 <SelectItem value="csv">
                   <span className="flex items-center gap-2">
                     <FileText size={14} className="text-blue-600" />
-                    CSV (.csv)
+                    {t("reportExport.formatCsv")}
                   </span>
                 </SelectItem>
                 <SelectItem value="pdf">
                   <span className="flex items-center gap-2">
                     <FileText size={14} className="text-red-600" />
-                    PDF (.pdf)
+                    {t("reportExport.formatPdf")}
                   </span>
                 </SelectItem>
               </SelectContent>
@@ -216,7 +218,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
 
           {/* Date range */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Date Range</Label>
+            <Label className="text-xs font-medium">{t("reportExport.dateRangeLabel")}</Label>
             <div className="flex gap-2">
               <div className="flex-1">
                 <Input
@@ -244,7 +246,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
                   onClick={() => applyPreset(p)}
                   className="px-2.5 py-1 text-[11px] rounded border border-border text-muted-foreground hover:border-[hsl(var(--brand))] hover:text-foreground transition-colors"
                 >
-                  {p === "7d" ? "7 days" : p === "30d" ? "30 days" : p === "90d" ? "90 days" : "This Year"}
+                  {p === "7d" ? t("reportExport.preset7days") : p === "30d" ? t("reportExport.preset30days") : p === "90d" ? t("reportExport.preset90days") : t("reportExport.presetThisYear")}
                 </button>
               ))}
             </div>
@@ -252,7 +254,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
 
           {/* Sections */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">Include in Report</Label>
+            <Label className="text-xs font-medium">{t("reportExport.sectionsLabel")}</Label>
             <div className="space-y-2.5">
               {SECTION_LABELS.map(({ key, label }) => (
                 <div key={key} className="flex items-center gap-2.5">
@@ -268,7 +270,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
               ))}
             </div>
             {selectedCount === 0 && (
-              <p className="text-[11px] text-destructive">Please select at least one section.</p>
+              <p className="text-[11px] text-destructive">{t("reportExport.sectionRequired")}</p>
             )}
           </div>
 
@@ -277,24 +279,24 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
             <CardContent className="p-4 space-y-1.5">
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>
-                  <span className="font-medium text-foreground">Format:</span>{" "}
+                  <span className="font-medium text-foreground">{t("reportExport.previewFormat")}</span>{" "}
                   {FORMAT_LABELS[format_]}
                 </span>
                 <span className="text-border">|</span>
                 <span>
-                  <span className="font-medium text-foreground">Period:</span>{" "}
+                  <span className="font-medium text-foreground">{t("reportExport.previewPeriod")}</span>{" "}
                   {dateFrom ? formatDisplayDate(dateFrom) : "—"}{" "}
                   –{" "}
                   {dateTo ? formatDisplayDate(dateTo) : "—"}
                 </span>
                 <span className="text-border">|</span>
                 <span>
-                  <span className="font-medium text-foreground">Sections:</span>{" "}
-                  {selectedCount} selected
+                  <span className="font-medium text-foreground">{t("reportExport.previewSections")}</span>{" "}
+                  {selectedCount} {t("reportExport.previewSelected")}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Estimated file size:{" "}
+                {t("reportExport.estimatedSize")}{" "}
                 <span className="font-medium text-foreground">{FILE_SIZE_MOCK[format_]}</span>
               </p>
             </CardContent>
@@ -303,7 +305,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
 
         <DialogFooter className="px-6 py-4 border-t border-border gap-2">
           <Button variant="ghost" size="sm" className="rounded-none" onClick={onClose} disabled={generating}>
-            Cancel
+            {t("reportExport.cancel")}
           </Button>
           <Button
             size="sm"
@@ -319,12 +321,12 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
             {generating ? (
               <>
                 <Loader2 size={14} className="animate-spin" />
-                Generating...
+                {t("reportExport.generating")}
               </>
             ) : (
               <>
                 <Download size={14} />
-                Generate &amp; Download
+                {t("reportExport.generateButton")}
               </>
             )}
           </Button>

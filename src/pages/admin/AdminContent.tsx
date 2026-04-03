@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   GripVertical, Plus, Pencil, Trash2, Search, X, ImageIcon,
   CalendarIcon, Loader2, MoreHorizontal, ChevronDown, ChevronUp, Eye
@@ -55,25 +56,19 @@ interface Announcement {
 
 /* ─────────────────────────── Client-side constants ─────────────────────────── */
 
-const INITIAL_SECTIONS: FeaturedSection[] = [
-  { sectionId: "featured",     label: "Homepage Featured",  maxCount: 8,  productIds: [] },
-  { sectionId: "new_arrivals", label: "New Arrivals",       maxCount: 12, productIds: [] },
-  { sectionId: "best_sellers", label: "Best Sellers",       maxCount: 12, productIds: [] },
-];
-
 const INITIAL_ANNOUNCEMENT: Announcement = {
-  message: "Free shipping on orders over ₫500,000 — Limited time offer",
+  message: "",
   bgColor: "#C9A96E",
   textColor: "white",
   isActive: true,
 };
 
-const BG_PRESETS = [
-  { label: "Gold",  value: "#C9A96E" },
-  { label: "Black", value: "#1A1A1A" },
-  { label: "Green", value: "#16a34a" },
-  { label: "Red",   value: "#dc2626" },
-  { label: "Blue",  value: "#2563eb" },
+const BG_PRESET_VALUES = [
+  { key: "colorGold",  value: "#C9A96E" },
+  { key: "colorBlack", value: "#1A1A1A" },
+  { key: "colorGreen", value: "#16a34a" },
+  { key: "colorRed",   value: "#dc2626" },
+  { key: "colorBlue",  value: "#2563eb" },
 ];
 
 /* ─────────────────────────── Helpers ─────────────────────────── */
@@ -94,6 +89,7 @@ interface ImageDropZoneProps {
 }
 
 function ImageDropZone({ value, onChange, hint, previewHeight = "h-32" }: ImageDropZoneProps) {
+  const { t } = useTranslation("admin");
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-2">
@@ -119,7 +115,7 @@ function ImageDropZone({ value, onChange, hint, previewHeight = "h-32" }: ImageD
       )}
       <Input
         ref={inputRef}
-        placeholder="Paste image URL..."
+        placeholder={t("content.imageUrlPlaceholder")}
         value={value}
         onChange={e => onChange(e.target.value)}
         className="text-xs"
@@ -176,6 +172,14 @@ function BannerRowSkeleton() {
 /* ══════════════════════════════════════════════════════════════ */
 
 export default function AdminContent() {
+  const { t } = useTranslation("admin");
+
+  const INITIAL_SECTIONS: FeaturedSection[] = useMemo(() => [
+    { sectionId: "featured",      label: t("content.homeFeatured"),  maxCount: 8,  productIds: [] },
+    { sectionId: "new_arrivals",  label: t("content.newArrivals"),   maxCount: 8,  productIds: [] },
+    { sectionId: "best_sellers",  label: t("content.bestSellers"),   maxCount: 8,  productIds: [] },
+  ], [t]);
+
   const [activeTab, setActiveTab] = useState<"banners" | "featured" | "announcements">("banners");
 
   /* ── Banner API hooks ── */
@@ -216,7 +220,7 @@ export default function AdminContent() {
   const [featuredSaving, setFeaturedSaving] = useState<string | null>(null);
 
   /* ── Announcement state ── */
-  const [announcement, setAnnouncement]       = useState<Announcement>(INITIAL_ANNOUNCEMENT);
+  const [announcement, setAnnouncement]       = useState<Announcement>({ ...INITIAL_ANNOUNCEMENT, message: t("content.defaultAnnouncement") });
   const [announcementSaving, setAnnouncementSaving] = useState(false);
 
   /* ── Delete confirm state ── */
@@ -248,7 +252,7 @@ export default function AdminContent() {
   }
 
   function saveBanner() {
-    if (!fTitle.trim()) { toast.error("Title is required"); return; }
+    if (!fTitle.trim()) { toast.error(t("content.titleRequired")); return; }
     const payload: Omit<Banner, "id"> = {
       title: fTitle, subtitle: fSubtitle,
       imageUrl: fImageUrl,
@@ -263,18 +267,18 @@ export default function AdminContent() {
         {
           onSuccess: () => {
             setBannerDialog(false);
-            toast.success("Banner updated", { description: payload.title });
+            toast.success(t("content.toastBannerUpdated"), { description: payload.title });
           },
-          onError: () => toast.error("Failed to update banner"),
+          onError: () => toast.error(t("content.toastBannerUpdateFailed")),
         }
       );
     } else {
       createBannerMut.mutate(payload, {
         onSuccess: () => {
           setBannerDialog(false);
-          toast.success("Banner added", { description: payload.title });
+          toast.success(t("content.toastBannerAdded"), { description: payload.title });
         },
-        onError: () => toast.error("Failed to create banner"),
+        onError: () => toast.error(t("content.toastBannerAddFailed")),
       });
     }
   }
@@ -284,9 +288,9 @@ export default function AdminContent() {
     deleteBannerMut.mutate(deleteBannerTarget.id, {
       onSuccess: () => {
         setDeleteBannerTarget(null);
-        toast.success("Banner deleted");
+        toast.success(t("content.toastBannerDeleted"));
       },
-      onError: () => toast.error("Failed to delete banner"),
+      onError: () => toast.error(t("content.toastBannerDeleteFailed")),
     });
   }
 
@@ -295,14 +299,14 @@ export default function AdminContent() {
     if (!banner) return;
     updateBannerMut.mutate(
       { id, payload: { isActive: !banner.isActive } },
-      { onError: () => toast.error("Failed to toggle banner") }
+      { onError: () => toast.error(t("content.toastBannerStatusFailed")) }
     );
   }
 
   function updateBannerOrder(id: string, order: number) {
     updateBannerMut.mutate(
       { id, payload: { displayOrder: order } },
-      { onError: () => toast.error("Failed to update order") }
+      { onError: () => toast.error(t("content.toastBannerStatusFailed")) }
     );
   }
 
@@ -312,7 +316,7 @@ export default function AdminContent() {
     const sec = sections.find(s => s.sectionId === sectionId);
     if (!sec) return;
     if (sec.productIds.length >= sec.maxCount) {
-      toast.error(`Maximum ${sec.maxCount} products reached`);
+      toast.error(t("content.featuredMaxReached", { max: sec.maxCount }));
       return;
     }
     setSections(prev => prev.map(s =>
@@ -331,7 +335,7 @@ export default function AdminContent() {
     setFeaturedSaving(sectionId);
     setTimeout(() => {
       setFeaturedSaving(null);
-      toast.success("Featured products saved", { description: sections.find(s => s.sectionId === sectionId)?.label });
+      toast.success(t("content.toastFeaturedSaved"), { description: sections.find(s => s.sectionId === sectionId)?.label });
     }, 500);
   }
 
@@ -339,16 +343,16 @@ export default function AdminContent() {
     setAnnouncementSaving(true);
     setTimeout(() => {
       setAnnouncementSaving(false);
-      toast.success("Announcement saved");
+      toast.success(t("content.toastAnnouncementSaved"));
     }, 500);
   }
 
   /* ─────────────────────── TAB NAV ─────────────────────── */
 
   const tabs = [
-    { id: "banners",       label: "Banners & Sliders" },
-    { id: "featured",      label: "Featured Products" },
-    { id: "announcements", label: "Announcements" },
+    { id: "banners",       label: t("content.tabBanners") },
+    { id: "featured",      label: t("content.tabFeatured") },
+    { id: "announcements", label: t("content.tabAnnouncements") },
   ] as const;
 
   /* ══════════════════════════════════════════════════════ */
@@ -360,9 +364,9 @@ export default function AdminContent() {
 
       {/* Page header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Content Management</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("content.heading")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage homepage banners, featured products, and announcement bars.
+          {t("content.description")}
         </p>
       </div>
 
@@ -389,14 +393,14 @@ export default function AdminContent() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">Homepage Banners</h2>
+              <h2 className="text-lg font-semibold">{t("content.bannerSectionTitle")}</h2>
               <Badge variant="secondary">{banners.length}</Badge>
             </div>
             <Button
               onClick={openAddBanner}
               className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
             >
-              <Plus size={16} /> Add Banner
+              <Plus size={16} /> {t("content.addBanner")}
             </Button>
           </div>
 
@@ -409,7 +413,7 @@ export default function AdminContent() {
               </>
             ) : banners.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground text-sm">
-                No banners yet. Click "Add Banner" to create one.
+                {t("content.noBanners")}
               </div>
             ) : (
               [...banners]
@@ -435,7 +439,7 @@ export default function AdminContent() {
 
                     {/* Display order */}
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-xs text-muted-foreground">Order</span>
+                      <span className="text-xs text-muted-foreground">{t("content.sortOrder")}</span>
                       <Input
                         type="number"
                         value={banner.displayOrder}
@@ -461,13 +465,13 @@ export default function AdminContent() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEditBanner(banner)}>
-                          <Pencil size={14} className="mr-2" /> Edit
+                          <Pencil size={14} className="mr-2" /> {t("content.actionEdit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => setDeleteBannerTarget(banner)}
                         >
-                          <Trash2 size={14} className="mr-2" /> Delete
+                          <Trash2 size={14} className="mr-2" /> {t("content.actionDelete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -503,8 +507,8 @@ export default function AdminContent() {
         <div className="max-w-2xl">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Announcement Bar</CardTitle>
-              <p className="text-sm text-muted-foreground">Controls the top strip displayed across the storefront.</p>
+              <CardTitle className="text-base">{t("content.announcementCardTitle")}</CardTitle>
+              <p className="text-sm text-muted-foreground">{t("content.announcementCardDesc")}</p>
             </CardHeader>
             <CardContent className="space-y-5">
               {/* Live preview */}
@@ -512,14 +516,14 @@ export default function AdminContent() {
                 className="rounded-md px-4 py-2.5 text-sm font-medium text-center transition-all"
                 style={{ backgroundColor: announcement.bgColor, color: announcement.textColor }}
               >
-                {announcement.message || "Your announcement message will appear here"}
+                {announcement.message || t("content.announcementPreviewEmpty")}
               </div>
 
               {/* Message */}
               <div className="space-y-1.5">
-                <Label>Message</Label>
+                <Label>{t("content.announcementMessageLabel")}</Label>
                 <Input
-                  placeholder="e.g. Free shipping on orders over ₫500,000"
+                  placeholder={t("content.announcementMessagePlaceholder")}
                   value={announcement.message}
                   onChange={e => setAnnouncement(prev => ({ ...prev, message: e.target.value }))}
                 />
@@ -527,9 +531,9 @@ export default function AdminContent() {
 
               {/* Background color */}
               <div className="space-y-2">
-                <Label>Background Color</Label>
+                <Label>{t("content.announcementBgColorLabel")}</Label>
                 <div className="flex gap-2">
-                  {BG_PRESETS.map(preset => (
+                  {BG_PRESET_VALUES.map(preset => (
                     <button
                       key={preset.value}
                       type="button"
@@ -541,7 +545,7 @@ export default function AdminContent() {
                           : "border-transparent hover:scale-105"
                       )}
                       style={{ backgroundColor: preset.value }}
-                      title={preset.label}
+                      title={t(`content.${preset.key}`)}
                     />
                   ))}
                 </div>
@@ -549,7 +553,7 @@ export default function AdminContent() {
 
               {/* Text color */}
               <div className="space-y-2">
-                <Label>Text Color</Label>
+                <Label>{t("content.announcementTextColorLabel")}</Label>
                 <div className="flex gap-2">
                   {(["white", "black"] as const).map(c => (
                     <button
@@ -567,7 +571,7 @@ export default function AdminContent() {
                         className="w-4 h-4 rounded-full border border-border"
                         style={{ backgroundColor: c }}
                       />
-                      {c.charAt(0).toUpperCase() + c.slice(1)}
+                      {c === "white" ? t("content.colorWhite") : t("content.colorBlack")}
                     </button>
                   ))}
                 </div>
@@ -581,7 +585,7 @@ export default function AdminContent() {
                   onCheckedChange={v => setAnnouncement(prev => ({ ...prev, isActive: v }))}
                 />
                 <Label htmlFor="ann-active" className="cursor-pointer">
-                  Display announcement bar on storefront
+                  {t("content.announcementActiveLabel")}
                 </Label>
               </div>
 
@@ -591,7 +595,7 @@ export default function AdminContent() {
                 disabled={announcementSaving}
                 className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
               >
-                {announcementSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Changes"}
+                {announcementSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> {t("content.saving")}</> : t("content.announcementSaveButton")}
               </Button>
             </CardContent>
           </Card>
@@ -602,67 +606,67 @@ export default function AdminContent() {
       <Dialog open={bannerDialog} onOpenChange={open => { if (!bannerSaving) setBannerDialog(open); }}>
         <DialogContent className="max-w-[580px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingBanner ? "Edit Banner" : "Add Banner"}</DialogTitle>
+            <DialogTitle>{editingBanner ? t("content.bannerDialogEditTitle") : t("content.bannerDialogAddTitle")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             {/* Title */}
             <div className="space-y-1.5">
-              <Label>Banner Title <span className="text-destructive">*</span></Label>
-              <Input value={fTitle} onChange={e => setFTitle(e.target.value)} placeholder="e.g. Summer Collection 2025" />
+              <Label>{t("content.bannerTitleLabel")} <span className="text-destructive">*</span></Label>
+              <Input value={fTitle} onChange={e => setFTitle(e.target.value)} placeholder={t("content.bannerTitlePlaceholder")} />
             </div>
 
             {/* Subtitle */}
             <div className="space-y-1.5">
-              <Label>Subtitle <span className="text-muted-foreground text-xs">(optional)</span></Label>
-              <Input value={fSubtitle} onChange={e => setFSubtitle(e.target.value)} placeholder="e.g. Radiant pieces for the season" />
+              <Label>{t("content.bannerSubtitleLabel")} <span className="text-muted-foreground text-xs">{t("content.optional")}</span></Label>
+              <Input value={fSubtitle} onChange={e => setFSubtitle(e.target.value)} placeholder={t("content.bannerSubtitlePlaceholder")} />
             </div>
 
             {/* Image */}
             <div className="space-y-1.5">
-              <Label>Image <span className="text-xs text-muted-foreground">— 16:5 ratio recommended</span></Label>
-              <ImageDropZone value={fImageUrl} onChange={setFImageUrl} hint="Click to add image or paste URL below" previewHeight="h-32" />
+              <Label>{t("content.bannerImageLabel")} <span className="text-xs text-muted-foreground">{t("content.bannerImageRatio")}</span></Label>
+              <ImageDropZone value={fImageUrl} onChange={setFImageUrl} hint={t("content.bannerImageHint")} previewHeight="h-32" />
             </div>
 
             {/* Link URL */}
             <div className="space-y-1.5">
-              <Label>Link URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
-              <Input value={fLink} onChange={e => setFLink(e.target.value)} placeholder="/category/rings" />
+              <Label>{t("content.bannerLinkLabel")} <span className="text-muted-foreground text-xs">{t("content.optional")}</span></Label>
+              <Input value={fLink} onChange={e => setFLink(e.target.value)} placeholder="/danh-muc/nhan" />
             </div>
 
             {/* Display order + Active */}
             <div className="grid grid-cols-2 gap-3 items-end">
               <div className="space-y-1.5">
-                <Label>Display Order</Label>
+                <Label>{t("content.bannerDisplayOrderLabel")}</Label>
                 <Input type="number" min={1} value={fOrder} onChange={e => setFOrder(Number(e.target.value))} />
               </div>
               <div className="flex items-center gap-2 pb-0.5">
                 <Switch id="f-active" checked={fIsActive} onCheckedChange={setFIsActive} />
-                <Label htmlFor="f-active" className="cursor-pointer">Active</Label>
+                <Label htmlFor="f-active" className="cursor-pointer">{t("content.bannerActiveLabel")}</Label>
               </div>
             </div>
 
             {/* Date range */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Start Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                <DatePickerButton value={fStartDate} onChange={setFStartDate} placeholder="Pick a start date" />
+                <Label>{t("content.bannerStartDateLabel")} <span className="text-muted-foreground text-xs">{t("content.optional")}</span></Label>
+                <DatePickerButton value={fStartDate} onChange={setFStartDate} placeholder={t("content.bannerDatePlaceholderStart")} />
               </div>
               <div className="space-y-1.5">
-                <Label>End Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                <DatePickerButton value={fEndDate} onChange={setFEndDate} placeholder="Pick an end date" />
+                <Label>{t("content.bannerEndDateLabel")} <span className="text-muted-foreground text-xs">{t("content.optional")}</span></Label>
+                <DatePickerButton value={fEndDate} onChange={setFEndDate} placeholder={t("content.bannerDatePlaceholderEnd")} />
               </div>
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setBannerDialog(false)} disabled={bannerSaving}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setBannerDialog(false)} disabled={bannerSaving}>{t("content.bannerCancelButton")}</Button>
             <Button
               onClick={saveBanner}
               disabled={bannerSaving}
               className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
             >
-              {bannerSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Banner"}
+              {bannerSaving ? <><Loader2 size={14} className="animate-spin mr-1" /> {t("content.saving")}</> : t("content.bannerSaveButton")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -672,19 +676,19 @@ export default function AdminContent() {
       <AlertDialog open={!!deleteBannerTarget} onOpenChange={open => !open && setDeleteBannerTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Banner?</AlertDialogTitle>
+            <AlertDialogTitle>{t("content.deleteBannerTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This banner will be permanently removed from the homepage.
+              {t("content.deleteBannerDesc")}
               <span className="block mt-1 font-medium text-foreground">"{deleteBannerTarget?.title}"</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("content.deleteBannerCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={deleteBanner}
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
-              Delete
+              {t("content.deleteBannerConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -720,6 +724,7 @@ interface FeaturedSectionCardProps {
 function FeaturedSectionCard({
   section, allProducts, productsLoading, search, onSearchChange, onAdd, onRemove, onSave, saving
 }: FeaturedSectionCardProps) {
+  const { t } = useTranslation("admin");
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const filteredProducts = useMemo(() => {
@@ -740,14 +745,14 @@ function FeaturedSectionCard({
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base">{section.label} Section</CardTitle>
+          <CardTitle className="text-base">{section.label}</CardTitle>
           <Badge
             variant="secondary"
             className={cn(
               section.productIds.length >= section.maxCount && "bg-destructive/10 text-destructive"
             )}
           >
-            {section.productIds.length} / {section.maxCount} products selected
+            {t("content.featuredSelected", { count: section.productIds.length, max: section.maxCount })}
           </Badge>
         </div>
       </CardHeader>
@@ -757,7 +762,7 @@ function FeaturedSectionCard({
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder={productsLoading ? "Loading products…" : "Search product by name or SKU…"}
+            placeholder={productsLoading ? t("content.featuredSearchLoading") : t("content.featuredSearchPlaceholder")}
             value={search}
             onChange={e => { onSearchChange(e.target.value); setDropdownOpen(!!e.target.value); }}
             onFocus={() => search && setDropdownOpen(true)}
@@ -773,14 +778,14 @@ function FeaturedSectionCard({
                     <p className="text-sm font-medium truncate">{p.name}</p>
                     <p className="text-xs text-muted-foreground">{p.sku}</p>
                   </div>
-                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0">Add</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0">{t("content.featuredAddButton")}</Button>
                 </div>
               ))}
             </div>
           )}
           {dropdownOpen && search && filteredProducts.length === 0 && (
             <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-md shadow-lg px-3 py-4 text-center text-sm text-muted-foreground">
-              No products found
+              {t("content.featuredNotFound")}
             </div>
           )}
         </div>
@@ -816,7 +821,7 @@ function FeaturedSectionCard({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground py-4 text-center">No products selected yet. Search above to add some.</p>
+          <p className="text-sm text-muted-foreground py-4 text-center">{t("content.featuredEmpty")}</p>
         )}
 
         {/* Save */}
@@ -826,7 +831,7 @@ function FeaturedSectionCard({
             disabled={saving}
             className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90 text-[hsl(var(--brand-foreground))]"
           >
-            {saving ? <><Loader2 size={14} className="animate-spin mr-1" /> Saving…</> : "Save Section"}
+            {saving ? <><Loader2 size={14} className="animate-spin mr-1" /> {t("content.saving")}</> : t("content.featuredSaveButton")}
           </Button>
         </div>
       </CardContent>

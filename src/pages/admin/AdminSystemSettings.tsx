@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Settings2, CreditCard, Truck, Mail, Search, FileText,
   Loader2,
@@ -21,17 +22,6 @@ import { useSettings, useUpsertSetting } from "@/hooks/useAdminQueries";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type SettingTab = "general" | "payment" | "shipping" | "email" | "seo" | "policy";
-
-// ─── Nav items ────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "general",  label: "General",  icon: Settings2  },
-  { id: "payment",  label: "Payment",  icon: CreditCard },
-  { id: "shipping", label: "Shipping", icon: Truck      },
-  { id: "email",    label: "Email",    icon: Mail       },
-  { id: "seo",      label: "SEO",      icon: Search     },
-  { id: "policy",   label: "Policy",   icon: FileText   },
-];
 
 // ─── Setting keys ─────────────────────────────────────────────────────────────
 
@@ -98,11 +88,12 @@ function UploadZone({
 // ─── Save button ──────────────────────────────────────────────────────────────
 
 function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void }) {
+  const { t } = useTranslation("adminSettings");
   return (
     <Button disabled={saving} onClick={onClick}
       className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90">
       {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-      Save Changes
+      {t("general.saveButton")}
     </Button>
   );
 }
@@ -110,6 +101,17 @@ function SaveButton({ saving, onClick }: { saving: boolean; onClick: () => void 
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function AdminSystemSettings() {
+  const { t } = useTranslation("adminSettings");
+
+  const NAV_ITEMS: { id: SettingTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "general",  label: t("tabs.general"),  icon: Settings2  },
+    { id: "payment",  label: t("tabs.payment"),  icon: CreditCard },
+    { id: "shipping", label: t("tabs.shipping"), icon: Truck      },
+    { id: "email",    label: t("tabs.email"),    icon: Mail       },
+    { id: "seo",      label: t("tabs.seo"),      icon: Search     },
+    { id: "policy",   label: t("tabs.policy"),   icon: FileText   },
+  ];
+
   const [activeTab, setActiveTab] = useState<SettingTab>("general");
 
   // ── API hooks ─────────────────────────────────────────────────────────────
@@ -149,14 +151,14 @@ export default function AdminSystemSettings() {
   useEffect(() => {
     if (!settings || hydrated) return;
     setStoreName(getSetting(SETTING_KEYS.storeName, "Linea Jewelry"));
-    setStoreDesc(getSetting(SETTING_KEYS.storeDesc, "Premium women's jewelry crafted with timeless elegance."));
+    setStoreDesc(getSetting(SETTING_KEYS.storeDesc, "Trang sức nữ cao cấp được chế tác với sự thanh lịch vượt thời gian."));
     setStoreEmail(getSetting(SETTING_KEYS.storeEmail, "hello@linea.vn"));
     setSupportPhone(getSetting(SETTING_KEYS.supportPhone, "+84 28 3823 xxxx"));
     setStoreAddress(getSetting(SETTING_KEYS.storeAddress, "123 Đồng Khởi, Quận 1, TP. Hồ Chí Minh"));
     setCurrency(getSetting(SETTING_KEYS.currency, "VND"));
     setTimezone(getSetting(SETTING_KEYS.timezone, "Asia/Ho_Chi_Minh"));
-    setMetaTitle(getSetting(SETTING_KEYS.metaTitle, "Linea Jewelry — Timeless Women's Jewelry"));
-    setMetaDesc(getSetting(SETTING_KEYS.metaDesc, "Discover premium rings, necklaces, earrings and bracelets."));
+    setMetaTitle(getSetting(SETTING_KEYS.metaTitle, "Linea Jewelry — Trang sức nữ vượt thời gian"));
+    setMetaDesc(getSetting(SETTING_KEYS.metaDesc, "Khám phá nhẫn, dây chuyền, bông tai và vòng tay cao cấp."));
     setGaId(getSetting(SETTING_KEYS.gaId, ""));
     setGscCode(getSetting(SETTING_KEYS.gscCode, ""));
     setPrivacyText(getSetting(SETTING_KEYS.privacyText, ""));
@@ -241,8 +243,8 @@ export default function AdminSystemSettings() {
           {activeTab === "general" && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-base font-semibold">General Settings</h2>
-                <p className="text-sm text-muted-foreground">Basic information about your store.</p>
+                <h2 className="text-base font-semibold">{t("general.heading")}</h2>
+                <p className="text-sm text-muted-foreground">{t("general.description")}</p>
               </div>
               <Separator />
 
@@ -254,65 +256,65 @@ export default function AdminSystemSettings() {
                 </div>
               ) : (
                 <>
-                  <Section title="Store Identity">
+                  <Section title={t("general.storeInfoTitle")}>
                     <div className="space-y-3">
                       <div className="space-y-1.5">
-                        <Label>Store Name</Label>
+                        <Label>{t("general.storeNameLabel")}</Label>
                         <Input value={storeName} onChange={e => setStoreName(e.target.value)} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Store Description</Label>
+                        <Label>{t("general.storeDescLabel")}</Label>
                         <Textarea rows={3} value={storeDesc} onChange={e => setStoreDesc(e.target.value)} />
                       </div>
                     </div>
                   </Section>
 
-                  <Section title="Branding">
+                  <Section title={t("general.brandingTitle")}>
                     <div className="flex flex-wrap gap-6">
                       <div className="space-y-1.5">
-                        <Label>Store Logo</Label>
-                        <p className="text-xs text-muted-foreground">Recommended: 120×40 px</p>
-                        <UploadZone preview={logoPreview} hint="Click to upload logo" onFile={setLogoPreview} width={160} height={56} />
+                        <Label>{t("general.logoLabel")}</Label>
+                        <p className="text-xs text-muted-foreground">{t("general.logoHint")}</p>
+                        <UploadZone preview={logoPreview} hint={t("general.logoUpload")} onFile={setLogoPreview} width={160} height={56} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Favicon</Label>
-                        <p className="text-xs text-muted-foreground">32×32 px .ico or .png</p>
-                        <UploadZone preview={faviconPrev} hint="Click to upload favicon" onFile={setFaviconPrev} width={64} height={64} />
+                        <Label>{t("general.faviconLabel")}</Label>
+                        <p className="text-xs text-muted-foreground">{t("general.faviconHint")}</p>
+                        <UploadZone preview={faviconPrev} hint={t("general.faviconUpload")} onFile={setFaviconPrev} width={64} height={64} />
                       </div>
                     </div>
                   </Section>
 
-                  <Section title="Contact">
+                  <Section title={t("general.contactTitle")}>
                     <div className="grid grid-cols-2 gap-3 mb-3">
                       <div className="space-y-1.5">
-                        <Label>Store Email</Label>
+                        <Label>{t("general.storeEmailLabel")}</Label>
                         <Input type="email" value={storeEmail} onChange={e => setStoreEmail(e.target.value)} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Support Phone</Label>
+                        <Label>{t("general.supportPhoneLabel")}</Label>
                         <Input value={supportPhone} onChange={e => setSupportPhone(e.target.value)} />
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Store Address</Label>
+                      <Label>{t("general.storeAddressLabel")}</Label>
                       <Textarea rows={2} value={storeAddress} onChange={e => setStoreAddress(e.target.value)} />
                     </div>
                   </Section>
 
-                  <Section title="Locale">
+                  <Section title={t("general.localeTitle")}>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label>Currency</Label>
+                        <Label>{t("general.currencyLabel")}</Label>
                         <Select value={currency} onValueChange={setCurrency}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="VND">VND — Vietnamese Dong</SelectItem>
-                            <SelectItem value="USD">USD — US Dollar</SelectItem>
+                            <SelectItem value="VND">{t("general.currencyVnd")}</SelectItem>
+                            <SelectItem value="USD">{t("general.currencyUsd")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Timezone</Label>
+                        <Label>{t("general.timezoneLabel")}</Label>
                         <Select value={timezone} onValueChange={setTimezone}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -352,8 +354,8 @@ export default function AdminSystemSettings() {
           {activeTab === "seo" && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-base font-semibold">SEO Settings</h2>
-                <p className="text-sm text-muted-foreground">Optimize your store for search engines.</p>
+                <h2 className="text-base font-semibold">{t("seo.heading")}</h2>
+                <p className="text-sm text-muted-foreground">{t("seo.description")}</p>
               </div>
               <Separator />
 
@@ -365,34 +367,34 @@ export default function AdminSystemSettings() {
                 </div>
               ) : (
                 <>
-                  <Section title="Default Meta Tags">
+                  <Section title={t("seo.metaTitle")}>
                     <div className="space-y-3">
                       <div className="space-y-1.5">
-                        <Label>Meta Title</Label>
+                        <Label>{t("seo.metaTitleLabel")}</Label>
                         <Input value={metaTitle} onChange={e => setMetaTitle(e.target.value)} />
-                        <p className="text-xs text-muted-foreground">{metaTitle.length}/60 characters</p>
+                        <p className="text-xs text-muted-foreground">{metaTitle.length}/60 {t("seo.chars")}</p>
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Meta Description</Label>
+                        <Label>{t("seo.metaDescLabel")}</Label>
                         <Textarea rows={3} value={metaDesc} onChange={e => setMetaDesc(e.target.value)} />
-                        <p className="text-xs text-muted-foreground">{metaDesc.length}/160 characters</p>
+                        <p className="text-xs text-muted-foreground">{metaDesc.length}/160 {t("seo.chars")}</p>
                       </div>
                     </div>
                   </Section>
 
-                  <Section title="Open Graph Image" desc="Used when sharing on social media. Recommended: 1200×630 px">
-                    <UploadZone preview={ogPreview} hint="Click to upload OG image (1200×630)" onFile={setOgPreview} width={300} height={157} />
+                  <Section title={t("seo.ogTitle")} desc={t("seo.ogDescription")}>
+                    <UploadZone preview={ogPreview} hint={t("seo.ogUpload")} onFile={setOgPreview} width={300} height={157} />
                   </Section>
 
-                  <Section title="Analytics & Verification">
+                  <Section title={t("seo.analyticsTitle")}>
                     <div className="space-y-3">
                       <div className="space-y-1.5">
-                        <Label>Google Analytics ID</Label>
-                        <Input value={gaId} onChange={e => setGaId(e.target.value)} placeholder="G-XXXXXXXXXX" />
+                        <Label>{t("seo.gaIdLabel")}</Label>
+                        <Input value={gaId} onChange={e => setGaId(e.target.value)} placeholder={t("seo.gaIdPlaceholder")} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Google Search Console Verification</Label>
-                        <Input value={gscCode} onChange={e => setGscCode(e.target.value)} placeholder="Verification meta tag content" />
+                        <Label>{t("seo.gscLabel")}</Label>
+                        <Input value={gscCode} onChange={e => setGscCode(e.target.value)} placeholder={t("seo.gscPlaceholder")} />
                       </div>
                     </div>
                   </Section>
@@ -407,8 +409,8 @@ export default function AdminSystemSettings() {
           {activeTab === "policy" && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-base font-semibold">Policy Content</h2>
-                <p className="text-sm text-muted-foreground">Edit your store's legal documents. Markdown is supported.</p>
+                <h2 className="text-base font-semibold">{t("policy.heading")}</h2>
+                <p className="text-sm text-muted-foreground">{t("policy.description")}</p>
               </div>
               <Separator />
 
@@ -420,13 +422,13 @@ export default function AdminSystemSettings() {
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <Label>Privacy Policy</Label>
+                    <Label>{t("policy.privacyPolicyLabel")}</Label>
                     <Textarea rows={12} value={privacyText} onChange={e => setPrivacyText(e.target.value)} className="font-mono text-xs" />
-                    <p className="text-xs text-muted-foreground">Markdown supported: ## Heading, **bold**, *italic*, - list</p>
+                    <p className="text-xs text-muted-foreground">{t("policy.markdownHint")}</p>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label>Terms of Service</Label>
+                    <Label>{t("policy.termsOfServiceLabel")}</Label>
                     <Textarea rows={12} value={termsText} onChange={e => setTermsText(e.target.value)} className="font-mono text-xs" />
                   </div>
 
