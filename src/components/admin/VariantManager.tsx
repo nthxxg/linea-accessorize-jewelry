@@ -70,34 +70,84 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
   const { data: rawApiMaterials = [] } = useMaterials(productId || undefined, true);
   const { data: rawApiSizes = [] } = useSizes(productId || undefined, true);
 
+  // Derive materials from existing variants when no Material DB records exist
+  const variantDerivedMaterials = (() => {
+    if (rawApiMaterials.length > 0) return [];
+    const matSet = new Set<string>();
+    for (const v of (variants ?? [])) {
+      for (const attr of v.attributes) {
+        if (attr.name === "Material") matSet.add(attr.value);
+      }
+    }
+    return Array.from(matSet);
+  })();
+
   const apiMaterials = rawApiMaterials.length > 0
     ? rawApiMaterials
-    : MATERIAL_OPTIONS.map((m) => ({
-        id: m.value,
-        productId: productId || "",
-        value: m.value,
-        label: m.label,
-        colorHex: m.color,
-        displayOrder: 0,
-        isActive: true,
-        createdAt: "",
-        updatedAt: "",
-      }));
+    : variantDerivedMaterials.length > 0
+      ? variantDerivedMaterials.map((value, i) => ({
+          id: value,
+          productId: productId || "",
+          value,
+          label: MATERIAL_OPTIONS.find((m) => m.value === value)?.label ?? value,
+          colorHex: MATERIAL_OPTIONS.find((m) => m.value === value)?.color ?? null,
+          displayOrder: i,
+          isActive: true,
+          createdAt: "",
+          updatedAt: "",
+        }))
+      : MATERIAL_OPTIONS.map((m) => ({
+          id: m.value,
+          productId: productId || "",
+          value: m.value,
+          label: m.label,
+          colorHex: m.color,
+          displayOrder: 0,
+          isActive: true,
+          createdAt: "",
+          updatedAt: "",
+        }));
 
   const fallbackSizeValues = getSizesForCategorySlug(categorySlug);
-  const fallbackUnit = getSizeCategoryKey(categorySlug) === "ring" ? "mm" : "cm";
+  const sizeCategory = getSizeCategoryKey(categorySlug);
+  const categoryHasSizes = sizeCategory !== null;
+  const fallbackUnit = sizeCategory === "ring" ? "mm" : "cm";
+
+  // Derive sizes from existing variants when no Size DB records exist
+  const variantDerivedSizes = (() => {
+    if (rawApiSizes.length > 0) return [];
+    const sizeSet = new Set<string>();
+    for (const v of (variants ?? [])) {
+      for (const attr of v.attributes) {
+        if (attr.name === "Size") sizeSet.add(attr.value);
+      }
+    }
+    return Array.from(sizeSet);
+  })();
+
   const apiSizes = rawApiSizes.length > 0
     ? rawApiSizes
-    : fallbackSizeValues.map((v, i) => ({
-        id: v,
-        productId: productId || "",
-        value: v,
-        unit: fallbackUnit,
-        displayOrder: i,
-        isActive: true,
-        createdAt: "",
-        updatedAt: "",
-      }));
+    : variantDerivedSizes.length > 0
+      ? variantDerivedSizes.map((v, i) => ({
+          id: v,
+          productId: productId || "",
+          value: v,
+          unit: fallbackUnit,
+          displayOrder: i,
+          isActive: true,
+          createdAt: "",
+          updatedAt: "",
+        }))
+      : fallbackSizeValues.map((v, i) => ({
+          id: v,
+          productId: productId || "",
+          value: v,
+          unit: fallbackUnit,
+          displayOrder: i,
+          isActive: true,
+          createdAt: "",
+          updatedAt: "",
+        }));
 
   // State for generate form
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
@@ -346,8 +396,15 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
           )}
         </div>
 
-        {/* Size selection (based on category) */}
-        {sizes.length > 0 ? (
+        {/* Size selection (based on category — hidden for earrings) */}
+        {!categoryHasSizes ? (
+          <div className="space-y-2">
+            <Label className="text-sm font-light">Kích cỡ</Label>
+            <p className="text-xs text-muted-foreground italic">
+              Không áp dụng cho danh mục này
+            </p>
+          </div>
+        ) : sizes.length > 0 ? (
           <div className="space-y-2">
             <Label className="text-sm font-light">
               {t("variantManager.sizesLabel", { unit: sizeUnit ?? "" })}
@@ -422,7 +479,7 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
               </Button>
             </div>
           </div>
-        ) : categoryId ? (
+        ) : categorySlug ? (
           <div className="space-y-2">
             <Label className="text-sm font-light">
               {t("variantManager.sizesLabel", { unit: "" })}
@@ -431,6 +488,7 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
               {t("variantManager.noSizesForCategory")}
             </p>
             <button
+              type="button"
               onClick={() => { setEditSize(null); setSizeDialogOpen(true); }}
               className="min-w-[2.5rem] px-2 py-1 border border-dashed border-muted-foreground/40 text-xs font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
             >

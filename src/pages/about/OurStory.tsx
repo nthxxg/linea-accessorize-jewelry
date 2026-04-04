@@ -4,6 +4,7 @@ import PageHeader from "../../components/about/PageHeader";
 import ContentSection from "../../components/about/ContentSection";
 import ImageTextBlock from "../../components/about/ImageTextBlock";
 import AboutSidebar from "../../components/about/AboutSidebar";
+import jewelryWorkshop from "@/assets/jewelry-workshop.jpg";
 
 const OurStory = () => {
   return (
@@ -23,8 +24,8 @@ const OurStory = () => {
 
           <ContentSection>
             <ImageTextBlock
-              image="/founders.png"
-              imageAlt="Những người sáng lập"
+              image={jewelryWorkshop}
+              imageAlt="Linea workshop with artisans crafting jewelry"
               title="Khởi nguồn từ đam mê"
               content="LINEA Jewelry ra đời từ tầm nhìn chung về việc tạo ra những tác phẩm vượt thời gian, không chạy theo xu hướng nhất thời. Những người sáng lập, được kết nối bởi niềm đam mê với nghệ thuật thủ công tinh xảo và các phương pháp bền vững, đã xây dựng thương hiệu với cam kết tạo ra những món trang sức kể một câu chuyện - câu chuyện của bạn."
               imagePosition="left"

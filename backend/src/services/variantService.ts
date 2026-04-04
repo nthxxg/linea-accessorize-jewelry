@@ -2,6 +2,14 @@ import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { Prisma } from '@prisma/client';
 
+// Material label/color lookup for auto-creating Material records during variant generation
+const MATERIAL_DEFAULTS: Record<string, { label: string; colorHex: string }> = {
+  'Yellow Gold': { label: 'Vàng', colorHex: '#D4AF37' },
+  'White Gold': { label: 'Vàng trắng', colorHex: '#C0C0C0' },
+  'Rose Gold': { label: 'Vàng hồng', colorHex: '#B76E79' },
+  'Silver': { label: 'Bạc', colorHex: '#C0C0C0' },
+};
+
 interface VariantInput {
   sku: string;
   barcode?: string | null;
@@ -278,7 +286,43 @@ export const generateVariants = async (
       await tx.productVariantAttribute.createMany({ data: attributeData });
     }
 
-    // 4. Update product flags + stock rollup
+    // 4. Ensure Material/Size records exist for axes used in variant generation
+    const materialValues = axes['Material'] ?? [];
+    if (materialValues.length > 0) {
+      await tx.material.createMany({
+        data: materialValues.map((value, i) => ({
+          productId,
+          value,
+          label: MATERIAL_DEFAULTS[value]?.label ?? value,
+          colorHex: MATERIAL_DEFAULTS[value]?.colorHex ?? null,
+          displayOrder: i,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    const sizeValues = axes['Size'] ?? [];
+    if (sizeValues.length > 0) {
+      // Determine unit from the product's category
+      const productWithCategory = await tx.product.findUnique({
+        where: { id: productId },
+        select: { category: { select: { slug: true } } },
+      });
+      const catSlug = productWithCategory?.category?.slug ?? '';
+      const unit = /nhan|ring/i.test(catSlug) ? 'mm' : 'cm';
+
+      await tx.size.createMany({
+        data: sizeValues.map((value, i) => ({
+          productId,
+          value,
+          unit,
+          displayOrder: i,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    // 5. Update product flags + stock rollup
     await tx.product.update({
       where: { id: productId },
       data: { hasVariants: true },

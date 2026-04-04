@@ -17,7 +17,7 @@ import VariantManager from "@/components/admin/VariantManager";
 import { MaterialDialog, type MaterialFormData } from "@/components/admin/MaterialDialog";
 import { cn } from "@/lib/utils";
 import { slugify } from "@/lib/slugify";
-import { MATERIAL_OPTIONS } from "@/constants/materials";
+import { MATERIAL_OPTIONS, getMaterialLabel, getMaterialColor } from "@/constants/materials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -125,20 +125,46 @@ export default function AdminProductForm() {
   // For existing products: load from API. For new products: use local state.
   const { data: apiMaterials = [] } = useMaterials(isEdit ? id : undefined, true);
   const [localMaterials, setLocalMaterials] = useState<Material[]>([]);
+  // Derive materials from variant attributes when no Material DB records exist
+  const variantDerivedMaterials: Material[] = (() => {
+    if (!isEdit || apiMaterials.length > 0) return [];
+    const variants = product?.variants ?? [];
+    if (!product?.hasVariants || variants.length === 0) return [];
+    const matSet = new Set<string>();
+    for (const v of variants) {
+      for (const attr of v.attributes) {
+        if (attr.name === "Material") matSet.add(attr.value);
+      }
+    }
+    return Array.from(matSet).map((value, i) => ({
+      id: value,
+      productId: id || "",
+      value,
+      label: getMaterialLabel(value),
+      colorHex: getMaterialColor(value) ?? null,
+      displayOrder: i,
+      isActive: true,
+      createdAt: "",
+      updatedAt: "",
+    }));
+  })();
+
   const materialOptions: Material[] = isEdit
     ? (apiMaterials.length > 0
         ? apiMaterials
-        : MATERIAL_OPTIONS.map((m) => ({
-            id: m.value,
-            productId: id || "",
-            value: m.value,
-            label: m.label,
-            colorHex: m.color,
-            displayOrder: 0,
-            isActive: true,
-            createdAt: "",
-            updatedAt: "",
-          })))
+        : variantDerivedMaterials.length > 0
+          ? variantDerivedMaterials
+          : MATERIAL_OPTIONS.map((m) => ({
+              id: m.value,
+              productId: id || "",
+              value: m.value,
+              label: m.label,
+              colorHex: m.color,
+              displayOrder: 0,
+              isActive: true,
+              createdAt: "",
+              updatedAt: "",
+            })))
     : localMaterials;
   const createMaterialMut = useCreateMaterial();
   const updateMaterialMut = useUpdateMaterial();
@@ -172,7 +198,19 @@ export default function AdminProductForm() {
     setMinStockLevel(String(product.minStockLevel));
     setSku(product.sku ?? "");
     setBarcode(product.barcode ?? "");
-    setMaterials((product.materials ?? []).map((m) => m.value));
+    // Derive materials: from Material DB records first, then from variant attributes
+    const matValues = (product.materials ?? []).map((m) => m.value);
+    if (matValues.length === 0 && product.hasVariants && (product.variants?.length ?? 0) > 0) {
+      const matSet = new Set<string>();
+      for (const v of product.variants!) {
+        for (const attr of v.attributes) {
+          if (attr.name === "Material") matSet.add(attr.value);
+        }
+      }
+      setMaterials(Array.from(matSet));
+    } else {
+      setMaterials(matValues);
+    }
     setWeight(product.weight ? String(product.weight) : "");
     setIsFeatured(product.isFeatured ?? false);
     setHasVariants(product.hasVariants ?? false);

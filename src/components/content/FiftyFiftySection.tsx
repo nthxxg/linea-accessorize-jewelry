@@ -26,7 +26,7 @@ const FiftyFiftySection = () => {
           </Link>
           <div>
             <h3 className="text-lg md:text-xl font-normal text-foreground mb-1">
-              Hình Dáng Hữu Cơ
+              Bô Sưu Tập Bông Tai
             </h3>
             <p className="text-sm font-light text-muted-foreground mb-2">
               Những tác phẩm lấy cảm hứng từ thiên nhiên với chi tiết điêu khắc mềm mại
@@ -46,7 +46,7 @@ const FiftyFiftySection = () => {
             <div className="w-full aspect-[4/5] md:aspect-square mb-3 overflow-hidden relative">
               <img
                 src={linkBracelet}
-                alt="Vòng tay dây xích"
+                alt="Vòng tay"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
               />
@@ -54,10 +54,10 @@ const FiftyFiftySection = () => {
           </Link>
           <div>
             <h3 className="text-lg md:text-xl font-normal text-foreground mb-1">
-              Bộ Sưu Tập Dây Xích
+              Bộ Sưu Tập Vòng Tay
             </h3>
             <p className="text-sm font-light text-muted-foreground mb-2">
-              Những mắt xích tinh tế từ kim loại quý
+              Những thiết kế kết hợp hài hòa giữa hình học và sự tinh tế
             </p>
             <Link
               to="/danh-muc/vong-tay"

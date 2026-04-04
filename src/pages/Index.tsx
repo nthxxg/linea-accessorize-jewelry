@@ -2,9 +2,11 @@ import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
 import LargeHero from "../components/content/LargeHero";
 import FiftyFiftySection from "../components/content/FiftyFiftySection";
-import OneThirdTwoThirdsSection from "../components/content/OneThirdTwoThirdsSection";
+import CollectionShowcase from "../components/content/CollectionShowcase";
 import ProductCarousel from "../components/content/ProductCarousel";
+import TrustSignals from "../components/content/TrustSignals";
 import EditorialSection from "../components/content/EditorialSection";
+import NewsletterSection from "../components/content/NewsletterSection";
 import { useFeaturedProducts } from "@/hooks/useProductQueries";
 
 const Index = () => {
@@ -22,8 +24,10 @@ const Index = () => {
           isLoading={isLoading}
           title="Sản Phẩm Nổi Bật"
         />
-        <OneThirdTwoThirdsSection />
+        <CollectionShowcase />
+        <TrustSignals />
         <EditorialSection />
+        <NewsletterSection />
       </main>
 
       <Footer />

@@ -381,14 +381,9 @@ export default function AdminSuppliers() {
         {viewingSupplier && (
           <DialogContent className="max-w-[600px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 pr-8">
                 <div className="flex-1">
                   <DialogTitle className="text-xl">{viewingSupplier.name}</DialogTitle>
-                  {viewingSupplier.address && (
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      {viewingSupplier.address}
-                    </p>
-                  )}
                 </div>
                 <Badge className={cn("shrink-0", viewingSupplier.isActive ? "bg-green-100 text-green-700 border-green-200" : "bg-muted text-muted-foreground")}>
                   {viewingSupplier.isActive ? t("suppliers.dialog.statusActive") : t("suppliers.dialog.statusInactive")}
