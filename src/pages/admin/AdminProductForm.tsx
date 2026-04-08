@@ -291,7 +291,7 @@ export default function AdminProductForm() {
           });
           toast.success(t("products.materialToast.updated"));
         } else {
-          await createMaterialMut.mutateAsync({ ...data, productId: id, colorHex: data.colorHex || null });
+          await createMaterialMut.mutateAsync({ productId: id, value: data.value!, label: data.label!, colorHex: data.colorHex || null, displayOrder: data.displayOrder });
           toast.success(t("products.materialToast.created"), {
             description: `${data.label}`,
           });

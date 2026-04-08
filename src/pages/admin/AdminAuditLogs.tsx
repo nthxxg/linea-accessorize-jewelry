@@ -46,7 +46,7 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-function relativeTime(iso: string, t: (key: string, opts?: object) => string): string {
+function relativeTime(iso: string, t: (key: string, opts?: any) => string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffH  = diffMs / 3_600_000;
   if (diffH < 1)   return t("auditLogs.minutesAgo", { count: Math.floor(diffMs / 60000) });
