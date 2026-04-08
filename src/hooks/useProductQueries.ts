@@ -48,6 +48,14 @@ export function useCategoryTree() {
   });
 }
 
+export function useDistinctMaterials() {
+  return useQuery({
+    queryKey: ['materials', 'distinct'],
+    queryFn: productService.getDistinctMaterials,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useProductVariants(productId: string | undefined) {
   return useQuery({
     queryKey: ['product-variants', productId],

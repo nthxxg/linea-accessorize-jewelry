@@ -10,13 +10,12 @@ import {
 } from "@/components/ui/breadcrumb";
 
 interface CategoryHeaderProps {
-  category: string;
+  categoryName: string;
 }
 
-const CategoryHeader = ({ category }: CategoryHeaderProps) => {
+const CategoryHeader = ({ categoryName }: CategoryHeaderProps) => {
   const { t } = useTranslation('common');
-  const fallback = category.charAt(0).toUpperCase() + category.slice(1);
-  const displayName = t(`categories.${category}`, fallback);
+  const displayName = categoryName;
 
   return (
     <section className="w-full px-6 mb-8">

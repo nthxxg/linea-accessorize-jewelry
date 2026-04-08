@@ -207,6 +207,7 @@ export interface CartItem {
   variantId?: string | null;
   name: string;
   slug: string;
+  sku?: string | null;
   price: number;
   discountPrice?: number | null;
   image: string;
@@ -262,6 +263,7 @@ export interface CreateOrderPayload {
   paymentMethod: PaymentMethod;
   shippingFee?: number;
   voucherCode?: string;
+  notes?: string;
 }
 
 // ─── Review ─────────────────────────────────────────────────

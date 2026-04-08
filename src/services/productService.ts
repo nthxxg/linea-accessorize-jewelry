@@ -97,6 +97,14 @@ export const productService = {
   },
 
   /**
+   * Get distinct material options across all active products (for filter UI)
+   */
+  async getDistinctMaterials(): Promise<{ value: string; label: string; colorHex: string | null }[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<{ value: string; label: string; colorHex: string | null }[]>>('/materials/distinct');
+    return data.data;
+  },
+
+  /**
    * Get active variants for a product
    */
   async getProductVariants(productId: string): Promise<ProductVariant[]> {
