@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Search from "lucide-react/dist/esm/icons/search";
 import X from "lucide-react/dist/esm/icons/x";
-import Clock from "lucide-react/dist/esm/icons/clock";
 import Folder from "lucide-react/dist/esm/icons/folder";
 import {
   Command,
@@ -12,7 +11,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { formatVND } from "@/lib/utils";
-import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { useProducts, useCategories } from "@/hooks/useProductQueries";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -81,8 +79,6 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const { history, addSearch, removeSearch, clearHistory } = useSearchHistory();
-
   // Debounce
   useEffect(() => {
     if (!query) {
@@ -149,20 +145,14 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && query.trim()) {
-      addSearch(query.trim());
-      navigateAndClose(`/search?q=${encodeURIComponent(query.trim())}`);
+      navigateAndClose(`/tim-kiem?q=${encodeURIComponent(query.trim())}`);
     }
     if (e.key === "Escape") {
       onClose();
     }
   };
 
-  const handleHistoryClick = (term: string) => {
-    setQuery(term);
-  };
-
   const handleProductSelect = (product: SearchSuggestion) => {
-    addSearch(product.name);
     navigateAndClose(`/san-pham/${product.slug}`);
   };
 
@@ -181,7 +171,6 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
   const hasDropdownContent =
     isLoading ||
     showEmpty ||
-    (!query && history.length > 0) ||
     (showResults && (filteredProducts.length > 0 || filteredCategories.length > 0));
 
   return (
@@ -225,45 +214,6 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     <p className="text-sm text-foreground">Không tìm thấy kết quả cho &ldquo;{debouncedQuery}&rdquo;</p>
                     <p className="text-xs text-muted-foreground mt-1">Thử từ khóa khác</p>
                   </CommandEmpty>
-                )}
-
-                {/* Recent Searches — only when input is empty */}
-                {!query && history.length > 0 && (
-                  <CommandGroup
-                    heading={
-                      <div className="flex items-center justify-between w-full pr-1">
-                        <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Tìm Kiếm Gần Đây</span>
-                        <button
-                          onClick={clearHistory}
-                          className="text-xs text-brand hover:text-brand/80 transition-colors font-normal"
-                        >
-                          Xóa tất cả
-                        </button>
-                      </div>
-                    }
-                  >
-                    {history.map((term) => (
-                      <CommandItem
-                        key={term}
-                        value={`recent-${term}`}
-                        onSelect={() => handleHistoryClick(term)}
-                        className="flex items-center gap-3 py-2 data-[selected=true]:bg-brand/10 cursor-pointer group"
-                      >
-                        <Clock size={15} className="text-muted-foreground shrink-0" />
-                        <span className="flex-1 text-sm text-foreground">{term}</span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeSearch(term);
-                          }}
-                          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
-                          aria-label={`Xóa "${term}"`}
-                        >
-                          <X size={14} />
-                        </button>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
                 )}
 
                 {/* Products */}
@@ -316,15 +266,16 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
 
               </CommandList>
 
-              {/* Footer */}
+              {/* Footer — tappable search button for mobile + keyboard hint for desktop */}
               {debouncedQuery && (
-                <div className="border-t border-border mt-1 px-3 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  Nhấn{" "}
-                  <kbd className="bg-muted border border-border rounded px-1.5 py-0.5 text-brand font-mono text-[11px]">
-                    Enter
-                  </kbd>{" "}
-                  để tìm kiếm &ldquo;{debouncedQuery}&rdquo;
-                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose(`/tim-kiem?q=${encodeURIComponent(query.trim())}`)}
+                  className="w-full border-t border-border mt-1 px-3 py-3 flex items-center justify-center gap-2 text-sm text-brand hover:bg-brand/5 transition-colors cursor-pointer"
+                >
+                  <Search size={16} className="shrink-0" />
+                  <span>Tìm kiếm &ldquo;{debouncedQuery}&rdquo;</span>
+                </button>
               )}
             </Command>
           </div>

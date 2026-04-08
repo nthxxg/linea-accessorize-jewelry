@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/accordion";
 import { Slider } from "@/components/ui/slider";
 import { cn, formatVND } from "@/lib/utils";
-import { useProducts, useCategories } from "@/hooks/useProductQueries";
+import { useProducts, useCategories, useDistinctMaterials } from "@/hooks/useProductQueries";
 import type { ProductListItem } from "@/types/api.types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -43,8 +43,7 @@ interface SearchFilters {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const MATERIALS  = ["Gold", "Silver", "Rose Gold", "Stainless Steel", "Pearl"];
-const PRICE_MAX  = 5_000_000;
+const PRICE_MAX  = 20_000_000;
 const PAGE_SIZE  = 12;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -88,9 +87,10 @@ interface FilterPanelProps {
   onChange: (f: SearchFilters) => void;
   onClear: () => void;
   categoryNames: string[];
+  materialOptions: { value: string; label: string; colorHex: string | null }[];
 }
 
-function FilterPanel({ filters, onChange, onClear, categoryNames }: FilterPanelProps) {
+function FilterPanel({ filters, onChange, onClear, categoryNames, materialOptions }: FilterPanelProps) {
   function toggleArr<K extends "categories" | "materials">(
     key: K,
     value: string,
@@ -160,20 +160,24 @@ function FilterPanel({ filters, onChange, onClear, categoryNames }: FilterPanelP
             Chất liệu
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
-            {MATERIALS.map((mat) => (
-              <label key={mat} className="flex items-center gap-2.5 cursor-pointer group">
-                <Checkbox
-                  checked={filters.materials.includes(mat)}
-                  onCheckedChange={() => toggleArr("materials", mat)}
-                  style={
-                    filters.materials.includes(mat)
-                      ? { backgroundColor: "hsl(var(--brand))", borderColor: "hsl(var(--brand))" }
-                      : {}
-                  }
-                />
-                <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">
-                  {mat}
+            {materialOptions.map((mat) => (
+              <label key={mat.value} className="flex items-center justify-between cursor-pointer group">
+                <span className="flex items-center gap-2.5">
+                  {mat.colorHex && (
+                    <span
+                      className="inline-block h-4 w-4 rounded-full border border-border/60 shrink-0"
+                      style={{ backgroundColor: mat.colorHex }}
+                    />
+                  )}
+                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">
+                    {mat.label}
+                  </span>
                 </span>
+                <Checkbox
+                  checked={filters.materials.includes(mat.value)}
+                  onCheckedChange={() => toggleArr("materials", mat.value)}
+                  className="h-[18px] w-[18px] rounded border-muted-foreground/40 data-[state=checked]:bg-foreground data-[state=checked]:border-foreground"
+                />
               </label>
             ))}
           </AccordionContent>
@@ -286,8 +290,9 @@ export default function SearchResults() {
   const [inputValue, setInputValue] = useState(query);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Fetch categories for filter options
+  // Fetch categories and materials for filter options
   const { data: categories } = useCategories();
+  const { data: distinctMaterials = [] } = useDistinctMaterials();
 
   const categoryNames = categories?.map((c) => c.name) ?? [];
 
@@ -307,7 +312,7 @@ export default function SearchResults() {
     categoryId,
     minPrice: filters.priceRange[0] > 0 ? filters.priceRange[0] : undefined,
     maxPrice: filters.priceRange[1] < PRICE_MAX ? filters.priceRange[1] : undefined,
-    material: filters.materials.length > 0 ? filters.materials[0] : undefined,
+    material: filters.materials.length > 0 ? filters.materials.join("|") : undefined,
     sort: apiSort,
   });
 
@@ -427,6 +432,7 @@ export default function SearchResults() {
                 onChange={(f) => { setFilters(f); setPage(1); }}
                 onClear={handleClearFilters}
                 categoryNames={categoryNames}
+                materialOptions={distinctMaterials}
               />
             </SheetContent>
           </Sheet>
@@ -442,6 +448,7 @@ export default function SearchResults() {
             onChange={(f) => { setFilters(f); setPage(1); }}
             onClear={handleClearFilters}
             categoryNames={categoryNames}
+            materialOptions={distinctMaterials}
           />
         </aside>
 

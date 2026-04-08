@@ -57,6 +57,7 @@ export default function Wishlist() {
       productId: product.id,
       name: product.name,
       slug: product.slug,
+      sku: product.sku ?? null,
       price: product.price,
       discountPrice: product.discountPrice,
       image: imageUrl,

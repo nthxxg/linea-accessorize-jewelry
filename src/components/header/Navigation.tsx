@@ -51,6 +51,7 @@ const Navigation = () => {
 
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const removeItem = useCartStore((state) => state.removeItem);
   const totalItems = useCartStore(selectCartCount);
 
   // Preload dropdown images for faster display
@@ -59,8 +60,8 @@ const Navigation = () => {
       "/rings-collection.png",
       "/earrings-collection.png",
       "/arcus-bracelet.png",
-      "/span-bracelet.png",
-      "/founders.png"
+      "/span-bracelet.png"
+      
     ];
 
     imagesToPreload.forEach(src => {
@@ -119,7 +120,7 @@ const Navigation = () => {
         { label: t('nav.storeLocator'), slug: "tim-cua-hang" },
       ],
       images: [
-        { src: "/founders.png", alt: t('nav.foundersAlt'), label: t('nav.readStory'), href: "/gioi-thieu/cau-chuyen" }
+        { src: "/jewelry-workshop.jpg", alt: t('nav.foundersAlt'), label: t('nav.readStory'), href: "/gioi-thieu/cau-chuyen" }
       ]
     }
   ], [categoryTree, t]);
@@ -425,7 +426,9 @@ const Navigation = () => {
         isOpen={isShoppingBagOpen}
         onClose={() => setIsShoppingBagOpen(false)}
         cartItems={cartItems}
+        totalItems={totalItems}
         updateQuantity={updateQuantity}
+        removeItem={removeItem}
         onViewFavorites={() => {
           setIsShoppingBagOpen(false);
           setOffCanvasType('favorites');

@@ -4,8 +4,8 @@ const StatusBar = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   
   const usps = [
-    "Miễn phí vận chuyển cho đơn từ 1.000.000₫",
-    "Bảo hành 365 ngày",
+    "Miễn phí vận chuyển cho đơn từ 2.000.000₫",
+    "Bảo hành 90 ngày",
     "Hơn 100.000 khách hàng hài lòng"
   ];
 
