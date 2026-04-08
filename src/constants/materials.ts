@@ -1,8 +1,8 @@
 export const MATERIAL_OPTIONS = [
   { value: "Yellow Gold", label: "Vàng", color: "#D4AF37" },
-  { value: "White Gold", label: "Vàng trắng", color: "#C0C0C0" },
+  { value: "White Gold", label: "Vàng trắng", color: "#E5E4E2" },
   { value: "Rose Gold", label: "Vàng hồng", color: "#B76E79" },
-  { value: "Silver", label: "Bạc", color: "#C0C0C0" },
+  { value: "Silver", label: "Bạc", color: "#AAA9AD" },
 ] as const;
 
 const colorMap = new Map(MATERIAL_OPTIONS.map((o) => [o.value, o.color]));

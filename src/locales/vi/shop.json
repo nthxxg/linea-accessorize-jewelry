@@ -88,7 +88,9 @@
     "successMessage": "Cảm ơn bạn đã mua hàng. Xác nhận đơn hàng đã được gửi đến email của bạn.",
     "viewOrder": "Xem đơn hàng của tôi",
     "emptyCart": "Giỏ hàng của bạn đang trống",
-    "voucherApplied": "Đã áp dụng voucher!"
+    "voucherApplied": "Đã áp dụng voucher!",
+    "orderNoteLabel": "Ghi chú đơn hàng",
+    "orderNotePlaceholder": "Vui lòng ghi chú thêm để chúng tôi có thể hỗ trợ tốt nhất cho Quý khách!"
   },
   "product": {
     "selectVariantTitle": "Vui lòng chọn phân loại",
@@ -103,7 +105,8 @@
     "quantity": "Số lượng",
     "sizeChart": "Bảng kích cỡ",
     "outOfStock": "Hết hàng",
-    "addToCart": "Thêm vào giỏ"
+    "addToCart": "Thêm vào giỏ hàng",
+    "buyNow": "Mua ngay"
   },
   "orderStatus": {
     "PENDING": "Chờ xử lý",
