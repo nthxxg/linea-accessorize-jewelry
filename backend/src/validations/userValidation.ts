@@ -19,7 +19,10 @@ export const changePasswordSchema = z.object({
 export const adminCreateUserSchema = z.object({
   body: z.object({
     email: z.string().email('Invalid email address'),
-    username: z.string().min(3, 'Username must be at least 3 characters'),
+    username: z.string()
+      .min(3, 'Username must be at least 3 characters')
+      .max(30, 'Username must be at most 30 characters')
+      .regex(/^[a-zA-Z0-9._-]+$/, 'Username must only contain letters (a-z), numbers, dots, underscores, or hyphens'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     firstName: z.string().min(1, 'First name is required'),
     lastName: z.string().min(1, 'Last name is required'),

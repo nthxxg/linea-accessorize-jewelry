@@ -104,7 +104,7 @@ async function main() {
 
   const materialDefs = [
     { value: 'Yellow Gold', label: 'Vàng', colorHex: '#D4AF37', displayOrder: 1 },
-    { value: 'White Gold', label: 'Vàng trắng', colorHex: '#C0C0C0', displayOrder: 2 },
+    { value: 'White Gold', label: 'Vàng trắng', colorHex: '#E5E4E2', displayOrder: 2 },
     { value: 'Rose Gold', label: 'Vàng hồng', colorHex: '#B76E79', displayOrder: 3 },
   ];
 

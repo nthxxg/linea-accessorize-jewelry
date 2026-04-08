@@ -95,6 +95,11 @@ export const createProduct = async (data: {
   if (!category) throw ApiError.badRequest('Category not found');
   if (data.sku && skuExists) throw ApiError.badRequest('SKU already exists');
 
+  // Sizes require materials — a product cannot have sizes without materials
+  if (data.sizes?.length && !data.materials?.length) {
+    throw ApiError.badRequest('Cần có ít nhất 1 chất liệu khi thêm kích cỡ cho sản phẩm');
+  }
+
   const { images, materials, sizes, ...productData } = data;
 
   return prisma.product.create({
@@ -379,6 +384,7 @@ export const listProducts = async (query: {
   status?: string;
   isFeatured?: string;
   excludeId?: string;
+  material?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -415,7 +421,22 @@ export const listProducts = async (query: {
 
   if (query.excludeId) where.id = { not: query.excludeId };
 
+  if (query.material) {
+    const materials = query.material.split('|');
+    // Match products that have matching materials in EITHER:
+    // 1. Material model records (product-level), OR
+    // 2. ProductVariantAttribute records where name="Material" (variant-level)
+    // Use case-insensitive matching for robustness
+    const materialOrConditions: Prisma.ProductWhereInput[] = materials.flatMap((m) => [
+      { materials: { some: { value: { equals: m, mode: 'insensitive' as const }, isActive: true } } },
+      { variants: { some: { attributes: { some: { name: 'Material', value: { equals: m, mode: 'insensitive' as const } } } } } },
+    ]);
+    const materialCondition: Prisma.ProductWhereInput = { OR: materialOrConditions };
+    where.AND = [...(where.AND as Prisma.ProductWhereInput[] ?? []), materialCondition];
+  }
+
   const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
+
 
   const [data, total] = await Promise.all([
     prisma.product.findMany({

@@ -70,7 +70,7 @@ export const adminCreateUser = async (data: {
   const { password, ...rest } = data;
 
   return prisma.user.create({
-    data: { ...rest, passwordHash },
+    data: { ...rest, passwordHash, emailVerifiedAt: new Date() },
     select: USER_SELECT,
   });
 };

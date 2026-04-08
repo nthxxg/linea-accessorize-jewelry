@@ -98,3 +98,14 @@ export const listMaterials = async (query: { productId?: string; active?: string
     include: { product: true },
   });
 };
+
+/** Return distinct material options across all active products (for public filter UI). */
+export const getDistinctMaterials = async () => {
+  const materials = await prisma.material.findMany({
+    where: { isActive: true, product: { status: 'ACTIVE' } },
+    distinct: ['value'],
+    select: { value: true, label: true, colorHex: true },
+    orderBy: { label: 'asc' },
+  });
+  return materials;
+};

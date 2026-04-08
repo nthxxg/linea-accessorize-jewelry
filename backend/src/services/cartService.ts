@@ -31,6 +31,7 @@ export const getCart = async (userId: string) => {
           id: true,
           name: true,
           slug: true,
+          sku: true,
           price: true,
           discountPrice: true,
           stockQuantity: true,

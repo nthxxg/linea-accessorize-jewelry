@@ -45,3 +45,12 @@ export const list = async (req: Request, res: Response, next: NextFunction) => {
     next(error);
   }
 };
+
+export const distinct = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const materials = await materialService.getDistinctMaterials();
+    res.json({ success: true, data: materials });
+  } catch (error) {
+    next(error);
+  }
+};

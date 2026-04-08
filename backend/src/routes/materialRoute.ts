@@ -12,6 +12,7 @@ import {
 const router = Router();
 
 // Public
+router.get('/distinct', materialController.distinct);
 router.get('/', validate(listMaterialsSchema), materialController.list);
 
 // Protected (ADMIN only)

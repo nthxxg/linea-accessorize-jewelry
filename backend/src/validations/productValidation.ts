@@ -130,5 +130,6 @@ export const listProductsSchema = z.object({
     status: z.string().optional(),
     isFeatured: z.string().optional(),
     excludeId: z.string().optional(),
+    material: z.string().optional(),
   }),
 });
