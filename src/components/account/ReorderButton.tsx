@@ -55,6 +55,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
           productId: item.productId,
           name: item.productName,
           slug: item.productId,
+          sku: null,
           price: item.price,
           discountPrice: item.discountPrice ?? null,
           image: item.imageUrl,

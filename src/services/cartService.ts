@@ -21,6 +21,7 @@ export interface ServerCartItem {
     id: string;
     name: string;
     slug: string;
+    sku?: string | null;
     price: number;
     discountPrice?: number | null;
     stockQuantity: number;

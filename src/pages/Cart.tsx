@@ -126,6 +126,11 @@ export default function CartPage() {
                       <p className="font-medium text-sm leading-snug">
                         {item.name}
                       </p>
+                      {item.sku && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Mã: {item.sku}
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {item.category}
                       </p>

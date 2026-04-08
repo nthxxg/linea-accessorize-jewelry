@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
@@ -29,8 +30,8 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const { t } = useTranslation('shop');
+  const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
@@ -83,6 +84,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
   const sizes = hasVariants ? variantSizes : apiSizes.filter((s) => s.isActive).map((s) => s.value);
 
   const [selectedMaterial, setSelectedMaterial] = useState<string | null>(materials[0] ?? null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(sizes[0] ?? null);
 
   // Find the matching variant for the current selection
   const selectedVariant: ProductVariant | null = useMemo(() => {
@@ -123,16 +125,16 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
     : product.stockQuantity;
   const outOfStock = currentStock <= 0;
 
-  const handleAddToBag = () => {
-    const primaryImage = product.images?.find((img) => img.isPrimary);
-    const imageUrl = primaryImage?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
-
+  const buildCartItem = () => {
     if (hasVariants && !selectedVariant) {
       toast.error(t('product.selectVariantTitle'), {
         description: t('product.selectVariantDesc'),
       });
-      return;
+      return null;
     }
+
+    const primaryImage = product.images?.find((img) => img.isPrimary);
+    const imageUrl = primaryImage?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
 
     const variantAttributes = selectedVariant
       ? Object.fromEntries(selectedVariant.attributes.map((a) => [a.name, a.value]))
@@ -142,27 +144,41 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       variantAttributes["Material"] = selectedMaterial;
     }
 
-    addItem(
-      {
-        productId: product.id,
-        variantId: selectedVariant?.id ?? null,
-        name: product.name,
-        slug: product.slug,
-        price: hasVariants && selectedVariant ? selectedVariant.price : product.price,
-        discountPrice: hasVariants && selectedVariant ? selectedVariant.discountPrice : product.discountPrice,
-        image: imageUrl,
-        category: product.category?.name ?? "",
-        maxStock: currentStock,
-        variantAttributes,
-      },
-      quantity,
-    );
+    return {
+      productId: product.id,
+      variantId: selectedVariant?.id ?? null,
+      name: product.name,
+      slug: product.slug,
+      sku: selectedVariant?.sku ?? product.sku ?? null,
+      price: hasVariants && selectedVariant ? selectedVariant.price : product.price,
+      discountPrice: hasVariants && selectedVariant ? selectedVariant.discountPrice : product.discountPrice,
+      image: imageUrl,
+      category: product.category?.name ?? "",
+      maxStock: currentStock,
+      variantAttributes,
+    };
+  };
+
+  const handleAddToBag = () => {
+    const item = buildCartItem();
+    if (!item) return;
+
+    addItem(item, quantity);
     toast.success(t('product.addedToCart'), {
       description: t('product.addedToCartDesc', {
         qty: quantity,
         name: product.name,
         variant: selectedVariant ? ` (${selectedVariant.attributes.map((a) => a.value).join(", ")})` : "",
       }),
+    });
+  };
+
+  const handleBuyNow = () => {
+    const item = buildCartItem();
+    if (!item) return;
+
+    navigate('/thanh-toan', {
+      state: { buyNowItem: { ...item, quantity } },
     });
   };
 
@@ -180,6 +196,11 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         <h1 className="text-sm md:text-2xl font-sans font-normal text-foreground">
           {product.name}
         </h1>
+        {(selectedVariant?.sku ?? product.sku) && (
+          <p className="text-xs font-light text-muted-foreground">
+            Mã: {selectedVariant?.sku ?? product.sku}
+          </p>
+        )}
         <div className="flex items-baseline gap-3 pt-1">
           <p className="text-xl font-semibold text-foreground">
             {formatVND(displayPrice)}
@@ -324,6 +345,15 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
 
         <Button
           className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
+          onClick={handleBuyNow}
+          disabled={outOfStock}
+        >
+          {outOfStock ? t('product.outOfStock') : t('product.buyNow')}
+        </Button>
+
+        <Button
+          variant="outline"
+          className="w-full h-12 font-light rounded-none border-foreground"
           onClick={handleAddToBag}
           disabled={outOfStock}
         >

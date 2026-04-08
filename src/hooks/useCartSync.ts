@@ -31,6 +31,7 @@ function serverItemToCartItem(item: ServerCartItem): CartItem {
     variantId: item.variantId ?? null,
     name: item.product.name,
     slug: item.product.slug,
+    sku: item.variant?.sku ?? item.product.sku ?? null,
     price,
     discountPrice,
     image: imageUrl,

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import CreditCard from "lucide-react/dist/esm/icons/credit-card";
@@ -10,11 +10,13 @@ import Footer from "../components/footer/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useAddresses } from "@/hooks/useAccountQueries";
+import { useProvinces, useDistricts, useWards } from "@/hooks/useProvinces";
 import { orderService } from "@/services/orderService";
 import { cartService } from "@/services/cartService";
 import { getErrorMessage } from "@/services/apiClient";
@@ -25,8 +27,13 @@ import type { PaymentMethod, Voucher } from "@/types/api.types";
 const Checkout = () => {
   const { t } = useTranslation('shop');
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+
+  // Buy Now mode: single item passed via navigation state
+  const buyNowItem = (location.state as { buyNowItem?: { productId: string; variantId?: string | null; name: string; slug: string; sku?: string | null; price: number; discountPrice?: number | null; image: string; category: string; maxStock: number; variantAttributes?: Record<string, string> | null; quantity: number } })?.buyNowItem ?? null;
+  const isBuyNowMode = buyNowItem !== null;
 
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [discountCode, setDiscountCode] = useState("");
@@ -40,9 +47,12 @@ const Checkout = () => {
   });
   const [shippingAddress, setShippingAddress] = useState({
     address: "",
-    city: "",
-    postalCode: "",
-    country: "",
+    city: "",           // district name
+    cityCode: null as number | null,
+    postalCode: "",     // ward name
+    wardCode: null as number | null,
+    country: "",        // province name
+    countryCode: null as number | null,
   });
   const [hasSeparateBilling, setHasSeparateBilling] = useState(false);
   const [billingDetails, setBillingDetails] = useState({
@@ -57,6 +67,7 @@ const Checkout = () => {
   });
   const [shippingOption, setShippingOption] = useState("standard");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
+  const [orderNote, setOrderNote] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [orderCode, setOrderCode] = useState("");
@@ -65,24 +76,77 @@ const Checkout = () => {
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const clearCart = useCartStore((state) => state.clearCart);
-  const subtotal = useCartStore(selectCartSubtotal);
+  const cartSubtotal = useCartStore(selectCartSubtotal);
+
+  // Buy Now: local quantity state for the single item
+  const [buyNowQty, setBuyNowQty] = useState(buyNowItem?.quantity ?? 1);
+
+  // Derive checkout items and subtotal based on mode
+  const checkoutItems = isBuyNowMode
+    ? [{ ...buyNowItem, quantity: buyNowQty }]
+    : cartItems;
+  const subtotal = isBuyNowMode
+    ? (buyNowItem.discountPrice ?? buyNowItem.price) * buyNowQty
+    : cartSubtotal;
 
   // Pre-populate default address for logged-in users
   const { data: addresses } = useAddresses();
   const defaultAddr = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
 
   if (defaultAddr && !shippingAddress.address) {
-    // Only set once when data arrives
-    setShippingAddress({
+    // Only set once when data arrives — name strings only (codes unknown from saved address)
+    setShippingAddress((prev) => ({
+      ...prev,
       address: defaultAddr.addressDetail,
       city: defaultAddr.district,
       postalCode: defaultAddr.ward,
       country: defaultAddr.province,
-    });
+    }));
     if (!customerDetails.phone && defaultAddr.phone) {
       setCustomerDetails((prev) => ({ ...prev, phone: defaultAddr.phone }));
     }
   }
+
+  // Province/District/Ward cascading hooks
+  const { data: provinces = [], isLoading: loadingProvinces } = useProvinces();
+  const { data: districts = [], isLoading: loadingDistricts } = useDistricts(shippingAddress.countryCode);
+  const { data: wards = [], isLoading: loadingWards } = useWards(shippingAddress.cityCode);
+
+  const handleProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const code = Number(e.target.value);
+    const name = provinces.find((p) => p.code === code)?.name ?? "";
+    setShippingAddress((prev) => ({
+      ...prev,
+      country: name,
+      countryCode: code || null,
+      city: "",
+      cityCode: null,
+      postalCode: "",
+      wardCode: null,
+    }));
+  };
+
+  const handleDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const code = Number(e.target.value);
+    const name = districts.find((d) => d.code === code)?.name ?? "";
+    setShippingAddress((prev) => ({
+      ...prev,
+      city: name,
+      cityCode: code || null,
+      postalCode: "",
+      wardCode: null,
+    }));
+  };
+
+  const handleWardChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const code = Number(e.target.value);
+    const name = wards.find((w) => w.code === code)?.name ?? "";
+    setShippingAddress((prev) => ({
+      ...prev,
+      postalCode: name,
+      wardCode: code || null,
+    }));
+  };
 
   const getShippingCost = () => {
     switch (shippingOption) {
@@ -134,7 +198,7 @@ const Checkout = () => {
       return;
     }
 
-    if (cartItems.length === 0) {
+    if (checkoutItems.length === 0) {
       toast.error(t('checkout.emptyCart'));
       return;
     }
@@ -146,7 +210,7 @@ const Checkout = () => {
       const recipientName = `${customerDetails.firstName} ${customerDetails.lastName}`.trim();
 
       const order = await orderService.createOrder({
-        items: cartItems.map((item) => ({
+        items: checkoutItems.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
           ...(item.variantId && { variantId: item.variantId }),
@@ -160,12 +224,15 @@ const Checkout = () => {
         shippingFee: shipping,
         paymentMethod,
         voucherCode: appliedVoucher?.code,
+        notes: orderNote || undefined,
       });
 
-      // Clear cart (both local + server)
-      clearCart();
-      if (isAuthenticated) {
-        cartService.clearCart().catch(() => {});
+      // Clear cart (both local + server) — only in cart mode, not buy-now
+      if (!isBuyNowMode) {
+        clearCart();
+        if (isAuthenticated) {
+          cartService.clearCart().catch(() => {});
+        }
       }
 
       setOrderCode(order.orderCode);
@@ -193,8 +260,8 @@ const Checkout = () => {
                 <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.orderSummary')}</h2>
 
                 <div className="space-y-6">
-                  {cartItems.map((item) => (
-                    <div key={item.productId} className="flex gap-4">
+                  {checkoutItems.map((item) => (
+                    <div key={`${item.productId}-${item.variantId ?? ''}`} className="flex gap-4">
                       <div className="w-20 h-20 bg-muted rounded-none overflow-hidden">
                         <img
                           src={item.image}
@@ -204,11 +271,24 @@ const Checkout = () => {
                       </div>
                       <div className="flex-1">
                         <h3 className="font-light text-foreground">{item.name}</h3>
+                        {item.sku && (
+                          <p className="text-xs text-muted-foreground mt-0.5">Mã: {item.sku}</p>
+                        )}
+                        {item.variantAttributes && Object.keys(item.variantAttributes).length > 0 && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {Object.entries(item.variantAttributes).map(([key, value]) => (
+                              <span key={key}>{key === "Material" ? "Chất liệu" : key === "Size" ? "Size" : key}: {value}</span>
+                            )).reduce<React.ReactNode[]>((acc, el, i) => i === 0 ? [el] : [...acc, " · ", el], [])}
+                          </p>
+                        )}
                         <div className="flex items-center gap-2 mt-2">
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                            onClick={() => isBuyNowMode
+                              ? setBuyNowQty((q) => Math.max(1, q - 1))
+                              : updateQuantity(item.productId, item.quantity - 1)
+                            }
                             className="h-8 w-8 p-0 rounded-none border-muted-foreground/20"
                           >
                             <Minus className="h-3 w-3" />
@@ -219,7 +299,10 @@ const Checkout = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                            onClick={() => isBuyNowMode
+                              ? setBuyNowQty((q) => Math.min(q + 1, item.maxStock))
+                              : updateQuantity(item.productId, item.quantity + 1)
+                            }
                             className="h-8 w-8 p-0 rounded-none border-muted-foreground/20"
                           >
                             <Plus className="h-3 w-3" />
@@ -369,6 +452,96 @@ const Checkout = () => {
                     <h3 className="text-base font-light text-foreground mb-4">{t('checkout.shippingAddress')}</h3>
 
                     <div className="space-y-4">
+                      {/* Province */}
+                      <div>
+                        <Label htmlFor="shippingProvince" className="text-sm font-light text-foreground">
+                          {t('checkout.provinceRequired')}
+                        </Label>
+                        {provinces.length > 0 ? (
+                          <select
+                            id="shippingProvince"
+                            value={shippingAddress.countryCode ?? ""}
+                            onChange={handleProvinceChange}
+                            className="mt-2 flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm font-light file:border-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <option value="">{loadingProvinces ? "Đang tải..." : t('checkout.provincePlaceholder')}</option>
+                            {provinces.map((p) => (
+                              <option key={p.code} value={p.code}>{p.name}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            id="shippingProvince"
+                            type="text"
+                            value={shippingAddress.country}
+                            onChange={(e) => handleShippingAddressChange("country", e.target.value)}
+                            className="mt-2 rounded-none"
+                            placeholder={t('checkout.provincePlaceholder')}
+                          />
+                        )}
+                      </div>
+
+                      {/* District + Ward */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="shippingDistrict" className="text-sm font-light text-foreground">
+                            {t('checkout.districtRequired')}
+                          </Label>
+                          {shippingAddress.countryCode ? (
+                            <select
+                              id="shippingDistrict"
+                              value={shippingAddress.cityCode ?? ""}
+                              onChange={handleDistrictChange}
+                              className="mt-2 flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm font-light focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={loadingDistricts}
+                            >
+                              <option value="">{loadingDistricts ? "Đang tải..." : t('checkout.districtPlaceholder')}</option>
+                              {districts.map((d) => (
+                                <option key={d.code} value={d.code}>{d.name}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              id="shippingDistrict"
+                              type="text"
+                              value={shippingAddress.city}
+                              onChange={(e) => handleShippingAddressChange("city", e.target.value)}
+                              className="mt-2 rounded-none"
+                              placeholder={t('checkout.districtPlaceholder')}
+                            />
+                          )}
+                        </div>
+                        <div>
+                          <Label htmlFor="shippingWard" className="text-sm font-light text-foreground">
+                            {t('checkout.wardRequired')}
+                          </Label>
+                          {shippingAddress.cityCode ? (
+                            <select
+                              id="shippingWard"
+                              value={shippingAddress.wardCode ?? ""}
+                              onChange={handleWardChange}
+                              className="mt-2 flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm font-light focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={loadingWards}
+                            >
+                              <option value="">{loadingWards ? "Đang tải..." : t('checkout.wardPlaceholder')}</option>
+                              {wards.map((w) => (
+                                <option key={w.code} value={w.code}>{w.name}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              id="shippingWard"
+                              type="text"
+                              value={shippingAddress.postalCode}
+                              onChange={(e) => handleShippingAddressChange("postalCode", e.target.value)}
+                              className="mt-2 rounded-none"
+                              placeholder={t('checkout.wardPlaceholder')}
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Address detail */}
                       <div>
                         <Label htmlFor="shippingAddress" className="text-sm font-light text-foreground">
                           {t('checkout.addressRequired')}
@@ -380,49 +553,6 @@ const Checkout = () => {
                           onChange={(e) => handleShippingAddressChange("address", e.target.value)}
                           className="mt-2 rounded-none"
                           placeholder={t('checkout.addressPlaceholder')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="shippingCity" className="text-sm font-light text-foreground">
-                            {t('checkout.districtRequired')}
-                          </Label>
-                          <Input
-                            id="shippingCity"
-                            type="text"
-                            value={shippingAddress.city}
-                            onChange={(e) => handleShippingAddressChange("city", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.districtPlaceholder')}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="shippingPostalCode" className="text-sm font-light text-foreground">
-                            {t('checkout.wardRequired')}
-                          </Label>
-                          <Input
-                            id="shippingPostalCode"
-                            type="text"
-                            value={shippingAddress.postalCode}
-                            onChange={(e) => handleShippingAddressChange("postalCode", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.wardPlaceholder')}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="shippingCountry" className="text-sm font-light text-foreground">
-                          {t('checkout.provinceRequired')}
-                        </Label>
-                        <Input
-                          id="shippingCountry"
-                          type="text"
-                          value={shippingAddress.country}
-                          onChange={(e) => handleShippingAddressChange("country", e.target.value)}
-                          className="mt-2 rounded-none"
-                          placeholder={t('checkout.provincePlaceholder')}
                         />
                       </div>
                     </div>
@@ -632,12 +762,6 @@ const Checkout = () => {
                         </Label>
                       </div>
                       <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
-                        <RadioGroupItem value="BANK_TRANSFER" id="bank" />
-                        <Label htmlFor="bank" className="font-light text-foreground">
-                          {t('checkout.bankTransfer')}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-3 p-4 border border-muted-foreground/20">
                         <RadioGroupItem value="VNPAY" id="vnpay" />
                         <Label htmlFor="vnpay" className="font-light text-foreground flex items-center gap-2">
                           <CreditCard className="h-4 w-4" />
@@ -670,6 +794,21 @@ const Checkout = () => {
                       </div>
                     </div>
 
+                    {/* Order Notes */}
+                    <div className="space-y-2">
+                      <Label htmlFor="orderNote" className="text-sm font-light text-foreground">
+                        {t('checkout.orderNoteLabel')}
+                      </Label>
+                      <Textarea
+                        id="orderNote"
+                        value={orderNote}
+                        onChange={(e) => setOrderNote(e.target.value)}
+                        placeholder={t('checkout.orderNotePlaceholder')}
+                        className="rounded-none resize-none"
+                        rows={3}
+                      />
+                    </div>
+
                     {orderError && (
                       <p className="text-sm text-red-500">{orderError}</p>
                     )}
@@ -691,7 +830,7 @@ const Checkout = () => {
                       onClick={handleCompleteOrder}
                       disabled={
                         isProcessing ||
-                        cartItems.length === 0 ||
+                        checkoutItems.length === 0 ||
                         !customerDetails.firstName ||
                         !customerDetails.phone ||
                         !shippingAddress.address
