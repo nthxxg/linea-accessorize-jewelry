@@ -95,6 +95,48 @@ Claude's code generation can deviate from actual business logic if it doesn't fi
 - Misalignments with real business logic are caught early, before code is written
 - Cross-module side effects are identified upfront, not discovered as bugs later
 
+## Troubleshooting & Debugging Workflow
+
+**MANDATORY:** When the user asks Claude to troubleshoot, debug, or fix a specific function, module, or flow that involves **backend logic or database operations**, Claude MUST **never guess the cause of the error**. Instead, follow this collaborative workflow:
+
+### Step 1 — Understand the User's Intent
+Before looking at code, **ask the user how the flow should operate** to meet their requirements. Do not assume what the correct behavior is. Ask questions like:
+- "What should happen when a user does X?"
+- "What is the expected result at step Y?"
+- "What data should be stored/updated in the database after this action?"
+
+### Step 2 — Analyze the Current Flow
+Once the expected behavior is clear, trace through the current implementation (frontend → API → backend → database) and generate a `.md` file in `docs/` documenting:
+
+1. **How the function/module currently works** — Step-by-step trace of the actual flow: what the frontend sends, what the backend does, what the database receives. Include relevant file paths and line numbers.
+
+2. **Does the current flow match the user's requirements?** — Compare the actual behavior against the expected behavior from Step 1. Highlight every point of divergence.
+
+3. **Are the user's requirements reasonable?** — Evaluate whether the requested behavior makes sense from a business logic perspective. If something seems off (e.g., would cause data inconsistency, race conditions, or conflicts with other modules), flag it and explain why in plain language.
+
+4. **Is the proposed fix appropriate?** — If a fix is obvious, describe it but also evaluate whether it's the right approach. Consider:
+   - Does it solve the root cause or just the symptom?
+   - Could it introduce side effects in other modules?
+   - Are there trade-offs the user should know about?
+
+### Step 3 — Collaborate Before Implementing
+Present the analysis document to the user and **discuss the findings together**. Do not implement a fix until both parties agree on:
+- What the root cause is
+- What the correct behavior should be
+- What the fix approach will be
+
+### EXCEPTION — UI/Style-only Issues
+For issues that are purely **visual or UI/UX** (CSS bugs, layout problems, responsive breakpoints, animation glitches, component styling), Claude may diagnose and fix directly without the full collaborative workflow above. These do not carry risk of breaking business logic or data integrity.
+
+### Why This Rule Exists
+Guessing the cause of a bug and immediately "fixing" it often leads to:
+- Fixing symptoms instead of root causes
+- Introducing new bugs in interconnected modules
+- Implementing a solution that doesn't match the user's actual business requirements
+- The user not understanding what was wrong or why the fix works
+
+**The core principle: Communication and collaboration are the key.** For any operation involving backend logic or the database, Claude must always consult with the user so that both parties can collaboratively arrive at the best solution — rather than Claude relying solely on its own judgment.
+
 ## React Performance Rules
 
 Source: Vercel React Best Practices skill (`.agents/skills/vercel-react-best-practices`). Applied and adapted for this Vite SPA (no Next.js/RSC).
