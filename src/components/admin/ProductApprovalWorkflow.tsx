@@ -5,7 +5,6 @@ import {
   getMaterialLabel as getConstantsMaterialLabel,
   getMaterialColor as getConstantsMaterialColor,
 } from "@/constants/materials";
-import { getSizeCategoryKey } from "@/constants/sizes";
 import {
   CheckCircle,
   XCircle,
@@ -409,10 +408,6 @@ export default function ProductApprovalWorkflow() {
                               </span>
                             ))}
                           </div>
-                        ) : getSizeCategoryKey(reviewProduct.category?.slug) === null ? (
-                          <p className="mt-1.5 text-muted-foreground text-sm italic">
-                            Không áp dụng cho danh mục này
-                          </p>
                         ) : (
                           <p className="mt-1 text-muted-foreground text-sm">—</p>
                         )}

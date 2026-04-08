@@ -342,7 +342,18 @@
       "staffPerm3": "Xem thông tin khách hàng (chỉ đọc)",
       "staffPerm4": "Không truy cập báo cáo hoặc cài đặt",
       "cancel": "Hủy",
-      "save": "Lưu"
+      "save": "Lưu",
+      "validation": {
+        "firstNameRequired": "Vui lòng nhập tên",
+        "lastNameRequired": "Vui lòng nhập họ",
+        "usernameRequired": "Vui lòng nhập tên đăng nhập",
+        "usernameMinLength": "Tên đăng nhập phải có ít nhất 3 ký tự",
+        "usernameInvalid": "Tên đăng nhập chỉ được chứa chữ cái (a-z), số, dấu chấm, gạch dưới hoặc gạch ngang",
+        "emailRequired": "Vui lòng nhập email",
+        "emailInvalid": "Email không hợp lệ",
+        "passwordRequired": "Vui lòng nhập mật khẩu",
+        "passwordMinLength": "Mật khẩu phải có ít nhất 6 ký tự"
+      }
     },
     "disableDialogTitle": "Vô hiệu hóa tài khoản nhân viên",
     "disableDialogDescPrefix": "Vô hiệu hóa tài khoản sẽ ngăn",
@@ -352,7 +363,11 @@
     "minutesAgo": "{{count}} phút trước",
     "hoursAgo": "{{count}} giờ trước",
     "yesterday": "Hôm qua",
-    "daysAgo": "{{count}} ngày trước"
+    "daysAgo": "{{count}} ngày trước",
+    "toastCreated": "Đã thêm nhân viên với vai trò {{role}}",
+    "toastUpdated": "Đã cập nhật nhân viên",
+    "toastDeactivated": "Đã vô hiệu hóa tài khoản nhân viên",
+    "toastReactivated": "Đã kích hoạt lại tài khoản nhân viên"
   },
   "inventory": {
     "heading": "Kho hàng",
@@ -957,6 +972,10 @@
       "title": "Xóa kích cỡ?",
       "description": "Kích cỡ \"{{name}}\" sẽ bị xóa. Nếu đang được sử dụng bởi biến thể sản phẩm, thao tác sẽ bị từ chối.",
       "confirm": "Xóa"
-    }
+    },
+    "sizePresetLabel": "Kích cỡ gợi ý",
+    "sizePresetPlaceholder": "Chọn nhóm kích cỡ gợi ý...",
+    "sizePresetNone": "Không sử dụng gợi ý",
+    "sizesRequireMaterials": "Cần chọn ít nhất 1 chất liệu trước khi thêm kích cỡ"
   }
 }

@@ -43,7 +43,7 @@ import {
 import { usePermission } from "@/hooks/usePermission";
 import { SizeDialog, type SizeFormData } from "@/components/admin/SizeDialog";
 import { MATERIAL_OPTIONS } from "@/constants/materials";
-import { getSizesForCategorySlug, getSizeCategoryKey } from "@/constants/sizes";
+import { SIZE_PRESETS, getSizePresetUnit, type SizePresetKey } from "@/constants/sizes";
 import { getErrorMessage } from "@/services/apiClient";
 import type { ProductVariant, Size as SizeType } from "@/types/api.types";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -52,13 +52,12 @@ import { cn } from "@/lib/utils";
 
 interface VariantManagerProps {
   productId: string | undefined;
-  categorySlug: string | undefined;
   basePrice: number;
   baseSku: string;
   selectedMaterialValues: string[];
 }
 
-const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedMaterialValues }: VariantManagerProps) => {
+const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues }: VariantManagerProps) => {
   const { t } = useTranslation("admin");
   const { data: variants, isLoading } = useAdminVariants(productId);
   const createVariant = useCreateVariant();
@@ -108,10 +107,10 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
           updatedAt: "",
         }));
 
-  const fallbackSizeValues = getSizesForCategorySlug(categorySlug);
-  const sizeCategory = getSizeCategoryKey(categorySlug);
-  const categoryHasSizes = sizeCategory !== null;
-  const fallbackUnit = sizeCategory === "ring" ? "mm" : "cm";
+  // Size preset selection (optional suggestions, not category-gated)
+  const [sizePreset, setSizePreset] = useState<SizePresetKey | "">("");
+  const fallbackSizeValues = sizePreset ? SIZE_PRESETS[sizePreset].values : [];
+  const fallbackUnit = sizePreset ? getSizePresetUnit(sizePreset) : "mm";
 
   // Derive sizes from existing variants when no Size DB records exist
   const variantDerivedSizes = (() => {
@@ -229,6 +228,10 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
   const handleGenerate = () => {
     if (selectedMaterials.length === 0 && selectedSizes.length === 0) {
       toast.error(t("variantManager.selectAxisRequired"));
+      return;
+    }
+    if (selectedSizes.length > 0 && selectedMaterials.length === 0) {
+      toast.error(t("variantManager.sizesRequireMaterials"));
       return;
     }
     const axes: Record<string, string[]> = {};
@@ -396,97 +399,105 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
           )}
         </div>
 
-        {/* Size selection (based on category — hidden for earrings) */}
-        {!categoryHasSizes ? (
-          <div className="space-y-2">
-            <Label className="text-sm font-light">Kích cỡ</Label>
-            <p className="text-xs text-muted-foreground italic">
-              Không áp dụng cho danh mục này
+        {/* Size selection — always visible, with optional preset suggestions */}
+        <div className="space-y-2">
+          <Label className="text-sm font-light">
+            {t("variantManager.sizesLabel", { unit: sizeUnit ?? "" })}
+          </Label>
+
+          {/* Size preset dropdown */}
+          <Select value={sizePreset || "none"} onValueChange={(v) => setSizePreset(v === "none" ? "" : v as SizePresetKey)}>
+            <SelectTrigger className="rounded-none h-8 text-xs w-56">
+              <SelectValue placeholder={t("variantManager.sizePresetPlaceholder")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">{t("variantManager.sizePresetNone")}</SelectItem>
+              {(Object.entries(SIZE_PRESETS) as [SizePresetKey, typeof SIZE_PRESETS[SizePresetKey]][]).map(([key, preset]) => (
+                <SelectItem key={key} value={key}>{preset.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Validation: sizes require materials */}
+          {selectedSizes.length > 0 && filteredMaterials.length === 0 && (
+            <p className="text-xs text-destructive">
+              {t("variantManager.sizesRequireMaterials")}
             </p>
-          </div>
-        ) : sizes.length > 0 ? (
-          <div className="space-y-2">
-            <Label className="text-sm font-light">
-              {t("variantManager.sizesLabel", { unit: sizeUnit ?? "" })}
-            </Label>
-            <div className="flex flex-wrap gap-1.5">
-              {apiSizes.map((s) => (
-                <div
-                  key={s.id}
-                  className={cn(
-                    "inline-flex items-center border text-xs font-light transition-colors",
-                    selectedSizes.includes(s.value)
-                      ? "border-foreground bg-foreground/5"
-                      : "border-border hover:border-foreground",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedSizes((prev) =>
-                        prev.includes(s.value) ? prev.filter((x) => x !== s.value) : [...prev, s.value],
-                      )
-                    }
-                    className="px-2 py-1 min-w-[2rem]"
+          )}
+
+          {sizes.length > 0 ? (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {apiSizes.map((s) => (
+                  <div
+                    key={s.id}
+                    className={cn(
+                      "inline-flex items-center border text-xs font-light transition-colors",
+                      selectedSizes.includes(s.value)
+                        ? "border-foreground bg-foreground/5"
+                        : "border-border hover:border-foreground",
+                    )}
                   >
-                    {s.value}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setEditSize(s); setSizeDialogOpen(true); }}
-                    className="p-0.5 hover:bg-muted transition-colors"
-                    title={t("variantManager.editAction")}
-                  >
-                    <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
-                  </button>
-                  {canDeleteSize && (
                     <button
                       type="button"
-                      onClick={() => setDeleteSizeTarget(s)}
-                      className="p-0.5 hover:bg-destructive/10 transition-colors"
-                      title={t("variantManager.deleteAction")}
+                      onClick={() =>
+                        setSelectedSizes((prev) =>
+                          prev.includes(s.value) ? prev.filter((x) => x !== s.value) : [...prev, s.value],
+                        )
+                      }
+                      className="px-2 py-1 min-w-[2rem]"
                     >
-                      <X className="w-2.5 h-2.5 text-muted-foreground" />
+                      {s.value}
                     </button>
-                  )}
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => { setEditSize(null); setSizeDialogOpen(true); }}
-                className="min-w-[2.5rem] px-2 py-1 border border-dashed border-muted-foreground/40 text-xs font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" />
-                {t("variantManager.addSize")}
-              </button>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs h-6 rounded-none"
-                onClick={() => setSelectedSizes(apiSizes.map((s) => s.value))}
-              >
-                {t("variantManager.selectAll")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs h-6 rounded-none"
-                onClick={() => setSelectedSizes([])}
-              >
-                {t("variantManager.clearAll")}
-              </Button>
-            </div>
-          </div>
-        ) : categorySlug ? (
-          <div className="space-y-2">
-            <Label className="text-sm font-light">
-              {t("variantManager.sizesLabel", { unit: "" })}
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              {t("variantManager.noSizesForCategory")}
-            </p>
+                    <button
+                      type="button"
+                      onClick={() => { setEditSize(s); setSizeDialogOpen(true); }}
+                      className="p-0.5 hover:bg-muted transition-colors"
+                      title={t("variantManager.editAction")}
+                    >
+                      <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
+                    </button>
+                    {canDeleteSize && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteSizeTarget(s)}
+                        className="p-0.5 hover:bg-destructive/10 transition-colors"
+                        title={t("variantManager.deleteAction")}
+                      >
+                        <X className="w-2.5 h-2.5 text-muted-foreground" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => { setEditSize(null); setSizeDialogOpen(true); }}
+                  className="min-w-[2.5rem] px-2 py-1 border border-dashed border-muted-foreground/40 text-xs font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t("variantManager.addSize")}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-6 rounded-none"
+                  onClick={() => setSelectedSizes(apiSizes.map((s) => s.value))}
+                >
+                  {t("variantManager.selectAll")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-6 rounded-none"
+                  onClick={() => setSelectedSizes([])}
+                >
+                  {t("variantManager.clearAll")}
+                </Button>
+              </div>
+            </>
+          ) : (
             <button
               type="button"
               onClick={() => { setEditSize(null); setSizeDialogOpen(true); }}
@@ -495,8 +506,8 @@ const VariantManager = ({ productId, categorySlug, basePrice, baseSku, selectedM
               <Plus className="h-3 w-3" />
               {t("variantManager.addSize")}
             </button>
-          </div>
-        ) : null}
+          )}
+        </div>
 
         <Button
           size="sm"

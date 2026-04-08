@@ -32,6 +32,8 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminUsers, useCreateUser, useUpdateUser } from "@/hooks/useAdminQueries";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/apiClient";
 import type { User } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -83,6 +85,10 @@ const EMPTY_FORM = {
 };
 
 const PAGE_SIZE = 10;
+const USERNAME_REGEX = /^[a-zA-Z0-9._-]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type FormErrors = Partial<Record<"fFirstName" | "fLastName" | "fUsername" | "fEmail" | "fPassword", string>>;
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -96,8 +102,48 @@ export default function AdminStaff() {
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
   const [permOpen, setPermOpen]         = useState(false);
   const [form, setForm]                 = useState(EMPTY_FORM);
+  const [errors, setErrors]             = useState<FormErrors>({});
+  const [touched, setTouched]           = useState<Set<string>>(new Set());
 
   const strength = computeStrength(form.fPassword);
+
+  // ── Validation ──────────────────────────────────────────────────────────
+  function validate(f: typeof form, isEditing: boolean): FormErrors {
+    const errs: FormErrors = {};
+    if (!f.fFirstName.trim()) errs.fFirstName = t("staff.dialog.validation.firstNameRequired");
+    if (!f.fLastName.trim()) errs.fLastName = t("staff.dialog.validation.lastNameRequired");
+    if (!isEditing) {
+      if (!f.fUsername.trim()) {
+        errs.fUsername = t("staff.dialog.validation.usernameRequired");
+      } else if (f.fUsername.trim().length < 3) {
+        errs.fUsername = t("staff.dialog.validation.usernameMinLength");
+      } else if (!USERNAME_REGEX.test(f.fUsername.trim())) {
+        errs.fUsername = t("staff.dialog.validation.usernameInvalid");
+      }
+      if (!f.fEmail.trim()) {
+        errs.fEmail = t("staff.dialog.validation.emailRequired");
+      } else if (!EMAIL_REGEX.test(f.fEmail.trim())) {
+        errs.fEmail = t("staff.dialog.validation.emailInvalid");
+      }
+      if (!f.fPassword) {
+        errs.fPassword = t("staff.dialog.validation.passwordRequired");
+      } else if (f.fPassword.length < 6) {
+        errs.fPassword = t("staff.dialog.validation.passwordMinLength");
+      }
+    }
+    return errs;
+  }
+
+  const currentErrors = validate(form, !!editingStaff);
+  const hasErrors = Object.keys(currentErrors).length > 0;
+
+  function handleBlur(field: string) {
+    setTouched(prev => new Set(prev).add(field));
+  }
+
+  function getError(field: keyof FormErrors): string | undefined {
+    return touched.has(field) ? currentErrors[field] : undefined;
+  }
 
   // ── Queries ──────────────────────────────────────────────────────────────
 
@@ -128,6 +174,7 @@ export default function AdminStaff() {
   function openAdd() {
     setEditingStaff(null);
     setForm(EMPTY_FORM);
+    setTouched(new Set());
     setPermOpen(false);
     setDialogOpen(true);
   }
@@ -143,14 +190,18 @@ export default function AdminStaff() {
       fRole: s.role as "ADMIN" | "STAFF",
       fIsActive: s.isActive,
     });
+    setTouched(new Set());
     setPermOpen(false);
     setDialogOpen(true);
   }
 
-  function handleSave() {
-    if (editingStaff) {
-      updateUser.mutate(
-        {
+  async function handleSave() {
+    // Mark all fields as touched so errors show
+    setTouched(new Set(["fFirstName", "fLastName", "fUsername", "fEmail", "fPassword"]));
+    if (hasErrors) return;
+    try {
+      if (editingStaff) {
+        await updateUser.mutateAsync({
           id: editingStaff.id,
           payload: {
             firstName: form.fFirstName,
@@ -158,34 +209,47 @@ export default function AdminStaff() {
             role: form.fRole,
             isActive: form.fIsActive,
           },
-        },
-        { onSuccess: () => setDialogOpen(false) }
-      );
-    } else {
-      createUser.mutate(
-        {
+        });
+        toast.success(t("staff.toastUpdated"));
+      } else {
+        await createUser.mutateAsync({
           email: form.fEmail,
           username: form.fUsername,
           password: form.fPassword,
           firstName: form.fFirstName,
           lastName: form.fLastName,
           role: form.fRole,
-        },
-        { onSuccess: () => setDialogOpen(false) }
-      );
+        });
+        const roleName = form.fRole === "ADMIN" ? t("staff.roleAdmin") : t("staff.roleStaff");
+        toast.success(t("staff.toastCreated", { role: roleName }));
+      }
+      setDialogOpen(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
-  function handleDeactivate() {
+  async function handleDeactivate() {
     if (!deactivateTarget) return;
-    updateUser.mutate(
-      { id: deactivateTarget.id, payload: { isActive: false } },
-      { onSuccess: () => setDeactivateTarget(null) }
-    );
+    try {
+      await updateUser.mutateAsync({
+        id: deactivateTarget.id,
+        payload: { isActive: false },
+      });
+      toast.success(t("staff.toastDeactivated"));
+      setDeactivateTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   }
 
-  function handleReactivate(s: User) {
-    updateUser.mutate({ id: s.id, payload: { isActive: true } });
+  async function handleReactivate(s: User) {
+    try {
+      await updateUser.mutateAsync({ id: s.id, payload: { isActive: true } });
+      toast.success(t("staff.toastReactivated"));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   }
 
   function setF<K extends keyof typeof EMPTY_FORM>(key: K, val: (typeof EMPTY_FORM)[K]) {
@@ -390,58 +454,73 @@ export default function AdminStaff() {
           <div className="space-y-4 py-2">
             {/* First Name */}
             <div className="space-y-1.5">
-              <Label>{t("staff.dialog.firstNameLabel")}</Label>
+              <Label>{t("staff.dialog.firstNameLabel")} <span className="text-destructive">*</span></Label>
               <Input
                 placeholder={t("staff.dialog.firstNamePlaceholder")}
                 value={form.fFirstName}
                 onChange={e => setF("fFirstName", e.target.value)}
+                onBlur={() => handleBlur("fFirstName")}
+                className={getError("fFirstName") ? "border-destructive" : ""}
               />
+              {getError("fFirstName") && <p className="text-xs text-destructive">{getError("fFirstName")}</p>}
             </div>
 
             {/* Last Name */}
             <div className="space-y-1.5">
-              <Label>{t("staff.dialog.lastNameLabel")}</Label>
+              <Label>{t("staff.dialog.lastNameLabel")} <span className="text-destructive">*</span></Label>
               <Input
                 placeholder={t("staff.dialog.lastNamePlaceholder")}
                 value={form.fLastName}
                 onChange={e => setF("fLastName", e.target.value)}
+                onBlur={() => handleBlur("fLastName")}
+                className={getError("fLastName") ? "border-destructive" : ""}
               />
+              {getError("fLastName") && <p className="text-xs text-destructive">{getError("fLastName")}</p>}
             </div>
 
             {/* Username (add only) */}
             {!editingStaff && (
               <div className="space-y-1.5">
-                <Label>{t("staff.dialog.usernameLabel")}</Label>
+                <Label>{t("staff.dialog.usernameLabel")} <span className="text-destructive">*</span></Label>
                 <Input
                   placeholder={t("staff.dialog.usernamePlaceholder")}
                   value={form.fUsername}
                   onChange={e => setF("fUsername", e.target.value)}
+                  onBlur={() => handleBlur("fUsername")}
+                  className={getError("fUsername") ? "border-destructive" : ""}
                 />
+                {getError("fUsername") && <p className="text-xs text-destructive">{getError("fUsername")}</p>}
               </div>
             )}
 
             {/* Email */}
             <div className="space-y-1.5">
-              <Label>{t("staff.dialog.emailLabel")}</Label>
+              <Label>{t("staff.dialog.emailLabel")} {!editingStaff && <span className="text-destructive">*</span>}</Label>
               <Input
                 placeholder={t("staff.dialog.emailPlaceholder")}
                 type="email"
                 value={form.fEmail}
                 onChange={e => setF("fEmail", e.target.value)}
+                onBlur={() => handleBlur("fEmail")}
                 disabled={!!editingStaff}
+                className={getError("fEmail") ? "border-destructive" : ""}
               />
+              {getError("fEmail") && <p className="text-xs text-destructive">{getError("fEmail")}</p>}
             </div>
 
             {/* Password (add only) */}
             {!editingStaff && (
               <div className="space-y-1.5">
-                <Label>{t("staff.dialog.passwordLabel")}</Label>
+                <Label>{t("staff.dialog.passwordLabel")} <span className="text-destructive">*</span></Label>
                 <Input
                   type="password"
                   placeholder={t("staff.dialog.passwordPlaceholder")}
                   value={form.fPassword}
                   onChange={e => setF("fPassword", e.target.value)}
+                  onBlur={() => handleBlur("fPassword")}
+                  className={getError("fPassword") ? "border-destructive" : ""}
                 />
+                {getError("fPassword") && <p className="text-xs text-destructive">{getError("fPassword")}</p>}
                 {form.fPassword && (
                   <div className="space-y-1">
                     <div className="flex gap-1">
@@ -519,7 +598,7 @@ export default function AdminStaff() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>{t("staff.dialog.cancel")}</Button>
             <Button
-              disabled={saving || !form.fFirstName || !form.fEmail || (!editingStaff && !form.fPassword)}
+              disabled={saving || hasErrors}
               onClick={handleSave}
               className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >

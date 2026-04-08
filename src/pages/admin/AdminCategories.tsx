@@ -58,11 +58,7 @@ import { useCategories } from "@/hooks/useProductQueries";
 import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hooks/useAdminQueries";
 import type { Category } from "@/types/api.types";
 import { categoryFormSchema, type CategoryFormData } from "@/validations/adminSchemas";
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const generateSlug = (text: string) =>
-  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+import { slugify } from "@/lib/slugify";
 
 // Ordered list: top-level categories interleaved with their children
 function buildOrderedList(cats: Category[]): Category[] {
@@ -113,7 +109,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
   const watchedName = form.watch("name");
   useEffect(() => {
     if (!slugTouched) {
-      form.setValue("slug", generateSlug(watchedName));
+      form.setValue("slug", slugify(watchedName));
     }
   }, [watchedName, slugTouched, form]);
 

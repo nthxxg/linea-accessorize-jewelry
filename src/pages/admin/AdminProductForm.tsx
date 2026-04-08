@@ -423,18 +423,36 @@ export default function AdminProductForm() {
         metaDescription: metaDesc || undefined,
         categoryId,
         images: existingImages.length > 0 ? existingImages : undefined,
-        // For new products: include locally-created materials in the payload
-        ...(!isEdit && localMaterials.length > 0 && {
-          materials: localMaterials.map((m): MaterialInput => ({
-            value: m.value,
-            label: m.label,
-            colorHex: m.colorHex,
-            displayOrder: m.displayOrder,
-          })),
+        // For new products: create Material records for ALL selected materials
+        ...(!isEdit && materials.length > 0 && {
+          materials: materials.map((value, idx): MaterialInput => {
+            const local = localMaterials.find((m) => m.value === value);
+            const constant = MATERIAL_OPTIONS.find((m) => m.value === value);
+            return {
+              value,
+              label: local?.label ?? constant?.label ?? value,
+              colorHex: local?.colorHex ?? constant?.color ?? null,
+              displayOrder: local?.displayOrder ?? idx,
+            };
+          }),
         }),
       };
 
       if (isEdit && id) {
+        // Create Material DB records for selected materials that don't exist yet
+        for (const value of materials) {
+          const existsInApi = apiMaterials.some((m) => m.value === value);
+          if (!existsInApi) {
+            const constant = MATERIAL_OPTIONS.find((m) => m.value === value);
+            await createMaterialMut.mutateAsync({
+              productId: id,
+              value,
+              label: constant?.label ?? value,
+              colorHex: constant?.color ?? null,
+              displayOrder: MATERIAL_OPTIONS.findIndex((m) => m.value === value),
+            });
+          }
+        }
         await updateProduct.mutateAsync({ id, payload, imageFiles: newFiles });
         toast.success(t("products.toast.updated"));
       } else {
@@ -735,7 +753,6 @@ export default function AdminProductForm() {
           {hasVariants && (
             <VariantManager
               productId={isEdit ? id : undefined}
-              categorySlug={categories.find((c) => c.id === categoryId)?.slug}
               basePrice={parseFloat(price) || 0}
               baseSku={sku || slug}
               selectedMaterialValues={materials}
