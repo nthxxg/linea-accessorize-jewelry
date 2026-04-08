@@ -46,18 +46,12 @@ export default function Wishlist() {
   const handleAddToCart = useCallback((item: NonNullable<typeof items>[number]) => {
     const product = item.product;
 
-    // For variant products, navigate to product page for variant selection
-    if (product.hasVariants) {
-      window.location.href = `/san-pham/${product.slug}`;
-      return;
-    }
-
     const imageUrl = getPrimaryImage(product.images);
     addItem({
       productId: product.id,
       name: product.name,
       slug: product.slug,
-      sku: product.sku ?? null,
+      sku: null,
       price: product.price,
       discountPrice: product.discountPrice,
       image: imageUrl,

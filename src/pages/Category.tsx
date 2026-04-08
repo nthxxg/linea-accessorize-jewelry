@@ -12,14 +12,13 @@ import FilterSortBar, {
 import ProductGrid from "../components/category/ProductGrid";
 import { useProducts, useCategories, useDistinctMaterials } from "@/hooks/useProductQueries";
 
-type SortValue = "newest" | "price_asc" | "price_desc" | "best_selling" | "name_asc";
+type ApiSort = "newest" | "price_asc" | "price_desc" | "best_selling" | "discount";
 
-const SORT_MAP: Record<string, SortValue | undefined> = {
+const SORT_MAP: Record<string, ApiSort | undefined> = {
   featured: undefined,
   "price-low": "price_asc",
   "price-high": "price_desc",
   newest: "newest",
-  name: "name_asc",
 };
 
 const Category = () => {

@@ -38,7 +38,7 @@ import type { User } from "@/types/api.types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function relativeTime(iso: string | undefined, t: (key: string, opts?: object) => string): string {
+function relativeTime(iso: string | undefined, t: (key: string, opts?: any) => string): string {
   if (!iso) return "\u2014";
   const diff = Date.now() - new Date(iso).getTime();
   const mins  = Math.floor(diff / 60_000);

@@ -195,7 +195,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
         });
         toast.success(t("variantManager.sizeToast.updated"));
       } else {
-        await createSizeMut.mutateAsync(data);
+        await createSizeMut.mutateAsync({ productId: productId, value: data.value!, unit: data.unit, displayOrder: data.displayOrder });
         toast.success(t("variantManager.sizeToast.created"));
       }
       setSizeDialogOpen(false);

@@ -5,13 +5,13 @@ export const MATERIAL_OPTIONS = [
   { value: "Silver", label: "Bạc", color: "#AAA9AD" },
 ] as const;
 
-const colorMap = new Map(MATERIAL_OPTIONS.map((o) => [o.value, o.color]));
+const colorMap: Map<string, string> = new Map(MATERIAL_OPTIONS.map((o) => [o.value, o.color]));
 
 export function getMaterialColor(value: string): string | undefined {
   return colorMap.get(value);
 }
 
-const labelMap = new Map(MATERIAL_OPTIONS.map((o) => [o.value, o.label]));
+const labelMap: Map<string, string> = new Map(MATERIAL_OPTIONS.map((o) => [o.value, o.label]));
 
 export function parseMaterials(value?: string | null): string[] {
   if (!value) return [];

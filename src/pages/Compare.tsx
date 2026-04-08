@@ -55,19 +55,28 @@ const ATTRIBUTES: { key: string; label: string; render: AttrRenderer }[] = [
     label: "Danh mục",
     render: (p) => <Badge variant="outline">{p.category?.name ?? "—"}</Badge>,
   },
-  { key: "material", label: "Chất liệu", render: (p) => p.material ?? "—" },
+  {
+    key: "material",
+    label: "Chất liệu",
+    render: (p) => p.materials?.map((m) => m.label).join(", ") || "—",
+  },
   {
     key: "color",
     label: "Màu sắc",
     render: (p) => {
-      if (!p.color) return "—";
+      const colors = p.materials?.filter((m) => m.colorHex);
+      if (!colors || colors.length === 0) return "—";
       return (
-        <div className="flex items-center gap-2">
-          <span
-            className="w-4 h-4 rounded-full inline-block border border-border flex-shrink-0"
-            style={{ background: COLOR_SWATCHES[p.color] ?? p.color }}
-          />
-          <span>{p.color}</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          {colors.map((m) => (
+            <span key={m.id} className="flex items-center gap-1">
+              <span
+                className="w-4 h-4 rounded-full inline-block border border-border flex-shrink-0"
+                style={{ background: m.colorHex ?? undefined }}
+              />
+              <span className="text-xs">{m.label}</span>
+            </span>
+          ))}
         </div>
       );
     },
