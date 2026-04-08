@@ -279,6 +279,8 @@ export const processRefund = async (
           quantity: item.quantity,
           reason: `Return refund for order ${order.orderCode}`,
           staffId,
+          orderId: order.id,
+          orderItemId: item.id,
         },
       });
     }

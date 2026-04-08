@@ -36,48 +36,56 @@ export const createTransaction = async (
     if (!supplier) throw ApiError.notFound('Supplier not found');
   }
 
-  return prisma.$transaction(async (tx) => {
-    // Update stock based on transaction type
-    const stockChange =
-      data.type === 'IMPORT' || data.type === 'RETURN_ADD'
-        ? Math.abs(data.quantity)
-        : data.type === 'EXPORT' || data.type === 'ORDER_DEDUCT'
-          ? -Math.abs(data.quantity)
-          : data.quantity; // ADJUSTMENT can be positive or negative
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // Update stock based on transaction type
+      const stockChange =
+        data.type === 'IMPORT' || data.type === 'RETURN_ADD'
+          ? Math.abs(data.quantity)
+          : data.type === 'EXPORT' || data.type === 'ORDER_DEDUCT'
+            ? -Math.abs(data.quantity)
+            : data.quantity; // ADJUSTMENT can be positive or negative
 
-    if (data.variantId) {
-      // Update variant stock
-      await tx.productVariant.update({
-        where: { id: data.variantId },
-        data: { stockQuantity: { increment: stockChange } },
-      });
-      // Rollup to product level
-      await rollupProductStock(tx, data.productId);
-    } else {
-      await tx.product.update({
-        where: { id: data.productId },
-        data: { stockQuantity: { increment: stockChange } },
-      });
-    }
+      if (data.variantId) {
+        // Update variant stock
+        await tx.productVariant.update({
+          where: { id: data.variantId },
+          data: { stockQuantity: { increment: stockChange } },
+        });
+        // Rollup to product level
+        await rollupProductStock(tx, data.productId);
+      } else {
+        await tx.product.update({
+          where: { id: data.productId },
+          data: { stockQuantity: { increment: stockChange } },
+        });
+      }
 
-    return tx.inventoryTransaction.create({
-      data: {
-        productId: data.productId,
-        variantId: data.variantId ?? null,
-        type: data.type,
-        quantity: stockChange,
-        costPrice: data.costPrice != null ? new Prisma.Decimal(data.costPrice) : null,
-        reason: data.reason,
-        supplierId: data.supplierId,
-        staffId,
-      },
-      include: {
-        product: { select: { id: true, name: true, stockQuantity: true } },
-        variant: { select: { id: true, sku: true, stockQuantity: true } },
-        supplier: { select: { id: true, name: true } },
-      },
+      return tx.inventoryTransaction.create({
+        data: {
+          productId: data.productId,
+          variantId: data.variantId ?? null,
+          type: data.type,
+          quantity: stockChange,
+          costPrice: data.costPrice != null ? new Prisma.Decimal(data.costPrice) : null,
+          reason: data.reason,
+          supplierId: data.supplierId,
+          staffId,
+        },
+        include: {
+          product: { select: { id: true, name: true, stockQuantity: true } },
+          variant: { select: { id: true, sku: true, stockQuantity: true } },
+          supplier: { select: { id: true, name: true } },
+        },
+      });
     });
-  });
+  } catch (error) {
+    // CHECK constraint violation: stock would go negative
+    if (error instanceof Prisma.PrismaClientKnownRequestError || (error as any)?.message?.includes('stock_non_negative')) {
+      throw ApiError.badRequest('Insufficient stock — quantity exceeds available inventory');
+    }
+    throw error;
+  }
 };
 
 export const listTransactions = async (query: {
@@ -108,6 +116,7 @@ export const listTransactions = async (query: {
         variant: { select: { id: true, sku: true } },
         supplier: { select: { id: true, name: true } },
         staff: { select: { id: true, firstName: true, lastName: true } },
+        order: { select: { id: true, orderCode: true } },
       },
     }),
     prisma.inventoryTransaction.count({ where }),

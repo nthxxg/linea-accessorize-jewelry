@@ -475,9 +475,10 @@ model Order {
   payment          Payment?
   statusHistory    OrderStatusHistory[]
   voucherUsage     VoucherUsage?        // [NEW] Link to voucher usage record
-  returnRequests   ReturnRequest[]
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  returnRequests        ReturnRequest[]
+  inventoryTransactions InventoryTransaction[]
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 
   @@index([userId])
   @@index([status])
@@ -498,9 +499,11 @@ model OrderItem {
   productImage      String?
   variantAttributes String?         // JSON snapshot: {"Size":"7","Material":"Rose Gold"}
   quantity          Int
-  unitPrice         Decimal         @db.Decimal(12, 2)
-  totalPrice        Decimal         @db.Decimal(12, 2)
-  createdAt         DateTime        @default(now())
+  unitPrice              Decimal              @db.Decimal(12, 2)
+  costPrice              Decimal?             @db.Decimal(12, 2)  // Cost price snapshot for profit calculation
+  totalPrice             Decimal              @db.Decimal(12, 2)
+  inventoryTransactions  InventoryTransaction[]
+  createdAt              DateTime             @default(now())
 
   @@map("order_items")
 }
@@ -587,12 +590,17 @@ model InventoryTransaction {
   supplier   Supplier?       @relation(fields: [supplierId], references: [id])
   staffId    String?
   staff      User?           @relation("StaffTransactions", fields: [staffId], references: [id])
-  grnId      String?
-  grn        GoodsReceiptNote? @relation(fields: [grnId], references: [id])
-  createdAt  DateTime        @default(now())
+  grnId       String?
+  grn         GoodsReceiptNote? @relation(fields: [grnId], references: [id])
+  orderId     String?
+  order       Order?            @relation(fields: [orderId], references: [id])
+  orderItemId String?
+  orderItem   OrderItem?        @relation(fields: [orderItemId], references: [id])
+  createdAt   DateTime          @default(now())
 
   @@index([productId])
   @@index([type])
+  @@index([orderId])
   @@map("inventory_transactions")
 }
 

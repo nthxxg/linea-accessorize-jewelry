@@ -25,7 +25,9 @@ interface CreateOrderInput {
 }
 
 export const createOrder = async (userId: string, input: CreateOrderInput) => {
-  const result = await prisma.$transaction(async (tx) => {
+  let result;
+  try {
+  result = await prisma.$transaction(async (tx) => {
     // 1. Validate products and stock
     const products = await Promise.all(
       input.items.map(async (item) => {
@@ -88,6 +90,7 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
         variantAttributes,
         quantity,
         unitPrice,
+        costPrice: variant?.costPrice ?? product.costPrice ?? null,
         totalPrice,
       };
     });
@@ -176,6 +179,11 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
     });
 
     // 6. Deduct stock and record inventory transactions
+    // Build lookup map: productId:variantId → orderItem.id
+    const orderItemMap = new Map(
+      order.items.map((oi) => [`${oi.productId}:${oi.variantId ?? ''}`, oi.id]),
+    );
+
     for (const { product, variant, quantity, variantId } of products) {
       if (variant && variantId) {
         // Deduct from variant stock, then rollup to product
@@ -206,6 +214,8 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
           quantity: -quantity,
           reason: `Order ${orderCode}`,
           staffId: userId,
+          orderId: order.id,
+          orderItemId: orderItemMap.get(`${product.id}:${variantId ?? ''}`),
         },
       });
     }
@@ -231,6 +241,13 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
 
     return order;
   });
+  } catch (error) {
+    // CHECK constraint violation: stock would go negative (race condition safety net)
+    if (error instanceof Prisma.PrismaClientKnownRequestError || (error as any)?.message?.includes('stock_non_negative')) {
+      throw ApiError.badRequest('Insufficient stock — please refresh and try again');
+    }
+    throw error;
+  }
 
   // Send order confirmation email (fire-and-forget, outside transaction)
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
@@ -456,7 +473,7 @@ async function cancelOrderTransaction(
     id: string;
     status: OrderStatus;
     orderCode: string;
-    items: Array<{ productId: string; variantId?: string | null; quantity: number }>;
+    items: Array<{ id: string; productId: string; variantId?: string | null; quantity: number }>;
   },
   changedBy: string,
 ) {
@@ -491,6 +508,8 @@ async function cancelOrderTransaction(
           quantity: item.quantity,
           reason: `Cancelled order ${order.orderCode}`,
           staffId: changedBy,
+          orderId: order.id,
+          orderItemId: item.id,
         },
       });
     }
