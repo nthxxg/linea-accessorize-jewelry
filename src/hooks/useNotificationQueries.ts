@@ -8,6 +8,7 @@ export function useNotifications() {
     queryKey: ['notifications'],
     queryFn: notificationService.getNotifications,
     enabled: isAuthenticated,
+    refetchInterval: 15000, // Poll mỗi 15 giây để nhận thông báo mới
   });
 }
 

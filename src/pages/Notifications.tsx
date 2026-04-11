@@ -44,7 +44,14 @@ const TYPE_CONFIG = {
   },
 } as const;
 
-const TAB_TYPE_MAP: Record<TabKey, Notification["type"] | null> = {
+// Map backend NotificationType → UI category
+function uiCategory(type: string): "order" | "promotion" | "system" {
+  if (type === "ORDER_STATUS" || type === "NEW_ORDER" || type === "LOW_STOCK") return "order";
+  if (type === "PROMOTION") return "promotion";
+  return "system";
+}
+
+const TAB_CATEGORY_MAP: Record<TabKey, "order" | "promotion" | "system" | null> = {
   all: null,
   unread: null,
   orders: "order",
@@ -89,18 +96,18 @@ function NotificationsSkeleton() {
 }
 
 export default function Notifications() {
-  const { data: notifications, isLoading } = useNotifications();
+  const { data: response, isLoading } = useNotifications();
   const markAsRead = useMarkAsRead();
   const markAllAsRead = useMarkAllAsRead();
   const [activeTab, setActiveTab] = useState<TabKey>("all");
 
-  const items = notifications ?? [];
-  const unreadCount = items.filter((n) => !n.isRead).length;
+  const items = response?.data ?? [];
+  const unreadCount = response?.unreadCount ?? 0;
 
   const filtered = useMemo(() => {
     if (activeTab === "unread") return items.filter((n) => !n.isRead);
-    const typeFilter = TAB_TYPE_MAP[activeTab];
-    if (typeFilter) return items.filter((n) => n.type === typeFilter);
+    const categoryFilter = TAB_CATEGORY_MAP[activeTab];
+    if (categoryFilter) return items.filter((n) => uiCategory(n.type) === categoryFilter);
     return items;
   }, [items, activeTab]);
 
@@ -176,7 +183,7 @@ export default function Notifications() {
         ) : (
           <div className="rounded-2xl overflow-hidden border border-border">
             {filtered.map((n, i) => {
-              const config = TYPE_CONFIG[n.type];
+              const config = TYPE_CONFIG[uiCategory(n.type)];
               const Icon = config.icon;
               return (
                 <div key={n.id}>
