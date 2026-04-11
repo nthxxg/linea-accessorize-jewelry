@@ -772,6 +772,11 @@ export const adminService = {
     return data;
   },
 
+  async cancelReturn(id: string, payload: { adminNotes: string }): Promise<unknown> {
+    const { data } = await apiClient.put(`/returns/${id}/cancel`, payload);
+    return data;
+  },
+
   // ─── Materials ──────────────────────────────────────────────
 
   async getMaterials(productId?: string, active?: boolean): Promise<Material[]> {

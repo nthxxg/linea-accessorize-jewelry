@@ -16,6 +16,8 @@ const VerifyEmail = () => {
   const { t } = useTranslation('auth');
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  const redirect = searchParams.get("redirect");
+  const loginPath = redirect ? `/dang-nhap?redirect=${encodeURIComponent(redirect)}` : "/dang-nhap";
   const [status, setStatus] = useState<Status>(token ? "loading" : "pending");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -54,7 +56,7 @@ const VerifyEmail = () => {
                   </div>
                   <div className="flex flex-col gap-3 w-full">
                     <Button asChild variant="outline" className="w-full">
-                      <Link to="/dang-nhap">{t('verifyEmail.alreadyVerified')}</Link>
+                      <Link to={loginPath}>{t('verifyEmail.alreadyVerified')}</Link>
                     </Button>
                   </div>
                 </>
@@ -112,7 +114,7 @@ const VerifyEmail = () => {
                   </div>
                   <div className="flex flex-col gap-3 w-full">
                     <Button asChild className="w-full">
-                      <Link to="/dang-nhap">{t('verifyEmail.goToLogin')}</Link>
+                      <Link to={loginPath}>{t('verifyEmail.goToLogin')}</Link>
                     </Button>
                     <p className="text-sm text-muted-foreground">
                       {t('verifyEmail.resendPrompt')}{" "}
