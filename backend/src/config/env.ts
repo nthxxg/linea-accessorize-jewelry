@@ -16,6 +16,8 @@ export const env = {
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASS: process.env.SMTP_PASS || '',
   SMTP_FROM: process.env.SMTP_FROM || '',
+  // Return policy
+  RETURN_WINDOW_DAYS: parseInt(process.env.RETURN_WINDOW_DAYS || '7'),
   // Frontend URL for email links
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:8080',
   // VNPay payment gateway

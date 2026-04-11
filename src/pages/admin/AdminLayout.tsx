@@ -32,6 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import NotificationDropdown from "@/components/admin/NotificationDropdown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -308,13 +309,7 @@ export default function AdminLayout() {
           <Search size={18} />
         </button>
 
-        <button
-          className="p-2 text-muted-foreground hover:text-foreground transition-colors relative rounded-md hover:bg-muted"
-          aria-label={t("layout.aria.notifications")}
-        >
-          <Bell size={18} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />
-        </button>
+        <NotificationDropdown />
 
         {role && (
           <span

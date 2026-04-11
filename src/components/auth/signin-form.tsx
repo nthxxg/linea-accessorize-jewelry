@@ -9,7 +9,7 @@ import {z} from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
@@ -27,6 +27,7 @@ export function SignInForm({
   const { t } = useTranslation('auth');
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const signInSchema = useMemo(() => z.object({
@@ -42,7 +43,8 @@ export function SignInForm({
       setServerError(null);
       await login({ username: data.username, password: data.password });
       toast.success(t('signin.success'));
-      navigate('/');
+      const redirectTo = searchParams.get('redirect') || '/';
+      navigate(redirectTo);
     } catch (error) {
       if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
         setServerError(t('signin.error'));

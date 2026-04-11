@@ -9,7 +9,7 @@ import {z} from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/services/apiClient";
@@ -34,6 +34,7 @@ export function SignUpForm({
   const { t } = useTranslation('auth');
   const registerUser = useAuthStore((s) => s.register);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignUpFormValues>({
@@ -50,7 +51,8 @@ export function SignUpForm({
         lastName: data.lastname,
       });
       toast.success(t('signup.success'));
-      navigate('/xac-thuc-email');
+      const redirect = searchParams.get('redirect');
+      navigate(redirect ? `/xac-thuc-email?redirect=${encodeURIComponent(redirect)}` : '/xac-thuc-email');
     } catch (error) {
       setServerError(getErrorMessage(error));
     }
@@ -176,7 +178,7 @@ export function SignUpForm({
               </Button>
               <div className="text-center text-sm">
                 {t('signup.hasAccount')}{" "}
-                <Link to="/dang-nhap" className="underline underline-offset-4">
+                <Link to={searchParams.get('redirect') ? `/dang-nhap?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : "/dang-nhap"} className="underline underline-offset-4">
                   {t('signup.loginLink')}
                 </Link>
               </div>

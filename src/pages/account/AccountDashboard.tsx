@@ -223,7 +223,7 @@ export default function AccountDashboard() {
 
                   <div className="flex items-center gap-4 shrink-0">
                     <StatusBadge status={order.orderStatus} />
-                    <p className="text-sm font-sans text-foreground w-16 text-right">
+                    <p className="text-sm font-sans text-foreground text-right whitespace-nowrap">
                       {formatVND(order.finalAmount)}
                     </p>
                     <Link

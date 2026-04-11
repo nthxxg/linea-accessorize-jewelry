@@ -15,6 +15,7 @@
  */
 import { PrismaClient, Role, ProductStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DEFAULT_TEMPLATES } from '../src/utils/emailTemplates.js';
 
 const prisma = new PrismaClient();
 
@@ -185,138 +186,14 @@ async function main() {
   // ========================================
   // Seed Email Templates
   // ========================================
-  const emailTemplates = [
-    {
-      name: 'Order Confirmation',
-      slug: 'order-confirmation',
-      triggerEvent: 'order_confirmation',
-      subject: 'Your Linea order #{{orderNumber}} has been confirmed',
-      body: `Dear {{customerName}},
-
-Thank you for your order! We're delighted to confirm that your purchase has been successfully placed.
-
-Order Details:
-  Order Number: {{orderNumber}}
-  Order Total: {{orderTotal}}
-
-We'll begin preparing your items right away and will notify you once your order has shipped.
-
-If you have any questions, please don't hesitate to contact us at {{supportEmail}}.
-
-With warmth,
-{{storeName}} Team`,
-      isActive: true,
-    },
-    {
-      name: 'Shipping Notification',
-      slug: 'shipping-notification',
-      triggerEvent: 'shipping_notification',
-      subject: 'Your Linea order {{orderNumber}} is on its way',
-      body: `Hi {{customerName}},
-
-Great news! Your order {{orderNumber}} has been shipped and is now on its way to you.
-
-Tracking Information:
-  Tracking Number: {{trackingNumber}}
-
-You can use your tracking number to monitor your shipment's progress.
-
-Thank you for choosing {{storeName}}.
-
-Warmly,
-{{storeName}} Team`,
-      isActive: true,
-    },
-    {
-      name: 'Delivery Confirmed',
-      slug: 'delivery-confirmed',
-      triggerEvent: 'delivery_confirmed',
-      subject: 'Your Linea order {{orderNumber}} has been delivered',
-      body: `Dear {{customerName}},
-
-Your order {{orderNumber}} has been successfully delivered! We hope you love your new jewelry.
-
-If you have any concerns about your order, please contact us within 7 days at {{supportEmail}}.
-
-We'd love to hear your thoughts — please consider leaving a review to help other customers.
-
-Thank you for being a valued customer of {{storeName}}.
-
-With love,
-{{storeName}} Team`,
-      isActive: true,
-    },
-    {
-      name: 'Order Cancelled',
-      slug: 'order-cancelled',
-      triggerEvent: 'order_cancelled',
-      subject: 'Your Linea order {{orderNumber}} has been cancelled',
-      body: `Dear {{customerName}},
-
-We're sorry to inform you that your order {{orderNumber}} has been cancelled.
-
-If a payment was made, a full refund of {{orderTotal}} will be processed within 3–5 business days.
-
-If you did not request this cancellation or have any questions, please contact us immediately at {{supportEmail}}.
-
-We apologize for any inconvenience and hope to serve you again soon.
-
-Sincerely,
-{{storeName}} Team`,
-      isActive: true,
-    },
-    {
-      name: 'Password Reset',
-      slug: 'password-reset',
-      triggerEvent: 'password_reset',
-      subject: 'Reset your Linea account password',
-      body: `Hello {{customerName}},
-
-We received a request to reset the password for your {{storeName}} account.
-
-Click the link below to reset your password. This link will expire in 15 minutes.
-
-{{resetUrl}}
-
-If you did not request a password reset, please ignore this email.
-
-Best regards,
-{{storeName}} Security Team`,
-      isActive: true,
-    },
-    {
-      name: 'Welcome Email',
-      slug: 'welcome',
-      triggerEvent: 'welcome',
-      subject: 'Welcome to Linea Jewelry',
-      body: `Dear {{customerName}},
-
-Welcome to {{storeName}}! We're thrilled to have you as part of our community.
-
-As a new member, you'll enjoy:
-  - Exclusive access to new collections
-  - Early sale notifications
-  - Personalized recommendations
-  - Dedicated customer care at {{supportEmail}}
-
-Start exploring our curated collection of premium women's jewelry.
-
-Thank you for choosing {{storeName}}.
-
-With joy,
-{{storeName}} Team`,
-      isActive: true,
-    },
-  ];
-
-  for (const template of emailTemplates) {
+  for (const template of DEFAULT_TEMPLATES) {
     await prisma.emailTemplate.upsert({
       where: { slug: template.slug },
-      update: {},
-      create: template,
+      update: { subject: template.subject, body: template.body, name: template.name },
+      create: { ...template },
     });
   }
-  console.log(`  Created ${emailTemplates.length} email templates`);
+  console.log(`  Seeded ${DEFAULT_TEMPLATES.length} email templates`);
 
   console.log('\nSeed complete!');
 }

@@ -212,9 +212,12 @@ model UserAddress {
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   recipientName  String
   phone          String
-  province       String   // Province/City
-  district       String   // District
-  ward           String   // Ward/Commune
+  province       String   // Province/City name
+  provinceCode   Int?     // Province code from provinces.open-api.vn
+  district       String   // District name
+  districtCode   Int?     // District code from provinces.open-api.vn
+  ward           String   // Ward/Commune name
+  wardCode       Int?     // Ward code from provinces.open-api.vn
   addressDetail  String   // House number, street name
   isDefault      Boolean  @default(false)
   createdAt      DateTime @default(now())
@@ -470,6 +473,7 @@ model Order {
   notes            String?              // Customer notes
   internalNotes    String?              // Staff/admin internal notes
   trackingNumber   String?
+  deliveredAt      DateTime?
   // Relations
   items            OrderItem[]
   payment          Payment?

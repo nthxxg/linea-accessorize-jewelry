@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import ArrowLeft from "lucide-react/dist/esm/icons/arrow-left";
@@ -13,6 +13,8 @@ import ClipboardCheck from "lucide-react/dist/esm/icons/clipboard-check";
 import PackageCheck from "lucide-react/dist/esm/icons/package-check";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
+import ImagePlus from "lucide-react/dist/esm/icons/image-plus";
+import X from "lucide-react/dist/esm/icons/x";
 import { ReorderButton } from "@/components/account/ReorderButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -150,6 +152,9 @@ export default function OrderDetailPage() {
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const [evidencePreviews, setEvidencePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const TIMELINE_STEPS: { key: OrderStatus; label: string }[] = [
     { key: "PENDING",    label: t('orderDetail.timeline.placed') },
@@ -184,7 +189,8 @@ export default function OrderDetailPage() {
   const canCancel = statusLower === "pending" || statusLower === "confirmed";
   const canReturn =
     statusLower === "delivered" &&
-    differenceInDays(new Date(), new Date(order.createdAt)) <= 7;
+    !!order.deliveredAt &&
+    differenceInDays(new Date(), new Date(order.deliveredAt)) <= 7;
 
   const activeStepIdx = getActiveStepIndex(order.orderStatus);
   const isCancelled = order.orderStatus === "CANCELLED";
@@ -196,6 +202,25 @@ export default function OrderDetailPage() {
     });
   }
 
+  function handleEvidenceSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    const remaining = 5 - evidenceFiles.length;
+    const newFiles = files.slice(0, remaining);
+    if (newFiles.length === 0) return;
+
+    setEvidenceFiles((prev) => [...prev, ...newFiles]);
+    const newPreviews = newFiles.map((f) => URL.createObjectURL(f));
+    setEvidencePreviews((prev) => [...prev, ...newPreviews]);
+    // Reset input so same file can be re-selected
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function removeEvidence(index: number) {
+    URL.revokeObjectURL(evidencePreviews[index]);
+    setEvidenceFiles((prev) => prev.filter((_, i) => i !== index));
+    setEvidencePreviews((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function handleReturnSubmit() {
     if (!returnReason.trim()) {
       toast.error(t('orderDetail.returnReasonRequired'));
@@ -203,9 +228,19 @@ export default function OrderDetailPage() {
     }
     setSubmittingReturn(true);
     try {
-      await orderService.requestReturn(orderId!, { reason: returnReason });
+      let evidenceUrls: string[] = [];
+      if (evidenceFiles.length > 0) {
+        evidenceUrls = await orderService.uploadReturnEvidence(evidenceFiles);
+      }
+      await orderService.requestReturn(orderId!, {
+        reason: returnReason,
+        evidence: evidenceUrls.length > 0 ? evidenceUrls : undefined,
+      });
       setReturnOpen(false);
       setReturnReason("");
+      setEvidenceFiles([]);
+      evidencePreviews.forEach((url) => URL.revokeObjectURL(url));
+      setEvidencePreviews([]);
       toast.success(t('orderDetail.returnSuccess'));
     } catch {
       toast.error(t('orderDetail.returnError'));
@@ -484,6 +519,44 @@ export default function OrderDetailPage() {
                       onChange={(e) => setReturnReason(e.target.value)}
                       className="min-h-[100px] resize-none text-sm"
                     />
+
+                    {/* Evidence upload */}
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium">Ảnh bằng chứng (tối đa 5 ảnh)</p>
+                      <div className="flex flex-wrap gap-2">
+                        {evidencePreviews.map((url, i) => (
+                          <div key={i} className="relative w-16 h-16 rounded-md overflow-hidden border">
+                            <img src={url} alt={`evidence-${i}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeEvidence(i)}
+                              className="absolute top-0 right-0 bg-black/60 text-white rounded-bl p-0.5"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                        {evidenceFiles.length < 5 && (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-16 h-16 rounded-md border-2 border-dashed border-muted-foreground/30 flex items-center justify-center hover:border-muted-foreground/50 transition-colors"
+                          >
+                            <ImagePlus size={20} className="text-muted-foreground/50" />
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={handleEvidenceSelect}
+                        className="hidden"
+                      />
+                      <p className="text-xs text-muted-foreground">JPEG, PNG hoặc WebP. Tối đa 5MB mỗi ảnh.</p>
+                    </div>
+
                     <DialogFooter>
                       <DialogClose asChild>
                         <Button variant="outline" size="sm">
@@ -529,7 +602,9 @@ export default function OrderDetailPage() {
                 {order.recipientPhone}
               </p>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                {order.shippingAddress}
+                {[order.shippingAddress, order.shippingWard, order.shippingDistrict, order.shippingProvince]
+                  .filter(Boolean)
+                  .join(', ')}
               </p>
             </CardContent>
           </Card>

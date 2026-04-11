@@ -125,22 +125,23 @@
   }
 }
 
+#print-portal { display: none; }
+
 @media print {
   body * {
     visibility: hidden;
   }
-  #print-document-root,
-  #print-document-root * {
+  #print-portal,
+  #print-portal * {
     visibility: visible;
   }
-  #print-document-root {
+  #print-portal {
+    display: block !important;
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     background: white;
-  }
-  [style*="--gold"] {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

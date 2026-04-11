@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Printer,
   ChevronDown,
@@ -66,31 +68,26 @@ const COMPANY = {
 };
 
 function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
 }
 
-function addDays(iso: string, days: number) {
-  const d = new Date(iso);
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
-}
 
 const DOC_LABELS: Record<DocType, string> = {
-  invoice: "Invoice",
-  delivery: "Delivery Slip",
-  label: "Shipping Label",
+  invoice: "Hoá đơn",
+  delivery: "Phiếu giao hàng",
+  label: "Nhãn vận chuyển",
 };
 
 const PAYMENT_LABEL: Record<string, string> = {
-  COD: "Cash on Delivery",
-  VNPAY: "VNPay",
-  CARD: "Credit / Debit Card",
+  COD: "Thanh toán khi nhận hàng",
+  VNPAY: "VNPay"
+  
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  paid: "Paid",
-  pending: "Pending",
-  refunded: "Refunded",
+  paid: "Đã thanh toán",
+  pending: "Chờ thanh toán",
+  refunded: "Đã hoàn tiền",
 };
 
 // ─── Invoice Template ────────────────────────────────────────────────────────
@@ -108,30 +105,26 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
           <p className="text-xs text-gray-500">{COMPANY.phone} · {COMPANY.email}</p>
         </div>
         <div className="text-right">
-          <p className="text-3xl font-extrabold tracking-widest text-gray-200 uppercase">INVOICE</p>
+          <p className="text-3xl font-extrabold tracking-widest text-gray-200 uppercase">HOÁ ĐƠN</p>
           <p className="text-xs text-gray-500 mt-1">INV-{order.orderNumber}</p>
         </div>
       </div>
 
       {/* Invoice details row */}
-      <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
+      <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Invoice #</p>
+          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Số hoá đơn</p>
           <p className="text-xs font-semibold font-mono">INV-{order.orderNumber}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Date</p>
+          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Ngày lập</p>
           <p className="text-xs font-semibold">{formatDate(order.orderedAt)}</p>
-        </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Due Date</p>
-          <p className="text-xs font-semibold">{formatDate(addDays(order.orderedAt, 30))}</p>
         </div>
       </div>
 
       {/* Bill To */}
       <div className="mb-6">
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Bill To</p>
+        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Khách hàng</p>
         <p className="font-semibold">{order.customer.fullName}</p>
         <p className="text-xs text-gray-600">{order.customer.address}</p>
         <p className="text-xs text-gray-600">{order.customer.phone} · {order.customer.email}</p>
@@ -142,10 +135,10 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
         <thead>
           <tr className="border-b-2 border-gray-200">
             <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400 w-8">#</th>
-            <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Description</th>
-            <th className="py-2 text-center text-[10px] uppercase tracking-wider text-gray-400 w-12">Qty</th>
-            <th className="py-2 text-right text-[10px] uppercase tracking-wider text-gray-400 w-28">Unit Price</th>
-            <th className="py-2 text-right text-[10px] uppercase tracking-wider text-gray-400 w-28">Amount</th>
+            <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Mô tả</th>
+            <th className="py-2 text-center text-[10px] uppercase tracking-wider text-gray-400 w-12">SL</th>
+            <th className="py-2 text-right text-[10px] uppercase tracking-wider text-gray-400 w-28">Đơn giá</th>
+            <th className="py-2 text-right text-[10px] uppercase tracking-wider text-gray-400 w-28">Thành tiền</th>
           </tr>
         </thead>
         <tbody>
@@ -168,21 +161,21 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
       <div className="flex justify-end mb-6">
         <div className="w-64 space-y-1.5 text-xs">
           <div className="flex justify-between">
-            <span className="text-gray-500">Subtotal</span>
+            <span className="text-gray-500">Tạm tính</span>
             <span>{formatVND(order.subtotal)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">Shipping</span>
-            <span>{order.shippingFee === 0 ? "Free" : formatVND(order.shippingFee)}</span>
+            <span className="text-gray-500">Phí vận chuyển</span>
+            <span>{order.shippingFee === 0 ? "Miễn phí" : formatVND(order.shippingFee)}</span>
           </div>
           {order.discount > 0 && (
             <div className="flex justify-between">
-              <span className="text-gray-500">Discount</span>
+              <span className="text-gray-500">Giảm giá</span>
               <span className="text-green-600">− {formatVND(order.discount)}</span>
             </div>
           )}
           <div className="flex justify-between pt-2 border-t-2 border-gray-200 font-bold text-sm">
-            <span>Total</span>
+            <span>Tổng cộng</span>
             <span style={{ color: "hsl(var(--brand))" }}>{formatVND(order.total)}</span>
           </div>
         </div>
@@ -190,10 +183,10 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Payment info */}
       <div className="mb-8 p-3 bg-gray-50 rounded text-xs">
-        <span className="text-gray-500">Payment Method: </span>
+        <span className="text-gray-500">Phương thức thanh toán: </span>
         <span className="font-medium">{PAYMENT_LABEL[order.paymentMethod]}</span>
         <span className="mx-2 text-gray-300">|</span>
-        <span className="text-gray-500">Status: </span>
+        <span className="text-gray-500">Trạng thái: </span>
         <span
           className="font-medium"
           style={{ color: order.paymentStatus === "paid" ? "#22c55e" : order.paymentStatus === "refunded" ? "#8b5cf6" : "#f59e0b" }}
@@ -204,8 +197,8 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Footer */}
       <div className="border-t border-gray-200 pt-4 text-center">
-        <p className="font-semibold text-sm" style={{ color: "hsl(var(--brand))" }}>Thank you for your purchase!</p>
-        <p className="text-xs text-gray-400 mt-1">Items may be returned within 30 days of delivery with original packaging. Custom/engraved items are non-returnable.</p>
+        <p className="font-semibold text-sm" style={{ color: "hsl(var(--brand))" }}>Cảm ơn quý khách đã mua hàng!</p>
+        <p className="text-xs text-gray-400 mt-1">Sản phẩm có thể đổi trả trong vòng 30 ngày kể từ ngày nhận hàng, kèm bao bì gốc. Sản phẩm khắc chữ không áp dụng đổi trả.</p>
       </div>
     </div>
   );
@@ -226,25 +219,25 @@ function DeliverySlipTemplate({ order }: { order: PrintableOrder }) {
           <p className="text-xs text-gray-500">{COMPANY.phone}</p>
         </div>
         <div className="text-right">
-          <p className="text-xl font-extrabold tracking-widest uppercase text-gray-200">DELIVERY SLIP</p>
+          <p className="text-xl font-extrabold tracking-widest uppercase text-gray-200">PHIẾU GIAO HÀNG</p>
         </div>
       </div>
 
       {/* Order info */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Order #</p>
+          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Mã đơn hàng</p>
           <p className="text-sm font-semibold font-mono">{order.orderNumber}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Date</p>
+          <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Ngày đặt</p>
           <p className="text-sm font-semibold">{formatDate(order.orderedAt)}</p>
         </div>
       </div>
 
       {/* Ship To */}
       <div className="mb-6 p-4 border-2 rounded-lg">
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Ship To</p>
+        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Giao đến</p>
         <p className="font-bold text-base">{order.customer.fullName}</p>
         <p className="text-sm text-gray-600 mt-1">{order.customer.address}</p>
         <p className="text-sm text-gray-600">{order.customer.phone}</p>
@@ -252,14 +245,14 @@ function DeliverySlipTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Items checklist */}
       <div className="mb-6">
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Items to Pack</p>
+        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Sản phẩm cần đóng gói</p>
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b-2 border-gray-200">
               <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400 w-8">#</th>
-              <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Product</th>
-              <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Variant</th>
-              <th className="py-2 text-center text-[10px] uppercase tracking-wider text-gray-400 w-12">Qty</th>
+              <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Sản phẩm</th>
+              <th className="py-2 text-left text-[10px] uppercase tracking-wider text-gray-400">Phân loại</th>
+              <th className="py-2 text-center text-[10px] uppercase tracking-wider text-gray-400 w-12">SL</th>
               <th className="py-2 text-center text-[10px] uppercase tracking-wider text-gray-400 w-12">✓</th>
             </tr>
           </thead>
@@ -281,23 +274,23 @@ function DeliverySlipTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Special instructions */}
       <div className="mb-8">
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Special Instructions</p>
+        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-2">Hướng dẫn đặc biệt</p>
         <div className="border border-dashed border-gray-300 rounded p-3 min-h-[48px] text-xs text-gray-400 italic">
-          Include signature gift box and polishing cloth. Handle with care.
+          Đính kèm hộp quà và khăn lau trang sức. Xử lý cẩn thận.
         </div>
       </div>
 
       {/* Signature lines */}
       <div className="grid grid-cols-2 gap-8 pt-4 border-t border-gray-200">
         <div>
-          <p className="text-xs text-gray-500 mb-6">Received by:</p>
+          <p className="text-xs text-gray-500 mb-6">Người nhận:</p>
           <div className="border-b border-gray-300" />
-          <p className="text-[10px] text-gray-400 mt-1">Signature</p>
+          <p className="text-[10px] text-gray-400 mt-1">Chữ ký</p>
         </div>
         <div>
-          <p className="text-xs text-gray-500 mb-6">Date:</p>
+          <p className="text-xs text-gray-500 mb-6">Ngày:</p>
           <div className="border-b border-gray-300" />
-          <p className="text-[10px] text-gray-400 mt-1">Date received</p>
+          <p className="text-[10px] text-gray-400 mt-1">Ngày nhận hàng</p>
         </div>
       </div>
     </div>
@@ -311,7 +304,7 @@ function ShippingLabelTemplate({ order }: { order: PrintableOrder }) {
     <div className="bg-white p-6 font-sans text-[#1A1A1A] text-sm" style={{ width: "100%", aspectRatio: "4/6" }}>
       {/* FROM */}
       <div className="mb-4 pb-3 border-b-2 border-gray-300">
-        <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">FROM</p>
+        <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">NGƯỜI GỬI</p>
         <p className="font-bold text-sm tracking-wider" style={{ color: "hsl(var(--brand))" }}>{COMPANY.name}</p>
         <p className="text-xs text-gray-600">{COMPANY.address}</p>
         <p className="text-xs text-gray-600">{COMPANY.phone}</p>
@@ -319,7 +312,7 @@ function ShippingLabelTemplate({ order }: { order: PrintableOrder }) {
 
       {/* TO */}
       <div className="mb-4 pb-3 border-b-2 border-gray-800">
-        <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">TO</p>
+        <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">NGƯỜI NHẬN</p>
         <p className="font-black text-xl leading-tight">{order.customer.fullName}</p>
         <p className="text-sm font-medium mt-1 leading-snug">{order.customer.address}</p>
         <p className="text-sm font-bold mt-1">{order.customer.phone}</p>
@@ -341,13 +334,13 @@ function ShippingLabelTemplate({ order }: { order: PrintableOrder }) {
 
       {/* Fragile box */}
       <div className="border-2 border-red-500 rounded p-2 text-center mb-4">
-        <p className="text-sm font-black text-red-600 tracking-widest uppercase">⚠ FRAGILE</p>
-        <p className="text-[10px] text-red-500 uppercase tracking-wider">Handle with Care</p>
+        <p className="text-sm font-black text-red-600 tracking-widest uppercase">⚠ DỄ VỠ</p>
+        <p className="text-[10px] text-red-500 uppercase tracking-wider">Xin nhẹ tay</p>
       </div>
 
       {/* Order # */}
       <div className="text-center text-[10px] text-gray-400">
-        <span className="font-mono font-semibold text-gray-600">Order #{order.orderNumber}</span>
+        <span className="font-mono font-semibold text-gray-600">Đơn hàng #{order.orderNumber}</span>
       </div>
     </div>
   );
@@ -356,12 +349,27 @@ function ShippingLabelTemplate({ order }: { order: PrintableOrder }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function PrintDocuments({ order }: PrintDocumentsProps) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   const [docType, setDocType] = useState<DocType | null>(null);
 
   function openDoc(type: DocType) {
     setDocType(type);
     setOpen(true);
+  }
+
+  function handlePrint() {
+    const docFileNames: Record<DocType, string> = {
+      invoice: `HOA-DON-INV-${order.orderNumber}`,
+      delivery: `PHIEU-GIAO-HANG-${order.orderNumber}`,
+      label: `NHAN-VAN-CHUYEN-${order.orderNumber}`,
+    };
+    const originalTitle = document.title;
+    document.title = docType ? docFileNames[docType] : originalTitle;
+    window.print();
+    window.addEventListener("afterprint", () => {
+      document.title = originalTitle;
+    }, { once: true });
   }
 
   const isLabel = docType === "label";
@@ -374,19 +382,19 @@ export function PrintDocuments({ order }: PrintDocumentsProps) {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="h-7 px-3 rounded-none text-xs gap-1.5">
             <Printer size={12} />
-            Print
+            {t("orders.print.button")}
             <ChevronDown size={11} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem className="gap-2 text-sm cursor-pointer" onClick={() => openDoc("invoice")}>
-            <FileText size={14} /> Invoice
+            <FileText size={14} /> {t("orders.print.invoice")}
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2 text-sm cursor-pointer" onClick={() => openDoc("delivery")}>
-            <Package size={14} /> Delivery Slip
+            <Package size={14} /> {t("orders.print.deliverySlip")}
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2 text-sm cursor-pointer" onClick={() => openDoc("label")}>
-            <Tag size={14} /> Shipping Label
+            <Tag size={14} /> {t("orders.print.shippingLabel")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -396,7 +404,7 @@ export function PrintDocuments({ order }: PrintDocumentsProps) {
         <DialogContent className={`${maxWidth} w-full p-0 gap-0 overflow-hidden`}>
           <DialogHeader className="px-5 py-3.5 border-b border-border shrink-0">
             <DialogTitle className="text-sm font-semibold">
-              {docType ? DOC_LABELS[docType] : ""} Preview
+              {docType ? DOC_LABELS[docType] : ""} — {t("orders.print.preview")}
             </DialogTitle>
           </DialogHeader>
 
@@ -415,19 +423,27 @@ export function PrintDocuments({ order }: PrintDocumentsProps) {
 
           <DialogFooter className="px-5 py-3 border-t border-border gap-2 shrink-0">
             <Button variant="ghost" size="sm" className="rounded-none" onClick={() => setOpen(false)}>
-              Cancel
+              {t("orders.print.cancel")}
             </Button>
             <Button
               size="sm"
               className="rounded-none gap-2"
               style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
-              onClick={() => window.print()}
+              onClick={handlePrint}
             >
-              <Printer size={14} /> Print
+              <Printer size={14} /> {t("orders.print.printAction")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {open && docType && createPortal(
+        <div id="print-portal">
+          {docType === "invoice" && <InvoiceTemplate order={order} />}
+          {docType === "delivery" && <DeliverySlipTemplate order={order} />}
+          {docType === "label" && <ShippingLabelTemplate order={order} />}
+        </div>,
+        document.body
+      )}
     </>
   );
 }

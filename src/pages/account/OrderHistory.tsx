@@ -1,21 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Search, Package, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Package, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { cn, formatVND } from "@/lib/utils";
 import { toast } from "sonner";
 import { useMyOrders } from "@/hooks/useAccountQueries";
@@ -47,10 +38,13 @@ function formatDate(iso: string) {
   });
 }
 
-function getItemsSummary(items: Order["items"]) {
-  if (items.length === 0) return "Không có sản phẩm";
-  if (items.length === 1) return items[0].productName;
-  return `${items[0].productName} + ${items.length - 1} sản phẩm khác`;
+function parseVariant(json: string | null | undefined): string {
+  if (!json) return "";
+  try {
+    return Object.values(JSON.parse(json) as Record<string, string>).join(" · ");
+  } catch {
+    return "";
+  }
 }
 
 // ── StatusBadge ──────────────────────────────────────────────────────────────
@@ -99,22 +93,41 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   );
 }
 
-// ── OrderSkeleton ────────────────────────────────────────────────────────────
+// ── Skeleton ─────────────────────────────────────────────────────────────────
 
 function OrderSkeleton() {
   return (
-    <div className="flex items-center justify-between py-4 gap-4">
-      <div className="flex flex-col gap-1.5 flex-1">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-3 w-24" />
+    <Card className="overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3 bg-muted/30 border-b flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-3.5 w-40" />
+          <Skeleton className="h-3 w-24 hidden sm:block" />
+        </div>
+        <Skeleton className="h-5 w-24 rounded-full" />
       </div>
-      <div className="flex items-center gap-4">
-        <Skeleton className="h-3 w-40 hidden md:block" />
-        <Skeleton className="h-5 w-16 rounded-full" />
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-8 w-24 rounded-md" />
+      {/* Items */}
+      <div className="px-4 py-4 space-y-3">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <Skeleton className="w-16 h-16 rounded shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+            <Skeleton className="h-3.5 w-20 shrink-0" />
+          </div>
+        ))}
       </div>
-    </div>
+      {/* Footer */}
+      <div className="px-4 py-3 border-t bg-muted/10 flex items-center justify-between gap-3">
+        <Skeleton className="h-4 w-32" />
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-20 rounded-md" />
+          <Skeleton className="h-8 w-28 rounded-md" />
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -136,7 +149,6 @@ export default function OrderHistory() {
     if (error) toast.error("Không thể tải đơn hàng");
   }, [error]);
 
-  // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTab]);
@@ -144,17 +156,16 @@ export default function OrderHistory() {
   const allOrders = ordersData?.data ?? [];
   const totalPages = ordersData?.pagination?.totalPages ?? 1;
 
-  // Client-side search filter (backend doesn't support order code search)
   const filteredOrders = searchQuery
     ? allOrders.filter((o) => o.orderCode.toLowerCase().includes(searchQuery.toLowerCase()))
     : allOrders;
 
   return (
-    <div className="px-10 py-10 max-w-4xl">
-      {/* ── Header row ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 lg:py-10">
+      {/* ── Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="font-serif text-2xl text-foreground">Đơn hàng của tôi</h1>
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Tìm theo mã đơn hàng..."
@@ -165,30 +176,30 @@ export default function OrderHistory() {
         </div>
       </div>
 
-      {/* ── Status filter tabs ── */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
-        <TabsList className="bg-transparent h-auto p-0 gap-0 flex-wrap">
-          {STATUS_TABS.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className={cn(
-                "rounded-none border-b-2 border-transparent px-3 py-2 text-sm font-sans text-muted-foreground transition-colors",
-                "data-[state=active]:border-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary))] data-[state=active]:shadow-none data-[state=active]:bg-transparent",
-              )}
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* ── Status tabs — horizontal scroll on mobile ── */}
+      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="bg-transparent h-auto p-0 gap-0 flex flex-nowrap w-max border-b border-border">
+            {STATUS_TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className={cn(
+                  "rounded-none border-b-2 border-transparent px-3 py-2.5 text-sm font-sans text-muted-foreground transition-colors whitespace-nowrap",
+                  "data-[state=active]:border-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary))] data-[state=active]:shadow-none data-[state=active]:bg-transparent",
+                )}
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
 
-      <Separator className="mb-6" />
-
-      {/* ── Loading state ── */}
+      {/* ── Loading ── */}
       {isLoading && (
-        <div className="divide-y divide-border">
-          {Array.from({ length: 5 }, (_, i) => (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }, (_, i) => (
             <OrderSkeleton key={i} />
           ))}
         </div>
@@ -196,7 +207,7 @@ export default function OrderHistory() {
 
       {/* ── Empty state ── */}
       {!isLoading && filteredOrders.length === 0 && (
-        <div className="flex flex-col items-center py-14 gap-4 text-center">
+        <div className="flex flex-col items-center py-16 gap-4 text-center">
           <div
             className="h-16 w-16 rounded-full flex items-center justify-center"
             style={{ background: "hsl(var(--primary)/0.1)" }}
@@ -212,114 +223,19 @@ export default function OrderHistory() {
           <Button
             asChild
             className="mt-2 rounded-full px-8 font-sans text-sm"
-            style={{
-              background: "hsl(var(--primary))",
-              color: "hsl(var(--primary-foreground))",
-            }}
+            style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
           >
             <Link to="/danh-muc/tat-ca">Mua sắm ngay</Link>
           </Button>
         </div>
       )}
 
-      {/* ── Orders list ── */}
+      {/* ── Order cards ── */}
       {!isLoading && filteredOrders.length > 0 && (
         <>
-          {/* Desktop table */}
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Mã đơn</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Ngày</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Sản phẩm</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Tổng</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider">Trạng thái</TableHead>
-                  <TableHead className="font-sans text-xs uppercase tracking-wider text-right">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredOrders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell className="font-mono font-semibold text-sm">
-                      {order.orderCode}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {formatDate(order.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                      {getItemsSummary(order.items)}
-                    </TableCell>
-                    <TableCell className="text-sm text-right font-medium">
-                      {formatVND(order.finalAmount)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={order.orderStatus} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <ReorderButton
-                          orderId={order.id}
-                          orderNumber={order.orderCode}
-                          items={order.items.map((item) => ({
-                            productId: item.productId,
-                            productName: item.productName,
-                            imageUrl: item.productImage ?? "/placeholder.svg",
-                            quantity: item.quantity,
-                            price: item.unitPrice,
-                            maxStock: 5,
-                          }))}
-                        />
-                        <Button variant="outline" size="sm" asChild className="text-xs">
-                          <Link to={`/tai-khoan/don-hang/${order.id}`}>Xem chi tiết</Link>
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-3">
+          <div className="space-y-4">
             {filteredOrders.map((order) => (
-              <Card key={order.id} className="rounded-xl">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-mono font-semibold text-sm">{order.orderCode}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {formatDate(order.createdAt)}
-                      </p>
-                    </div>
-                    <StatusBadge status={order.orderStatus} />
-                  </div>
-                  <p className="text-sm text-muted-foreground truncate">
-                    {getItemsSummary(order.items)}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium">{formatVND(order.finalAmount)}</p>
-                    <div className="flex gap-2">
-                      <ReorderButton
-                        orderId={order.id}
-                        orderNumber={order.orderCode}
-                        items={order.items.map((item) => ({
-                          productId: item.productId,
-                          productName: item.productName,
-                          imageUrl: item.productImage ?? "/placeholder.svg",
-                          quantity: item.quantity,
-                          price: item.unitPrice,
-                          maxStock: 5,
-                        }))}
-                      />
-                      <Button variant="outline" size="sm" asChild className="text-xs">
-                        <Link to={`/tai-khoan/don-hang/${order.id}`}>Xem chi tiết</Link>
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <OrderCard key={order.id} order={order} />
             ))}
           </div>
 
@@ -352,5 +268,95 @@ export default function OrderHistory() {
         </>
       )}
     </div>
+  );
+}
+
+// ── OrderCard ─────────────────────────────────────────────────────────────────
+
+function OrderCard({ order }: { order: Order }) {
+  const visibleItems = order.items.slice(0, 2);
+  const hiddenCount = order.items.length - visibleItems.length;
+
+  return (
+    <Card className="overflow-hidden shadow-sm">
+      {/* ── Card header: order meta + status ── */}
+      <div className="px-4 py-3 bg-muted/30 border-b flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <span className="font-mono text-xs font-semibold text-foreground whitespace-nowrap">
+            #{order.orderCode}
+          </span>
+          <span className="text-xs text-muted-foreground whitespace-nowrap hidden sm:inline">
+            · {formatDate(order.createdAt)}
+          </span>
+          <span className="text-xs text-muted-foreground whitespace-nowrap sm:hidden">
+            {formatDate(order.createdAt)}
+          </span>
+        </div>
+        <StatusBadge status={order.orderStatus} />
+      </div>
+
+      {/* ── Card body: product items ── */}
+      <CardContent className="px-4 py-4 space-y-3">
+        {visibleItems.map((item) => {
+          const variant = parseVariant(item.variantAttributes);
+          return (
+            <div key={item.id} className="flex items-center gap-3">
+              <img
+                src={item.productImage ?? "/placeholder.svg"}
+                alt={item.productName}
+                className="w-16 h-16 rounded object-cover bg-muted shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">
+                  {item.productName}
+                </p>
+                {variant && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{variant}</p>
+                )}
+                <p className="text-xs text-muted-foreground mt-0.5">x{item.quantity}</p>
+              </div>
+              <p className="text-sm font-medium text-foreground whitespace-nowrap shrink-0">
+                {formatVND(item.totalPrice)}
+              </p>
+            </div>
+          );
+        })}
+        {hiddenCount > 0 && (
+          <p className="text-xs text-muted-foreground pl-1">
+            + {hiddenCount} sản phẩm khác
+          </p>
+        )}
+      </CardContent>
+
+      {/* ── Card footer: total + actions ── */}
+      <div className="px-4 py-3 border-t bg-muted/10 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm">
+          <span className="text-muted-foreground">Tổng cộng: </span>
+          <span className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
+            {formatVND(order.finalAmount)}
+          </span>
+        </p>
+        <div className="flex items-center gap-2">
+          <ReorderButton
+            orderId={order.id}
+            orderNumber={order.orderCode}
+            items={order.items.map((item) => ({
+              productId: item.productId,
+              productName: item.productName,
+              imageUrl: item.productImage ?? "/placeholder.svg",
+              quantity: item.quantity,
+              price: item.unitPrice,
+              maxStock: 5,
+            }))}
+          />
+          <Button variant="outline" size="sm" asChild className="text-xs gap-1">
+            <Link to={`/tai-khoan/don-hang/${order.id}`}>
+              Xem chi tiết
+              <ArrowRight size={11} />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </Card>
   );
 }
