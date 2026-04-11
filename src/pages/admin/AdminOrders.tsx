@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
@@ -39,7 +39,8 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAdminOrders, useUpdateOrderStatus } from "@/hooks/useAdminQueries";
+import { useSearchParams } from "react-router-dom";
+import { useAdminOrders, useAdminOrder, useUpdateOrderStatus } from "@/hooks/useAdminQueries";
 import type { Order, OrderStatus as ApiOrderStatus, PaymentMethod as ApiPaymentMethod } from "@/types/api.types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -125,30 +126,22 @@ function OrderDetailSheet({
     <Sheet open={!!order} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-[480px] p-0 flex flex-col overflow-hidden"
+        className="w-full sm:max-w-[540px] p-0 flex flex-col overflow-hidden"
       >
         {/* Header */}
         <SheetHeader className="px-5 py-4 border-b border-border shrink-0">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <SheetTitle className="font-mono text-sm font-semibold truncate">
-                {order.orderCode}
-              </SheetTitle>
-              <span
-                className={cn(
-                  "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0",
-                  STATUS_BADGE[order.orderStatus]
-                )}
-              >
-                {t(`orderStatus.${order.orderStatus}`)}
-              </span>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          <div className="flex items-center gap-2.5 min-w-0">
+            <SheetTitle className="font-mono text-sm font-semibold truncate">
+              {order.orderCode}
+            </SheetTitle>
+            <span
+              className={cn(
+                "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0",
+                STATUS_BADGE[order.orderStatus]
+              )}
             >
-              <X size={18} />
-            </button>
+              {t(`orderStatus.${order.orderStatus}`)}
+            </span>
           </div>
         </SheetHeader>
 
@@ -171,7 +164,11 @@ function OrderDetailSheet({
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 {t("orders.detail.shippingAddress")}
               </h4>
-              <p className="text-sm text-foreground leading-relaxed">{order.shippingAddress}</p>
+              <p className="text-sm text-foreground leading-relaxed">
+                {[order.shippingAddress, order.shippingWard, order.shippingDistrict, order.shippingProvince]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
             </section>
             <Separator />
 
@@ -181,20 +178,29 @@ function OrderDetailSheet({
                 {t("orders.detail.products", { count: order.items.length })}
               </h4>
               <div className="space-y-3">
-                {order.items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3">
-                    <img
-                      src={item.productImage || "/placeholder.svg"}
-                      alt={item.productName}
-                      className="w-12 h-12 rounded-lg object-cover bg-muted shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
-                      <p className="text-xs text-muted-foreground">{t("orders.detail.qty")} {item.quantity}</p>
+                {order.items.map((item) => {
+                  let attrs: Record<string, string> | null = null;
+                  try { if (item.variantAttributes) attrs = JSON.parse(item.variantAttributes); } catch {}
+                  return (
+                    <div key={item.id} className="flex items-center gap-3">
+                      <img
+                        src={item.productImage || "/placeholder.svg"}
+                        alt={item.productName}
+                        className="w-12 h-12 rounded-lg object-cover bg-muted shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
+                        {attrs && Object.keys(attrs).length > 0 && (
+                          <p className="text-xs text-muted-foreground truncate">
+                            {Object.entries(attrs).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground">{t("orders.detail.qty")} {item.quantity}</p>
+                      </div>
+                      <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.totalPrice)}</p>
                     </div>
-                    <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.totalPrice)}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
             <Separator />
@@ -240,7 +246,7 @@ function OrderDetailSheet({
             <Separator />
 
             {/* 6. Notes */}
-            {(order.customerNote || order.staffNote || order.trackingNumber) && (
+            {(order.notes || order.internalNotes || order.trackingNumber) && (
               <>
                 <section>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
@@ -253,16 +259,16 @@ function OrderDetailSheet({
                         <p className="font-mono text-foreground">{order.trackingNumber}</p>
                       </div>
                     )}
-                    {order.customerNote && (
+                    {order.notes && (
                       <div>
                         <p className="text-xs text-muted-foreground">{t("orders.detail.customerNote")}</p>
-                        <p className="text-foreground">{order.customerNote}</p>
+                        <p className="text-foreground">{order.notes}</p>
                       </div>
                     )}
-                    {order.staffNote && (
+                    {order.internalNotes && (
                       <div>
                         <p className="text-xs text-muted-foreground">{t("orders.detail.staffNote")}</p>
-                        <p className="text-foreground">{order.staffNote}</p>
+                        <p className="text-foreground">{order.internalNotes}</p>
                       </div>
                     )}
                   </div>
@@ -394,6 +400,20 @@ export default function AdminOrders() {
 
   const { data: response, isLoading } = useAdminOrders(queryParams);
   const updateStatusMutation = useUpdateOrderStatus();
+
+  // Auto-open order detail when navigated from notification (?order=id)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const highlightOrderId = searchParams.get('order');
+  const { data: highlightedOrder } = useAdminOrder(highlightOrderId ?? undefined);
+
+  useEffect(() => {
+    if (highlightedOrder && !selectedOrder) {
+      setSelectedOrder(highlightedOrder);
+      // Clean up the query param after opening
+      searchParams.delete('order');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [highlightedOrder]);
 
   const orders = response?.data ?? [];
   const pagination = response?.pagination;
@@ -578,7 +598,7 @@ export default function AdminOrders() {
                               fullName: order.recipientName,
                               email: "",
                               phone: order.recipientPhone,
-                              address: order.shippingAddress,
+                              address: [order.shippingAddress, order.shippingWard, order.shippingDistrict, order.shippingProvince].filter(Boolean).join(', '),
                             },
                             items: order.items.map((i) => ({
                               productName: i.productName,
