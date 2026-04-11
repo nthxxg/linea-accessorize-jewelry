@@ -151,24 +151,24 @@ export const listVouchers = async (query: {
 
 export const validateVoucher = async (userId: string, code: string, subtotal: number) => {
   const voucher = await prisma.voucher.findUnique({ where: { code } });
-  if (!voucher || !voucher.isActive) throw ApiError.badRequest('Invalid voucher code');
+  if (!voucher || !voucher.isActive) throw ApiError.badRequest('Mã giảm giá không hợp lệ hoặc đã bị vô hiệu hóa');
 
   const now = new Date();
   if (now < voucher.validFrom || now > voucher.validTo) {
-    throw ApiError.badRequest('Voucher has expired');
+    throw ApiError.badRequest('Mã giảm giá đã hết hạn');
   }
   if (voucher.usageLimit && voucher.usedCount >= voucher.usageLimit) {
-    throw ApiError.badRequest('Voucher usage limit reached');
+    throw ApiError.badRequest('Mã giảm giá đã đạt giới hạn sử dụng');
   }
   if (voucher.minOrderValue && subtotal < Number(voucher.minOrderValue)) {
-    throw ApiError.badRequest(`Minimum order value is ${voucher.minOrderValue}`);
+    throw ApiError.badRequest(`Giá trị đơn hàng tối thiểu để áp dụng mã này là ${Number(voucher.minOrderValue).toLocaleString('vi-VN')}₫`);
   }
   if (voucher.usageLimitPerUser) {
     const userUsageCount = await prisma.voucherUsage.count({
       where: { voucherId: voucher.id, userId },
     });
     if (userUsageCount >= voucher.usageLimitPerUser) {
-      throw ApiError.badRequest('You have already used this voucher the maximum number of times');
+      throw ApiError.badRequest('Bạn đã đạt giới hạn sử dụng mã giảm giá này');
     }
   }
 
@@ -177,9 +177,6 @@ export const validateVoucher = async (userId: string, code: string, subtotal: nu
   const subtotalDecimal = new Prisma.Decimal(subtotal);
   if (voucher.type === 'PERCENTAGE') {
     discountAmount = Number(subtotalDecimal.mul(voucher.value).div(100));
-    if (voucher.maxDiscount && discountAmount > Number(voucher.maxDiscount)) {
-      discountAmount = Number(voucher.maxDiscount);
-    }
   } else if (voucher.type === 'FIXED_AMOUNT') {
     discountAmount = Number(voucher.value);
   }

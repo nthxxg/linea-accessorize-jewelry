@@ -33,7 +33,6 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatVND } from "@/lib/utils";
-// Migrated from useToast to Sonner for consistent toast notifications
 import { toast } from "sonner";
 import {
   useAdminVouchers,
@@ -64,15 +63,17 @@ const toFormType = (t: VoucherType): FormType => {
 interface VoucherForm {
   code: string;
   type: FormType;
-  value: number;
-  maxDiscount?: number;
-  minOrderValue: number;
+  value: string;
+  maxDiscount: string;
+  minOrderValue: string;
   validFrom: string;
   validTo: string;
-  usageLimit: number;
+  usageLimit: string;
   isActive: boolean;
   description?: string;
 }
+
+type FormErrors = Partial<Record<keyof VoucherForm, string>>;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -85,9 +86,10 @@ const generateCode = () =>
   Math.random().toString(36).substring(2, 10).toUpperCase();
 
 const EMPTY_FORM = (): VoucherForm => ({
-  code: "", type: "percentage", value: 0, maxDiscount: undefined,
-  minOrderValue: 0, validFrom: format(new Date(), "yyyy-MM-dd"),
-  validTo: "", usageLimit: 0, isActive: true, description: "",
+  code: "", type: "percentage", value: "",
+  maxDiscount: "", minOrderValue: "",
+  validFrom: format(new Date(), "yyyy-MM-dd"),
+  validTo: "", usageLimit: "", isActive: true, description: "",
 });
 
 const PAGE_SIZE = 10;
@@ -133,31 +135,41 @@ function TableSkeleton() {
 // ─── Date Picker Helper ───────────────────────────────────────────────────────
 
 interface MiniDatePickerProps {
-  value: string; onChange: (v: string) => void; placeholder?: string;
+  value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
 }
-function MiniDatePicker({ value, onChange, placeholder }: MiniDatePickerProps) {
+function MiniDatePicker({ value, onChange, placeholder, error }: MiniDatePickerProps) {
   const { t } = useTranslation("admin");
   const effectivePlaceholder = placeholder ?? t("vouchers.dialog.datePlaceholder");
   const [open, setOpen] = useState(false);
   const date = value ? new Date(value) : undefined;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}>
-          <CalendarIcon size={14} className="mr-2" />
-          {date ? format(date, "dd/MM/yyyy") : effectivePlaceholder}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 z-[200]" align="start">
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={d => { onChange(d ? format(d, "yyyy-MM-dd") : ""); setOpen(false); }}
-          className="p-3 pointer-events-auto"
-          initialFocus
-        />
-      </PopoverContent>
-    </Popover>
+    <div className="space-y-1">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              "w-full justify-start text-left font-normal",
+              !date && "text-muted-foreground",
+              error && "border-destructive",
+            )}
+          >
+            <CalendarIcon size={14} className="mr-2" />
+            {date ? format(date, "dd/MM/yyyy") : effectivePlaceholder}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0 z-[200]" align="start">
+          <Calendar
+            mode="single"
+            selected={date}
+            onSelect={d => { onChange(d ? format(d, "yyyy-MM-dd") : ""); setOpen(false); }}
+            className="p-3 pointer-events-auto"
+            initialFocus
+          />
+        </PopoverContent>
+      </Popover>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
   );
 }
 
@@ -186,6 +198,7 @@ export default function AdminVouchers() {
 
   // ── Form state ────────────────────────────────────────────────────────────
   const [form, setForm] = useState<VoucherForm>(EMPTY_FORM());
+  const [errors, setErrors] = useState<FormErrors>({});
 
   // ── Filtered + paged ──────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -206,60 +219,107 @@ export default function AdminVouchers() {
   const openAdd = () => {
     setEditingVoucher(null);
     setForm(EMPTY_FORM());
+    setErrors({});
     setDialogOpen(true);
   };
 
   const openEdit = (v: Voucher) => {
     setEditingVoucher(v);
+    setErrors({});
     setForm({
       code: v.code,
       type: toFormType(v.type),
-      value: v.value,
-      maxDiscount: v.maxDiscount ?? undefined,
-      minOrderValue: v.minOrderValue ?? 0,
+      value: String(v.value),
+      maxDiscount: v.maxDiscount != null ? String(v.maxDiscount) : "",
+      minOrderValue: v.minOrderValue != null ? String(v.minOrderValue) : "",
       validFrom: v.validFrom,
       validTo: v.validTo,
-      usageLimit: v.usageLimit ?? 0,
+      usageLimit: v.usageLimit != null ? String(v.usageLimit) : "",
       isActive: v.isActive,
+      description: "",
     });
     setDialogOpen(true);
+  };
+
+  // ── Validation ────────────────────────────────────────────────────────────
+  const validate = (): boolean => {
+    const errs: FormErrors = {};
+
+    if (!form.code.trim()) {
+      errs.code = t("vouchers.dialog.errors.codeRequired");
+    }
+
+    if (form.type !== "free_shipping") {
+      const val = parseFloat(form.value);
+      if (!form.value.trim()) {
+        errs.value = t("vouchers.dialog.errors.valueRequired");
+      } else if (isNaN(val) || val <= 0) {
+        errs.value = t("vouchers.dialog.errors.valuePositive");
+      } else if (form.type === "percentage" && val > 100) {
+        errs.value = t("vouchers.dialog.errors.percentMax");
+      }
+    }
+
+    if (!form.validFrom) {
+      errs.validFrom = t("vouchers.dialog.errors.startDateRequired");
+    }
+    if (!form.validTo) {
+      errs.validTo = t("vouchers.dialog.errors.endDateRequired");
+    } else if (form.validFrom && form.validTo < form.validFrom) {
+      errs.validTo = t("vouchers.dialog.errors.endDateInvalid");
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  // ── Clear field error on change ───────────────────────────────────────────
+  const setF = <K extends keyof VoucherForm>(key: K, val: VoucherForm[K]) => {
+    setForm(f => ({ ...f, [key]: val }));
+    if (errors[key]) setErrors(e => { const next = { ...e }; delete next[key]; return next; });
   };
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const saving = createVoucher.isPending || updateVoucher.isPending;
 
   const handleSave = () => {
-    if (!form.code.trim()) return;
+    if (!validate()) return;
+
+    const toISODate = (d: string) => new Date(d).toISOString();
+
     const payload: Partial<Voucher> = {
-      code: form.code,
+      code: form.code.trim(),
       type: toApiType(form.type),
-      value: form.value,
-      maxDiscount: form.maxDiscount ?? null,
-      minOrderValue: form.minOrderValue,
-      usageLimit: form.usageLimit,
-      validFrom: form.validFrom,
-      validTo: form.validTo,
+      value: form.type === "free_shipping" ? 0 : parseFloat(form.value),
+      maxDiscount: form.maxDiscount.trim() ? parseFloat(form.maxDiscount) : null,
+      minOrderValue: form.minOrderValue.trim() ? parseFloat(form.minOrderValue) : 0,
+      usageLimit: form.usageLimit.trim() ? parseInt(form.usageLimit) : 0,
+      validFrom: toISODate(form.validFrom),
+      validTo: toISODate(form.validTo),
       isActive: form.isActive,
+    };
+
+    const handleApiError = (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "";
+      if (msg.toLowerCase().includes("already exists")) {
+        setErrors(e => ({ ...e, code: t("vouchers.dialog.errors.codeDuplicate") }));
+      } else {
+        toast.error(editingVoucher ? t("vouchers.toastUpdateFailed") : t("vouchers.toastCreateFailed"));
+      }
     };
 
     if (editingVoucher) {
       updateVoucher.mutate(
         { id: editingVoucher.id, payload },
         {
-          onSuccess: () => {
-            toast.success(t("vouchers.toastUpdated"));
-            setDialogOpen(false);
-          },
-          onError: () => toast.error(t("vouchers.toastUpdateFailed")),
+          onSuccess: () => { toast.success(t("vouchers.toastUpdated")); setDialogOpen(false); },
+          onError: handleApiError,
         },
       );
     } else {
       createVoucher.mutate(payload, {
-        onSuccess: () => {
-          toast.success(t("vouchers.toastCreated"));
-          setDialogOpen(false);
-        },
-        onError: () => toast.error(t("vouchers.toastCreateFailed")),
+        onSuccess: () => { toast.success(t("vouchers.toastCreated")); setDialogOpen(false); },
+        onError: handleApiError,
       });
     }
   };
@@ -268,14 +328,8 @@ export default function AdminVouchers() {
   const handleDelete = () => {
     if (!deleteTarget) return;
     deleteVoucher.mutate(deleteTarget.id, {
-      onSuccess: () => {
-        toast.success(t("vouchers.toastDeleted"));
-        setDeleteTarget(null);
-      },
-      onError: () => {
-        toast.error(t("vouchers.toastDeleteFailed"));
-        setDeleteTarget(null);
-      },
+      onSuccess: () => { toast.success(t("vouchers.toastDeleted")); setDeleteTarget(null); },
+      onError: () => { toast.error(t("vouchers.toastDeleteFailed")); setDeleteTarget(null); },
     });
   };
 
@@ -283,10 +337,6 @@ export default function AdminVouchers() {
   const copyCode = (code: string) => {
     navigator.clipboard.writeText(code).then(() => toast.success(t("vouchers.toastCopied", { code })));
   };
-
-  // ── Form helpers ──────────────────────────────────────────────────────────
-  const setF = <K extends keyof VoucherForm>(key: K, val: VoucherForm[K]) =>
-    setForm(f => ({ ...f, [key]: val }));
 
   return (
     <div className="p-6 space-y-6">
@@ -395,7 +445,7 @@ export default function AdminVouchers() {
       {/* ══════════════════════════════════════════════════
           ADD / EDIT DIALOG
       ══════════════════════════════════════════════════ */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={open => { setDialogOpen(open); if (!open) setErrors({}); }}>
         <DialogContent className="max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingVoucher ? t("vouchers.dialog.editTitle") : t("vouchers.dialog.addTitle")}</DialogTitle>
@@ -406,12 +456,15 @@ export default function AdminVouchers() {
             <div className="space-y-1.5">
               <Label>{t("vouchers.dialog.codeLabel")} <span className="text-destructive">*</span></Label>
               <div className="flex gap-2">
-                <Input
-                  placeholder="VD: VANG20"
-                  value={form.code}
-                  onChange={e => setF("code", e.target.value.toUpperCase())}
-                  className="font-mono uppercase"
-                />
+                <div className="flex-1 space-y-1">
+                  <Input
+                    placeholder={t("vouchers.dialog.codePlaceholder")}
+                    value={form.code}
+                    onChange={e => setF("code", e.target.value.toUpperCase())}
+                    className={cn("font-mono uppercase", errors.code && "border-destructive")}
+                  />
+                  {errors.code && <p className="text-xs text-destructive">{errors.code}</p>}
+                </div>
                 <Button variant="outline" type="button" className="shrink-0 gap-1.5" onClick={() => setF("code", generateCode())}>
                   <RefreshCw size={13} /> {t("vouchers.dialog.generateCode")}
                 </Button>
@@ -423,7 +476,7 @@ export default function AdminVouchers() {
               <Label>{t("vouchers.dialog.discountTypeLabel")}</Label>
               <RadioGroup
                 value={form.type}
-                onValueChange={v => setF("type", v as FormType)}
+                onValueChange={v => { setF("type", v as FormType); setF("value", ""); }}
                 className="flex flex-wrap gap-4"
               >
                 <div className="flex items-center gap-2">
@@ -446,43 +499,91 @@ export default function AdminVouchers() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>{t("vouchers.dialog.percentLabel")} <span className="text-destructive">*</span></Label>
-                  <Input type="number" min={1} max={100} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder={t("vouchers.dialog.percentPlaceholder")} />
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={form.value}
+                    onChange={e => setF("value", e.target.value.replace(/[^0-9.]/g, ""))}
+                    placeholder={t("vouchers.dialog.percentPlaceholder")}
+                    className={errors.value ? "border-destructive" : ""}
+                  />
+                  {errors.value && <p className="text-xs text-destructive">{errors.value}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label>{t("vouchers.dialog.maxDiscountLabel")} <span className="text-muted-foreground font-normal">{t("vouchers.dialog.optional")}</span></Label>
-                  <Input type="number" min={0} value={form.maxDiscount ?? ""} onChange={e => setF("maxDiscount", e.target.value === "" ? undefined : Number(e.target.value))} placeholder="VD: 200000" />
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={form.maxDiscount}
+                    onChange={e => setF("maxDiscount", e.target.value.replace(/[^0-9]/g, ""))}
+                    placeholder="VD: 200000"
+                  />
                 </div>
               </div>
             )}
             {form.type === "fixed" && (
               <div className="space-y-1.5">
                 <Label>{t("vouchers.dialog.fixedLabel")} <span className="text-destructive">*</span></Label>
-                <Input type="number" min={0} value={form.value} onChange={e => setF("value", Number(e.target.value))} placeholder={t("vouchers.dialog.fixedPlaceholder")} />
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={form.value}
+                  onChange={e => setF("value", e.target.value.replace(/[^0-9]/g, ""))}
+                  placeholder={t("vouchers.dialog.fixedPlaceholder")}
+                  className={errors.value ? "border-destructive" : ""}
+                />
+                {errors.value && <p className="text-xs text-destructive">{errors.value}</p>}
               </div>
             )}
 
             {/* Min Order */}
             <div className="space-y-1.5">
               <Label>{t("vouchers.dialog.minOrderLabel")}</Label>
-              <Input type="number" min={0} value={form.minOrderValue} onChange={e => setF("minOrderValue", Number(e.target.value))} placeholder={t("vouchers.dialog.minOrderPlaceholder")} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={form.minOrderValue}
+                onChange={e => setF("minOrderValue", e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder={t("vouchers.dialog.minOrderPlaceholder")}
+              />
             </div>
 
             {/* Date range */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>{t("vouchers.dialog.startDateLabel")} <span className="text-destructive">*</span></Label>
-                <MiniDatePicker value={form.validFrom} onChange={v => setF("validFrom", v)} />
+                <MiniDatePicker
+                  value={form.validFrom}
+                  onChange={v => setF("validFrom", v)}
+                  error={errors.validFrom}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t("vouchers.dialog.endDateLabel")} <span className="text-destructive">*</span></Label>
-                <MiniDatePicker value={form.validTo} onChange={v => setF("validTo", v)} placeholder={t("vouchers.dialog.datePlaceholder")} />
+                <MiniDatePicker
+                  value={form.validTo}
+                  onChange={v => setF("validTo", v)}
+                  placeholder={t("vouchers.dialog.datePlaceholder")}
+                  error={errors.validTo}
+                />
               </div>
             </div>
 
             {/* Usage limit */}
             <div className="space-y-1.5">
               <Label>{t("vouchers.dialog.maxUsageLabel")}</Label>
-              <Input type="number" min={0} value={form.usageLimit} onChange={e => setF("usageLimit", Number(e.target.value))} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={form.usageLimit}
+                onChange={e => setF("usageLimit", e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="VD: 100"
+              />
               <p className="text-xs text-muted-foreground">{t("vouchers.dialog.maxUsageHint")}</p>
             </div>
 
@@ -506,7 +607,7 @@ export default function AdminVouchers() {
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>{t("vouchers.dialog.cancel")}</Button>
             <Button
               onClick={handleSave}
-              disabled={saving || !form.code.trim() || !form.validFrom || !form.validTo}
+              disabled={saving}
               className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : null}

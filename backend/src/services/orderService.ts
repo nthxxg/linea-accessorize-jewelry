@@ -5,10 +5,10 @@ import { generateOrderCode } from '../utils/orderCode.js';
 import { Prisma, OrderStatus, PaymentMethod } from '@prisma/client';
 import {
   sendOrderConfirmationEmail,
-  sendShippingNotificationEmail,
-  sendDeliveryConfirmationEmail,
   sendOrderCancellationEmail,
+  sendOrderDeliveredEmail,
 } from './emailService.js';
+import { createBulkNotifications, createNotification } from './notificationService.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -102,17 +102,17 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
     let voucherId: string | null = null;
     if (input.voucherCode) {
       const voucher = await tx.voucher.findUnique({ where: { code: input.voucherCode } });
-      if (!voucher || !voucher.isActive) throw ApiError.badRequest('Invalid voucher code');
+      if (!voucher || !voucher.isActive) throw ApiError.badRequest('Mã giảm giá không hợp lệ hoặc đã bị vô hiệu hóa');
 
       const now = new Date();
       if (now < voucher.validFrom || now > voucher.validTo) {
-        throw ApiError.badRequest('Voucher has expired');
+        throw ApiError.badRequest('Mã giảm giá đã hết hạn');
       }
       if (voucher.usageLimit && voucher.usedCount >= voucher.usageLimit) {
-        throw ApiError.badRequest('Voucher usage limit reached');
+        throw ApiError.badRequest('Mã giảm giá đã đạt giới hạn sử dụng');
       }
       if (voucher.minOrderValue && subtotal.lt(voucher.minOrderValue)) {
-        throw ApiError.badRequest(`Minimum order value is ${voucher.minOrderValue}`);
+        throw ApiError.badRequest(`Giá trị đơn hàng tối thiểu để áp dụng mã này là ${Number(voucher.minOrderValue).toLocaleString('vi-VN')}₫`);
       }
 
       // Check per-user usage limit
@@ -121,15 +121,12 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
           where: { voucherId: voucher.id, userId },
         });
         if (userUsageCount >= voucher.usageLimitPerUser) {
-          throw ApiError.badRequest('You have already used this voucher the maximum number of times');
+          throw ApiError.badRequest('Bạn đã đạt giới hạn sử dụng mã giảm giá này');
         }
       }
 
       if (voucher.type === 'PERCENTAGE') {
         discountAmount = subtotal.mul(voucher.value).div(100);
-        if (voucher.maxDiscount && discountAmount.gt(voucher.maxDiscount)) {
-          discountAmount = voucher.maxDiscount;
-        }
       } else if (voucher.type === 'FIXED_AMOUNT') {
         discountAmount = voucher.value;
       } else if (voucher.type === 'FREE_SHIPPING') {
@@ -220,11 +217,14 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
       });
     }
 
-    // 7. Clear ordered items from cart
+    // 7. Clear ordered items from cart (match both productId AND variantId)
     await tx.cartItem.deleteMany({
       where: {
         userId,
-        productId: { in: input.items.map((i) => i.productId) },
+        OR: input.items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId ?? null,
+        })),
       },
     });
 
@@ -252,8 +252,30 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
   // Send order confirmation email (fire-and-forget, outside transaction)
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (user?.email) {
-    sendOrderConfirmationEmail(user.email, result).catch(() => {});
+    sendOrderConfirmationEmail(user.email, result).catch((err) => console.error('[Email] Order confirmation failed:', err.message));
   }
+
+  // Notify all Admin/Staff about the new order (fire-and-forget)
+  prisma.user
+    .findMany({
+      where: { role: { in: ['ADMIN', 'STAFF'] }, isActive: true },
+      select: { id: true },
+    })
+    .then((staffUsers) => {
+      if (staffUsers.length === 0) return;
+      const itemCount = result.items.length;
+      const totalFormatted = Number(result.totalAmount).toLocaleString('vi-VN');
+      return createBulkNotifications(
+        staffUsers.map((u) => u.id),
+        {
+          type: 'NEW_ORDER',
+          title: `Đơn hàng mới #${result.orderCode}`,
+          message: `${input.recipientName} đặt ${itemCount} sản phẩm, tổng ${totalFormatted}đ (${input.paymentMethod})`,
+          linkUrl: `/quan-tri/don-hang?order=${result.id}`,
+        },
+      );
+    })
+    .catch((err) => console.error('[Notification] New order notification failed:', err.message));
 
   return result;
 };
@@ -312,9 +334,15 @@ export const cancelMyOrder = async (userId: string, orderId: string) => {
 
   const result = await cancelOrderTransaction(order, userId);
 
-  // Send cancellation email
+  // Send cancellation email (need payment for paymentNote)
   if (order.user?.email) {
-    sendOrderCancellationEmail(order.user.email, order).catch(() => {});
+    const orderWithPayment = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, payment: true },
+    });
+    if (orderWithPayment) {
+      sendOrderCancellationEmail(order.user.email, orderWithPayment).catch((err) => console.error('[Email] Cancellation failed:', err.message));
+    }
   }
 
   return result;
@@ -326,6 +354,8 @@ export const adminListOrders = async (query: {
   search?: string;
   status?: string;
   sort?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -339,6 +369,15 @@ export const adminListOrders = async (query: {
       { orderCode: { contains: query.search, mode: 'insensitive' } },
       { recipientName: { contains: query.search, mode: 'insensitive' } },
     ];
+  }
+  if (query.dateFrom || query.dateTo) {
+    where.createdAt = {};
+    if (query.dateFrom) {
+      (where.createdAt as Prisma.DateTimeFilter).gte = new Date(`${query.dateFrom}T00:00:00.000Z`);
+    }
+    if (query.dateTo) {
+      (where.createdAt as Prisma.DateTimeFilter).lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
   }
 
   const [data, total] = await Promise.all([
@@ -418,8 +457,9 @@ export const adminUpdateOrderStatus = async (
 
     if (data.trackingNumber) updateData.trackingNumber = data.trackingNumber;
 
-    // Mark payment as paid when delivered
+    // Mark payment as paid and record delivery timestamp
     if (data.status === 'DELIVERED') {
+      updateData.deliveredAt = new Date();
       await tx.payment.update({
         where: { orderId },
         data: { status: 'PAID', paidAt: new Date() },
@@ -433,15 +473,18 @@ export const adminUpdateOrderStatus = async (
     });
   });
 
-  // Send status-specific email notifications (fire-and-forget)
-  const email = order.user?.email;
-  if (email) {
-    const orderData = { ...order, trackingNumber: data.trackingNumber || order.trackingNumber };
-    if (data.status === 'SHIPPING') {
-      sendShippingNotificationEmail(email, orderData).catch(() => {});
-    } else if (data.status === 'DELIVERED') {
-      sendDeliveryConfirmationEmail(email, orderData).catch(() => {});
-    }
+  // Send delivery email + notification when order is delivered
+  if (data.status === 'DELIVERED' && order.user.email) {
+    sendOrderDeliveredEmail(order.user.email, result as any)
+      .catch((err) => console.error('[Email] Delivery confirmation failed:', err.message));
+
+    createNotification({
+      userId: order.userId,
+      type: 'ORDER_STATUS',
+      title: `Đơn hàng #${order.orderCode} đã giao thành công`,
+      message: 'Bạn có 7 ngày để yêu cầu đổi trả và 3 tháng bảo hành cho lỗi sản xuất. Xem chi tiết trong email.',
+      linkUrl: `/tai-khoan/don-hang/${orderId}`,
+    }).catch((err) => console.error('[Notification] Delivery notification failed:', err.message));
   }
 
   return result;
@@ -459,9 +502,15 @@ export const adminCancelOrder = async (orderId: string, staffId: string) => {
 
   const result = await cancelOrderTransaction(order, staffId);
 
-  // Send cancellation email
+  // Send cancellation email (need payment for paymentNote)
   if (order.user?.email) {
-    sendOrderCancellationEmail(order.user.email, order).catch(() => {});
+    const orderWithPayment = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, payment: true },
+    });
+    if (orderWithPayment) {
+      sendOrderCancellationEmail(order.user.email, orderWithPayment).catch((err) => console.error('[Email] Admin cancellation failed:', err.message));
+    }
   }
 
   return result;

@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import CreditCard from "lucide-react/dist/esm/icons/credit-card";
 import Check from "lucide-react/dist/esm/icons/check";
+import LogIn from "lucide-react/dist/esm/icons/log-in";
+import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import CheckoutHeader from "../components/header/CheckoutHeader";
 import Footer from "../components/footer/Footer";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useAddresses } from "@/hooks/useAccountQueries";
@@ -24,6 +32,8 @@ import { toast } from "sonner";
 import { formatVND } from "@/lib/utils";
 import type { PaymentMethod, Voucher } from "@/types/api.types";
 
+const CHECKOUT_FORM_KEY = "checkoutFormState";
+
 const Checkout = () => {
   const { t } = useTranslation('shop');
   const navigate = useNavigate();
@@ -31,28 +41,54 @@ const Checkout = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
 
-  // Buy Now mode: single item passed via navigation state
-  const buyNowItem = (location.state as { buyNowItem?: { productId: string; variantId?: string | null; name: string; slug: string; sku?: string | null; price: number; discountPrice?: number | null; image: string; category: string; maxStock: number; variantAttributes?: Record<string, string> | null; quantity: number } })?.buyNowItem ?? null;
+  // Buy Now mode: single item passed via navigation state OR restored from sessionStorage after login redirect.
+  // Uses useState with lazy initializer so it runs exactly once on mount (safe with StrictMode).
+  const [buyNowItem] = useState(() => {
+    type BuyNowItem = { productId: string; variantId?: string | null; name: string; slug: string; sku?: string | null; price: number; discountPrice?: number | null; image: string; category: string; maxStock: number; variantAttributes?: Record<string, string> | null; quantity: number };
+    const fromState = (location.state as { buyNowItem?: BuyNowItem })?.buyNowItem;
+    if (fromState) {
+      sessionStorage.setItem('buyNowItem', JSON.stringify(fromState));
+      return fromState;
+    }
+    const saved = sessionStorage.getItem('buyNowItem');
+    if (saved) {
+      // Don't remove yet — keep until order is placed or user leaves
+      return JSON.parse(saved) as BuyNowItem;
+    }
+    return null;
+  });
   const isBuyNowMode = buyNowItem !== null;
+
+  const [showAuthDialog, setShowAuthDialog] = useState(false);
+
+  // Restore form state saved before auth redirect (if any)
+  const savedForm = useState(() => {
+    const raw = sessionStorage.getItem(CHECKOUT_FORM_KEY);
+    if (raw) {
+      sessionStorage.removeItem(CHECKOUT_FORM_KEY);
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+    return null;
+  })[0] as { customerDetails?: Record<string, string>; shippingAddress?: Record<string, unknown>; paymentMethod?: string; orderNote?: string } | null;
 
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [discountCode, setDiscountCode] = useState("");
   const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
   const [voucherError, setVoucherError] = useState("");
   const [customerDetails, setCustomerDetails] = useState({
-    email: user?.email ?? "",
-    firstName: user?.firstName ?? "",
-    lastName: user?.lastName ?? "",
-    phone: user?.phone ?? "",
+    email: savedForm?.customerDetails?.email ?? "",
+    firstName: savedForm?.customerDetails?.firstName ?? "",
+    lastName: savedForm?.customerDetails?.lastName ?? "",
+    phone: savedForm?.customerDetails?.phone ?? "",
   });
   const [shippingAddress, setShippingAddress] = useState({
-    address: "",
-    city: "",           // district name
-    cityCode: null as number | null,
-    postalCode: "",     // ward name
-    wardCode: null as number | null,
-    country: "",        // province name
-    countryCode: null as number | null,
+    address: (savedForm?.shippingAddress?.address as string) ?? "",
+    city: (savedForm?.shippingAddress?.city as string) ?? "",
+    cityCode: (savedForm?.shippingAddress?.cityCode as number) ?? null,
+    postalCode: (savedForm?.shippingAddress?.postalCode as string) ?? "",
+    wardCode: (savedForm?.shippingAddress?.wardCode as number) ?? null,
+    country: (savedForm?.shippingAddress?.country as string) ?? "",
+    countryCode: (savedForm?.shippingAddress?.countryCode as number) ?? null,
   });
   const [hasSeparateBilling, setHasSeparateBilling] = useState(false);
   const [billingDetails, setBillingDetails] = useState({
@@ -66,8 +102,8 @@ const Checkout = () => {
     country: "",
   });
   const [shippingOption, setShippingOption] = useState("standard");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
-  const [orderNote, setOrderNote] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>((savedForm?.paymentMethod as PaymentMethod) ?? "COD");
+  const [orderNote, setOrderNote] = useState(savedForm?.orderNote ?? "");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [orderCode, setOrderCode] = useState("");
@@ -89,23 +125,44 @@ const Checkout = () => {
     ? (buyNowItem.discountPrice ?? buyNowItem.price) * buyNowQty
     : cartSubtotal;
 
+  // Pre-populate customer details from user profile (async — hydrate may not be done at mount)
+  const userSynced = useRef(false);
+  useEffect(() => {
+    if (user && !userSynced.current) {
+      userSynced.current = true;
+      setCustomerDetails((prev) => ({
+        email: user.email || prev.email,
+        firstName: user.firstName || prev.firstName,
+        lastName: user.lastName || prev.lastName,
+        phone: user.phone || prev.phone,
+      }));
+    }
+  }, [user]);
+
   // Pre-populate default address for logged-in users
   const { data: addresses } = useAddresses();
   const defaultAddr = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
 
-  if (defaultAddr && !shippingAddress.address) {
-    // Only set once when data arrives — name strings only (codes unknown from saved address)
-    setShippingAddress((prev) => ({
-      ...prev,
-      address: defaultAddr.addressDetail,
-      city: defaultAddr.district,
-      postalCode: defaultAddr.ward,
-      country: defaultAddr.province,
-    }));
-    if (!customerDetails.phone && defaultAddr.phone) {
-      setCustomerDetails((prev) => ({ ...prev, phone: defaultAddr.phone }));
+  const addressSynced = useRef(false);
+  useEffect(() => {
+    if (defaultAddr && !addressSynced.current) {
+      addressSynced.current = true;
+      setShippingAddress((prev) => ({
+        ...prev,
+        address: defaultAddr.addressDetail,
+        city: defaultAddr.district,
+        cityCode: defaultAddr.districtCode ?? null,
+        postalCode: defaultAddr.ward,
+        wardCode: defaultAddr.wardCode ?? null,
+        country: defaultAddr.province,
+        countryCode: defaultAddr.provinceCode ?? null,
+      }));
+      setCustomerDetails((prev) => ({
+        ...prev,
+        phone: prev.phone || defaultAddr.phone,
+      }));
     }
-  }
+  }, [defaultAddr]);
 
   // Province/District/Ward cascading hooks
   const { data: provinces = [], isLoading: loadingProvinces } = useProvinces();
@@ -192,9 +249,21 @@ const Checkout = () => {
     setBillingDetails((prev) => ({ ...prev, [field]: value }));
   };
 
+  // Save checkout form to sessionStorage before redirecting to auth
+  const saveFormAndRedirect = (path: string) => {
+    sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify({
+      customerDetails,
+      shippingAddress,
+      paymentMethod,
+      orderNote,
+    }));
+    setShowAuthDialog(false);
+    navigate(`${path}?redirect=${encodeURIComponent('/thanh-toan')}`);
+  };
+
   const handleCompleteOrder = async () => {
     if (!isAuthenticated) {
-      navigate(`/dang-nhap?redirect=${encodeURIComponent('/thanh-toan')}`);
+      setShowAuthDialog(true);
       return;
     }
 
@@ -235,6 +304,9 @@ const Checkout = () => {
         }
       }
 
+      // Clean up Buy Now data from sessionStorage after successful order
+      sessionStorage.removeItem('buyNowItem');
+
       setOrderCode(order.orderCode);
       setPaymentComplete(true);
       toast.success(t('checkout.successHeading'));
@@ -251,6 +323,37 @@ const Checkout = () => {
       <CheckoutHeader />
 
       <main className="pt-6 pb-12">
+        {paymentComplete ? (
+          <div className="max-w-lg mx-auto px-6 py-20 text-center">
+            <div className="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
+              <Check className="h-10 w-10 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-light text-foreground mb-3">{t('checkout.successHeading')}</h2>
+            {orderCode && (
+              <p className="text-sm font-medium text-foreground mb-3">
+                {t('checkout.orderCode', { code: orderCode })}
+              </p>
+            )}
+            <p className="text-muted-foreground mb-8">
+              {t('checkout.successMessage')}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button
+                variant="outline"
+                onClick={() => navigate("/tai-khoan/don-hang")}
+                className="rounded-none"
+              >
+                {t('checkout.viewOrder')}
+              </Button>
+              <Button
+                onClick={() => navigate("/")}
+                className="rounded-none"
+              >
+                {t('checkout.continueShopping', 'Tiếp tục mua sắm')}
+              </Button>
+            </div>
+          </div>
+        ) : (
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -748,8 +851,7 @@ const Checkout = () => {
               <div className="bg-muted/20 p-8 rounded-none">
                 <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.paymentMethod')}</h2>
 
-                {!paymentComplete ? (
-                  <div className="space-y-6">
+                <div className="space-y-6">
                     <RadioGroup
                       value={paymentMethod}
                       onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}
@@ -813,67 +915,69 @@ const Checkout = () => {
                       <p className="text-sm text-red-500">{orderError}</p>
                     )}
 
-                    {!isAuthenticated && (
-                      <p className="text-sm text-muted-foreground">
-                        {t('checkout.loginPromptPrefix')}{" "}
-                        <button
-                          onClick={() => navigate(`/dang-nhap?redirect=${encodeURIComponent('/thanh-toan')}`)}
-                          className="underline text-foreground hover:no-underline"
-                        >
-                          {t('checkout.loginLink')}
-                        </button>{" "}
-                        {t('checkout.loginPromptSuffix')}
-                      </p>
-                    )}
-
                     <Button
                       onClick={handleCompleteOrder}
                       disabled={
                         isProcessing ||
                         checkoutItems.length === 0 ||
                         !customerDetails.firstName ||
+                        !customerDetails.lastName ||
+                        !customerDetails.email ||
                         !customerDetails.phone ||
-                        !shippingAddress.address
+                        !shippingAddress.address ||
+                        !shippingAddress.country ||
+                        !shippingAddress.city ||
+                        !shippingAddress.postalCode
                       }
                       className="w-full rounded-none h-12 text-base"
                     >
                       {isProcessing
                         ? t('checkout.processing')
-                        : !isAuthenticated
-                          ? t('checkout.loginToComplete')
-                          : t('checkout.placeOrder', { amount: formatVND(total) })}
+                        : t('checkout.placeOrder', { amount: formatVND(total) })}
                     </Button>
                   </div>
-                ) : (
-                  <div className="text-center py-12">
-                    <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                      <Check className="h-8 w-8 text-green-600" />
-                    </div>
-                    <h3 className="text-xl font-light text-foreground mb-2">{t('checkout.successHeading')}</h3>
-                    {orderCode && (
-                      <p className="text-sm font-medium text-foreground mb-2">
-                        {t('checkout.orderCode', { code: orderCode })}
-                      </p>
-                    )}
-                    <p className="text-muted-foreground mb-6">
-                      {t('checkout.successMessage')}
-                    </p>
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate("/tai-khoan/don-hang")}
-                      className="rounded-none"
-                    >
-                      {t('checkout.viewOrder')}
-                    </Button>
-                  </div>
-                )}
               </div>
             </div>
           </div>
         </div>
+        )}
       </main>
 
       <Footer />
+
+      {/* Auth prompt dialog — shown when guest clicks "Đặt hàng" */}
+      <Dialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-lg text-center">
+              Đăng nhập để tiếp tục đặt hàng
+            </DialogTitle>
+          </DialogHeader>
+
+          <p className="text-sm text-muted-foreground text-center">
+            Đăng nhập hoặc tạo tài khoản LINEA để hoàn tất đơn hàng và theo dõi đơn hàng dễ dàng hơn.
+          </p>
+
+          <div className="space-y-3 pt-2">
+            <Button
+              onClick={() => saveFormAndRedirect("/dang-nhap")}
+              className="w-full h-12 rounded-xl text-base"
+            >
+              <LogIn className="mr-2 h-4 w-4" />
+              Đăng nhập LINEA
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => saveFormAndRedirect("/dang-ky")}
+              className="w-full h-12 rounded-xl text-base"
+            >
+              <UserPlus className="mr-2 h-4 w-4" />
+              Đăng ký tài khoản LINEA
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -51,8 +51,11 @@ export interface UserAddress {
   recipientName: string;
   phone: string;
   province: string;
+  provinceCode?: number | null;
   district: string;
+  districtCode?: number | null;
   ward: string;
+  wardCode?: number | null;
   addressDetail: string;
   isDefault: boolean;
 }
@@ -244,9 +247,13 @@ export interface Order {
   recipientName: string;
   recipientPhone: string;
   shippingAddress: string;
+  shippingWard: string;
+  shippingDistrict: string;
+  shippingProvince: string;
   trackingNumber?: string | null;
-  customerNote?: string | null;
-  staffNote?: string | null;
+  deliveredAt?: string | null;
+  notes?: string | null;
+  internalNotes?: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];

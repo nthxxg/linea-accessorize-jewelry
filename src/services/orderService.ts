@@ -83,4 +83,17 @@ export const orderService = {
     const { data } = await apiClient.post(`/orders/me/${orderId}/return`, payload);
     return data;
   },
+
+  /**
+   * Upload return evidence images to Cloudinary
+   * Returns array of image URLs
+   */
+  async uploadReturnEvidence(files: File[]): Promise<string[]> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    const { data } = await apiClient.post<{ success: boolean; data: string[] }>('/returns/upload-evidence', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data.data;
+  },
 };
