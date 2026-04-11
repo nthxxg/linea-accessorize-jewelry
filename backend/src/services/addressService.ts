@@ -7,8 +7,11 @@ export const createAddress = async (
     recipientName: string;
     phone: string;
     province: string;
+    provinceCode?: number;
     district: string;
+    districtCode?: number;
     ward: string;
+    wardCode?: number;
     addressDetail: string;
     isDefault?: boolean;
   },
@@ -39,8 +42,11 @@ export const updateAddress = async (
     recipientName?: string;
     phone?: string;
     province?: string;
+    provinceCode?: number;
     district?: string;
+    districtCode?: number;
     ward?: string;
+    wardCode?: number;
     addressDetail?: string;
     isDefault?: boolean;
   },

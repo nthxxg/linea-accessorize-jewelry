@@ -5,8 +5,11 @@ export interface AddressPayload {
   recipientName: string;
   phone: string;
   province: string;
+  provinceCode?: number | null;
   district: string;
+  districtCode?: number | null;
   ward: string;
+  wardCode?: number | null;
   addressDetail: string;
   isDefault: boolean;
 }

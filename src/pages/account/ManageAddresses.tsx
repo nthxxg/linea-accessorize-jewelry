@@ -27,13 +27,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -54,34 +47,29 @@ import {
 } from "@/hooks/useAccountQueries";
 import { getErrorMessage } from "@/services/apiClient";
 import type { UserAddress } from "@/types/api.types";
-
-const PROVINCES = [
-  "Ho Chi Minh City",
-  "Hanoi",
-  "Da Nang",
-  "Can Tho",
-  "Hai Phong",
-];
+import AddressLocationPicker, {
+  type LocationValue,
+  EMPTY_LOCATION,
+} from "@/components/address/AddressLocationPicker";
 
 /* ─── Address form schema ────────────────────────────────── */
 const addressSchema = z.object({
   recipientName: z.string().min(1, "Vui lòng nhập tên người nhận"),
   phone: z.string().min(1, "Vui lòng nhập số điện thoại"),
   addressDetail: z.string().min(1, "Vui lòng nhập địa chỉ"),
-  ward: z.string().min(1, "Vui lòng nhập phường/xã"),
-  district: z.string().min(1, "Vui lòng nhập quận/huyện"),
-  province: z.string().min(1, "Vui lòng chọn tỉnh/thành phố"),
   isDefault: z.boolean(),
 });
 
 type AddressFormValues = z.infer<typeof addressSchema>;
 
 /* ─── Address Form Dialog ────────────────────────────────── */
+type AddressSaveData = AddressFormValues & LocationValue;
+
 interface AddressDialogProps {
   open: boolean;
   editing: UserAddress | null;
   onClose: () => void;
-  onSave: (data: AddressFormValues, id?: string) => void;
+  onSave: (data: AddressSaveData, id?: string) => void;
   saving: boolean;
 }
 
@@ -92,12 +80,12 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
       recipientName: "",
       phone: "",
       addressDetail: "",
-      ward: "",
-      district: "",
-      province: "",
       isDefault: false,
     },
   });
+
+  const [location, setLocation] = useState<LocationValue>(EMPTY_LOCATION);
+  const [locationError, setLocationError] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -107,26 +95,49 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
               recipientName: editing.recipientName,
               phone: editing.phone,
               addressDetail: editing.addressDetail,
-              ward: editing.ward,
-              district: editing.district,
-              province: editing.province,
               isDefault: editing.isDefault,
             }
           : {
               recipientName: "",
               phone: "",
               addressDetail: "",
-              ward: "",
-              district: "",
-              province: "",
               isDefault: false,
             }
       );
+      setLocation(
+        editing
+          ? {
+              province: editing.province,
+              provinceCode: editing.provinceCode ?? null,
+              district: editing.district,
+              districtCode: editing.districtCode ?? null,
+              ward: editing.ward,
+              wardCode: editing.wardCode ?? null,
+            }
+          : EMPTY_LOCATION
+      );
+      setLocationError("");
     }
   }, [open, editing, form]);
 
   const handleSubmit = (values: AddressFormValues) => {
-    onSave(values, editing?.id);
+    if (!location.province || !location.district || !location.ward) {
+      setLocationError("Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện và Phường/Xã");
+      return;
+    }
+    setLocationError("");
+    onSave(
+      {
+        ...values,
+        province: location.province,
+        provinceCode: location.provinceCode,
+        district: location.district,
+        districtCode: location.districtCode,
+        ward: location.ward,
+        wardCode: location.wardCode,
+      },
+      editing?.id,
+    );
   };
 
   return (
@@ -185,61 +196,24 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
               )}
             />
 
-            {/* Row: Ward + District */}
-            <div className="grid grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="ward"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phường/Xã</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ben Nghe Ward" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+            {/* Province → District → Ward (cascading from API) */}
+            <div className="space-y-3">
+              <div>
+                <FormLabel>Tỉnh / Thành phố</FormLabel>
+                <div className="mt-1.5">
+                  <AddressLocationPicker
+                    value={location}
+                    onChange={(val) => { setLocation(val); setLocationError(""); }}
+                    selectClassName="mt-0 rounded-md"
+                  />
+                </div>
+                {locationError && (
+                  <p className="text-[0.8rem] font-medium text-destructive mt-1.5">
+                    {locationError}
+                  </p>
                 )}
-              />
-              <FormField
-                control={form.control}
-                name="district"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quận/Huyện</FormLabel>
-                    <FormControl>
-                      <Input placeholder="District 1" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              </div>
             </div>
-
-            {/* Province / City */}
-            <FormField
-              control={form.control}
-              name="province"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tỉnh / Thành phố</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Chọn tỉnh/thành phố" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {PROVINCES.map((p) => (
-                        <SelectItem key={p} value={p}>
-                          {p}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             {/* Is Default */}
             <FormField
@@ -488,14 +462,17 @@ export default function ManageAddresses() {
   };
 
   /* ── Save from dialog ── */
-  const handleSave = (data: AddressFormValues, id?: string) => {
+  const handleSave = (data: AddressSaveData, id?: string) => {
     const payload = {
       recipientName: data.recipientName,
       phone: data.phone,
       addressDetail: data.addressDetail,
       ward: data.ward,
+      wardCode: data.wardCode,
       district: data.district,
+      districtCode: data.districtCode,
       province: data.province,
+      provinceCode: data.provinceCode,
       isDefault: data.isDefault,
     };
 
