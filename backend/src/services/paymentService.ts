@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
+import { sendVNPayPaymentSuccessEmail } from './emailService.js';
 
 interface VNPayCreateInput {
   orderId: string;
@@ -139,6 +140,17 @@ export const handleVNPayCallback = async (query: Record<string, string>) => {
         },
       });
     });
+
+    // Send VNPay payment success email (fire-and-forget)
+    const fullOrder = await prisma.order.findUnique({
+      where: { id: payment.orderId },
+      include: { items: true, payment: true, user: { select: { email: true } } },
+    });
+    if (fullOrder?.user?.email) {
+      sendVNPayPaymentSuccessEmail(fullOrder.user.email, fullOrder).catch((err) =>
+        console.error('[Email] VNPay payment success failed:', err.message),
+      );
+    }
 
     return { RspCode: '00', Message: 'Success' };
   }
