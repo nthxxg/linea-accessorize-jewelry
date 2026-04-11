@@ -1,7 +1,14 @@
 import prisma from '../config/database.js';
+import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { Prisma, ReturnStatus } from '@prisma/client';
+import {
+  sendReturnApprovedEmail,
+  sendReturnRejectedEmail,
+  sendReturnRefundCompletedEmail,
+} from './emailService.js';
+import { createBulkNotifications, createNotification } from './notificationService.js';
 
 // ─── Customer: Create return request ────────────────────────────────────────
 
@@ -26,9 +33,12 @@ export const createReturnRequest = async (
     throw ApiError.badRequest('Only delivered orders can be returned');
   }
 
-  // Check return window (7 days from delivery, configurable)
-  const returnWindowDays = 7;
-  const deliveryDate = order.updatedAt; // approximate delivery date
+  // Check return window (configurable via RETURN_WINDOW_DAYS env var)
+  const returnWindowDays = env.RETURN_WINDOW_DAYS;
+  if (!order.deliveredAt) {
+    throw ApiError.badRequest('Delivery date not recorded for this order');
+  }
+  const deliveryDate = order.deliveredAt;
   const cutoffDate = new Date(deliveryDate);
   cutoffDate.setDate(cutoffDate.getDate() + returnWindowDays);
   if (new Date() > cutoffDate) {
@@ -69,6 +79,26 @@ export const createReturnRequest = async (
       },
     }),
   ]);
+
+  // Notify all Admin/Staff about the new return request (fire-and-forget)
+  prisma.user
+    .findMany({
+      where: { role: { in: ['ADMIN', 'STAFF'] }, isActive: true },
+      select: { id: true },
+    })
+    .then((staffUsers) => {
+      if (staffUsers.length === 0) return;
+      return createBulkNotifications(
+        staffUsers.map((u) => u.id),
+        {
+          type: 'ORDER_STATUS',
+          title: `Yêu cầu đổi trả mới #${order.orderCode}`,
+          message: `${order.recipientName}: ${input.reason.substring(0, 100)}`,
+          linkUrl: `/quan-tri/doi-tra`,
+        },
+      );
+    })
+    .catch((err) => console.error('[Notification] Return request notification failed:', err.message));
 
   return returnRequest;
 };
@@ -148,13 +178,19 @@ export const approveReturnRequest = async (
   staffId: string,
   data: { refundAmount: number; adminNotes?: string },
 ) => {
-  const returnRequest = await prisma.returnRequest.findUnique({ where: { id } });
+  const returnRequest = await prisma.returnRequest.findUnique({
+    where: { id },
+    include: {
+      order: { select: { orderCode: true, recipientName: true } },
+      user: { select: { email: true, firstName: true, lastName: true } },
+    },
+  });
   if (!returnRequest) throw ApiError.notFound('Return request not found');
   if (returnRequest.status !== 'PENDING') {
     throw ApiError.badRequest('Can only approve pending return requests');
   }
 
-  return prisma.returnRequest.update({
+  const result = await prisma.returnRequest.update({
     where: { id },
     data: {
       status: 'APPROVED',
@@ -163,6 +199,27 @@ export const approveReturnRequest = async (
       processedBy: staffId,
     },
   });
+
+  // Send approval email to customer (fire-and-forget)
+  if (returnRequest.user.email) {
+    const customerName = [returnRequest.user.firstName, returnRequest.user.lastName].filter(Boolean).join(' ')
+      || returnRequest.order.recipientName;
+    sendReturnApprovedEmail(returnRequest.user.email, {
+      orderCode: returnRequest.order.orderCode,
+      customerName,
+      refundAmount: data.refundAmount,
+    }).catch((err) => console.error('[Email] Return approved email failed:', err.message));
+
+    createNotification({
+      userId: returnRequest.userId,
+      type: 'ORDER_STATUS',
+      title: `Yêu cầu đổi trả #${returnRequest.order.orderCode} đã được chấp nhận`,
+      message: `Vui lòng gửi sản phẩm trả về theo hướng dẫn trong email.`,
+      linkUrl: `/tai-khoan/don-hang/${returnRequest.orderId}`,
+    }).catch((err) => console.error('[Notification] Return approved notification failed:', err.message));
+  }
+
+  return result;
 };
 
 // ─── Admin: Reject return request ───────────────────────────────────────────
@@ -174,7 +231,10 @@ export const rejectReturnRequest = async (
 ) => {
   const returnRequest = await prisma.returnRequest.findUnique({
     where: { id },
-    include: { order: true },
+    include: {
+      order: { select: { id: true, orderCode: true, recipientName: true } },
+      user: { select: { email: true, firstName: true, lastName: true } },
+    },
   });
   if (!returnRequest) throw ApiError.notFound('Return request not found');
   if (returnRequest.status !== 'PENDING') {
@@ -182,7 +242,7 @@ export const rejectReturnRequest = async (
   }
 
   // Reject the request and revert order status to DELIVERED
-  return prisma.$transaction([
+  const result = await prisma.$transaction([
     prisma.returnRequest.update({
       where: { id },
       data: {
@@ -206,6 +266,27 @@ export const rejectReturnRequest = async (
       },
     }),
   ]);
+
+  // Send rejection email to customer (fire-and-forget)
+  if (returnRequest.user.email) {
+    const customerName = [returnRequest.user.firstName, returnRequest.user.lastName].filter(Boolean).join(' ')
+      || returnRequest.order.recipientName;
+    sendReturnRejectedEmail(returnRequest.user.email, {
+      orderCode: returnRequest.order.orderCode,
+      customerName,
+      adminNotes: data.adminNotes,
+    }).catch((err) => console.error('[Email] Return rejected email failed:', err.message));
+
+    createNotification({
+      userId: returnRequest.userId,
+      type: 'ORDER_STATUS',
+      title: `Yêu cầu đổi trả #${returnRequest.order.orderCode} không được chấp nhận`,
+      message: `Lý do: ${data.adminNotes.substring(0, 100)}`,
+      linkUrl: `/tai-khoan/don-hang/${returnRequest.orderId}`,
+    }).catch((err) => console.error('[Notification] Return rejected notification failed:', err.message));
+  }
+
+  return result;
 };
 
 // ─── Admin: Process refund ──────────────────────────────────────────────────
@@ -219,6 +300,7 @@ export const processRefund = async (
     where: { id },
     include: {
       order: { include: { items: true, payment: true } },
+      user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
   if (!returnRequest) throw ApiError.notFound('Return request not found');
@@ -228,7 +310,7 @@ export const processRefund = async (
 
   const order = returnRequest.order;
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // 1. Update return request
     await tx.returnRequest.update({
       where: { id },
@@ -303,4 +385,93 @@ export const processRefund = async (
 
     return { success: true };
   });
+
+  // Send refund completed email to customer (fire-and-forget)
+  if (returnRequest.user.email) {
+    const customerName = [returnRequest.user.firstName, returnRequest.user.lastName].filter(Boolean).join(' ')
+      || order.recipientName;
+    sendReturnRefundCompletedEmail(returnRequest.user.email, {
+      orderCode: order.orderCode,
+      customerName,
+      refundAmount: data.refundAmount,
+      refundMethod: data.refundMethod,
+    }).catch((err) => console.error('[Email] Refund completed email failed:', err.message));
+
+    createNotification({
+      userId: returnRequest.userId,
+      type: 'ORDER_STATUS',
+      title: `Hoàn tiền thành công cho đơn hàng #${order.orderCode}`,
+      message: `Số tiền ${Number(data.refundAmount).toLocaleString('vi-VN')}đ đã được hoàn.`,
+      linkUrl: `/tai-khoan/don-hang/${order.id}`,
+    }).catch((err) => console.error('[Notification] Refund completed notification failed:', err.message));
+  }
+
+  return result;
+};
+
+// ─── Admin: Cancel return request (manual) ────────────────────────────────
+
+export const cancelReturnRequest = async (
+  id: string,
+  staffId: string,
+  data: { adminNotes: string },
+) => {
+  const returnRequest = await prisma.returnRequest.findUnique({
+    where: { id },
+    include: {
+      order: { select: { id: true, orderCode: true, recipientName: true } },
+      user: { select: { email: true, firstName: true, lastName: true } },
+    },
+  });
+  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (returnRequest.status !== 'APPROVED') {
+    throw ApiError.badRequest('Can only cancel approved return requests (e.g. customer did not ship the item back)');
+  }
+
+  // Cancel the return and revert order status to DELIVERED
+  const result = await prisma.$transaction([
+    prisma.returnRequest.update({
+      where: { id },
+      data: {
+        status: 'REJECTED',
+        adminNotes: data.adminNotes,
+        processedBy: staffId,
+      },
+    }),
+    prisma.order.update({
+      where: { id: returnRequest.orderId },
+      data: {
+        status: 'DELIVERED',
+        statusHistory: {
+          create: {
+            fromStatus: 'RETURN_REQUESTED',
+            toStatus: 'DELIVERED',
+            note: `Return cancelled by staff: ${data.adminNotes}`,
+            changedBy: staffId,
+          },
+        },
+      },
+    }),
+  ]);
+
+  // Notify customer about cancellation (fire-and-forget)
+  if (returnRequest.user.email) {
+    const customerName = [returnRequest.user.firstName, returnRequest.user.lastName].filter(Boolean).join(' ')
+      || returnRequest.order.recipientName;
+    sendReturnRejectedEmail(returnRequest.user.email, {
+      orderCode: returnRequest.order.orderCode,
+      customerName,
+      adminNotes: data.adminNotes,
+    }).catch((err) => console.error('[Email] Return cancel email failed:', err.message));
+
+    createNotification({
+      userId: returnRequest.userId,
+      type: 'ORDER_STATUS',
+      title: `Yêu cầu đổi trả #${returnRequest.order.orderCode} đã bị huỷ`,
+      message: `Lý do: ${data.adminNotes.substring(0, 100)}`,
+      linkUrl: `/tai-khoan/don-hang/${returnRequest.orderId}`,
+    }).catch((err) => console.error('[Notification] Return cancel notification failed:', err.message));
+  }
+
+  return result;
 };

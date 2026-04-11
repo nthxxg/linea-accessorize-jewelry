@@ -61,6 +61,28 @@ export const uploadProductImage = (
     });
 };
 
+export const uploadReturnEvidenceMulter = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 5 },
+    fileFilter: (_req, file, cb) => {
+        cb(null, ALLOWED_MIME_TYPES.includes(file.mimetype));
+    },
+});
+
+export const uploadReturnEvidence = (buffer: Buffer): Promise<UploadApiResponse> => {
+    return new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream({
+            folder: "linea-accessorize-jewelry/returns",
+            resource_type: "image",
+            type: "upload",
+        }, (error, result) => {
+            if (error) reject(error);
+            else resolve(result!);
+        });
+        uploadStream.end(buffer);
+    });
+};
+
 export const deleteCloudinaryImage = async (publicId: string): Promise<void> => {
     await cloudinary.uploader.destroy(publicId);
 };
