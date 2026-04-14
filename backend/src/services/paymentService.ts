@@ -14,9 +14,9 @@ interface VNPayCreateInput {
  * Generate VNPay payment URL for an order.
  * Reference: https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html
  */
-export const createVNPayUrl = async (userId: string, input: VNPayCreateInput, ipAddr: string) => {
+export const createVNPayUrl = async (userId: string | null, input: VNPayCreateInput, ipAddr: string) => {
   const order = await prisma.order.findFirst({
-    where: { id: input.orderId, userId },
+    where: { id: input.orderId, ...(userId ? { userId } : {}) },
     include: { payment: true },
   });
   if (!order) throw ApiError.notFound('Order not found');
@@ -146,10 +146,13 @@ export const handleVNPayCallback = async (query: Record<string, string>) => {
       where: { id: payment.orderId },
       include: { items: true, payment: true, user: { select: { email: true } } },
     });
-    if (fullOrder?.user?.email) {
-      sendVNPayPaymentSuccessEmail(fullOrder.user.email, fullOrder).catch((err) =>
-        console.error('[Email] VNPay payment success failed:', err.message),
-      );
+    if (fullOrder) {
+      const email = fullOrder.user?.email ?? fullOrder.guestEmail ?? undefined;
+      if (email) {
+        sendVNPayPaymentSuccessEmail(email, fullOrder).catch((err) =>
+          console.error('[Email] VNPay payment success failed:', err.message),
+        );
+      }
     }
 
     return { RspCode: '00', Message: 'Success' };

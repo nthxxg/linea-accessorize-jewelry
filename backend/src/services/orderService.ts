@@ -22,9 +22,10 @@ interface CreateOrderInput {
   notes?: string;
   voucherCode?: string;
   shippingFee?: number;
+  guestEmail?: string;
 }
 
-export const createOrder = async (userId: string, input: CreateOrderInput) => {
+export const createOrder = async (userId: string | null, input: CreateOrderInput) => {
   let result;
   try {
   result = await prisma.$transaction(async (tx) => {
@@ -115,8 +116,8 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
         throw ApiError.badRequest(`Giá trị đơn hàng tối thiểu để áp dụng mã này là ${Number(voucher.minOrderValue).toLocaleString('vi-VN')}₫`);
       }
 
-      // Check per-user usage limit
-      if (voucher.usageLimitPerUser) {
+      // Check per-user usage limit (skip for guest orders)
+      if (voucher.usageLimitPerUser && userId) {
         const userUsageCount = await tx.voucherUsage.count({
           where: { voucherId: voucher.id, userId },
         });
@@ -142,7 +143,8 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
     const order = await tx.order.create({
       data: {
         orderCode,
-        userId,
+        userId: userId ?? undefined,
+        guestEmail: userId ? undefined : input.guestEmail,
         subtotal,
         discountAmount,
         shippingFee,
@@ -168,7 +170,7 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
           create: {
             fromStatus: null,
             toStatus: 'PENDING',
-            changedBy: userId,
+            changedBy: userId ?? undefined,
           },
         },
       },
@@ -210,29 +212,33 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
           type: 'ORDER_DEDUCT',
           quantity: -quantity,
           reason: `Order ${orderCode}`,
-          staffId: userId,
+          staffId: userId ?? undefined,
           orderId: order.id,
           orderItemId: orderItemMap.get(`${product.id}:${variantId ?? ''}`),
         },
       });
     }
 
-    // 7. Clear ordered items from cart (match both productId AND variantId)
-    await tx.cartItem.deleteMany({
-      where: {
-        userId,
-        OR: input.items.map((item) => ({
-          productId: item.productId,
-          variantId: item.variantId ?? null,
-        })),
-      },
-    });
-
-    // 8. Record voucher usage
-    if (voucherId) {
-      await tx.voucherUsage.create({
-        data: { voucherId, userId, orderId: order.id },
+    // 7. Clear ordered items from cart (skip for guest — no DB cart)
+    if (userId) {
+      await tx.cartItem.deleteMany({
+        where: {
+          userId,
+          OR: input.items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId ?? null,
+          })),
+        },
       });
+    }
+
+    // 8. Record voucher usage (VoucherUsage only for authenticated users; global usedCount always incremented)
+    if (voucherId) {
+      if (userId) {
+        await tx.voucherUsage.create({
+          data: { voucherId, userId, orderId: order.id },
+        });
+      }
       await tx.voucher.update({
         where: { id: voucherId },
         data: { usedCount: { increment: 1 } },
@@ -250,9 +256,11 @@ export const createOrder = async (userId: string, input: CreateOrderInput) => {
   }
 
   // Send order confirmation email (fire-and-forget, outside transaction)
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-  if (user?.email) {
-    sendOrderConfirmationEmail(user.email, result).catch((err) => console.error('[Email] Order confirmation failed:', err.message));
+  const recipientEmail = userId
+    ? (await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }))?.email
+    : input.guestEmail;
+  if (recipientEmail) {
+    sendOrderConfirmationEmail(recipientEmail, result).catch((err) => console.error('[Email] Order confirmation failed:', err.message));
   }
 
   // Notify all Admin/Staff about the new order (fire-and-forget)
@@ -474,17 +482,19 @@ export const adminUpdateOrderStatus = async (
   });
 
   // Send delivery email + notification when order is delivered
-  if (data.status === 'DELIVERED' && order.user.email) {
+  if (data.status === 'DELIVERED' && order.user?.email) {
     sendOrderDeliveredEmail(order.user.email, result as any)
       .catch((err) => console.error('[Email] Delivery confirmation failed:', err.message));
 
-    createNotification({
-      userId: order.userId,
-      type: 'ORDER_STATUS',
-      title: `Đơn hàng #${order.orderCode} đã giao thành công`,
-      message: 'Bạn có 7 ngày để yêu cầu đổi trả và 3 tháng bảo hành cho lỗi sản xuất. Xem chi tiết trong email.',
-      linkUrl: `/tai-khoan/don-hang/${orderId}`,
-    }).catch((err) => console.error('[Notification] Delivery notification failed:', err.message));
+    if (order.userId) {
+      createNotification({
+        userId: order.userId,
+        type: 'ORDER_STATUS',
+        title: `Đơn hàng #${order.orderCode} đã giao thành công`,
+        message: 'Bạn có 7 ngày để yêu cầu đổi trả và 3 tháng bảo hành cho lỗi sản xuất. Xem chi tiết trong email.',
+        linkUrl: `/tai-khoan/don-hang/${orderId}`,
+      }).catch((err) => console.error('[Notification] Delivery notification failed:', err.message));
+    }
   }
 
   return result;

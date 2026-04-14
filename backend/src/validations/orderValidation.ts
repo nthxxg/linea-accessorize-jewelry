@@ -3,6 +3,7 @@ import { z } from 'zod';
 const orderItemSchema = z.object({
   productId: z.string().min(1),
   quantity: z.number().int().min(1),
+  variantId: z.string().optional(),
 });
 
 export const createOrderSchema = z.object({
@@ -18,6 +19,7 @@ export const createOrderSchema = z.object({
     notes: z.string().optional(),
     voucherCode: z.string().optional(),
     shippingFee: z.number().min(0).optional(),
+    guestEmail: z.string().email('Email không hợp lệ').optional(),
   }),
 });
 

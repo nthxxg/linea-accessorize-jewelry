@@ -50,7 +50,7 @@ export const list = async (req: Request, res: Response, next: NextFunction) => {
 
 export const validate = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { userId } = req.user as JwtPayload;
+    const userId = (req.user as JwtPayload | undefined)?.userId ?? null;
     const result = await voucherService.validateVoucher(userId, req.body.code, req.body.subtotal);
     res.json({ success: true, data: result });
   } catch (error) {

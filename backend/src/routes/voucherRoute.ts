@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validate as validateMiddleware } from '../middlewares/validate.js';
-import { verifyToken } from '../middlewares/auth.js';
+import { verifyToken, optionalAuth } from '../middlewares/auth.js';
 import { authorize } from '../middlewares/authorize.js';
 import * as voucherController from '../controllers/voucherController.js';
 import {
@@ -11,8 +11,9 @@ import {
 
 const router = Router();
 
-// Authenticated: validate voucher code
-router.post('/validate', verifyToken, validateMiddleware(validateVoucherSchema), voucherController.validate);
+// Public (optional auth): validate voucher code
+// Guest xem trước giảm giá; usageLimitPerUser chỉ check khi có userId (re-check ở createOrder)
+router.post('/validate', optionalAuth, validateMiddleware(validateVoucherSchema), voucherController.validate);
 
 // Admin management
 router.get('/', verifyToken, authorize('ADMIN'), voucherController.list);

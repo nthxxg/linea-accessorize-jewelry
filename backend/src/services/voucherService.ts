@@ -149,7 +149,7 @@ export const listVouchers = async (query: {
   return { data, total, page, limit };
 };
 
-export const validateVoucher = async (userId: string, code: string, subtotal: number) => {
+export const validateVoucher = async (userId: string | null, code: string, subtotal: number) => {
   const voucher = await prisma.voucher.findUnique({ where: { code } });
   if (!voucher || !voucher.isActive) throw ApiError.badRequest('Mã giảm giá không hợp lệ hoặc đã bị vô hiệu hóa');
 
@@ -163,7 +163,9 @@ export const validateVoucher = async (userId: string, code: string, subtotal: nu
   if (voucher.minOrderValue && subtotal < Number(voucher.minOrderValue)) {
     throw ApiError.badRequest(`Giá trị đơn hàng tối thiểu để áp dụng mã này là ${Number(voucher.minOrderValue).toLocaleString('vi-VN')}₫`);
   }
-  if (voucher.usageLimitPerUser) {
+  // usageLimitPerUser chỉ check khi có userId (user đã đăng nhập).
+  // Guest bỏ qua check này — sẽ được re-check ở createOrder (lúc đó user đã đăng nhập).
+  if (voucher.usageLimitPerUser && userId) {
     const userUsageCount = await prisma.voucherUsage.count({
       where: { voucherId: voucher.id, userId },
     });

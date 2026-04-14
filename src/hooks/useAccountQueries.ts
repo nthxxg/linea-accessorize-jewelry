@@ -9,9 +9,11 @@ import type { Order } from '@/types/api.types';
 // ── Address Queries ──────────────────────────────────────────
 
 export function useAddresses() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return useQuery({
     queryKey: ['addresses'],
     queryFn: addressService.getAddresses,
+    enabled: isAuthenticated,
   });
 }
 

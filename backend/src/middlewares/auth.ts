@@ -14,6 +14,23 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { ApiError } from '../utils/ApiError.js';
 
+/**
+ * Optional auth — nếu có token hợp lệ thì gắn req.user, nếu không thì bỏ qua.
+ * Dùng cho endpoint cho phép cả guest lẫn user (ví dụ: validate voucher).
+ */
+export const optionalAuth = (req: Request, res: Response, next: NextFunction): void => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.split(' ')[1];
+      req.user = verifyAccessToken(token);
+    }
+  } catch {
+    // Token invalid/expired — treat as guest, don't reject
+  }
+  next();
+};
+
 export const verifyToken = (req: Request, res: Response, next: NextFunction): void => {
   try {
     const authHeader = req.headers.authorization;

@@ -4,7 +4,7 @@ import * as paymentService from '../services/paymentService.js';
 
 export const createVNPayUrl = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { userId } = req.user as JwtPayload;
+    const userId = (req.user as JwtPayload | undefined)?.userId ?? null;
     const ipAddr =
       (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
       req.socket.remoteAddress ||

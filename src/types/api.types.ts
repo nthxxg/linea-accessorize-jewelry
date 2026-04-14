@@ -271,6 +271,7 @@ export interface CreateOrderPayload {
   shippingFee?: number;
   voucherCode?: string;
   notes?: string;
+  guestEmail?: string;
 }
 
 // ─── Review ─────────────────────────────────────────────────

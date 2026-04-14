@@ -6,7 +6,6 @@ import Plus from "lucide-react/dist/esm/icons/plus";
 import CreditCard from "lucide-react/dist/esm/icons/credit-card";
 import Check from "lucide-react/dist/esm/icons/check";
 import LogIn from "lucide-react/dist/esm/icons/log-in";
-import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import CheckoutHeader from "../components/header/CheckoutHeader";
 import Footer from "../components/footer/Footer";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -90,24 +88,13 @@ const Checkout = () => {
     country: (savedForm?.shippingAddress?.country as string) ?? "",
     countryCode: (savedForm?.shippingAddress?.countryCode as number) ?? null,
   });
-  const [hasSeparateBilling, setHasSeparateBilling] = useState(false);
-  const [billingDetails, setBillingDetails] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    postalCode: "",
-    country: "",
-  });
-  const [shippingOption, setShippingOption] = useState("standard");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>((savedForm?.paymentMethod as PaymentMethod) ?? "COD");
   const [orderNote, setOrderNote] = useState(savedForm?.orderNote ?? "");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [orderCode, setOrderCode] = useState("");
   const [orderError, setOrderError] = useState("");
+  const [guestOrderEmail, setGuestOrderEmail] = useState<string | null>(null);
 
   const cartItems = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -205,15 +192,9 @@ const Checkout = () => {
     }));
   };
 
-  const getShippingCost = () => {
-    switch (shippingOption) {
-      case "express": return 30_000;
-      case "overnight": return 50_000;
-      default: return 0;
-    }
-  };
-
-  const shipping = getShippingCost();
+  const FREE_SHIPPING_THRESHOLD = 2_000_000;
+  const SHIPPING_FEE = 30_000;
+  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
   const discount = appliedVoucher
     ? appliedVoucher.type === "PERCENTAGE"
       ? Math.min(subtotal * (Number(appliedVoucher.value) / 100), Number(appliedVoucher.maxDiscount) || Infinity)
@@ -245,10 +226,6 @@ const Checkout = () => {
     setShippingAddress((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleBillingDetailsChange = (field: string, value: string) => {
-    setBillingDetails((prev) => ({ ...prev, [field]: value }));
-  };
-
   // Save checkout form to sessionStorage before redirecting to auth
   const saveFormAndRedirect = (path: string) => {
     sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify({
@@ -261,12 +238,7 @@ const Checkout = () => {
     navigate(`${path}?redirect=${encodeURIComponent('/thanh-toan')}`);
   };
 
-  const handleCompleteOrder = async () => {
-    if (!isAuthenticated) {
-      setShowAuthDialog(true);
-      return;
-    }
-
+  const createOrderCall = async (forceGuest = false) => {
     if (checkoutItems.length === 0) {
       toast.error(t('checkout.emptyCart'));
       return;
@@ -277,6 +249,7 @@ const Checkout = () => {
 
     try {
       const recipientName = `${customerDetails.firstName} ${customerDetails.lastName}`.trim();
+      const isGuest = forceGuest || !isAuthenticated;
 
       const order = await orderService.createOrder({
         items: checkoutItems.map((item) => ({
@@ -294,6 +267,7 @@ const Checkout = () => {
         paymentMethod,
         voucherCode: appliedVoucher?.code,
         notes: orderNote || undefined,
+        guestEmail: isGuest ? customerDetails.email : undefined,
       });
 
       // Clear cart (both local + server) — only in cart mode, not buy-now
@@ -307,6 +281,7 @@ const Checkout = () => {
       // Clean up Buy Now data from sessionStorage after successful order
       sessionStorage.removeItem('buyNowItem');
 
+      setGuestOrderEmail(isGuest ? customerDetails.email : null);
       setOrderCode(order.orderCode);
       setPaymentComplete(true);
       toast.success(t('checkout.successHeading'));
@@ -316,6 +291,25 @@ const Checkout = () => {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleCompleteOrder = async () => {
+    if (!isAuthenticated) {
+      setShowAuthDialog(true);
+      return;
+    }
+    await createOrderCall(false);
+  };
+
+  const handleGuestCheckout = async () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!customerDetails.email || !emailRegex.test(customerDetails.email)) {
+      toast.error('Vui lòng nhập email hợp lệ để nhận xác nhận đơn hàng');
+      setShowAuthDialog(false);
+      return;
+    }
+    setShowAuthDialog(false);
+    await createOrderCall(true);
   };
 
   return (
@@ -334,17 +328,32 @@ const Checkout = () => {
                 {t('checkout.orderCode', { code: orderCode })}
               </p>
             )}
-            <p className="text-muted-foreground mb-8">
+            <p className="text-muted-foreground mb-4">
               {t('checkout.successMessage')}
             </p>
+            {guestOrderEmail && (
+              <p className="text-sm text-muted-foreground mb-6">
+                Xác nhận đơn hàng đã gửi về: <strong>{guestOrderEmail}</strong>
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button
-                variant="outline"
-                onClick={() => navigate("/tai-khoan/don-hang")}
-                className="rounded-none"
-              >
-                {t('checkout.viewOrder')}
-              </Button>
+              {isAuthenticated ? (
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/tai-khoan/don-hang")}
+                  className="rounded-none"
+                >
+                  {t('checkout.viewOrder')}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/dang-ky")}
+                  className="rounded-none"
+                >
+                  Tạo tài khoản để theo dõi đơn hàng
+                </Button>
+              )}
               <Button
                 onClick={() => navigate("/")}
                 className="rounded-none"
@@ -469,11 +478,16 @@ const Checkout = () => {
                     <span className="text-muted-foreground">{t('checkout.subtotal')}</span>
                     <span className="text-foreground">{formatVND(subtotal)}</span>
                   </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">{t('checkout.shipping')}</span>
+                    <span className="text-foreground">
+                      {shipping === 0 ? t('checkout.free') : formatVND(shipping)}
+                    </span>
+                  </div>
                   {shipping > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{t('checkout.shipping')}</span>
-                      <span className="text-foreground">{formatVND(shipping)}</span>
-                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t('checkout.freeShippingHint')}
+                    </p>
                   )}
                   {discount > 0 && (
                     <div className="flex justify-between text-sm">
@@ -661,190 +675,7 @@ const Checkout = () => {
                     </div>
                   </div>
 
-                  {/* Billing Address Checkbox */}
-                  <div className="border-t border-muted-foreground/20 pt-6 mt-8">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="separateBilling"
-                        checked={hasSeparateBilling}
-                        onCheckedChange={(checked) => setHasSeparateBilling(checked === true)}
-                      />
-                      <Label
-                        htmlFor="separateBilling"
-                        className="text-sm font-light text-foreground cursor-pointer"
-                      >
-                        {t('checkout.differentBillingAddress')}
-                      </Label>
-                    </div>
-                  </div>
-
-                  {hasSeparateBilling && (
-                    <div className="space-y-6 pt-4">
-                      <h3 className="text-base font-light text-foreground">{t('checkout.billingInfo')}</h3>
-
-                      <div>
-                        <Label htmlFor="billingEmail" className="text-sm font-light text-foreground">
-                          {t('checkout.billingEmailRequired')}
-                        </Label>
-                        <Input
-                          id="billingEmail"
-                          type="email"
-                          value={billingDetails.email}
-                          onChange={(e) => handleBillingDetailsChange("email", e.target.value)}
-                          className="mt-2 rounded-none"
-                          placeholder={t('checkout.billingEmailPlaceholder')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="billingFirstName" className="text-sm font-light text-foreground">
-                            {t('checkout.firstNameRequired')}
-                          </Label>
-                          <Input
-                            id="billingFirstName"
-                            type="text"
-                            value={billingDetails.firstName}
-                            onChange={(e) => handleBillingDetailsChange("firstName", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.firstNamePlaceholder')}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="billingLastName" className="text-sm font-light text-foreground">
-                            {t('checkout.lastNameRequired')}
-                          </Label>
-                          <Input
-                            id="billingLastName"
-                            type="text"
-                            value={billingDetails.lastName}
-                            onChange={(e) => handleBillingDetailsChange("lastName", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.lastNamePlaceholder')}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="billingPhone" className="text-sm font-light text-foreground">
-                          {t('checkout.billingPhoneLabel')}
-                        </Label>
-                        <Input
-                          id="billingPhone"
-                          type="tel"
-                          value={billingDetails.phone}
-                          onChange={(e) => handleBillingDetailsChange("phone", e.target.value)}
-                          className="mt-2 rounded-none"
-                          placeholder={t('checkout.billingPhonePlaceholder')}
-                        />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="billingAddress" className="text-sm font-light text-foreground">
-                          {t('checkout.billingAddressRequired')}
-                        </Label>
-                        <Input
-                          id="billingAddress"
-                          type="text"
-                          value={billingDetails.address}
-                          onChange={(e) => handleBillingDetailsChange("address", e.target.value)}
-                          className="mt-2 rounded-none"
-                          placeholder={t('checkout.addressPlaceholder')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="billingCity" className="text-sm font-light text-foreground">
-                            {t('checkout.billingCityRequired')}
-                          </Label>
-                          <Input
-                            id="billingCity"
-                            type="text"
-                            value={billingDetails.city}
-                            onChange={(e) => handleBillingDetailsChange("city", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.billingCityPlaceholder')}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="billingPostalCode" className="text-sm font-light text-foreground">
-                            {t('checkout.billingPostcodeRequired')}
-                          </Label>
-                          <Input
-                            id="billingPostalCode"
-                            type="text"
-                            value={billingDetails.postalCode}
-                            onChange={(e) => handleBillingDetailsChange("postalCode", e.target.value)}
-                            className="mt-2 rounded-none"
-                            placeholder={t('checkout.billingPostcodePlaceholder')}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="billingCountry" className="text-sm font-light text-foreground">
-                          {t('checkout.billingCountryRequired')}
-                        </Label>
-                        <Input
-                          id="billingCountry"
-                          type="text"
-                          value={billingDetails.country}
-                          onChange={(e) => handleBillingDetailsChange("country", e.target.value)}
-                          className="mt-2 rounded-none"
-                          placeholder={t('checkout.billingCountryPlaceholder')}
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
-              </div>
-
-              {/* Shipping Options */}
-              <div className="bg-muted/20 p-8 rounded-none">
-                <h2 className="text-lg font-light text-foreground mb-6">{t('checkout.shippingMethod')}</h2>
-
-                <RadioGroup
-                  value={shippingOption}
-                  onValueChange={setShippingOption}
-                  className="space-y-4"
-                >
-                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                    <div className="flex items-center space-x-3">
-                      <RadioGroupItem value="standard" id="standard" />
-                      <Label htmlFor="standard" className="font-light text-foreground">
-                        {t('checkout.standardDelivery')}
-                      </Label>
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {t('checkout.standardDeliveryDesc')}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                    <div className="flex items-center space-x-3">
-                      <RadioGroupItem value="express" id="express" />
-                      <Label htmlFor="express" className="font-light text-foreground">
-                        {t('checkout.expressDelivery')}
-                      </Label>
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {formatVND(30_000)} - {t('checkout.expressDays')}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border border-muted-foreground/20 rounded-none">
-                    <div className="flex items-center space-x-3">
-                      <RadioGroupItem value="overnight" id="overnight" />
-                      <Label htmlFor="overnight" className="font-light text-foreground">
-                        {t('checkout.sameDayDelivery')}
-                      </Label>
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {formatVND(50_000)} - {t('checkout.sameDayDesc')}
-                    </div>
-                  </div>
-                </RadioGroup>
               </div>
 
               {/* Payment Method */}
@@ -955,7 +786,7 @@ const Checkout = () => {
           </DialogHeader>
 
           <p className="text-sm text-muted-foreground text-center">
-            Đăng nhập hoặc tạo tài khoản LINEA để hoàn tất đơn hàng và theo dõi đơn hàng dễ dàng hơn.
+            Đăng nhập để nhận ưu đãi thành viên và theo dõi đơn hàng dễ dàng hơn.
           </p>
 
           <div className="space-y-3 pt-2">
@@ -967,13 +798,24 @@ const Checkout = () => {
               Đăng nhập LINEA
             </Button>
 
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">hoặc</span>
+              </div>
+            </div>
+
             <Button
               variant="outline"
-              onClick={() => saveFormAndRedirect("/dang-ky")}
-              className="w-full h-12 rounded-xl text-base"
+              onClick={handleGuestCheckout}
+              className="w-full h-auto py-3 rounded-xl text-base flex flex-col gap-0.5"
             >
-              <UserPlus className="mr-2 h-4 w-4" />
-              Đăng ký tài khoản LINEA
+              <span>Tiếp tục đặt hàng không cần đăng nhập</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Xác nhận đơn hàng sẽ gửi về email của bạn
+              </span>
             </Button>
           </div>
         </DialogContent>

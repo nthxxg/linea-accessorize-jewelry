@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validate } from '../middlewares/validate.js';
-import { verifyToken } from '../middlewares/auth.js';
+import { verifyToken, optionalAuth } from '../middlewares/auth.js';
 import { authorize } from '../middlewares/authorize.js';
 import * as orderController from '../controllers/orderController.js';
 import * as returnController from '../controllers/returnController.js';
@@ -9,7 +9,7 @@ import { createOrderSchema, updateOrderStatusSchema } from '../validations/order
 const router = Router();
 
 // Customer routes
-router.post('/', verifyToken, validate(createOrderSchema), orderController.createOrder);
+router.post('/', optionalAuth, validate(createOrderSchema), orderController.createOrder);
 router.get('/me', verifyToken, orderController.getMyOrders);
 router.get('/me/:id', verifyToken, orderController.getMyOrderDetail);
 router.put('/me/:id/cancel', verifyToken, orderController.cancelMyOrder);

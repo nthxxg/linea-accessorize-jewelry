@@ -29,7 +29,7 @@ const serializeOrder = (order: Record<string, any>) => {
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { userId } = req.user as JwtPayload;
+    const userId = (req.user as JwtPayload | undefined)?.userId ?? null;
     const order = await orderService.createOrder(userId, req.body);
     res.status(201).json({ success: true, data: serializeOrder(order) });
   } catch (error) {
