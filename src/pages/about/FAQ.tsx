@@ -39,13 +39,13 @@ const FAQ_CATEGORIES: FaqCategory[] = [
         id: "orders-1",
         question: "Thời gian giao hàng mất bao lâu?",
         answer:
-          "Giao hàng tiêu chuẩn mất 3–5 ngày làm việc trong phạm vi Việt Nam. Giao hàng nhanh (1–2 ngày làm việc) có sẵn với phụ phí. Thời gian giao hàng có thể thay đổi trong mùa cao điểm hoặc ngày lễ.",
+          "Thời gian giao hàng mất 1–3 ngày làm việc trong phạm vi Việt Nam. Thời gian giao hàng có thể thay đổi trong mùa cao điểm hoặc ngày lễ.",
       },
       {
         id: "orders-2",
         question: "Tôi có thể theo dõi đơn hàng không?",
         answer:
-          "Có, khi đơn hàng được giao đi, bạn sẽ nhận được email với mã theo dõi và liên kết để theo dõi kiện hàng theo thời gian thực. Bạn cũng có thể xem trạng thái đơn hàng từ mục Đơn hàng trong tài khoản của mình.",
+          "Có, bạn có thể xem trạng thái đơn hàng từ mục Đơn hàng của tui trong tài khoản của mình.",
       },
       {
         id: "orders-3",
@@ -101,7 +101,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
         id: "payments-1",
         question: "Bạn chấp nhận phương thức thanh toán nào?",
         answer:
-          "Chúng tôi chấp nhận Thanh toán khi nhận hàng (COD), VNPay, chuyển khoản ngân hàng và tất cả thẻ tín dụng, thẻ ghi nợ phổ biến (Visa, Mastercard). Tất cả giao dịch trực tuyến được bảo mật bằng mã hóa SSL.",
+          "Chúng tôi chấp nhận Thanh toán khi nhận hàng (COD), VNPay. Tất cả giao dịch trực tuyến được bảo mật bằng mã hóa SSL.",
       },
       {
         id: "payments-2",
