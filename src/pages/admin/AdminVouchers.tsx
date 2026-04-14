@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useTranslation } from "react-i18next";
 import { format, isPast } from "date-fns";
 import {
-  Search, Plus, Copy, Edit2, Trash2, ChevronLeft, ChevronRight,
+  Search, Plus, Copy, Edit2, Trash2,
   CalendarIcon, Loader2, MoreHorizontal, RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -432,15 +433,13 @@ export default function AdminVouchers() {
       </div>
 
       {/* ── Pagination ── */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Hiển thị {(page - 1) * PAGE_SIZE + 1}{"\u2013"}{Math.min(page * PAGE_SIZE, pagination?.total ?? filtered.length)} trong {pagination?.total ?? filtered.length}</span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="icon" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></Button>
-            <Button variant="outline" size="icon" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></Button>
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        totalCount={pagination?.total ?? filtered.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
 
       {/* ══════════════════════════════════════════════════
           ADD / EDIT DIALOG

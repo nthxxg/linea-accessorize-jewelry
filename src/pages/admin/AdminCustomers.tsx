@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useTranslation } from "react-i18next";
 import { Search, Download, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -251,27 +252,13 @@ export default function AdminCustomers() {
       </div>
 
       {/* ── Pagination ── */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {t("customers.pagination", { start: ((page - 1) * PAGE_SIZE) + 1, total: totalCount })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="h-8 w-8 p-0">‹</Button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-              <Button
-                key={p} variant={p === page ? "default" : "outline"} size="sm"
-                onClick={() => setPage(p)}
-                className="h-8 w-8 p-0 text-xs"
-                style={p === page ? { background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))", border: "none" } : {}}
-              >
-                {p}
-              </Button>
-            ))}
-            <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage(p => p + 1)} className="h-8 w-8 p-0">›</Button>
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
 
       {/* ── Customer Detail Dialog ── */}
       <Dialog open={!!detailUser} onOpenChange={open => !open && setDetailUser(null)}>

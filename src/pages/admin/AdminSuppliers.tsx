@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { usePermission } from "@/hooks/usePermission";
 import {
-  Search, Plus, MoreHorizontal, Eye, Pencil, Trash2,
-  ChevronLeft, ChevronRight, Loader2,
+  Search, Plus, MoreHorizontal, Eye, Pencil, Trash2, Loader2,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -275,22 +275,13 @@ export default function AdminSuppliers() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            {t("suppliers.pagination", { start: (page - 1) * PAGE_SIZE + 1, end: Math.min(page * PAGE_SIZE, totalItems), total: totalItems })}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm text-muted-foreground">{page} / {totalPages}</span>
-            <Button variant="outline" size="icon" className="h-8 w-8" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalItems}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
 
       {/* ── Add / Edit Dialog ─────────────────────────────────────────────── */}
       <Dialog open={dialogMode !== null} onOpenChange={(o) => { if (!o) { setDialogMode(null); setViewingSupplier(null); setEditTargetId(null); } }}>

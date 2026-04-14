@@ -4,8 +4,7 @@ import Search from "lucide-react/dist/esm/icons/search";
 import SlidersHorizontal from "lucide-react/dist/esm/icons/sliders-horizontal";
 import Heart from "lucide-react/dist/esm/icons/heart";
 import SearchX from "lucide-react/dist/esm/icons/search-x";
-import ChevronLeft from "lucide-react/dist/esm/icons/chevron-left";
-import ChevronRight from "lucide-react/dist/esm/icons/chevron-right";
+import Pagination from "@/components/category/Pagination";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { Input } from "@/components/ui/input";
@@ -503,31 +502,11 @@ export default function SearchResults() {
               </div>
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-4 mt-12">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 1}
-                    onClick={() => setPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="h-4 w-4 mr-1" />
-                    Trước
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    Trang {page} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Tiếp
-                    <ChevronRight className="h-4 w-4 ml-1" />
-                  </Button>
-                </div>
-              )}
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
             </>
           )}
         </main>

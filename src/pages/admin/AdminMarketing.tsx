@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useTranslation } from "react-i18next";
 import {
   Megaphone,
@@ -6,8 +7,6 @@ import {
   MoreHorizontal,
   Tag,
   Image,
-  ChevronLeft,
-  ChevronRight,
   Trash2,
   Eye,
   EyeOff,
@@ -402,21 +401,13 @@ export default function AdminMarketing() {
             </div>
           )}
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-              <p className="text-xs text-muted-foreground">
-                {t("marketing.pagination", { start: (page - 1) * PER_PAGE + 1, end: Math.min(page * PER_PAGE, filtered.length), total: filtered.length })}
-              </p>
-              <div className="flex items-center gap-1">
-                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 px-2 rounded-none text-xs gap-1">
-                  <ChevronLeft size={12} /> {t("marketing.prev")}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="h-7 px-2 rounded-none text-xs gap-1">
-                  {t("marketing.next")} <ChevronRight size={12} />
-                </Button>
-              </div>
-            </div>
-          )}
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            totalCount={filtered.length}
+            pageSize={PER_PAGE}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

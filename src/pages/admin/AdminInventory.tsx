@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { format } from "date-fns";
 import {
   Search, Plus, Minus, Check, X, Loader2, Eye, Package,
-  AlertTriangle, TrendingDown, DollarSign, ChevronLeft, ChevronRight,
+  AlertTriangle, TrendingDown, DollarSign,
   CalendarIcon, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -355,15 +356,13 @@ export default function AdminInventory() {
           </div>
 
           {/* Pagination */}
-          {stockPages > 1 && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>{t("inventory.pagination", { start: (stockPage - 1) * PAGE_SIZE + 1, end: Math.min(stockPage * PAGE_SIZE, totalSKUs), total: totalSKUs })}</span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="icon" disabled={stockPage === 1} onClick={() => setStockPage(p => p - 1)}><ChevronLeft size={16} /></Button>
-                <Button variant="outline" size="icon" disabled={stockPage === stockPages} onClick={() => setStockPage(p => p + 1)}><ChevronRight size={16} /></Button>
-              </div>
-            </div>
-          )}
+          <AdminPagination
+            page={stockPage}
+            totalPages={stockPages}
+            totalCount={totalSKUs}
+            pageSize={PAGE_SIZE}
+            onPageChange={setStockPage}
+          />
         </TabsContent>
 
         {/* ══════════════════════════════════════════════════
@@ -549,15 +548,13 @@ export default function AdminInventory() {
             </Table>
           </div>
 
-          {grnHistoryPages > 1 && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>{t("inventory.pagination", { start: (historyPage - 1) * PAGE_SIZE + 1, end: Math.min(historyPage * PAGE_SIZE, grnHistoryTotal), total: grnHistoryTotal })}</span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="icon" disabled={historyPage === 1} onClick={() => setHistoryPage(p => p - 1)}><ChevronLeft size={16} /></Button>
-                <Button variant="outline" size="icon" disabled={historyPage === grnHistoryPages} onClick={() => setHistoryPage(p => p + 1)}><ChevronRight size={16} /></Button>
-              </div>
-            </div>
-          )}
+          <AdminPagination
+            page={historyPage}
+            totalPages={grnHistoryPages}
+            totalCount={grnHistoryTotal}
+            pageSize={PAGE_SIZE}
+            onPageChange={setHistoryPage}
+          />
         </TabsContent>
       </Tabs>
 

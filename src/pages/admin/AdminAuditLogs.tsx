@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useTranslation } from "react-i18next";
 import {
   Shield, Search, RefreshCw, Download, ChevronDown, Clipboard,
@@ -434,45 +435,13 @@ export default function AdminAuditLogs() {
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          {t("auditLogs.pagination", { start: totalEntries === 0 ? 0 : (page - 1) * PAGE_SIZE + 1, end: Math.min(page * PAGE_SIZE, totalEntries), total: totalEntries })}
-        </span>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-3"
-            disabled={page <= 1}
-            onClick={() => setPage(p => p - 1)}
-          >
-            {t("auditLogs.prev")}
-          </Button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-            <Button
-              key={p}
-              variant={p === page ? "default" : "outline"}
-              size="sm"
-              className={cn(
-                "h-7 w-7 text-xs p-0",
-                p === page && "bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] border-[hsl(var(--brand))] hover:bg-[hsl(var(--brand))]/90"
-              )}
-              onClick={() => setPage(p)}
-            >
-              {p}
-            </Button>
-          ))}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-3"
-            disabled={page >= totalPages}
-            onClick={() => setPage(p => p + 1)}
-          >
-            {t("auditLogs.next")}
-          </Button>
-        </div>
-      </div>
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalEntries}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

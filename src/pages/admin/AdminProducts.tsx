@@ -15,6 +15,7 @@ import EditIcon from "lucide-react/dist/esm/icons/edit";
 import Copy from "lucide-react/dist/esm/icons/copy";
 import X from "lucide-react/dist/esm/icons/x";
 import ExternalLink from "lucide-react/dist/esm/icons/external-link";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
 import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -452,28 +453,13 @@ export default function AdminProducts() {
         </div>
 
         {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-            <p className="text-xs text-muted-foreground">
-              {t("products.paginationShowing")} {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, totalCount)} {t("products.paginationOf")} {totalCount}
-            </p>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="h-7 px-2 rounded-none text-xs">{t("products.paginationPrev")}</Button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Button
-                  key={p}
-                  variant={p === page ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setPage(p)}
-                  className={cn("h-7 w-7 p-0 rounded-none text-xs", p === page && "bg-foreground text-background")}
-                >
-                  {p}
-                </Button>
-              ))}
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="h-7 px-2 rounded-none text-xs">{t("products.paginationNext")}</Button>
-            </div>
-          </div>
-        )}
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PER_PAGE}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* ── Single Delete AlertDialog ── */}
