@@ -36,14 +36,12 @@ export const authService = {
   },
 
   /**
-   * Register a new customer account
+   * Register a new customer account.
+   * Backend chỉ tạo account + gửi email xác minh, không trả về session token.
+   * Session được tạo sau khi user verify email và đăng nhập qua /signin.
    */
-  async register(payload: RegisterPayload): Promise<AuthResponse> {
-    const { data } = await apiClient.post<ApiSuccessResponse<AuthResponse>>(
-      '/auth/signup',
-      payload,
-    );
-    return data.data;
+  async register(payload: RegisterPayload): Promise<void> {
+    await apiClient.post('/auth/signup', payload);
   },
 
   /**
@@ -87,6 +85,14 @@ export const authService = {
    */
   async resendVerification(): Promise<void> {
     await apiClient.post('/auth/resend-verification');
+  },
+
+  /**
+   * Resend verification email by email address (public — không cần đăng nhập)
+   * Dùng khi access token đã hết hạn và user cần gửi lại link xác minh
+   */
+  async resendVerificationByEmail(email: string): Promise<void> {
+    await apiClient.post('/auth/resend-verification-by-email', { email });
   },
 
 };

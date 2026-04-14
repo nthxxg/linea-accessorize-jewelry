@@ -9,6 +9,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  resendVerificationByEmailSchema,
 } from '../validations/authValidation.js';
 
 const router = Router();
@@ -21,6 +22,8 @@ router.post('/refresh-token', authController.refreshToken);
 router.post('/forgot-password', emailRateLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword);
 router.post('/verify-email', validate(verifyEmailSchema), authController.verifyEmail);
+// Public resend — dùng khi access token đã hết hạn, rate-limited để chống spam
+router.post('/resend-verification-by-email', emailRateLimiter, validate(resendVerificationByEmailSchema), authController.resendVerificationByEmail);
 
 // Protected routes
 router.get('/me', verifyToken, authController.getProfile);

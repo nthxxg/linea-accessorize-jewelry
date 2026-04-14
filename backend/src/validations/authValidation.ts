@@ -41,3 +41,10 @@ export const verifyEmailSchema = z.object({
     token: z.string().min(1, 'Mã xác minh là bắt buộc'),
   }),
 });
+
+// resendVerificationByEmailSchema
+export const resendVerificationByEmailSchema = z.object({
+  body: z.object({
+    email: z.string().email('Địa chỉ email không hợp lệ'),
+  }),
+});

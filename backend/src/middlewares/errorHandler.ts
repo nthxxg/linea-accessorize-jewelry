@@ -64,18 +64,37 @@ export const errorHandler = (
   });
 };
 
-function getPrismaErrorMessage(err: Prisma.PrismaClientKnownRequestError) {
+function getPrismaErrorMessage(err: Prisma.PrismaClientKnownRequestError): { status: number; message: string } {
   switch (err.code) {
     case 'P2002': {
-      const target = (err.meta?.target as string[])?.join(', ') ?? 'field';
-      return { status: 409, message: `A record with this ${target} already exists` };
+      const target = (err.meta?.target as string[])?.join(', ') ?? 'trường';
+      return { status: 409, message: `Dữ liệu với ${target} này đã tồn tại` };
     }
     case 'P2003':
-      return { status: 400, message: 'Referenced record does not exist' };
+      return { status: 400, message: 'Bản ghi tham chiếu không tồn tại' };
     case 'P2025':
-      return { status: 404, message: 'Record not found' };
+      return { status: 404, message: 'Không tìm thấy bản ghi' };
+    case 'P2034':
+      // Transaction bị xung đột — thường xảy ra với PgBouncer pooler khi thiếu pgbouncer=true
+      console.error('[Prisma P2034] Transaction conflict:', { meta: err.meta, message: err.message });
+      return { status: 409, message: 'Yêu cầu bị xung đột, vui lòng thử lại' };
+    case 'P2024':
+      // Connection pool timeout — xảy ra khi Neon cold start hoặc quá nhiều kết nối
+      console.error('[Prisma P2024] Connection pool timeout:', { meta: err.meta });
+      return { status: 503, message: 'Máy chủ đang bận, vui lòng thử lại sau' };
+    case 'P2021':
+      console.error('[Prisma P2021] Table not found:', { meta: err.meta });
+      return { status: 500, message: 'Lỗi cấu hình cơ sở dữ liệu' };
+    case 'P2022':
+      console.error('[Prisma P2022] Column not found:', { meta: err.meta });
+      return { status: 500, message: 'Lỗi cấu hình cơ sở dữ liệu' };
     default:
-      return { status: 500, message: 'Database error' };
+      console.error(`[Prisma] Unhandled error code: ${err.code}`, {
+        code: err.code,
+        meta: err.meta,
+        message: err.message,
+      });
+      return { status: 500, message: 'Lỗi cơ sở dữ liệu' };
   }
 }
 

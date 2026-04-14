@@ -31,6 +31,7 @@ interface AuthState {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  clearSession: () => void;
   hydrate: () => Promise<void>;
   setUser: (user: User | null) => void;
 }
@@ -64,7 +65,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /**
-   * Register new account (does not auto-login; redirects to email verification)
+   * Register new account — chỉ tạo account, KHÔNG tạo session.
+   *
+   * Session chỉ được tạo sau khi:
+   * 1. User xác minh email (emailVerifiedAt được set trong DB)
+   * 2. User đăng nhập thành công qua /signin
+   *
+   * Sau khi register, user ở trạng thái "guest" (isAuthenticated = false)
+   * → GuestRoute cho phép truy cập /dang-nhap bình thường sau khi verify email.
    */
   register: async (payload: RegisterPayload) => {
     set({ isLoading: true });
@@ -75,6 +83,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: false });
       throw error;
     }
+  },
+
+  /**
+   * Clear session — dùng khi refresh token bị thu hồi hoặc session hoàn toàn invalid.
+   *
+   * Khác với logout():
+   * - KHÔNG gọi backend (vì session đã hết hiệu lực, gọi sẽ fail)
+   * - KHÔNG redirect — API layer không quyết định navigation.
+   *   Component nhận rejected promise sẽ tự xử lý
+   *   (checkout → hiện auth dialog, admin → redirect về login).
+   */
+  clearSession: () => {
+    localStorage.removeItem('accessToken');
+    set({ user: null, isAuthenticated: false, isInitialized: true });
   },
 
   /**

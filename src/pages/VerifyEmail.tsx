@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams, useLocation, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { authService } from "@/services/authService";
 import { getErrorMessage } from "@/services/apiClient";
@@ -10,16 +10,29 @@ import CircleX from "lucide-react/dist/esm/icons/circle-x";
 import LoaderCircle from "lucide-react/dist/esm/icons/loader-circle";
 import Mail from "lucide-react/dist/esm/icons/mail";
 
-type Status = "pending" | "loading" | "success" | "error";
+type VerifyStatus = "pending" | "loading" | "success" | "error";
+type ResendStatus = "idle" | "sending" | "sent" | "error";
 
 const VerifyEmail = () => {
   const { t } = useTranslation('auth');
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+
   const token = searchParams.get("token");
   const redirect = searchParams.get("redirect");
   const loginPath = redirect ? `/dang-nhap?redirect=${encodeURIComponent(redirect)}` : "/dang-nhap";
-  const [status, setStatus] = useState<Status>(token ? "loading" : "pending");
+
+  // Email được truyền từ trang đăng ký qua router state — dùng cho resend khi chưa auth
+  const emailFromState = (location.state as { email?: string } | null)?.email ?? '';
+
+  const [status, setStatus] = useState<VerifyStatus>(token ? "loading" : "pending");
   const [errorMsg, setErrorMsg] = useState("");
+  const [resendStatus, setResendStatus] = useState<ResendStatus>("idle");
+
+  // Guard chống React 18 StrictMode double-fire useEffect trong môi trường development.
+  // StrictMode mount → unmount → remount component, khiến effect chạy 2 lần.
+  // Nếu không có guard, 2 API calls đồng thời cùng token có thể gây lỗi transaction.
+  const hasCalledRef = useRef(false);
 
   useEffect(() => {
     if (!token) {
@@ -27,14 +40,54 @@ const VerifyEmail = () => {
       return;
     }
 
+    if (hasCalledRef.current) return;
+    hasCalledRef.current = true;
+
     authService
       .verifyEmail(token)
       .then(() => setStatus("success"))
       .catch((err) => {
         setStatus("error");
-        setErrorMsg(getErrorMessage(err));
+        const msg = getErrorMessage(err);
+        // Không hiển thị lỗi nội bộ (database error, server error) cho user —
+        // thay bằng thông báo generic từ i18n
+        const isInternalError = /database|internal server|server error|lỗi cơ sở dữ liệu/i.test(msg);
+        setErrorMsg(isInternalError ? "" : msg);
       });
   }, [token]);
+
+  const handleResend = async () => {
+    setResendStatus("sending");
+    try {
+      if (emailFromState) {
+        // Dùng public endpoint với email được truyền từ trang đăng ký
+        await authService.resendVerificationByEmail(emailFromState);
+      } else {
+        // Không có email (user vào thẳng /xac-thuc-email) →
+        // Redirect sang login để backend tự gửi lại khi token hết hạn
+        window.location.href = loginPath;
+        return;
+      }
+      setResendStatus("sent");
+    } catch {
+      setResendStatus("error");
+    }
+  };
+
+  const ResendButton = () => (
+    <Button
+      onClick={handleResend}
+      disabled={resendStatus === "sending" || resendStatus === "sent"}
+      variant="outline"
+      className="w-full"
+    >
+      {resendStatus === "sending"
+        ? t('verifyEmail.resendSending')
+        : resendStatus === "sent"
+          ? t('verifyEmail.resendSent')
+          : t('verifyEmail.resendButton')}
+    </Button>
+  );
 
   return (
     <div className="bg-muted flex min-h-svh flex-col items-center justify-center p-6 md:p-10 absolute inset-0 z-0 ">
@@ -55,7 +108,11 @@ const VerifyEmail = () => {
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 w-full">
-                    <Button asChild variant="outline" className="w-full">
+                    <ResendButton />
+                    {resendStatus === "error" && (
+                      <p className="text-destructive text-sm">{t('verifyEmail.resendError')}</p>
+                    )}
+                    <Button asChild variant="ghost" className="w-full">
                       <Link to={loginPath}>{t('verifyEmail.alreadyVerified')}</Link>
                     </Button>
                   </div>
@@ -89,14 +146,11 @@ const VerifyEmail = () => {
                   </div>
                   <div className="flex flex-col gap-3 w-full">
                     <Button asChild className="w-full">
+                      <Link to={loginPath}>{t('verifyEmail.goToLogin')}</Link>
+                    </Button>
+                    <Button asChild variant="outline" className="w-full">
                       <Link to="/">{t('verifyEmail.homeButton')}</Link>
                     </Button>
-                    <Link
-                      to="/dang-nhap"
-                      className="text-sm underline underline-offset-4"
-                    >
-                      {t('verifyEmail.goToLogin')}
-                    </Link>
                   </div>
                 </>
               )}
@@ -113,18 +167,13 @@ const VerifyEmail = () => {
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 w-full">
-                    <Button asChild className="w-full">
+                    <ResendButton />
+                    {resendStatus === "error" && (
+                      <p className="text-destructive text-sm">{t('verifyEmail.resendError')}</p>
+                    )}
+                    <Button asChild variant="outline" className="w-full">
                       <Link to={loginPath}>{t('verifyEmail.goToLogin')}</Link>
                     </Button>
-                    <p className="text-sm text-muted-foreground">
-                      {t('verifyEmail.resendPrompt')}{" "}
-                      <Link
-                        to="/dang-nhap"
-                        className="underline underline-offset-4"
-                      >
-                        {t('verifyEmail.resendLink')}
-                      </Link>
-                    </p>
                   </div>
                 </>
               )}

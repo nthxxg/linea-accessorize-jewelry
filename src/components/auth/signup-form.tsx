@@ -52,7 +52,11 @@ export function SignUpForm({
       });
       toast.success(t('signup.success'));
       const redirect = searchParams.get('redirect');
-      navigate(redirect ? `/xac-thuc-email?redirect=${encodeURIComponent(redirect)}` : '/xac-thuc-email');
+      // Truyền email qua router state để trang xác minh có thể dùng cho resend
+      navigate(
+        redirect ? `/xac-thuc-email?redirect=${encodeURIComponent(redirect)}` : '/xac-thuc-email',
+        { state: { email: data.email } },
+      );
     } catch (error) {
       setServerError(getErrorMessage(error));
     }

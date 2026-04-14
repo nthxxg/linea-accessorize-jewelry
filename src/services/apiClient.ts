@@ -14,6 +14,8 @@
  */
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { env } from '@/config/env';
+import { useAuthStore } from '@/stores/authStore';
+import { toast } from 'sonner';
 
 // ─── Create Axios Instance ──────────────────────────────────
 const apiClient = axios.create({
@@ -96,13 +98,19 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError as AxiosError, null);
 
-        // Refresh failed → token is fully expired or revoked.
-        // Clear the stale access token from storage so subsequent requests
-        // don't keep trying to attach an invalid Bearer header.
-        // Navigation is NOT performed here — this module has no access to the
-        // React Router context. Components that consume this error (e.g. via
-        // authStore.hydrate) are responsible for deciding where to redirect.
-        localStorage.removeItem('accessToken');
+        // Refresh failed → session invalid.
+        // Chỉ clear state, KHÔNG redirect.
+        // Component nhận rejected promise sẽ tự quyết định
+        // (checkout → hiện auth dialog, admin → redirect về login).
+        // Chỉ hiện toast khi user thật sự đã đăng nhập trước đó (có token).
+        // Guest không có token → interceptor sẽ không chạy đến đây,
+        // nhưng phòng trường hợp edge case.
+        const hadSession = !!localStorage.getItem('accessToken');
+        useAuthStore.getState().clearSession();
+        if (hadSession) {
+          toast.info('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        }
+
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

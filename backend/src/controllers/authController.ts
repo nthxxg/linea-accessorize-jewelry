@@ -67,13 +67,19 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
       data: { email, username, passwordHash, firstName, lastName, phone },
     });
 
-    // Send verification email
+    // Auto-claim: gắn guest orders có cùng email vào tài khoản mới
+    prisma.order.updateMany({
+      where: { guestEmail: email, userId: null },
+      data: { userId: user.id, guestEmail: null },
+    }).catch((err) => console.error('[Auth] Guest order claim failed:', err.message));
+
+    // Gửi email xác minh — user chưa verified không được cấp session
     const verifyToken = generateSecureToken();
     await prisma.emailVerificationToken.create({
       data: {
         token: verifyToken,
         userId: user.id,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 giờ
       },
     });
     const template = emailVerificationEmail(verifyToken);
@@ -81,11 +87,11 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
       console.error('Failed to send verification email:', err),
     );
 
-    const accessToken = await createTokens(user, res);
-
+    // Không tạo session (accessToken/refreshToken) cho unverified user.
+    // Session chỉ được tạo sau khi user xác minh email và đăng nhập qua /signin.
     res.status(201).json({
       success: true,
-      data: { accessToken, user: serializeUser(user) },
+      message: 'Đăng ký thành công! Vui lòng kiểm tra email để xác minh tài khoản.',
     });
   } catch (error) {
     next(error);
@@ -171,15 +177,27 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
     const token = req.cookies.refreshToken;
     if (!token) throw ApiError.unauthorized('Yêu cầu refresh token');
 
-    // Verify JWT signature
-    const decoded = verifyRefreshToken(token);
+    // Verify JWT signature — nếu token bị malformed/expired/tampered, xóa cookie và trả 401
+    let decoded;
+    try {
+      decoded = verifyRefreshToken(token);
+    } catch {
+      res.clearCookie('refreshToken', { path: '/' });
+      throw ApiError.unauthorized('Refresh token không hợp lệ');
+    }
 
     // Check if token exists in DB (not revoked)
     const storedToken = await prisma.refreshToken.findUnique({ where: { token } });
-    if (!storedToken) throw ApiError.unauthorized('Refresh token đã bị thu hồi');
+    if (!storedToken) {
+      // Cookie cũ trỏ tới token không còn trong DB (user bị xóa, đã logout ở thiết bị khác, v.v.)
+      // Xóa cookie để browser không gửi lại token vô hiệu lực này nữa.
+      res.clearCookie('refreshToken', { path: '/' });
+      throw ApiError.unauthorized('Refresh token đã bị thu hồi');
+    }
 
     if (storedToken.expiresAt < new Date()) {
       await prisma.refreshToken.delete({ where: { id: storedToken.id } });
+      res.clearCookie('refreshToken', { path: '/' });
       throw ApiError.unauthorized('Refresh token đã hết hạn');
     }
 
@@ -187,12 +205,22 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
     await prisma.refreshToken.delete({ where: { id: storedToken.id } });
 
     const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-    if (!user || !user.isActive) throw ApiError.unauthorized('Không tìm thấy người dùng');
+    if (!user || !user.isActive) {
+      // User bị xóa hoặc vô hiệu hóa sau khi token được cấp
+      res.clearCookie('refreshToken', { path: '/' });
+      throw ApiError.unauthorized('Không tìm thấy người dùng');
+    }
 
     const accessToken = await createTokens(user, res);
 
     res.json({ success: true, data: { accessToken } });
   } catch (error) {
+    // Đảm bảo cookie luôn được xóa khi refresh thất bại, dù vì lý do gì.
+    // Nếu cookie đã được xóa bên trên (ví dụ JWT malformed, token not found),
+    // clearCookie gọi thêm lần nữa vô hại — chỉ set lại cùng header.
+    if (!res.headersSent) {
+      res.clearCookie('refreshToken', { path: '/' });
+    }
     next(error);
   }
 };
@@ -269,20 +297,46 @@ export const verifyEmail = async (req: Request, res: Response, next: NextFunctio
 
     const verificationToken = await prisma.emailVerificationToken.findUnique({ where: { token } });
 
-    if (!verificationToken || verificationToken.usedAt || verificationToken.expiresAt < new Date()) {
+    if (!verificationToken || verificationToken.expiresAt < new Date()) {
       throw ApiError.badRequest('Mã xác minh không hợp lệ hoặc đã hết hạn');
     }
 
-    await prisma.$transaction([
-      prisma.user.update({
+    // Edge case: token đã được dùng trước đó → kiểm tra xem user đã verified chưa
+    // Trường hợp này xảy ra khi user click link lần 2 sau khi đã xác minh thành công
+    if (verificationToken.usedAt) {
+      const user = await prisma.user.findUnique({
+        where: { id: verificationToken.userId },
+        select: { emailVerifiedAt: true },
+      });
+      if (user?.emailVerifiedAt) {
+        // Email đã được xác minh → trả success (idempotent re-click)
+        return res.json({ success: true, message: 'Email đã được xác minh thành công' });
+      }
+      throw ApiError.badRequest('Mã xác minh không hợp lệ hoặc đã hết hạn');
+    }
+
+    // Dùng interactive transaction (callback style) để:
+    // 1. Sử dụng 1 dedicated connection, tránh lỗi P2034 với PgBouncer
+    // 2. Re-read token bên trong transaction để xử lý 2 request đồng thời (React StrictMode)
+    await prisma.$transaction(async (tx) => {
+      const tokenInTx = await tx.emailVerificationToken.findUnique({
+        where: { id: verificationToken.id },
+        select: { usedAt: true },
+      });
+
+      // Nếu request thứ 2 (từ React StrictMode) đến khi request thứ 1 đã commit → bỏ qua
+      if (!tokenInTx || tokenInTx.usedAt) return;
+
+      await tx.user.update({
         where: { id: verificationToken.userId },
         data: { emailVerifiedAt: new Date() },
-      }),
-      prisma.emailVerificationToken.update({
+      });
+
+      await tx.emailVerificationToken.update({
         where: { id: verificationToken.id },
         data: { usedAt: new Date() },
-      }),
-    ]);
+      });
+    });
 
     res.json({ success: true, message: 'Xác minh email thành công' });
   } catch (error) {
@@ -301,7 +355,7 @@ export const resendVerification = async (req: Request, res: Response, next: Next
       return res.json({ success: true, message: 'Email đã được xác minh' });
     }
 
-    // Delete old verification tokens
+    // Xóa token cũ, tạo token mới
     await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
 
     const token = generateSecureToken();
@@ -317,6 +371,49 @@ export const resendVerification = async (req: Request, res: Response, next: Next
     await sendEmail({ to: user.email, ...template });
 
     res.json({ success: true, message: 'Đã gửi email xác minh' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/auth/resend-verification-by-email (public — không cần đăng nhập)
+ *
+ * Dùng cho trường hợp user chưa xác minh email nhưng access token đã hết hạn
+ * (không thể dùng /resend-verification vì cần auth).
+ *
+ * Luôn trả success để tránh user enumeration attack —
+ * attacker không biết được email nào tồn tại trong hệ thống.
+ */
+export const resendVerificationByEmail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email } = req.body;
+    const SUCCESS_MSG = 'Nếu email tồn tại và chưa được xác minh, chúng tôi đã gửi liên kết mới';
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Không tiết lộ thông tin: luôn trả success nếu user không tồn tại, đã bị vô hiệu hóa,
+    // hoặc đã xác minh (không cần gửi thêm)
+    if (!user || !user.isActive || user.emailVerifiedAt) {
+      return res.json({ success: true, message: SUCCESS_MSG });
+    }
+
+    // Xóa token cũ, tạo token mới
+    await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
+
+    const token = generateSecureToken();
+    await prisma.emailVerificationToken.create({
+      data: {
+        token,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const template = emailVerificationEmail(token);
+    await sendEmail({ to: user.email, ...template });
+
+    res.json({ success: true, message: SUCCESS_MSG });
   } catch (error) {
     next(error);
   }
