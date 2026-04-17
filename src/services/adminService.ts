@@ -145,14 +145,25 @@ export interface InventoryItem {
   sku: string;
   stockQuantity: number;
   minStockLevel: number;
-  imageUrl?: string;
+  costPrice?: number | null;
+  hasVariants: boolean;
+  imageUrl?: string | null;
 }
 
 export interface InventoryTransactionPayload {
   productId: string;
-  type: 'IN' | 'OUT' | 'ADJUSTMENT';
+  variantId?: string;
+  type: 'IMPORT' | 'EXPORT' | 'ADJUSTMENT';
   quantity: number;
   reason?: string;
+}
+
+export interface InventoryStats {
+  totalSKU: number;
+  inStock: number;
+  lowStock: number;
+  outOfStock: number;
+  totalValue: number;
 }
 
 // ─── GRN Types ─────────────────────────────────────────────
@@ -198,6 +209,14 @@ export interface GrnDetail extends Omit<GrnListItem, '_count'> {
     quantity: number;
     unitCost: number;
   }[];
+}
+
+export interface UpdateGrnPayload {
+  supplierId?: string;
+  receiptDate?: string;
+  referenceNumber?: string;
+  notes?: string;
+  items?: GrnItemInput[];
 }
 
 export interface BulkImportResult {
@@ -581,13 +600,18 @@ export const adminService = {
 
   // ─── Inventory ─────────────────────────────────────────────
 
-  async getInventory(params?: { page?: number; limit?: number; search?: string }): Promise<PaginatedResponse<InventoryItem>> {
+  async getInventory(params?: { page?: number; limit?: number; search?: string; status?: string; stockLevel?: 'low' | 'out' | 'in'; categoryId?: string }): Promise<PaginatedResponse<InventoryItem>> {
     const { data } = await apiClient.get<PaginatedResponse<InventoryItem>>('/inventory', { params });
     return data;
   },
 
   async getLowStock(): Promise<InventoryItem[]> {
     const { data } = await apiClient.get<ApiSuccessResponse<InventoryItem[]>>('/inventory/low-stock');
+    return data.data;
+  },
+
+  async getInventoryStats(): Promise<InventoryStats> {
+    const { data } = await apiClient.get<ApiSuccessResponse<InventoryStats>>('/inventory/stats');
     return data.data;
   },
 
@@ -615,6 +639,15 @@ export const adminService = {
   async confirmGrn(id: string): Promise<GrnDetail> {
     const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(`/grn/${id}/confirm`);
     return data.data;
+  },
+
+  async updateGrn(id: string, payload: UpdateGrnPayload): Promise<GrnDetail> {
+    const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(`/grn/${id}`, payload);
+    return data.data;
+  },
+
+  async deleteGrn(id: string): Promise<void> {
+    await apiClient.delete(`/grn/${id}`);
   },
 
   async bulkImport(supplierId: string, rows: { sku: string; quantity: number; costPrice?: number }[]): Promise<BulkImportResult> {

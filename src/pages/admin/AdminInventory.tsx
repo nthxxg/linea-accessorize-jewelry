@@ -1,15 +1,18 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { getErrorMessage } from "@/services/apiClient";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { format } from "date-fns";
 import {
   Search, Plus, Minus, Check, X, Loader2, Eye, Package,
   AlertTriangle, TrendingDown, DollarSign,
-  CalendarIcon, Trash2,
+  CalendarIcon, Trash2, List,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
@@ -20,6 +23,10 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -27,28 +34,69 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatVND } from "@/lib/utils";
 import {
   useInventory,
-  useLowStock,
+  useInventoryStats,
   useCreateInventoryTransaction,
   useAdminSuppliers,
   useGrns,
   useCreateGrn,
   useConfirmGrn,
   useGrnDetail,
+  useAdminVariants,
+  useDeleteGrn,
+  useGrnProductPicker,
 } from "@/hooks/useAdminQueries";
+import { useCategories } from "@/hooks/useProductQueries";
 import type { InventoryItem, GrnListItem } from "@/services/adminService";
+import { ProductPickerCombobox } from "@/components/admin/ProductPickerCombobox";
+import { BulkProductPickerDialog } from "@/components/admin/BulkProductPickerDialog";
+import { QuickAddProductDialog } from "@/components/admin/QuickAddProductDialog";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface GRNItem {
-  id: string; productId: string; variantLabel: string;
+  id: string; productId: string; variantId: string;
   qty: number; unitCost: number;
+}
+
+// ─── Sub-component: variant cell (must be component because uses hook) ──────
+
+function GrnVariantCell({
+  row, allProducts, onUpdate,
+}: {
+  row: GRNItem;
+  allProducts: InventoryItem[];
+  onUpdate: (id: string, field: keyof GRNItem, value: string | number) => void;
+}) {
+  const product = allProducts.find(p => p.productId === row.productId);
+  const { data: variants, isLoading } = useAdminVariants(
+    product?.hasVariants ? row.productId : undefined,
+  );
+
+  if (!row.productId) return <span className="text-muted-foreground text-sm">—</span>;
+  if (!product?.hasVariants) return <span className="text-muted-foreground text-sm">Không có biến thể</span>;
+  if (isLoading) return <Skeleton className="h-8 w-32" />;
+
+  return (
+    <Select value={row.variantId} onValueChange={v => onUpdate(row.id, "variantId", v)}>
+      <SelectTrigger className="h-8 text-sm">
+        <SelectValue placeholder="Chọn biến thể..." />
+      </SelectTrigger>
+      <SelectContent>
+        {variants?.map(v => (
+          <SelectItem key={v.id} value={v.id}>
+            {v.attributes.map(a => a.value).join(' / ') || v.sku} — Tồn: {v.stockQuantity}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const stockStatus = (item: InventoryItem) => {
   if (item.stockQuantity === 0) return "out";
-  if (item.stockQuantity < item.minStockLevel) return "low";
+  if (item.stockQuantity <= item.minStockLevel) return "low";
   return "in";
 };
 
@@ -105,17 +153,38 @@ export default function AdminInventory() {
   // ── Stock tab state ──────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [filterCategoryId, setFilterCategoryId] = useState("All");
   const [stockPage, setStockPage] = useState(1);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
+  const [deleteGrnId, setDeleteGrnId] = useState<string | null>(null);
   const [adjustQty, setAdjustQty] = useState(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>("");
 
   // ── API hooks ──────────────────────────────────────────────────────────
+  const stockLevelFilter: 'low' | 'out' | 'in' | undefined =
+    statusFilter === "Low Stock" ? 'low' :
+    statusFilter === "Out of Stock" ? 'out' :
+    statusFilter === "In Stock" ? 'in' :
+    undefined;
+
+  const { data: categoriesData } = useCategories();
+
+  // Derive effective category — auto-resets to "All" if the selected category
+  // was deactivated or deleted while the filter was active (avoids a ghost-ID query).
+  const effectiveCategoryId =
+    filterCategoryId === "All" ||
+    categoriesData?.some(c => c.id === filterCategoryId && c.isActive)
+      ? filterCategoryId
+      : "All";
+
   const { data: inventoryData, isLoading: inventoryLoading } = useInventory({
     page: stockPage,
     limit: PAGE_SIZE,
     search: search || undefined,
+    stockLevel: stockLevelFilter,
+    categoryId: effectiveCategoryId !== "All" ? effectiveCategoryId : undefined,
   });
-  const { data: lowStockData, isLoading: lowStockLoading } = useLowStock();
+  const { data: inventoryStats, isLoading: statsLoading } = useInventoryStats();
   const { data: suppliersData, isLoading: suppliersLoading } = useAdminSuppliers({ limit: 100 });
   const adjustMutation = useCreateInventoryTransaction();
 
@@ -123,25 +192,18 @@ export default function AdminInventory() {
   const totalSKUs = inventoryData?.pagination?.total ?? 0;
   const stockPages = inventoryData?.pagination?.totalPages ?? 1;
 
-  const lowStockItems = lowStockData ?? [];
-  const lowStockCount = lowStockItems.filter(i => i.stockQuantity > 0 && i.stockQuantity < i.minStockLevel).length;
-  const outOfStockCount = lowStockItems.filter(i => i.stockQuantity === 0).length;
-  const totalValue = stockItems.reduce((acc, i) => acc + i.stockQuantity * 1200000, 0); // est. cost value
+  // Current item being adjusted (for variant selector)
+  const adjustingItem = stockItems.find(i => i.id === adjustingId) ?? null;
+  const { data: variantsForAdjust } = useAdminVariants(
+    adjustingItem?.hasVariants ? adjustingItem.productId : undefined,
+  );
+
+  const lowStockCount = inventoryStats?.lowStock ?? 0;
+  const outOfStockCount = inventoryStats?.outOfStock ?? 0;
+  const totalValue = inventoryStats?.totalValue ?? 0;
 
   const suppliers = suppliersData?.data ?? [];
 
-  // ── Filtered stock (status filter is client-side on current page) ──────
-  const filteredStock = useMemo(() => {
-    return stockItems.filter(i => {
-      const s = stockStatus(i);
-      const matchStatus =
-        statusFilter === "All" ||
-        (statusFilter === "In Stock" && s === "in") ||
-        (statusFilter === "Low Stock" && s === "low") ||
-        (statusFilter === "Out of Stock" && s === "out");
-      return matchStatus;
-    });
-  }, [stockItems, statusFilter]);
 
   // ── GRN form state ───────────────────────────────────────────────────────
   const [grnSupplier, setGrnSupplier] = useState("");
@@ -149,9 +211,16 @@ export default function AdminInventory() {
   const [grnDateOpen, setGrnDateOpen] = useState(false);
   const [grnReference, setGrnReference] = useState("");
   const [grnNotes, setGrnNotes] = useState("");
-  const [grnItems, setGrnItems] = useState<GRNItem[]>([
-    { id: "row1", productId: "", variantLabel: "", qty: 1, unitCost: 0 },
-  ]);
+  const [grnItems, setGrnItems] = useState<GRNItem[]>([]);
+
+  // GRN product picker state
+  const [includeDraft, setIncludeDraft] = useState(false);
+  const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+
+  // Load all (active+draft) products to lookup name/sku/hasVariants for displayed rows
+  const { data: allProductsData } = useGrnProductPicker({ includeDraft: true });
+  const allProducts = allProductsData?.data ?? [];
 
   // ── History tab state (API-backed) ─────────────────────────────────────
   const [historySearch, setHistorySearch] = useState("");
@@ -161,6 +230,7 @@ export default function AdminInventory() {
   // ── GRN API hooks ──────────────────────────────────────────────────────
   const createGrnMutation = useCreateGrn();
   const confirmGrnMutation = useConfirmGrn();
+  const deleteGrnMutation = useDeleteGrn();
   const { data: grnHistoryData, isLoading: grnHistoryLoading } = useGrns({
     page: historyPage,
     limit: PAGE_SIZE,
@@ -169,15 +239,62 @@ export default function AdminInventory() {
   const { data: viewingGrnData } = useGrnDetail(viewingGrnId);
 
   // ── GRN items helpers ─────────────────────────────────────────────────────
-  const addGrnRow = () =>
-    setGrnItems(r => [...r, { id: `row${Date.now()}`, productId: "", variantLabel: "", qty: 1, unitCost: 0 }]);
-
   const removeGrnRow = (id: string) => setGrnItems(r => r.filter(x => x.id !== id));
 
   const updateGrnRow = (id: string, field: keyof GRNItem, value: string | number) =>
     setGrnItems(r => r.map(x => x.id === id ? { ...x, [field]: value } : x));
 
   const grnTotal = grnItems.reduce((acc, r) => acc + r.qty * r.unitCost, 0);
+
+  // Add row from Mode A (Combobox single-pick)
+  const handlePickProduct = (product: InventoryItem) => {
+    setGrnItems(rows => [
+      ...rows,
+      {
+        id: `row${Date.now()}`,
+        productId: product.productId,
+        variantId: "",
+        qty: 1,
+        unitCost: product.costPrice ?? 0,
+      },
+    ]);
+  };
+
+  // Add rows from Mode B (Bulk Dialog multi-pick)
+  const handleBulkAdd = (products: InventoryItem[]) => {
+    setGrnItems(rows => [
+      ...rows,
+      ...products.map((p, idx) => ({
+        id: `row${Date.now()}-${idx}-${p.productId}`,
+        productId: p.productId,
+        variantId: "",
+        qty: 1,
+        unitCost: p.costPrice ?? 0,
+      })),
+    ]);
+  };
+
+  // Add row from Mode C (Quick Add Product)
+  const handleQuickAddCreated = (newProduct: { id: string; name: string; costPrice?: number }) => {
+    setGrnItems(rows => [
+      ...rows,
+      {
+        id: `row${Date.now()}`,
+        productId: newProduct.id,
+        variantId: "",
+        qty: 1,
+        unitCost: newProduct.costPrice ?? 0,
+      },
+    ]);
+  };
+
+  // Submit validation: must have supplier + at least 1 item; variant products must have variantId
+  const grnCanSubmit = !!grnSupplier && grnItems.length > 0 && grnItems.every(r => {
+    if (!r.productId || r.qty <= 0) return false;
+    const p = allProducts.find(x => x.productId === r.productId);
+    if (p?.hasVariants && !r.variantId) return false;
+    return true;
+  });
 
   const handleSubmitGrn = async () => {
     const validItems = grnItems.filter(r => r.productId && r.qty > 0);
@@ -191,35 +308,44 @@ export default function AdminInventory() {
         notes: grnNotes || undefined,
         items: validItems.map(r => ({
           productId: r.productId,
+          variantId: r.variantId || undefined,
           quantity: r.qty,
           unitCost: r.unitCost,
         })),
       },
       {
         onSuccess: () => {
-          setGrnItems([{ id: "row1", productId: "", variantLabel: "", qty: 1, unitCost: 0 }]);
+          setGrnItems([]);
           setGrnSupplier(""); setGrnReference(""); setGrnNotes("");
+          toast.success("Tạo phiếu nhập hàng thành công");
+        },
+        onError: (err) => {
+          toast.error(getErrorMessage(err));
         },
       }
     );
   };
 
   // ── Inline adjust ─────────────────────────────────────────────────────────
-  const startAdjust = (id: string) => { setAdjustingId(id); setAdjustQty(0); };
+  const startAdjust = (id: string) => { setAdjustingId(id); setAdjustQty(0); setSelectedVariantId(""); };
   const confirmAdjust = () => {
     if (adjustingId === null) return;
     const item = stockItems.find(i => i.id === adjustingId);
     if (!item) return;
 
-    const type = adjustQty > 0 ? "IN" as const : adjustQty < 0 ? "OUT" as const : "ADJUSTMENT" as const;
+    const type = adjustQty > 0 ? "IMPORT" as const : adjustQty < 0 ? "EXPORT" as const : "ADJUSTMENT" as const;
     adjustMutation.mutate(
       {
         productId: item.productId,
+        variantId: selectedVariantId || undefined,
         type,
         quantity: Math.abs(adjustQty),
         reason: "Điều chỉnh tồn kho thủ công",
       },
-      { onSuccess: () => setAdjustingId(null) }
+      {
+        onSuccess: () => { setAdjustingId(null); setSelectedVariantId(""); toast.success("Cập nhật tồn kho thành công"); },
+        onError: (err) => { toast.error(getErrorMessage(err)); },
+      }
     );
   };
 
@@ -252,7 +378,7 @@ export default function AdminInventory() {
         <TabsContent value="stock" className="space-y-5">
 
           {/* KPI Cards */}
-          {inventoryLoading || lowStockLoading ? (
+          {inventoryLoading || statsLoading ? (
             <KpiSkeleton />
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -284,6 +410,15 @@ export default function AdminInventory() {
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input placeholder={t("inventory.searchPlaceholder")} className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setStockPage(1); }} />
             </div>
+            <Select value={effectiveCategoryId} onValueChange={v => { setFilterCategoryId(v); setStockPage(1); }}>
+              <SelectTrigger className="w-44"><SelectValue placeholder={t("inventory.allCategories")} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">{t("inventory.allCategories")}</SelectItem>
+                {categoriesData?.filter(c => c.isActive).map(cat => (
+                  <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setStockPage(1); }}>
               <SelectTrigger className="w-44"><SelectValue placeholder={t("inventory.allStatuses")} /></SelectTrigger>
               <SelectContent>
@@ -310,9 +445,9 @@ export default function AdminInventory() {
               <TableBody>
                 {inventoryLoading ? (
                   <StockTableSkeleton />
-                ) : filteredStock.length === 0 ? (
+                ) : stockItems.length === 0 ? (
                   <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-10">{t("inventory.empty")}</TableCell></TableRow>
-                ) : filteredStock.map(item => (
+                ) : stockItems.map(item => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <p className="font-medium text-foreground">{item.productName}</p>
@@ -327,23 +462,39 @@ export default function AdminInventory() {
                     <TableCell><StatusBadge item={item} /></TableCell>
                     <TableCell className="text-right">
                       {adjustingId === item.id ? (
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setAdjustQty(q => q - 1)}><Minus size={12} /></Button>
-                          <Input
-                            type="number" value={adjustQty}
-                            onChange={e => setAdjustQty(Number(e.target.value))}
-                            className="h-7 w-14 text-center text-sm px-1"
-                          />
-                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setAdjustQty(q => q + 1)}><Plus size={12} /></Button>
-                          <Button
-                            size="icon"
-                            className="h-7 w-7 bg-green-600 hover:bg-green-700 text-white border-0"
-                            onClick={confirmAdjust}
-                            disabled={adjustMutation.isPending || adjustQty === 0}
-                          >
-                            {adjustMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setAdjustingId(null)}><X size={12} /></Button>
+                        <div className="flex flex-col items-end gap-1.5">
+                          {item.hasVariants && (
+                            <Select value={selectedVariantId} onValueChange={setSelectedVariantId}>
+                              <SelectTrigger className="h-7 w-52 text-xs">
+                                <SelectValue placeholder="Chọn biến thể..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {variantsForAdjust?.map(v => (
+                                  <SelectItem key={v.id} value={v.id}>
+                                    {v.sku} — Tồn: {v.stockQuantity}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          <div className="flex items-center gap-1">
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setAdjustQty(q => q - 1)}><Minus size={12} /></Button>
+                            <Input
+                              type="number" value={adjustQty}
+                              onChange={e => setAdjustQty(Number(e.target.value))}
+                              className="h-7 w-14 text-center text-sm px-1"
+                            />
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setAdjustQty(q => q + 1)}><Plus size={12} /></Button>
+                            <Button
+                              size="icon"
+                              className="h-7 w-7 bg-green-600 hover:bg-green-700 text-white border-0"
+                              onClick={confirmAdjust}
+                              disabled={adjustMutation.isPending || adjustQty === 0 || (item.hasVariants && !selectedVariantId)}
+                            >
+                              {adjustMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setAdjustingId(null)}><X size={12} /></Button>
+                          </div>
                         </div>
                       ) : (
                         <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => startAdjust(item.id)}>{t("inventory.adjustButton")}</Button>
@@ -407,15 +558,33 @@ export default function AdminInventory() {
               </div>
             </div>
 
-            {/* Items Table */}
-            <div className="space-y-2">
+            {/* Items section: Picker + Table */}
+            <div className="space-y-3">
               <p className="text-sm font-medium text-foreground">{t("inventory.grn.productsLabel")}</p>
+
+              {/* 3 modes thêm sản phẩm */}
+              <div className="flex flex-wrap items-center gap-2">
+                <ProductPickerCombobox includeDraft={includeDraft} onSelect={handlePickProduct} />
+                <Button variant="outline" onClick={() => setBulkPickerOpen(true)} className="gap-1.5">
+                  <List size={14} /> Chọn nhiều
+                </Button>
+                <Button variant="outline" onClick={() => setQuickAddOpen(true)} className="gap-1.5">
+                  <Plus size={14} /> Tạo sản phẩm mới
+                </Button>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer w-fit">
+                <Checkbox checked={includeDraft} onCheckedChange={(v) => setIncludeDraft(!!v)} />
+                Hiển thị cả sản phẩm Nháp (DRAFT) trong tìm kiếm
+              </label>
+
+              {/* Items Table */}
               <div className="rounded-md border border-border overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40">
                       <TableHead>{t("inventory.grn.colProduct")}</TableHead>
-                      <TableHead>{t("inventory.grn.colVariant")}</TableHead>
+                      <TableHead className="w-56">{t("inventory.grn.colVariant")}</TableHead>
                       <TableHead className="w-24 text-right">{t("inventory.grn.colQty")}</TableHead>
                       <TableHead className="w-36 text-right">{t("inventory.grn.colUnitPrice")}</TableHead>
                       <TableHead className="w-36 text-right">{t("inventory.grn.colTotal")}</TableHead>
@@ -423,43 +592,59 @@ export default function AdminInventory() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {grnItems.map(row => (
-                      <TableRow key={row.id}>
-                        <TableCell>
-                          <Select value={row.productId} onValueChange={v => updateGrnRow(row.id, "productId", v)}>
-                            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder={t("inventory.grn.productPlaceholder")} /></SelectTrigger>
-                            <SelectContent>
-                              {inventoryLoading ? (
-                                <div className="p-2"><Skeleton className="h-4 w-full" /></div>
-                              ) : stockItems.map(p => (
-                                <SelectItem key={p.id} value={p.productId}>{p.productName}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </TableCell>
-                        <TableCell>
-                          <Input className="h-8 text-sm" placeholder={t("inventory.grn.variantPlaceholder")} value={row.variantLabel} onChange={e => updateGrnRow(row.id, "variantLabel", e.target.value)} />
-                        </TableCell>
-                        <TableCell>
-                          <Input type="number" min={1} className="h-8 text-sm text-right" value={row.qty} onChange={e => updateGrnRow(row.id, "qty", Math.max(1, Number(e.target.value)))} />
-                        </TableCell>
-                        <TableCell>
-                          <Input type="number" min={0} className="h-8 text-sm text-right" value={row.unitCost} onChange={e => updateGrnRow(row.id, "unitCost", Math.max(0, Number(e.target.value)))} />
-                        </TableCell>
-                        <TableCell className="text-right text-sm font-medium">{formatVND(row.qty * row.unitCost)}</TableCell>
-                        <TableCell>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeGrnRow(row.id)} disabled={grnItems.length === 1}>
-                            <Trash2 size={14} />
-                          </Button>
+                    {grnItems.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-10">
+                          Chưa có sản phẩm nào — sử dụng các nút phía trên để thêm sản phẩm vào phiếu nhập
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : grnItems.map(row => {
+                      const product = allProducts.find(p => p.productId === row.productId);
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            <p className="font-medium text-sm">{product?.productName ?? "—"}</p>
+                            {product?.sku && (
+                              <p className="text-xs text-muted-foreground font-mono">{product.sku}</p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <GrnVariantCell row={row} allProducts={allProducts} onUpdate={updateGrnRow} />
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              type="number" min={1}
+                              className="h-8 text-sm text-right"
+                              value={row.qty}
+                              onChange={e => updateGrnRow(row.id, "qty", Math.max(1, Number(e.target.value)))}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              type="number" min={0}
+                              className="h-8 text-sm text-right"
+                              value={row.unitCost}
+                              onChange={e => updateGrnRow(row.id, "unitCost", Math.max(0, Number(e.target.value)))}
+                            />
+                          </TableCell>
+                          <TableCell className="text-right text-sm font-medium">
+                            {formatVND(row.qty * row.unitCost)}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost" size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              onClick={() => removeGrnRow(row.id)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
-              <Button variant="outline" size="sm" onClick={addGrnRow} className="gap-1.5">
-                <Plus size={14} /> {t("inventory.grn.addProduct")}
-              </Button>
             </div>
 
             {/* Notes + Total */}
@@ -480,7 +665,7 @@ export default function AdminInventory() {
             <div className="flex justify-end">
               <Button
                 onClick={handleSubmitGrn}
-                disabled={createGrnMutation.isPending || !grnSupplier || grnItems.every(r => !r.productId)}
+                disabled={createGrnMutation.isPending || !grnCanSubmit}
                 className="bg-[hsl(var(--brand))] hover:bg-[hsl(var(--brand)/0.85)] text-white border-0 gap-2"
               >
                 {createGrnMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : null}
@@ -532,14 +717,27 @@ export default function AdminInventory() {
                         <Eye size={13} /> {t("inventory.grn.viewButton")}
                       </Button>
                       {g.status === "DRAFT" && (
-                        <Button
-                          size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
-                          disabled={confirmGrnMutation.isPending}
-                          onClick={() => confirmGrnMutation.mutate(g.id)}
-                        >
-                          {confirmGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
-                          {t("inventory.grn.confirmButton")}
-                        </Button>
+                        <>
+                          <Button
+                            size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
+                            disabled={confirmGrnMutation.isPending}
+                            onClick={() => confirmGrnMutation.mutate(g.id, {
+                              onSuccess: () => toast.success("Xác nhận phiếu nhập thành công"),
+                              onError: (err) => toast.error(getErrorMessage(err)),
+                            })}
+                          >
+                            {confirmGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                            {t("inventory.grn.confirmButton")}
+                          </Button>
+                          <Button
+                            variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            disabled={deleteGrnMutation.isPending}
+                            onClick={() => setDeleteGrnId(g.id)}
+                          >
+                            {deleteGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                            {t("inventory.grn.deleteButton")}
+                          </Button>
+                        </>
                       )}
                     </TableCell>
                   </TableRow>
@@ -622,6 +820,57 @@ export default function AdminInventory() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Delete GRN Confirmation Dialog ── */}
+      <AlertDialog open={!!deleteGrnId} onOpenChange={(o) => !o && setDeleteGrnId(null)}>
+        <AlertDialogContent className="!rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif font-light">
+              {t("inventory.grn.deleteDialogTitle", {
+                code: grnHistoryItems.find(g => g.id === deleteGrnId)?.grnCode ?? "",
+              })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("inventory.grn.deleteDialogDesc")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-none font-light">
+              {t("inventory.grn.deleteDialogCancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteGrnMutation.isPending}
+              onClick={() => {
+                if (!deleteGrnId) return;
+                deleteGrnMutation.mutate(deleteGrnId, {
+                  onSuccess: () => { setDeleteGrnId(null); toast.success("Đã xoá phiếu nhập"); },
+                  onError: (err) => toast.error(getErrorMessage(err)),
+                });
+              }}
+              className="rounded-none font-light bg-destructive hover:bg-destructive/90"
+            >
+              {deleteGrnMutation.isPending
+                ? <><Loader2 size={14} className="animate-spin mr-2" />{t("inventory.grn.deleting")}</>
+                : t("inventory.grn.deleteDialogConfirm")
+              }
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Bulk Product Picker Dialog (Mode B) ── */}
+      <BulkProductPickerDialog
+        open={bulkPickerOpen}
+        onOpenChange={setBulkPickerOpen}
+        onConfirm={handleBulkAdd}
+      />
+
+      {/* ── Quick Add Product Dialog (Mode C) ── */}
+      <QuickAddProductDialog
+        open={quickAddOpen}
+        onOpenChange={setQuickAddOpen}
+        onCreated={handleQuickAddCreated}
+      />
     </div>
   );
 }

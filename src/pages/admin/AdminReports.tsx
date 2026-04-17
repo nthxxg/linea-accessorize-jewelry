@@ -145,7 +145,7 @@ export default function AdminReports() {
   const revenueGrowth = dashboard?.revenueGrowth ?? 0;
 
   const chartData = useMemo(
-    () => (revenueData ?? []).map((d) => ({ ...d, date: d.date.length > 5 ? format(new Date(d.date), "dd/MM") : d.date })),
+    () => (revenueData ?? []).map((d) => ({ ...d, date: d.date && d.date.length > 5 ? format(new Date(d.date), "dd/MM") : (d.date ?? '') })),
     [revenueData],
   );
 

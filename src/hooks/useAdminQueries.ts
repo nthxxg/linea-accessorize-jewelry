@@ -9,6 +9,7 @@ import type {
   InventoryTransactionPayload,
   CreateSupplierPayload,
   CreateGrnPayload,
+  InventoryStats,
 } from '@/services/adminService';
 import type { OrderStatus, Category, Voucher } from '@/types/api.types';
 
@@ -81,6 +82,7 @@ export function useCreateProduct() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'products'] });
       qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
     },
   });
 }
@@ -317,10 +319,23 @@ export function useUserAnalytics(id: string | null) {
 
 // ─── Inventory ──────────────────────────────────────────────
 
-export function useInventory(params?: { page?: number; limit?: number; search?: string }) {
+export function useInventory(params?: { page?: number; limit?: number; search?: string; status?: string; stockLevel?: 'low' | 'out' | 'in'; categoryId?: string }) {
   return useQuery({
     queryKey: ['admin', 'inventory', params],
     queryFn: () => adminService.getInventory(params),
+  });
+}
+
+export function useGrnProductPicker(params: { search?: string; includeDraft?: boolean }) {
+  const status = params.includeDraft ? 'ACTIVE,DRAFT' : 'ACTIVE';
+  return useQuery({
+    queryKey: ['admin', 'inventory', 'grn-picker', status, params.search ?? ''],
+    queryFn: () => adminService.getInventory({
+      limit: 500,
+      status,
+      search: params.search || undefined,
+    }),
+    staleTime: 60 * 1000,
   });
 }
 
@@ -328,6 +343,13 @@ export function useLowStock() {
   return useQuery({
     queryKey: ['admin', 'low-stock'],
     queryFn: adminService.getLowStock,
+  });
+}
+
+export function useInventoryStats() {
+  return useQuery<InventoryStats>({
+    queryKey: ['admin', 'inventory-stats'],
+    queryFn: adminService.getInventoryStats,
   });
 }
 
@@ -387,6 +409,27 @@ export function useBulkImport() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
       qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+    },
+  });
+}
+
+export function useUpdateGrn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: import('@/services/adminService').UpdateGrnPayload }) =>
+      adminService.updateGrn(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
+    },
+  });
+}
+
+export function useDeleteGrn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminService.deleteGrn(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
     },
   });
 }
