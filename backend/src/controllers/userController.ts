@@ -3,6 +3,7 @@ import { JwtPayload } from '../utils/jwt.js';
 import * as userService from '../services/userService.js';
 import { paginatedResponse } from '../utils/pagination.js';
 import { uploadAvatar as uploadAvatarToCloudinary } from '../middlewares/upload.js';
+import { ApiError } from '../utils/ApiError.js';
 
 // ─── Customer (me) ──────────────────────────────────────
 
@@ -75,7 +76,14 @@ export const adminDeactivate = async (req: Request, res: Response, next: NextFun
 
 export const adminGetById = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const caller = req.user as JwtPayload;
     const user = await userService.getUserById(req.params.id);
+
+    // STAFF không được xem thông tin của ADMIN hoặc STAFF khác
+    if (caller.role === 'STAFF' && user.role !== 'CUSTOMER') {
+      return next(ApiError.forbidden('Bạn không có quyền xem thông tin người dùng này'));
+    }
+
     res.json({ success: true, data: user });
   } catch (error) {
     next(error);
@@ -84,7 +92,15 @@ export const adminGetById = async (req: Request, res: Response, next: NextFuncti
 
 export const adminList = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { data, total, page, limit } = await userService.listUsers(req.query as any);
+    const caller = req.user as JwtPayload;
+    const query = { ...(req.query as any) };
+
+    // STAFF chỉ được xem khách hàng (CUSTOMER)
+    if (caller.role === 'STAFF') {
+      query.role = 'CUSTOMER';
+    }
+
+    const { data, total, page, limit } = await userService.listUsers(query);
     res.json(paginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);

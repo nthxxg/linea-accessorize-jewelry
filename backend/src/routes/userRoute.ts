@@ -33,9 +33,9 @@ router.delete('/me/addresses/:id', verifyToken, addressController.remove);
 router.put('/me/addresses/:id/default', verifyToken, addressController.setDefault);
 
 // ─── Admin ──────────────────────────────────────────────
-router.get('/', verifyToken, authorize('ADMIN'), validate(listUsersSchema), userController.adminList);
+router.get('/', verifyToken, authorize('ADMIN', 'STAFF'), validate(listUsersSchema), userController.adminList);
 router.get('/:id/analytics', verifyToken, authorize('ADMIN'), userController.getUserAnalytics);
-router.get('/:id', verifyToken, authorize('ADMIN'), userController.adminGetById);
+router.get('/:id', verifyToken, authorize('ADMIN', 'STAFF'), userController.adminGetById);
 router.post('/', verifyToken, authorize('ADMIN'), validate(adminCreateUserSchema), userController.adminCreate);
 router.put('/:id', verifyToken, authorize('ADMIN'), validate(adminUpdateUserSchema), userController.adminUpdate);
 router.delete('/:id', verifyToken, authorize('ADMIN'), userController.adminDeactivate);
