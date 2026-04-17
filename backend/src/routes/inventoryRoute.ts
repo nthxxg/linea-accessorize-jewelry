@@ -7,7 +7,9 @@ const router = Router();
 
 router.use(verifyToken, authorize('ADMIN', 'STAFF'));
 
+router.get('/stats', inventoryController.getStats);
 router.get('/', inventoryController.list);
+router.get('/transactions', inventoryController.listTransactions);
 router.get('/low-stock', inventoryController.lowStockAlerts);
 router.post('/', inventoryController.createTransaction);
 

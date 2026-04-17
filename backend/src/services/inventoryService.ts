@@ -1,8 +1,187 @@
 import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
-import { Prisma, InventoryType } from '@prisma/client';
+import { Prisma, InventoryType, ProductStatus } from '@prisma/client';
 import { rollupProductStock } from './variantService.js';
+import { createBulkNotifications } from './notificationService.js';
+
+// ─── Stock Overview (for inventory management page) ─────────────────────────
+
+export const getStockOverview = async (query: {
+  page?: string;
+  limit?: string;
+  search?: string;
+  status?: string;     // 'ACTIVE' | 'ACTIVE,DRAFT' | 'DRAFT' | undefined (default = all non-DELETED)
+  stockLevel?: string; // 'low' | 'out' | 'in' — filter by stock vs minStockLevel
+  categoryId?: string; // filter by category
+}) => {
+  const { page, limit, skip, take } = parsePagination(query);
+
+  // ── Path A: No stockLevel filter → Prisma ORM (backward compat) ───────────
+  if (!query.stockLevel) {
+    const where: Prisma.ProductWhereInput = query.status
+      ? { status: { in: query.status.split(',') as ProductStatus[] } }
+      : { status: { not: 'DELETED' } };
+    if (query.categoryId) where.categoryId = query.categoryId;
+    if (query.search) {
+      where.OR = [
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { sku: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          stockQuantity: true,
+          minStockLevel: true,
+          costPrice: true,
+          hasVariants: true,
+          images: { select: { url: true }, take: 1, where: { variantId: null } },
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    const data = products.map((p) => ({
+      id: p.id,
+      productId: p.id,
+      productName: p.name,
+      sku: p.sku ?? '',
+      stockQuantity: p.stockQuantity,
+      minStockLevel: p.minStockLevel,
+      costPrice: p.costPrice ? Number(p.costPrice) : null,
+      hasVariants: p.hasVariants,
+      imageUrl: p.images[0]?.url ?? null,
+    }));
+
+    return { data, total, page, limit };
+  }
+
+  // ── Path B: stockLevel filter → $queryRaw (column-vs-column comparison) ────
+  // Prisma ORM cannot compare two columns in a WHERE clause, so we use raw SQL.
+  const conditions: Prisma.Sql[] = [];
+
+  // ProductStatus filter
+  if (query.status) {
+    const statusList = query.status.split(',');
+    if (statusList.length === 1) {
+      conditions.push(Prisma.sql`p.status::text = ${statusList[0]}`);
+    } else {
+      conditions.push(
+        Prisma.sql`(${Prisma.join(statusList.map((s) => Prisma.sql`p.status::text = ${s}`), ' OR ')})`,
+      );
+    }
+  } else {
+    conditions.push(Prisma.sql`p.status::text != ${'DELETED'}`);
+  }
+
+  // Stock level filter (cross-column comparison)
+  // Định nghĩa chuẩn: out=0, low=0<stock<=min, in=stock>min
+  if (query.stockLevel === 'out') {
+    conditions.push(Prisma.sql`p."stockQuantity" = 0`);
+  } else if (query.stockLevel === 'low') {
+    conditions.push(Prisma.sql`p."stockQuantity" > 0 AND p."stockQuantity" <= p."minStockLevel"`);
+  } else if (query.stockLevel === 'in') {
+    conditions.push(Prisma.sql`p."stockQuantity" > p."minStockLevel"`);
+  }
+
+  // Search filter
+  if (query.search) {
+    conditions.push(
+      Prisma.sql`(p.name ILIKE ${'%' + query.search + '%'} OR p.sku ILIKE ${'%' + query.search + '%'})`,
+    );
+  }
+
+  // Category filter
+  if (query.categoryId) {
+    conditions.push(Prisma.sql`p."categoryId" = ${query.categoryId}`);
+  }
+
+  const whereClause = Prisma.join(conditions, ' AND ');
+
+  type RawProduct = {
+    id: string;
+    name: string;
+    sku: string | null;
+    stockQuantity: number;
+    minStockLevel: number;
+    costPrice: string | null;
+    hasVariants: boolean;
+    imageUrl: string | null;
+  };
+
+  const [products, countRows] = await Promise.all([
+    prisma.$queryRaw<RawProduct[]>`
+      SELECT p.id, p.name, p.sku,
+             p."stockQuantity", p."minStockLevel", p."costPrice", p."hasVariants",
+             (SELECT url FROM product_images
+              WHERE "productId" = p.id AND "variantId" IS NULL
+              LIMIT 1) AS "imageUrl"
+      FROM products p
+      WHERE ${whereClause}
+      ORDER BY p.name ASC
+      LIMIT ${take} OFFSET ${skip}
+    `,
+    prisma.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*) AS count FROM products p WHERE ${whereClause}
+    `,
+  ]);
+
+  const total = Number(countRows[0]?.count ?? 0);
+  const data = products.map((p) => ({
+    id: p.id,
+    productId: p.id,
+    productName: p.name,
+    sku: p.sku ?? '',
+    stockQuantity: Number(p.stockQuantity),
+    minStockLevel: Number(p.minStockLevel),
+    costPrice: p.costPrice ? Number(p.costPrice) : null,
+    hasVariants: p.hasVariants,
+    imageUrl: p.imageUrl ?? null,
+  }));
+
+  return { data, total, page, limit };
+};
+
+// ─── Low Stock Notification Helper ─────────────────────────────────────────
+
+export const checkAndNotifyLowStock = async (productId: string) => {
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, name: true, stockQuantity: true, minStockLevel: true },
+  });
+  if (!product) return;
+
+  const isLow = product.stockQuantity > 0 && product.stockQuantity <= product.minStockLevel;
+  const isOut = product.stockQuantity <= 0;
+  if (!isLow && !isOut) return;
+
+  const staffUsers = await prisma.user.findMany({
+    where: { role: { in: ['ADMIN', 'STAFF'] }, isActive: true },
+    select: { id: true },
+  });
+  if (staffUsers.length === 0) return;
+
+  const title = isOut
+    ? `Hết hàng: ${product.name}`
+    : `Sắp hết hàng: ${product.name}`;
+  const message = isOut
+    ? `Sản phẩm đã hết hàng, cần nhập hàng ngay.`
+    : `Tồn kho còn ${product.stockQuantity} (ngưỡng cảnh báo: ${product.minStockLevel}).`;
+
+  await createBulkNotifications(
+    staffUsers.map((u) => u.id),
+    { type: 'LOW_STOCK', title, message, linkUrl: `/quan-tri/kho-hang` },
+  );
+};
 
 export const createTransaction = async (
   staffId: string,
@@ -141,6 +320,35 @@ export const getLowStockProducts = async (threshold?: number) => {
     },
     orderBy: { stockQuantity: 'asc' },
   });
+};
+
+// ─── Inventory Stats (aggregate counts at product-level) ─────────────────────
+
+export const getInventoryStats = async () => {
+  const rows = await prisma.$queryRaw<Array<{
+    totalSKU: number;
+    inStock: number;
+    lowStock: number;
+    outOfStock: number;
+    totalValue: string | null;
+  }>>`
+    SELECT
+      COUNT(*)::int                                                                              AS "totalSKU",
+      SUM(CASE WHEN "stockQuantity" > "minStockLevel" THEN 1 ELSE 0 END)::int                 AS "inStock",
+      SUM(CASE WHEN "stockQuantity" > 0 AND "stockQuantity" <= "minStockLevel" THEN 1 ELSE 0 END)::int AS "lowStock",
+      SUM(CASE WHEN "stockQuantity" = 0 THEN 1 ELSE 0 END)::int                               AS "outOfStock",
+      SUM("stockQuantity" * COALESCE("costPrice", 0))                                           AS "totalValue"
+    FROM products
+    WHERE status::text != 'DELETED'
+  `;
+  const r = rows[0];
+  return {
+    totalSKU: Number(r.totalSKU),
+    inStock: Number(r.inStock),
+    lowStock: Number(r.lowStock),
+    outOfStock: Number(r.outOfStock),
+    totalValue: r.totalValue ? Number(r.totalValue) : 0,
+  };
 };
 
 // Low-stock alerts including per-variant alerts

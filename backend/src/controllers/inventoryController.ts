@@ -15,6 +15,15 @@ export const createTransaction = async (req: Request, res: Response, next: NextF
 
 export const list = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const { data, total, page, limit } = await inventoryService.getStockOverview(req.query as any);
+    res.json(paginatedResponse(data, total, page, limit));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listTransactions = async (req: Request, res: Response, next: NextFunction) => {
+  try {
     const { data, total, page, limit } = await inventoryService.listTransactions(req.query as any);
     res.json(paginatedResponse(data, total, page, limit));
   } catch (error) {
@@ -25,6 +34,15 @@ export const list = async (req: Request, res: Response, next: NextFunction) => {
 export const lowStockAlerts = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await inventoryService.getLowStockAlerts();
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getStats = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await inventoryService.getInventoryStats();
     res.json({ success: true, data });
   } catch (error) {
     next(error);
