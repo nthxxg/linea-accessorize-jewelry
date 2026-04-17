@@ -9,6 +9,8 @@ import {
   sendOrderDeliveredEmail,
 } from './emailService.js';
 import { createBulkNotifications, createNotification } from './notificationService.js';
+import { rollupProductStock } from './variantService.js';
+import { checkAndNotifyLowStock } from './inventoryService.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -190,15 +192,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
           where: { id: variantId },
           data: { stockQuantity: { decrement: quantity } },
         });
-        // Rollup: recalculate product stock as sum of active variant stocks
-        const agg = await tx.productVariant.aggregate({
-          where: { productId: product.id, isActive: true },
-          _sum: { stockQuantity: true },
-        });
-        await tx.product.update({
-          where: { id: product.id },
-          data: { stockQuantity: agg._sum.stockQuantity ?? 0 },
-        });
+        await rollupProductStock(tx, product.id);
       } else {
         await tx.product.update({
           where: { id: product.id },
@@ -217,6 +211,10 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
           orderItemId: orderItemMap.get(`${product.id}:${variantId ?? ''}`),
         },
       });
+      // Fire-and-forget low stock check after deduction
+      checkAndNotifyLowStock(product.id).catch((err) =>
+        console.error('[Notification] Low stock check failed:', err.message),
+      );
     }
 
     // 7. Clear ordered items from cart (skip for guest — no DB cart)
@@ -544,15 +542,7 @@ async function cancelOrderTransaction(
           where: { id: item.variantId },
           data: { stockQuantity: { increment: item.quantity } },
         });
-        // Rollup product stock
-        const agg = await tx.productVariant.aggregate({
-          where: { productId: item.productId, isActive: true },
-          _sum: { stockQuantity: true },
-        });
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stockQuantity: agg._sum.stockQuantity ?? 0 },
-        });
+        await rollupProductStock(tx, item.productId);
       } else {
         await tx.product.update({
           where: { id: item.productId },

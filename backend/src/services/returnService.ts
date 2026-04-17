@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { Prisma, ReturnStatus } from '@prisma/client';
+import { rollupProductStock } from './variantService.js';
 import {
   sendReturnApprovedEmail,
   sendReturnRejectedEmail,
@@ -339,14 +340,7 @@ export const processRefund = async (
           where: { id: item.variantId },
           data: { stockQuantity: { increment: item.quantity } },
         });
-        const agg = await tx.productVariant.aggregate({
-          where: { productId: item.productId, isActive: true },
-          _sum: { stockQuantity: true },
-        });
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stockQuantity: agg._sum.stockQuantity ?? 0 },
-        });
+        await rollupProductStock(tx, item.productId);
       } else {
         await tx.product.update({
           where: { id: item.productId },
