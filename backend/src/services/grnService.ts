@@ -51,44 +51,139 @@ export const createGrn = async (staffId: string, input: CreateGrnInput) => {
     }
   }
 
-  // Generate GRN code
-  const year = new Date().getFullYear();
-  const count = await prisma.goodsReceiptNote.count({
-    where: { grnCode: { startsWith: `GRN-${year}-` } },
-  });
-  const grnCode = `GRN-${year}-${String(count + 1).padStart(4, '0')}`;
-
   const totalCost = input.items.reduce((sum, i) => sum + i.quantity * i.unitCost, 0);
+  const year = new Date().getFullYear();
+  const prefix = `GRN-${year}-`;
 
-  return prisma.goodsReceiptNote.create({
-    data: {
-      grnCode,
-      supplierId: input.supplierId,
-      staffId,
-      receiptDate: new Date(input.receiptDate),
-      referenceNumber: input.referenceNumber,
-      notes: input.notes,
-      totalCost: new Prisma.Decimal(totalCost),
-      items: {
-        create: input.items.map(i => ({
-          productId: i.productId,
-          variantId: i.variantId ?? null,
-          quantity: i.quantity,
-          unitCost: new Prisma.Decimal(i.unitCost),
-        })),
-      },
-    },
-    include: {
-      items: {
-        include: {
-          product: { select: { id: true, name: true, sku: true } },
-          variant: { select: { id: true, sku: true } },
+  // Generate GRN code atomically inside a transaction to avoid race conditions
+  return prisma.$transaction(async (tx) => {
+    const latest = await tx.goodsReceiptNote.findFirst({
+      where: { grnCode: { startsWith: prefix } },
+      orderBy: { grnCode: 'desc' },
+      select: { grnCode: true },
+    });
+    const nextSeq = latest
+      ? parseInt(latest.grnCode.replace(prefix, ''), 10) + 1
+      : 1;
+    const grnCode = `${prefix}${String(nextSeq).padStart(4, '0')}`;
+
+    return tx.goodsReceiptNote.create({
+      data: {
+        grnCode,
+        supplierId: input.supplierId,
+        staffId,
+        receiptDate: new Date(input.receiptDate),
+        referenceNumber: input.referenceNumber,
+        notes: input.notes,
+        totalCost: new Prisma.Decimal(totalCost),
+        items: {
+          create: input.items.map(i => ({
+            productId: i.productId,
+            variantId: i.variantId ?? null,
+            quantity: i.quantity,
+            unitCost: new Prisma.Decimal(i.unitCost),
+          })),
         },
       },
-      supplier: { select: { id: true, name: true } },
-      staff: { select: { id: true, firstName: true, lastName: true } },
-    },
+      include: {
+        items: {
+          include: {
+            product: { select: { id: true, name: true, sku: true } },
+            variant: { select: { id: true, sku: true } },
+          },
+        },
+        supplier: { select: { id: true, name: true } },
+        staff: { select: { id: true, firstName: true, lastName: true } },
+      },
+    });
   });
+};
+
+// ─── Update GRN (only DRAFT) ───────────────────────────────────────────────
+
+interface UpdateGrnInput {
+  supplierId?: string;
+  receiptDate?: string;
+  referenceNumber?: string;
+  notes?: string;
+  items?: GrnItemInput[];
+}
+
+export const updateGrn = async (id: string, _staffId: string, input: UpdateGrnInput) => {
+  const grn = await prisma.goodsReceiptNote.findUnique({ where: { id } });
+  if (!grn) throw ApiError.notFound('GRN not found');
+  if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể sửa GRN ở trạng thái DRAFT');
+
+  return prisma.$transaction(async (tx) => {
+    let totalCost = Number(grn.totalCost);
+
+    if (input.items !== undefined) {
+      // Validate products/variants
+      const productIds = [...new Set(input.items.map(i => i.productId))];
+      const products = await tx.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, hasVariants: true },
+      });
+      const productMap = new Map(products.map(p => [p.id, p]));
+
+      for (const item of input.items) {
+        const product = productMap.get(item.productId);
+        if (!product) throw ApiError.notFound(`Product ${item.productId} not found`);
+        if (product.hasVariants && !item.variantId) {
+          throw ApiError.badRequest(`Variant ID required for product ${item.productId}`);
+        }
+      }
+
+      // Replace items: delete old, create new
+      await tx.goodsReceiptNoteItem.deleteMany({ where: { grnId: id } });
+      totalCost = input.items.reduce((sum, i) => sum + i.quantity * i.unitCost, 0);
+    }
+
+    return tx.goodsReceiptNote.update({
+      where: { id },
+      data: {
+        ...(input.supplierId !== undefined && { supplierId: input.supplierId }),
+        ...(input.receiptDate !== undefined && { receiptDate: new Date(input.receiptDate) }),
+        ...(input.referenceNumber !== undefined && { referenceNumber: input.referenceNumber }),
+        ...(input.notes !== undefined && { notes: input.notes }),
+        ...(input.items !== undefined && {
+          totalCost: new Prisma.Decimal(totalCost),
+          items: {
+            create: input.items.map(i => ({
+              productId: i.productId,
+              variantId: i.variantId ?? null,
+              quantity: i.quantity,
+              unitCost: new Prisma.Decimal(i.unitCost),
+            })),
+          },
+        }),
+      },
+      include: {
+        items: {
+          include: {
+            product: { select: { id: true, name: true, sku: true } },
+            variant: { select: { id: true, sku: true } },
+          },
+        },
+        supplier: { select: { id: true, name: true } },
+        staff: { select: { id: true, firstName: true, lastName: true } },
+      },
+    });
+  });
+};
+
+// ─── Delete GRN (only DRAFT) ───────────────────────────────────────────────
+
+export const deleteGrn = async (id: string) => {
+  const grn = await prisma.goodsReceiptNote.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!grn) throw ApiError.notFound('GRN not found');
+  if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể xoá GRN ở trạng thái DRAFT');
+
+  await prisma.goodsReceiptNote.delete({ where: { id } });
+  return { success: true };
 };
 
 // ─── Confirm GRN (DRAFT → CONFIRMED) ───────────────────────────────────────

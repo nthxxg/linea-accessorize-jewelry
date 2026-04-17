@@ -11,6 +11,8 @@ router.get('/', grnController.list);
 router.get('/:id', grnController.getDetail);
 router.post('/', grnController.create);
 router.put('/:id/confirm', grnController.confirm);
+router.put('/:id', grnController.update);
+router.delete('/:id', grnController.remove);
 router.post('/bulk-import', grnController.bulkImport);
 
 export default router;

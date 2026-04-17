@@ -41,6 +41,25 @@ export const getDetail = async (req: Request, res: Response, next: NextFunction)
   }
 };
 
+export const update = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId } = req.user as JwtPayload;
+    const grn = await grnService.updateGrn(req.params.id, userId, req.body);
+    res.json({ success: true, data: grn });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const remove = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await grnService.deleteGrn(req.params.id);
+    res.json({ success: true, message: 'GRN deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const bulkImport = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.user as JwtPayload;
