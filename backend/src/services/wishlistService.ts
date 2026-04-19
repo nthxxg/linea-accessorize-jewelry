@@ -26,12 +26,12 @@ export const addToWishlist = async (userId: string, productId: string) => {
     where: { id: productId },
     select: { id: true, status: true },
   });
-  if (!product || product.status === 'DELETED') throw ApiError.badRequest('Product not found');
+  if (!product || product.status === 'DELETED') throw ApiError.badRequest('Không tìm thấy sản phẩm');
 
   const existing = await prisma.wishlistItem.findUnique({
     where: { userId_productId: { userId, productId } },
   });
-  if (existing) throw ApiError.badRequest('Product already in wishlist');
+  if (existing) throw ApiError.badRequest('Sản phẩm đã có trong danh sách yêu thích');
 
   return prisma.wishlistItem.create({
     data: { userId, productId },
@@ -42,7 +42,7 @@ export const removeFromWishlist = async (userId: string, productId: string) => {
   const existing = await prisma.wishlistItem.findUnique({
     where: { userId_productId: { userId, productId } },
   });
-  if (!existing) throw ApiError.notFound('Wishlist item not found');
+  if (!existing) throw ApiError.notFound('Không tìm thấy sản phẩm trong danh sách yêu thích');
 
   return prisma.wishlistItem.delete({
     where: { userId_productId: { userId, productId } },

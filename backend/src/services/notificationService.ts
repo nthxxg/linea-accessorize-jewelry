@@ -51,7 +51,7 @@ export const markAsRead = async (userId: string, notificationId: string) => {
   const notification = await prisma.notification.findFirst({
     where: { id: notificationId, userId },
   });
-  if (!notification) throw ApiError.notFound('Notification not found');
+  if (!notification) throw ApiError.notFound('Không tìm thấy thông báo');
 
   return prisma.notification.update({
     where: { id: notificationId },
@@ -70,7 +70,7 @@ export const deleteNotification = async (userId: string, notificationId: string)
   const notification = await prisma.notification.findFirst({
     where: { id: notificationId, userId },
   });
-  if (!notification) throw ApiError.notFound('Notification not found');
+  if (!notification) throw ApiError.notFound('Không tìm thấy thông báo');
 
   return prisma.notification.delete({ where: { id: notificationId } });
 };

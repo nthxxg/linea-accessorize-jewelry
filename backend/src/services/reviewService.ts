@@ -8,13 +8,13 @@ export const createReview = async (
   data: { productId: string; rating: number; comment?: string; images?: string[] },
 ) => {
   const product = await prisma.product.findUnique({ where: { id: data.productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   // Check for existing review (unique constraint: productId + userId)
   const existing = await prisma.review.findUnique({
     where: { productId_userId: { productId: data.productId, userId } },
   });
-  if (existing) throw ApiError.badRequest('You have already reviewed this product');
+  if (existing) throw ApiError.badRequest('Bạn đã đánh giá sản phẩm này rồi');
 
   // Check if user has purchased this product (verified purchase)
   const hasPurchased = await prisma.orderItem.findFirst({
@@ -45,8 +45,8 @@ export const updateReview = async (
   data: { rating?: number; comment?: string; images?: string[] },
 ) => {
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
-  if (!review) throw ApiError.notFound('Review not found');
-  if (review.userId !== userId) throw ApiError.forbidden('You can only edit your own reviews');
+  if (!review) throw ApiError.notFound('Không tìm thấy đánh giá');
+  if (review.userId !== userId) throw ApiError.forbidden('Bạn chỉ có thể chỉnh sửa đánh giá của mình');
 
   return prisma.review.update({
     where: { id: reviewId },
@@ -59,11 +59,11 @@ export const updateReview = async (
 
 export const deleteReview = async (userId: string, reviewId: string, role: string) => {
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
-  if (!review) throw ApiError.notFound('Review not found');
+  if (!review) throw ApiError.notFound('Không tìm thấy đánh giá');
 
   // Owner or admin can delete
   if (review.userId !== userId && role !== 'ADMIN') {
-    throw ApiError.forbidden('You can only delete your own reviews');
+    throw ApiError.forbidden('Bạn chỉ có thể xóa đánh giá của mình');
   }
 
   return prisma.review.delete({ where: { id: reviewId } });
@@ -162,8 +162,8 @@ export const reportReview = async (
   data: { reason: string; details?: string },
 ) => {
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
-  if (!review) throw ApiError.notFound('Review not found');
-  if (review.isReported) throw ApiError.badRequest('Review is already reported');
+  if (!review) throw ApiError.notFound('Không tìm thấy đánh giá');
+  if (review.isReported) throw ApiError.badRequest('Đánh giá này đã được báo cáo trước đó');
 
   return prisma.review.update({
     where: { id: reviewId },
@@ -178,7 +178,7 @@ export const reportReview = async (
 
 export const dismissReport = async (reviewId: string) => {
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
-  if (!review) throw ApiError.notFound('Review not found');
+  if (!review) throw ApiError.notFound('Không tìm thấy đánh giá');
 
   return prisma.review.update({
     where: { id: reviewId },

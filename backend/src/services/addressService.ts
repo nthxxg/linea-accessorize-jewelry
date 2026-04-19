@@ -54,7 +54,7 @@ export const updateAddress = async (
   const address = await prisma.userAddress.findFirst({
     where: { id: addressId, userId },
   });
-  if (!address) throw ApiError.notFound('Address not found');
+  if (!address) throw ApiError.notFound('Không tìm thấy địa chỉ');
 
   return prisma.$transaction(async (tx) => {
     if (data.isDefault) {
@@ -75,7 +75,7 @@ export const deleteAddress = async (userId: string, addressId: string) => {
   const address = await prisma.userAddress.findFirst({
     where: { id: addressId, userId },
   });
-  if (!address) throw ApiError.notFound('Address not found');
+  if (!address) throw ApiError.notFound('Không tìm thấy địa chỉ');
 
   await prisma.userAddress.delete({ where: { id: addressId } });
 
@@ -98,7 +98,7 @@ export const setDefaultAddress = async (userId: string, addressId: string) => {
   const address = await prisma.userAddress.findFirst({
     where: { id: addressId, userId },
   });
-  if (!address) throw ApiError.notFound('Address not found');
+  if (!address) throw ApiError.notFound('Không tìm thấy địa chỉ');
 
   return prisma.$transaction(async (tx) => {
     await tx.userAddress.updateMany({

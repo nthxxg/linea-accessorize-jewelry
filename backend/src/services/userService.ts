@@ -36,10 +36,10 @@ export const changePassword = async (
   newPassword: string,
 ) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw ApiError.notFound('User not found');
+  if (!user) throw ApiError.notFound('Không tìm thấy người dùng');
 
   const isMatch = await comparePassword(currentPassword, user.passwordHash);
-  if (!isMatch) throw ApiError.badRequest('Current password is incorrect');
+  if (!isMatch) throw ApiError.badRequest('Mật khẩu hiện tại không đúng');
 
   const passwordHash = await hashPassword(newPassword);
   await prisma.user.update({
@@ -61,10 +61,10 @@ export const adminCreateUser = async (data: {
   role?: Role;
 }) => {
   const existingEmail = await prisma.user.findUnique({ where: { email: data.email } });
-  if (existingEmail) throw ApiError.badRequest('Email already registered');
+  if (existingEmail) throw ApiError.badRequest('Email đã được đăng ký');
 
   const existingUsername = await prisma.user.findUnique({ where: { username: data.username } });
-  if (existingUsername) throw ApiError.badRequest('Username taken');
+  if (existingUsername) throw ApiError.badRequest('Tên đăng nhập đã được sử dụng');
 
   const passwordHash = await hashPassword(data.password);
   const { password, ...rest } = data;
@@ -88,7 +88,7 @@ export const adminUpdateUser = async (
   },
 ) => {
   const user = await prisma.user.findUnique({ where: { id } });
-  if (!user) throw ApiError.notFound('User not found');
+  if (!user) throw ApiError.notFound('Không tìm thấy người dùng');
 
   return prisma.user.update({
     where: { id },
@@ -99,7 +99,7 @@ export const adminUpdateUser = async (
 
 export const adminDeactivateUser = async (id: string) => {
   const user = await prisma.user.findUnique({ where: { id } });
-  if (!user) throw ApiError.notFound('User not found');
+  if (!user) throw ApiError.notFound('Không tìm thấy người dùng');
 
   await prisma.refreshToken.deleteMany({ where: { userId: id } });
 
@@ -115,7 +115,7 @@ export const getUserById = async (id: string) => {
     where: { id },
     select: { ...USER_SELECT, _count: { select: { orders: true, reviews: true } } },
   });
-  if (!user) throw ApiError.notFound('User not found');
+  if (!user) throw ApiError.notFound('Không tìm thấy người dùng');
   return user;
 };
 
@@ -174,7 +174,7 @@ export const getUserAnalytics = async (userId: string) => {
     where: { id: userId },
     select: { id: true, role: true },
   });
-  if (!user) throw ApiError.notFound('User not found');
+  if (!user) throw ApiError.notFound('Không tìm thấy người dùng');
 
   if (user.role === 'CUSTOMER') {
     return getCustomerAnalytics(userId);
