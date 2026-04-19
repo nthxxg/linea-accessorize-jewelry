@@ -13,11 +13,11 @@ export const createCategory = async (data: {
   isActive?: boolean;
 }) => {
   const existing = await prisma.category.findUnique({ where: { slug: data.slug } });
-  if (existing) throw ApiError.badRequest('Category slug already exists');
+  if (existing) throw ApiError.badRequest('Đường dẫn danh mục đã tồn tại');
 
   if (data.parentId) {
     const parent = await prisma.category.findUnique({ where: { id: data.parentId } });
-    if (!parent) throw ApiError.badRequest('Parent category not found');
+    if (!parent) throw ApiError.badRequest('Không tìm thấy danh mục cha');
   }
 
   return prisma.category.create({ data });
@@ -36,14 +36,14 @@ export const updateCategory = async (
   },
 ) => {
   const category = await prisma.category.findUnique({ where: { id } });
-  if (!category) throw ApiError.notFound('Category not found');
+  if (!category) throw ApiError.notFound('Không tìm thấy danh mục');
 
   if (data.slug && data.slug !== category.slug) {
     const existing = await prisma.category.findUnique({ where: { slug: data.slug } });
-    if (existing) throw ApiError.badRequest('Category slug already exists');
+    if (existing) throw ApiError.badRequest('Đường dẫn danh mục đã tồn tại');
   }
 
-  if (data.parentId === id) throw ApiError.badRequest('Category cannot be its own parent');
+  if (data.parentId === id) throw ApiError.badRequest('Danh mục không thể là danh mục cha của chính nó');
 
   return prisma.category.update({ where: { id }, data });
 };
@@ -53,9 +53,9 @@ export const deleteCategory = async (id: string) => {
     where: { id },
     include: { children: { select: { id: true } }, products: { select: { id: true }, take: 1 } },
   });
-  if (!category) throw ApiError.notFound('Category not found');
-  if (category.children.length > 0) throw ApiError.badRequest('Cannot delete category with subcategories');
-  if (category.products.length > 0) throw ApiError.badRequest('Cannot delete category with products');
+  if (!category) throw ApiError.notFound('Không tìm thấy danh mục');
+  if (category.children.length > 0) throw ApiError.badRequest('Không thể xóa danh mục đang có danh mục con');
+  if (category.products.length > 0) throw ApiError.badRequest('Không thể xóa danh mục đang có sản phẩm');
 
   return prisma.category.delete({ where: { id } });
 };
@@ -65,7 +65,7 @@ export const getCategoryById = async (id: string) => {
     where: { id },
     include: { parent: true, children: true },
   });
-  if (!category) throw ApiError.notFound('Category not found');
+  if (!category) throw ApiError.notFound('Không tìm thấy danh mục');
   return category;
 };
 

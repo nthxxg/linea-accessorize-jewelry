@@ -29,7 +29,7 @@ function validateStatusTransition(
   if (userRole === 'STAFF') {
     // Staff cannot publish products (any transition to ACTIVE requires admin)
     if (next === 'ACTIVE') {
-      throw ApiError.badRequest('Only admins can publish products');
+      throw ApiError.badRequest('Chỉ admin mới có thể phê duyệt sản phẩm');
     }
     // Staff cannot reject from approval queue (admin review action)
     if (current === 'PENDING_APPROVAL' && next === 'DRAFT') {
@@ -91,9 +91,9 @@ export const createProduct = async (data: {
   ]);
 
   if (nameExists) throw ApiError.badRequest('Tên sản phẩm đã tồn tại');
-  if (existing) throw ApiError.badRequest('Product slug already exists');
-  if (!category) throw ApiError.badRequest('Category not found');
-  if (data.sku && skuExists) throw ApiError.badRequest('SKU already exists');
+  if (existing) throw ApiError.badRequest('Đường dẫn sản phẩm đã tồn tại');
+  if (!category) throw ApiError.badRequest('Không tìm thấy danh mục');
+  if (data.sku && skuExists) throw ApiError.badRequest('Mã SKU đã tồn tại');
 
   // Sizes require materials — a product cannot have sizes without materials
   if (data.sizes?.length && !data.materials?.length) {
@@ -148,7 +148,7 @@ export const updateProduct = async (
   userRole?: string,
 ) => {
   const product = await prisma.product.findUnique({ where: { id } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   // Validate status transition
   if (data.status && data.status !== product.status) {
@@ -164,12 +164,12 @@ export const updateProduct = async (
 
   if (data.slug && data.slug !== product.slug) {
     const existing = await prisma.product.findUnique({ where: { slug: data.slug } });
-    if (existing) throw ApiError.badRequest('Product slug already exists');
+    if (existing) throw ApiError.badRequest('Đường dẫn sản phẩm đã tồn tại');
   }
 
   if (data.sku && data.sku !== product.sku) {
     const skuExists = await prisma.product.findUnique({ where: { sku: data.sku } });
-    if (skuExists) throw ApiError.badRequest('SKU already exists');
+    if (skuExists) throw ApiError.badRequest('Mã SKU đã tồn tại');
   }
 
   const { images, price, discountPrice, costPrice, weight, ...rest } = data;
@@ -264,7 +264,7 @@ export const bulkUpdateStatus = async (
   });
 
   if (products.length !== productIds.length) {
-    throw ApiError.badRequest('One or more products not found');
+    throw ApiError.badRequest('Một hoặc nhiều sản phẩm không tìm thấy');
   }
 
   // Validate each transition
@@ -282,7 +282,7 @@ export const bulkUpdateStatus = async (
 
 export const deleteProduct = async (id: string) => {
   const product = await prisma.product.findUnique({ where: { id } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   // Soft delete — append suffix to free unique slug/sku for reuse
   const suffix = `_deleted_${Date.now()}`;
@@ -307,7 +307,7 @@ export const getProductById = async (id: string) => {
       variants: { include: { attributes: true }, orderBy: { createdAt: 'asc' } },
     },
   });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
   return product;
 };
 
@@ -327,7 +327,7 @@ export const getProductBySlug = async (slug: string) => {
       },
     },
   });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   const ratings = product.reviews;
   const totalReviews = ratings.length;
@@ -345,7 +345,7 @@ export const getRelatedProducts = async (slug: string, limit = 8) => {
     where: { slug },
     select: { id: true, categoryId: true },
   });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   const data = await prisma.product.findMany({
     where: {

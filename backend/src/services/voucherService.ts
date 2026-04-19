@@ -18,7 +18,7 @@ export const createVoucher = async (data: {
   productIds?: string[];
 }) => {
   const existing = await prisma.voucher.findUnique({ where: { code: data.code } });
-  if (existing) throw ApiError.badRequest('Voucher code already exists');
+  if (existing) throw ApiError.badRequest('Mã giảm giá đã tồn tại');
 
   const { categoryIds, productIds, validFrom, validTo, value, minOrderValue, maxDiscount, ...rest } = data;
 
@@ -59,11 +59,11 @@ export const updateVoucher = async (
   },
 ) => {
   const voucher = await prisma.voucher.findUnique({ where: { id } });
-  if (!voucher) throw ApiError.notFound('Voucher not found');
+  if (!voucher) throw ApiError.notFound('Không tìm thấy mã giảm giá');
 
   if (data.code && data.code !== voucher.code) {
     const existing = await prisma.voucher.findUnique({ where: { code: data.code } });
-    if (existing) throw ApiError.badRequest('Voucher code already exists');
+    if (existing) throw ApiError.badRequest('Mã giảm giá đã tồn tại');
   }
 
   const { categoryIds, productIds, validFrom, validTo, value, minOrderValue, maxDiscount, ...rest } = data;
@@ -108,7 +108,7 @@ export const updateVoucher = async (
 
 export const deleteVoucher = async (id: string) => {
   const voucher = await prisma.voucher.findUnique({ where: { id } });
-  if (!voucher) throw ApiError.notFound('Voucher not found');
+  if (!voucher) throw ApiError.notFound('Không tìm thấy mã giảm giá');
 
   return prisma.voucher.delete({ where: { id } });
 };
@@ -121,7 +121,7 @@ export const getVoucherById = async (id: string) => {
       applicableProducts: { include: { product: { select: { id: true, name: true } } } },
     },
   });
-  if (!voucher) throw ApiError.notFound('Voucher not found');
+  if (!voucher) throw ApiError.notFound('Không tìm thấy mã giảm giá');
   return voucher;
 };
 

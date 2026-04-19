@@ -41,7 +41,7 @@ export { rollupProductStock };
 
 export const listVariants = async (productId: string) => {
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   return prisma.productVariant.findMany({
     where: { productId },
@@ -60,10 +60,10 @@ export const listActiveVariants = async (productId: string) => {
 
 export const createVariant = async (productId: string, data: VariantInput) => {
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   const skuExists = await prisma.productVariant.findUnique({ where: { sku: data.sku } });
-  if (skuExists) throw ApiError.badRequest('Variant SKU already exists');
+  if (skuExists) throw ApiError.badRequest('Mã SKU biến thể đã tồn tại');
 
   return prisma.$transaction(async (tx) => {
     const variant = await tx.productVariant.create({
@@ -105,11 +105,11 @@ export const updateVariant = async (
   const variant = await prisma.productVariant.findFirst({
     where: { id: variantId, productId },
   });
-  if (!variant) throw ApiError.notFound('Variant not found');
+  if (!variant) throw ApiError.notFound('Không tìm thấy biến thể');
 
   if (data.sku && data.sku !== variant.sku) {
     const skuExists = await prisma.productVariant.findUnique({ where: { sku: data.sku } });
-    if (skuExists) throw ApiError.badRequest('Variant SKU already exists');
+    if (skuExists) throw ApiError.badRequest('Mã SKU biến thể đã tồn tại');
   }
 
   return prisma.$transaction(async (tx) => {
@@ -151,7 +151,7 @@ export const deleteVariant = async (productId: string, variantId: string) => {
   const variant = await prisma.productVariant.findFirst({
     where: { id: variantId, productId },
   });
-  if (!variant) throw ApiError.notFound('Variant not found');
+  if (!variant) throw ApiError.notFound('Không tìm thấy biến thể');
 
   return prisma.$transaction(async (tx) => {
     await tx.productVariant.delete({ where: { id: variantId } });
@@ -170,7 +170,7 @@ export const deleteVariant = async (productId: string, variantId: string) => {
 
 export const bulkDeleteVariants = async (productId: string, variantIds: string[]) => {
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   return prisma.$transaction(async (tx) => {
     // Delete attributes first (cascade may not cover all setups)
@@ -208,10 +208,10 @@ export const generateVariants = async (
   baseSku?: string,
 ) => {
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   const keys = Object.keys(axes);
-  if (keys.length === 0) throw ApiError.badRequest('At least one option axis is required');
+  if (keys.length === 0) throw ApiError.badRequest('Cần ít nhất một trục thuộc tính cho biến thể');
 
   // Build cartesian product of all axes
   const combinations: Array<Record<string, string>> = [{}];
