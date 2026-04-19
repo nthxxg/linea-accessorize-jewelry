@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,6 +36,7 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function EditProfile() {
+  const { t } = useTranslation('account');
   const user = useAuthStore((s) => s.user);
   const fileRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
@@ -63,7 +65,7 @@ export default function EditProfile() {
     uploadAvatar.mutate(formData, {
       onSuccess: (updatedUser) => {
         setAvatarPreview(updatedUser.avatarUrl ?? null);
-        toast.success("Đã cập nhật ảnh đại diện");
+        toast.success(t("toast.avatarUpdated"));
       },
       onError: (error) => {
         setAvatarPreview(user?.avatarUrl ?? null);
@@ -77,8 +79,8 @@ export default function EditProfile() {
       { firstName: values.firstName, lastName: values.lastName, phone: values.phone },
       {
         onSuccess: () => {
-          toast.success("Đã cập nhật hồ sơ", {
-            description: "Thay đổi của bạn đã được lưu.",
+          toast.success(t("toast.profileUpdated"), {
+            description: t("toast.profileUpdatedDesc"),
           });
         },
         onError: (error) => {

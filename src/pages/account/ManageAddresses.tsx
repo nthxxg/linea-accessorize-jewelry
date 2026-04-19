@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { MapPin, Plus, Pencil, Trash2, CheckCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -419,6 +420,7 @@ function AddressSkeleton() {
 
 /* ─── Main page ──────────────────────────────────────────── */
 export default function ManageAddresses() {
+  const { t } = useTranslation('account');
   const { data: addresses = [], isLoading, error } = useAddresses();
   const createAddress = useCreateAddress();
   const updateAddress = useUpdateAddress();
@@ -429,23 +431,23 @@ export default function ManageAddresses() {
   const [editingAddress, setEditingAddress] = useState<UserAddress | null>(null);
 
   useEffect(() => {
-    if (error) toast.error("Không thể tải địa chỉ");
-  }, [error]);
+    if (error) toast.error(t("toast.loadAddressesError"));
+  }, [error, t]);
 
   const isSaving = createAddress.isPending || updateAddress.isPending;
 
   /* ── Delete handler — called after AlertDialog confirmation ── */
   const handleDelete = (id: string) => {
     deleteAddress.mutate(id, {
-      onSuccess: () => toast.success("Đã xóa địa chỉ", { description: "Địa chỉ đã được xóa." }),
-      onError: (err) => toast.error("Xóa thất bại", { description: getErrorMessage(err) }),
+      onSuccess: () => toast.success(t("toast.addressDeleted"), { description: t("toast.addressDeletedDesc") }),
+      onError: (err) => toast.error(t("toast.addressDeleteError"), { description: getErrorMessage(err) }),
     });
   };
 
   /* ── Set default ── */
   const handleSetDefault = (id: string) => {
     setDefaultAddress.mutate(id, {
-      onSuccess: () => toast.success("Đã cập nhật địa chỉ mặc định"),
+      onSuccess: () => toast.success(t("toast.defaultAddressUpdated")),
       onError: (err) => toast.error(getErrorMessage(err)),
     });
   };
@@ -481,7 +483,7 @@ export default function ManageAddresses() {
         { id, payload },
         {
           onSuccess: () => {
-            toast.success("Đã cập nhật địa chỉ", { description: "Địa chỉ của bạn đã được lưu." });
+            toast.success(t("toast.addressUpdated"), { description: t("toast.addressUpdatedDesc") });
             setDialogOpen(false);
           },
           onError: (err) => toast.error(getErrorMessage(err)),
@@ -490,7 +492,7 @@ export default function ManageAddresses() {
     } else {
       createAddress.mutate(payload, {
         onSuccess: () => {
-          toast.success("Đã thêm địa chỉ", { description: "Địa chỉ mới đã được lưu." });
+          toast.success(t("toast.addressAdded"), { description: t("toast.addressAddedDesc") });
           setDialogOpen(false);
         },
         onError: (err) => toast.error(getErrorMessage(err)),

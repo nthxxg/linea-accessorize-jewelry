@@ -1,4 +1,25 @@
 {
+  "toast": {
+    "loadOrdersError": "Không thể tải đơn hàng gần đây",
+    "loadOrderHistoryError": "Không thể tải đơn hàng",
+    "avatarUpdated": "Đã cập nhật ảnh đại diện",
+    "profileUpdated": "Đã cập nhật hồ sơ",
+    "profileUpdatedDesc": "Thay đổi của bạn đã được lưu.",
+    "passwordChanged": "Đổi mật khẩu thành công",
+    "passwordChangedDesc": "Vui lòng đăng nhập lại với mật khẩu mới.",
+    "loadAddressesError": "Không thể tải địa chỉ",
+    "addressDeleted": "Đã xóa địa chỉ",
+    "addressDeletedDesc": "Địa chỉ đã được xóa.",
+    "addressDeleteError": "Xóa thất bại",
+    "defaultAddressUpdated": "Đã cập nhật địa chỉ mặc định",
+    "addressUpdated": "Đã cập nhật địa chỉ",
+    "addressUpdatedDesc": "Địa chỉ của bạn đã được lưu.",
+    "addressAdded": "Đã thêm địa chỉ",
+    "addressAddedDesc": "Địa chỉ mới đã được lưu.",
+    "logoutLoading": "Đang đăng xuất...",
+    "logoutSuccess": "Đã đăng xuất thành công",
+    "logoutError": "Đăng xuất thất bại. Vui lòng thử lại."
+  },
   "orderDetail": {
     "back": "Quay lại đơn hàng",
     "notFound": "Không tìm thấy đơn hàng",
@@ -36,6 +57,21 @@
     "returnReasonRequired": "Vui lòng nhập lý do đổi trả.",
     "returnSuccess": "Yêu cầu đổi trả đã được gửi. Chúng tôi sẽ xem xét trong 1-2 ngày làm việc.",
     "returnError": "Không thể gửi yêu cầu đổi trả. Vui lòng thử lại.",
+    "returnEvidence": {
+      "label": "Bằng chứng đính kèm",
+      "hint": "Tối đa 5 tệp. Ảnh: JPG/PNG/WEBP ≤5MB. Video: MP4/MOV/WEBM, tối đa 1 video ≤50MB và ngắn hơn 60 giây.",
+      "add": "Thêm ảnh hoặc video",
+      "remove": "Xóa tệp này",
+      "errors": {
+        "tooMany": "Chỉ được đính kèm tối đa 5 tệp.",
+        "tooManyVideos": "Chỉ được đính kèm tối đa 1 video.",
+        "invalidType": "Định dạng tệp không được hỗ trợ.",
+        "imageTooLarge": "Ảnh vượt quá 5MB: {{name}}",
+        "videoTooLarge": "Video vượt quá 50MB: {{name}}",
+        "videoTooLong": "Video phải ngắn hơn 60 giây: {{name}}",
+        "videoInvalid": "Không thể đọc thông tin video: {{name}}"
+      }
+    },
     "status": {
       "PENDING": "Chờ xử lý",
       "CONFIRMED": "Đã xác nhận",

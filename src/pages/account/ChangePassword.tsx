@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import ShieldCheck from "lucide-react/dist/esm/icons/shield-check";
@@ -71,6 +72,7 @@ type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
 /* ─── Page ───────────────────────────────────────────────── */
 export default function ChangePassword() {
+  const { t } = useTranslation('account');
   const [serverError, setServerError] = useState<string | null>(null);
   const changePassword = useChangePassword();
   const logout = useAuthStore((s) => s.logout);
@@ -94,8 +96,8 @@ export default function ChangePassword() {
       { currentPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: async () => {
-          toast.success("Đổi mật khẩu thành công", {
-            description: "Vui lòng đăng nhập lại với mật khẩu mới.",
+          toast.success(t("toast.passwordChanged"), {
+            description: t("toast.passwordChangedDesc"),
           });
           form.reset();
           await logout();

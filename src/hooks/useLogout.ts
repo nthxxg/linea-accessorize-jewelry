@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
 import { toast } from "sonner";
 
@@ -9,15 +10,16 @@ import { toast } from "sonner";
  */
 export function useLogout() {
   const navigate = useNavigate();
+  const { t } = useTranslation('account');
   const logout = useAuthStore((s) => s.logout);
 
   return () => {
     navigate("/");
     const minDelay = new Promise<void>((r) => setTimeout(r, 1000));
     toast.promise(Promise.all([logout(), minDelay]), {
-      loading: "Đang đăng xuất...",
-      success: "Đã đăng xuất thành công",
-      error: "Đăng xuất thất bại. Vui lòng thử lại.",
+      loading: t("toast.logoutLoading"),
+      success: t("toast.logoutSuccess"),
+      error: t("toast.logoutError"),
     });
   };
 }

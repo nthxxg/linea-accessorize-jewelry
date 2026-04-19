@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Search, Package, ArrowRight } from "lucide-react";
 import Pagination from "@/components/category/Pagination";
@@ -135,6 +136,7 @@ function OrderSkeleton() {
 // ── Main component ───────────────────────────────────────────────────────────
 
 export default function OrderHistory() {
+  const { t } = useTranslation('account');
   const [activeTab, setActiveTab] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -147,8 +149,8 @@ export default function OrderHistory() {
   });
 
   useEffect(() => {
-    if (error) toast.error("Không thể tải đơn hàng");
-  }, [error]);
+    if (error) toast.error(t("toast.loadOrderHistoryError"));
+  }, [error, t]);
 
   useEffect(() => {
     setCurrentPage(1);

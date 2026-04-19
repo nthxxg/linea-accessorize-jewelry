@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useMyOrders } from "@/hooks/useAccountQueries";
 import { toast } from "sonner";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { OrderStatus } from "@/types/api.types";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -73,12 +74,13 @@ function OrderSkeleton() {
 
 // ── Main component ───────────────────────────────────────────────────────────
 export default function AccountDashboard() {
+  const { t } = useTranslation('account');
   const user = useAuthStore((s) => s.user);
   const { data: ordersData, isLoading, error } = useMyOrders({ page: 1, limit: 3 });
 
   useEffect(() => {
-    if (error) toast.error("Không thể tải đơn hàng gần đây");
-  }, [error]);
+    if (error) toast.error(t("toast.loadOrdersError"));
+  }, [error, t]);
 
   const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
   const orders = ordersData?.data ?? [];
