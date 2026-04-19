@@ -196,23 +196,23 @@ export const createTransaction = async (
   },
 ) => {
   const product = await prisma.product.findUnique({ where: { id: data.productId } });
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
   // For variant products, variantId is required
   if (product.hasVariants && !data.variantId) {
-    throw ApiError.badRequest('Variant ID is required for products with variants');
+    throw ApiError.badRequest('Sản phẩm này có biến thể, vui lòng chọn biến thể cụ thể');
   }
 
   if (data.variantId) {
     const variant = await prisma.productVariant.findFirst({
       where: { id: data.variantId, productId: data.productId },
     });
-    if (!variant) throw ApiError.notFound('Variant not found');
+    if (!variant) throw ApiError.notFound('Không tìm thấy biến thể');
   }
 
   if (data.supplierId) {
     const supplier = await prisma.supplier.findUnique({ where: { id: data.supplierId } });
-    if (!supplier) throw ApiError.notFound('Supplier not found');
+    if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
   }
 
   try {
@@ -261,7 +261,7 @@ export const createTransaction = async (
   } catch (error) {
     // CHECK constraint violation: stock would go negative
     if (error instanceof Prisma.PrismaClientKnownRequestError || (error as any)?.message?.includes('stock_non_negative')) {
-      throw ApiError.badRequest('Insufficient stock — quantity exceeds available inventory');
+      throw ApiError.badRequest('Số lượng điều chỉnh vượt quá tồn kho hiện có');
     }
     throw error;
   }
