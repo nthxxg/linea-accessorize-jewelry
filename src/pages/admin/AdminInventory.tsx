@@ -317,7 +317,7 @@ export default function AdminInventory() {
         onSuccess: () => {
           setGrnItems([]);
           setGrnSupplier(""); setGrnReference(""); setGrnNotes("");
-          toast.success("Tạo phiếu nhập hàng thành công");
+          toast.success(t("inventory.toast.grnCreated"));
         },
         onError: (err) => {
           toast.error(getErrorMessage(err));
@@ -343,7 +343,7 @@ export default function AdminInventory() {
         reason: "Điều chỉnh tồn kho thủ công",
       },
       {
-        onSuccess: () => { setAdjustingId(null); setSelectedVariantId(""); toast.success("Cập nhật tồn kho thành công"); },
+        onSuccess: () => { setAdjustingId(null); setSelectedVariantId(""); toast.success(t("inventory.toast.stockUpdated")); },
         onError: (err) => { toast.error(getErrorMessage(err)); },
       }
     );
@@ -722,7 +722,7 @@ export default function AdminInventory() {
                             size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
                             disabled={confirmGrnMutation.isPending}
                             onClick={() => confirmGrnMutation.mutate(g.id, {
-                              onSuccess: () => toast.success("Xác nhận phiếu nhập thành công"),
+                              onSuccess: () => toast.success(t("inventory.toast.grnConfirmed")),
                               onError: (err) => toast.error(getErrorMessage(err)),
                             })}
                           >
@@ -843,7 +843,7 @@ export default function AdminInventory() {
               onClick={() => {
                 if (!deleteGrnId) return;
                 deleteGrnMutation.mutate(deleteGrnId, {
-                  onSuccess: () => { setDeleteGrnId(null); toast.success("Đã xoá phiếu nhập"); },
+                  onSuccess: () => { setDeleteGrnId(null); toast.success(t("inventory.toast.grnDeleted")); },
                   onError: (err) => toast.error(getErrorMessage(err)),
                 });
               }}

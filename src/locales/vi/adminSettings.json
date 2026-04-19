@@ -150,7 +150,13 @@
     "dialogAddTitle": "Thêm khu vực vận chuyển",
     "dialogEditTitle": "Chỉnh sửa khu vực vận chuyển",
     "disableDialogTitle": "Tắt {{name}}?",
-    "disableDialogDesc": "Thao tác này sẽ xóa {{name}} khỏi danh sách phương thức giao hàng của khách hàng."
+    "disableDialogDesc": "Thao tác này sẽ xóa {{name}} khỏi danh sách phương thức giao hàng của khách hàng.",
+    "toast": {
+      "saveSuccess": "Đã lưu cài đặt {{label}}",
+      "saveError": "Lưu cài đặt thất bại",
+      "zoneSaved": "Đã lưu khu vực giao hàng",
+      "zoneDeleted": "Đã xóa khu vực \"{{name}}\""
+    }
   },
   "emailTemplates": {
     "customerNameVar": "Tên khách hàng",
@@ -176,7 +182,14 @@
     "neverEdited": "Chưa chỉnh sửa",
     "justNow": "Vừa xong",
     "hoursAgo": "{{count}} giờ trước",
-    "daysAgo": "{{count}} ngày trước"
+    "daysAgo": "{{count}} ngày trước",
+    "toast": {
+      "loadError": "Tải mẫu email thất bại",
+      "saveSuccess": "Đã lưu mẫu email thành công",
+      "saveError": "Lưu mẫu email thất bại",
+      "enableError": "Bật mẫu email thất bại",
+      "disableError": "Tắt mẫu email thất bại"
+    }
   },
   "reportExport": {
     "dialogTitle": "Xuất báo cáo",

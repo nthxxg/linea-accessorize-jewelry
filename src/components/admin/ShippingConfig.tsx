@@ -210,9 +210,9 @@ export function ShippingConfig() {
       } else if (key.startsWith("carrier-")) {
         await adminService.upsertSetting("shipping_carriers", JSON.stringify(carriers));
       }
-      toast.success(`Đã lưu cài đặt ${label}`);
+      toast.success(t("shipping.toast.saveSuccess", { label }));
     } catch {
-      toast.error("Lưu cài đặt thất bại");
+      toast.error(t("shipping.toast.saveError"));
     } finally {
       setSaving(p => ({ ...p, [key]: false }));
     }
@@ -251,7 +251,7 @@ export function ShippingConfig() {
       };
     });
     setZoneDialogOpen(false);
-    toast.success("Đã lưu khu vực giao hàng");
+    toast.success(t("shipping.toast.zoneSaved"));
     // Persist zone changes
     adminService.upsertSetting("shipping_zones", JSON.stringify(
       zones.map(z => z.id === editingZone.id ? editingZone : z).find(z => z.id === editingZone.id)
@@ -267,7 +267,7 @@ export function ShippingConfig() {
       zoneOverrides: prev.zoneOverrides.filter(o => o.zoneId !== zone.id),
     }));
     setDeleteAlertZone(null);
-    toast.success(`Đã xóa khu vực "${zone.name}"`);
+    toast.success(t("shipping.toast.zoneDeleted", { name: zone.name }));
     // Persist zone deletion
     const updatedZones = zones.filter(z => z.id !== zone.id);
     adminService.upsertSetting("shipping_zones", JSON.stringify(updatedZones)).catch(() => {});

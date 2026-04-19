@@ -167,7 +167,7 @@ export function EmailTemplateManager() {
       const res = await adminService.getEmailTemplates();
       setTemplates(res.data as EmailTemplate[]);
     } catch {
-      toast.error("Tải mẫu email thất bại");
+      toast.error(t("emailTemplates.toast.loadError"));
     } finally {
       setLoading(false);
     }
@@ -218,10 +218,10 @@ export function EmailTemplateManager() {
           : t
         )
       );
-      toast.success("Đã lưu mẫu email thành công");
+      toast.success(t("emailTemplates.toast.saveSuccess"));
       closeSheet();
     } catch {
-      toast.error("Lưu mẫu email thất bại");
+      toast.error(t("emailTemplates.toast.saveError"));
     } finally {
       setSaving(false);
     }
@@ -251,7 +251,7 @@ export function EmailTemplateManager() {
         .then(() => {
           setTemplates(prev => prev.map(x => x.id === t.id ? { ...x, isActive: true } : x));
         })
-        .catch(() => toast.error("Bật mẫu email thất bại"));
+        .catch(() => toast.error(t("emailTemplates.toast.enableError")));
     }
   }
 
@@ -262,7 +262,7 @@ export function EmailTemplateManager() {
         setTemplates(prev => prev.map(x => x.id === disableTarget.id ? { ...x, isActive: false } : x));
         setDisableTarget(null);
       })
-      .catch(() => toast.error("Tắt mẫu email thất bại"));
+      .catch(() => toast.error(t("emailTemplates.toast.disableError")));
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────

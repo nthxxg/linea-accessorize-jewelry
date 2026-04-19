@@ -324,7 +324,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
 
   const handleAddManual = () => {
     if (!newSku || !newAttrValue) {
-      toast.error("Vui lòng nhập SKU và ít nhất một thuộc tính");
+      toast.error(t("products.toast.variantValidationError"));
       return;
     }
     createVariant.mutate(

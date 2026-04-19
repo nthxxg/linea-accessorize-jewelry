@@ -23,7 +23,8 @@
       "reports": "Báo cáo",
       "systemSettings": "Cài đặt hệ thống",
       "content": "Nội dung",
-      "auditLogs": "Nhật ký hoạt động"
+      "auditLogs": "Nhật ký hoạt động",
+      "returnRequests": "Yêu cầu đổi trả"
     },
     "userMenu": {
       "myProfile": "Hồ sơ của tôi",
@@ -240,7 +241,9 @@
       "deleted": "Đã xóa sản phẩm",
       "saveFailed": "Lưu sản phẩm thất bại. Vui lòng thử lại.",
       "bulkDeleted": "Đã xóa {{count}} sản phẩm",
-      "bulkUpdated": "Đã cập nhật {{count}} sản phẩm"
+      "bulkUpdated": "Đã cập nhật {{count}} sản phẩm",
+      "variantValidationError": "Vui lòng nhập SKU và ít nhất một thuộc tính",
+      "quickAddSuccess": "Đã tạo \"{{name}}\" (Nháp)"
     },
     "copyNameSuffix": "(Bản sao)",
     "deleteDialog": {
@@ -453,6 +456,12 @@
       "dialogNotes": "Ghi chú",
       "dialogTotal": "Tổng giá trị",
       "closeButton": "Đóng"
+    },
+    "toast": {
+      "grnCreated": "Tạo phiếu nhập hàng thành công",
+      "stockUpdated": "Cập nhật tồn kho thành công",
+      "grnConfirmed": "Xác nhận phiếu nhập thành công",
+      "grnDeleted": "Đã xoá phiếu nhập"
     }
   },
   "categories": {
@@ -1003,5 +1012,117 @@
     "sizePresetPlaceholder": "Chọn nhóm kích cỡ gợi ý...",
     "sizePresetNone": "Không sử dụng gợi ý",
     "sizesRequireMaterials": "Cần chọn ít nhất 1 chất liệu trước khi thêm kích cỡ"
+  },
+  "returns": {
+    "title": "Yêu cầu đổi trả",
+    "subtitle": "Duyệt, từ chối và xử lý hoàn tiền cho yêu cầu đổi trả của khách hàng",
+    "tabs": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "completed": "Hoàn tất"
+    },
+    "status": {
+      "PENDING": "Chờ duyệt",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Đã từ chối",
+      "REFUND_PROCESSING": "Đang hoàn tiền",
+      "COMPLETED": "Hoàn tất"
+    },
+    "table": {
+      "code": "Mã yêu cầu",
+      "orderCode": "Mã đơn",
+      "customer": "Khách hàng",
+      "reason": "Lý do",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "actions": "Thao tác",
+      "view": "Xem chi tiết",
+      "empty": "Không có yêu cầu nào phù hợp",
+      "loading": "Đang tải..."
+    },
+    "searchPlaceholder": "Tìm theo mã đơn, tên khách hoặc lý do...",
+    "detail": {
+      "backToList": "Quay lại danh sách",
+      "loading": "Đang tải yêu cầu...",
+      "notFound": "Không tìm thấy yêu cầu đổi trả",
+      "orderInfo": "Thông tin đơn hàng",
+      "orderCode": "Mã đơn",
+      "orderTotal": "Tổng đơn",
+      "deliveredAt": "Đã giao ngày",
+      "viewOrder": "Xem đơn hàng",
+      "customerInfo": "Khách hàng",
+      "customerEmail": "Email",
+      "customerPhone": "Số điện thoại",
+      "reason": "Lý do khách gửi",
+      "evidence": "Bằng chứng đính kèm",
+      "evidenceEmpty": "Khách hàng không đính kèm bằng chứng",
+      "processing": "Thông tin xử lý",
+      "adminNotes": "Ghi chú của nhân viên",
+      "refundAmount": "Số tiền hoàn",
+      "refundMethod": "Phương thức hoàn",
+      "processedBy": "Xử lý bởi",
+      "processedAt": "Thời điểm xử lý",
+      "notProcessed": "Chưa xử lý"
+    },
+    "actions": {
+      "approve": "Duyệt yêu cầu",
+      "reject": "Từ chối",
+      "refund": "Hoàn tiền",
+      "cancel": "Hủy yêu cầu"
+    },
+    "refundMethod": {
+      "ORIGINAL": "Hoàn về phương thức thanh toán gốc",
+      "STORE_CREDIT": "Tín dụng cửa hàng",
+      "BANK_TRANSFER": "Chuyển khoản ngân hàng"
+    },
+    "dialog": {
+      "dismiss": "Hủy bỏ",
+      "approve": {
+        "title": "Duyệt yêu cầu đổi trả",
+        "description": "Xác nhận số tiền dự kiến hoàn cho khách. Khách sẽ nhận email với hướng dẫn gửi hàng trả lại.",
+        "refundLabel": "Số tiền dự kiến hoàn (VND)",
+        "notesLabel": "Ghi chú cho khách (không bắt buộc)",
+        "notesPlaceholder": "Ví dụ: Kèm hóa đơn khi gửi hàng trả lại",
+        "submit": "Duyệt yêu cầu"
+      },
+      "reject": {
+        "title": "Từ chối yêu cầu đổi trả",
+        "description": "Vui lòng nhập lý do từ chối. Khách sẽ nhận email thông báo kèm lý do này.",
+        "notesLabel": "Lý do từ chối",
+        "notesPlaceholder": "Ví dụ: Sản phẩm đã qua sử dụng, không thuộc diện đổi trả",
+        "submit": "Xác nhận từ chối"
+      },
+      "refund": {
+        "title": "Xử lý hoàn tiền",
+        "description": "Xác nhận đã nhận hàng trả về và tiến hành hoàn tiền. Tồn kho sẽ được cộng lại tự động.",
+        "refundLabel": "Số tiền hoàn thực tế (VND)",
+        "methodLabel": "Phương thức hoàn",
+        "methodPlaceholder": "Chọn phương thức hoàn",
+        "notesLabel": "Ghi chú nội bộ (không bắt buộc)",
+        "notesPlaceholder": "Ví dụ: Mã giao dịch VNPay hoàn tiền",
+        "submit": "Hoàn tiền"
+      },
+      "cancel": {
+        "title": "Hủy yêu cầu đổi trả",
+        "description": "Hủy yêu cầu đã được duyệt (ví dụ khách không gửi hàng về). Đơn hàng sẽ quay lại trạng thái Đã giao.",
+        "notesLabel": "Lý do hủy",
+        "notesPlaceholder": "Ví dụ: Khách không gửi hàng trong 14 ngày",
+        "submit": "Xác nhận hủy"
+      }
+    },
+    "toast": {
+      "approveSuccess": "Đã duyệt yêu cầu đổi trả",
+      "rejectSuccess": "Đã từ chối yêu cầu đổi trả",
+      "refundSuccess": "Đã hoàn tiền thành công",
+      "cancelSuccess": "Đã hủy yêu cầu đổi trả",
+      "error": "Có lỗi xảy ra, vui lòng thử lại"
+    },
+    "evidenceViewer": {
+      "imageAlt": "Ảnh bằng chứng",
+      "videoUnsupported": "Trình duyệt không hỗ trợ phát video",
+      "closeDialog": "Đóng"
+    }
   }
 }
