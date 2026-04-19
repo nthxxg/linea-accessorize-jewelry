@@ -28,22 +28,22 @@ export const createReturnRequest = async (
     include: { returnRequests: true },
   });
 
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
 
   if (order.status !== 'DELIVERED') {
-    throw ApiError.badRequest('Only delivered orders can be returned');
+    throw ApiError.badRequest('Chỉ có thể yêu cầu hoàn trả cho đơn hàng đã giao thành công');
   }
 
   // Check return window (configurable via RETURN_WINDOW_DAYS env var)
   const returnWindowDays = env.RETURN_WINDOW_DAYS;
   if (!order.deliveredAt) {
-    throw ApiError.badRequest('Delivery date not recorded for this order');
+    throw ApiError.badRequest('Ngày giao hàng chưa được ghi nhận cho đơn hàng này');
   }
   const deliveryDate = order.deliveredAt;
   const cutoffDate = new Date(deliveryDate);
   cutoffDate.setDate(cutoffDate.getDate() + returnWindowDays);
   if (new Date() > cutoffDate) {
-    throw ApiError.badRequest(`Return window has expired (${returnWindowDays} days from delivery)`);
+    throw ApiError.badRequest(`Thời hạn hoàn trả đã hết (${returnWindowDays} ngày kể từ ngày giao hàng)`);
   }
 
   // Check no existing pending return request
@@ -51,7 +51,7 @@ export const createReturnRequest = async (
     (r) => r.status === 'PENDING' || r.status === 'APPROVED' || r.status === 'REFUND_PROCESSING',
   );
   if (existingReturn) {
-    throw ApiError.badRequest('A return request already exists for this order');
+    throw ApiError.badRequest('Đơn hàng này đã có yêu cầu hoàn trả');
   }
 
   // Create return request and update order status
@@ -95,7 +95,7 @@ export const createReturnRequest = async (
           type: 'ORDER_STATUS',
           title: `Yêu cầu đổi trả mới #${order.orderCode}`,
           message: `${order.recipientName}: ${input.reason.substring(0, 100)}`,
-          linkUrl: `/quan-tri/doi-tra`,
+          linkUrl: `/quan-tri/doi-tra/${returnRequest.id}`,
         },
       );
     })
@@ -168,7 +168,7 @@ export const getReturnRequestDetail = async (id: string) => {
     },
   });
 
-  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
   return returnRequest;
 };
 
@@ -186,9 +186,9 @@ export const approveReturnRequest = async (
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
-  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
   if (returnRequest.status !== 'PENDING') {
-    throw ApiError.badRequest('Can only approve pending return requests');
+    throw ApiError.badRequest('Chỉ có thể duyệt yêu cầu hoàn trả đang chờ xử lý');
   }
 
   const result = await prisma.returnRequest.update({
@@ -237,9 +237,9 @@ export const rejectReturnRequest = async (
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
-  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
   if (returnRequest.status !== 'PENDING') {
-    throw ApiError.badRequest('Can only reject pending return requests');
+    throw ApiError.badRequest('Chỉ có thể từ chối yêu cầu hoàn trả đang chờ xử lý');
   }
 
   // Reject the request and revert order status to DELIVERED
@@ -304,9 +304,9 @@ export const processRefund = async (
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
-  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
   if (returnRequest.status !== 'APPROVED') {
-    throw ApiError.badRequest('Can only process refund for approved return requests');
+    throw ApiError.badRequest('Chỉ có thể xử lý hoàn tiền cho yêu cầu đã được duyệt');
   }
 
   const order = returnRequest.order;
@@ -417,9 +417,9 @@ export const cancelReturnRequest = async (
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
-  if (!returnRequest) throw ApiError.notFound('Return request not found');
+  if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
   if (returnRequest.status !== 'APPROVED') {
-    throw ApiError.badRequest('Can only cancel approved return requests (e.g. customer did not ship the item back)');
+    throw ApiError.badRequest('Chỉ có thể hủy yêu cầu hoàn trả đã được duyệt (ví dụ: khách chưa gửi hàng về)');
   }
 
   // Cancel the return and revert order status to DELIVERED
