@@ -19,8 +19,8 @@ export const createVNPayUrl = async (userId: string | null, input: VNPayCreateIn
     where: { id: input.orderId, ...(userId ? { userId } : {}) },
     include: { payment: true },
   });
-  if (!order) throw ApiError.notFound('Order not found');
-  if (order.payment?.status === 'PAID') throw ApiError.badRequest('Order already paid');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
+  if (order.payment?.status === 'PAID') throw ApiError.badRequest('Đơn hàng đã được thanh toán');
 
   const vnpUrl = env.VNPAY_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
   const tmnCode = env.VNPAY_TMN_CODE;
@@ -28,7 +28,7 @@ export const createVNPayUrl = async (userId: string | null, input: VNPayCreateIn
   const returnUrl = env.VNPAY_RETURN_URL;
 
   if (!tmnCode || !secretKey || !returnUrl) {
-    throw ApiError.badRequest('VNPay is not configured');
+    throw ApiError.badRequest('Cổng thanh toán VNPay chưa được cấu hình');
   }
 
   const date = new Date();
@@ -179,8 +179,8 @@ export const manualPaymentUpdate = async (
     where: { orderId },
     include: { order: true },
   });
-  if (!payment) throw ApiError.notFound('Payment not found');
-  if (payment.status === 'PAID') throw ApiError.badRequest('Payment already marked as paid');
+  if (!payment) throw ApiError.notFound('Không tìm thấy thông tin thanh toán');
+  if (payment.status === 'PAID') throw ApiError.badRequest('Thanh toán đã được ghi nhận là thành công');
 
   return prisma.$transaction(async (tx) => {
     await tx.payment.update({

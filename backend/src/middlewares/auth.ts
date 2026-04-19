@@ -36,7 +36,7 @@ export const verifyToken = (req: Request, res: Response, next: NextFunction): vo
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw ApiError.unauthorized('Access token is required');
+      throw ApiError.unauthorized('Yêu cầu xác thực — vui lòng đăng nhập');
     }
 
     // Extract token from "Bearer <token>"
@@ -48,6 +48,6 @@ export const verifyToken = (req: Request, res: Response, next: NextFunction): vo
     req.user = decoded;
     next();
   } catch (error) {
-    next(ApiError.unauthorized('Invalid or expired access token'));
+    next(ApiError.unauthorized('Token xác thực không hợp lệ hoặc đã hết hạn'));
   }
 };
