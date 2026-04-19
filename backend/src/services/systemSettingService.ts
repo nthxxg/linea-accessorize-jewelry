@@ -23,6 +23,6 @@ export const upsertSetting = async (key: string, value: string) => {
 
 export const deleteSetting = async (key: string) => {
   const setting = await prisma.systemSetting.findUnique({ where: { key } });
-  if (!setting) throw ApiError.notFound('Setting not found');
+  if (!setting) throw ApiError.notFound('Không tìm thấy cài đặt hệ thống');
   return prisma.systemSetting.delete({ where: { key } });
 };

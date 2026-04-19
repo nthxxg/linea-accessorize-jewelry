@@ -276,7 +276,7 @@ export const deleteProductImage = async (req: Request, res: Response, next: Next
       m.default.productImage.findFirst({ where: { publicId } }),
     );
     if (!image) {
-      throw ApiError.notFound('Image not found');
+      throw ApiError.notFound('Không tìm thấy hình ảnh');
     }
 
     await deleteCloudinaryImage(publicId);

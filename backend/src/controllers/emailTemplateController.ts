@@ -15,7 +15,7 @@ export const getBySlug = async (req: Request, res: Response) => {
   const template = await prisma.emailTemplate.findUnique({
     where: { slug: req.params.slug },
   });
-  if (!template) throw ApiError.notFound('Email template not found');
+  if (!template) throw ApiError.notFound('Không tìm thấy mẫu email');
   res.json(template);
 };
 
@@ -25,7 +25,7 @@ export const update = async (req: Request, res: Response) => {
   const { subject, body, isActive } = req.body;
 
   const existing = await prisma.emailTemplate.findUnique({ where: { slug } });
-  if (!existing) throw ApiError.notFound('Email template not found');
+  if (!existing) throw ApiError.notFound('Không tìm thấy mẫu email');
 
   const updated = await prisma.emailTemplate.update({
     where: { slug },

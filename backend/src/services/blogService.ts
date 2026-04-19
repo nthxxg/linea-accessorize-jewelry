@@ -51,7 +51,7 @@ export const getBySlug = async (slug: string) => {
     include: { author: { select: AUTHOR_SELECT } },
   });
   if (!post || post.status !== 'PUBLISHED') {
-    throw ApiError.notFound('Blog post not found');
+    throw ApiError.notFound('Không tìm thấy bài viết');
   }
   return post;
 };
@@ -95,7 +95,7 @@ export const getById = async (id: string) => {
     where: { id },
     include: { author: { select: AUTHOR_SELECT } },
   });
-  if (!post) throw ApiError.notFound('Blog post not found');
+  if (!post) throw ApiError.notFound('Không tìm thấy bài viết');
   return post;
 };
 
@@ -114,7 +114,7 @@ export const create = async (
   },
 ) => {
   const existing = await prisma.blogPost.findUnique({ where: { slug: data.slug } });
-  if (existing) throw ApiError.badRequest('A post with this slug already exists');
+  if (existing) throw ApiError.badRequest('Đường dẫn bài viết đã tồn tại');
 
   return prisma.blogPost.create({
     data: {
@@ -141,11 +141,11 @@ export const update = async (
   },
 ) => {
   const post = await prisma.blogPost.findUnique({ where: { id } });
-  if (!post) throw ApiError.notFound('Blog post not found');
+  if (!post) throw ApiError.notFound('Không tìm thấy bài viết');
 
   if (data.slug && data.slug !== post.slug) {
     const existing = await prisma.blogPost.findUnique({ where: { slug: data.slug } });
-    if (existing) throw ApiError.badRequest('A post with this slug already exists');
+    if (existing) throw ApiError.badRequest('Đường dẫn bài viết đã tồn tại');
   }
 
   // Set publishedAt when publishing for the first time
@@ -165,6 +165,6 @@ export const update = async (
 
 export const remove = async (id: string) => {
   const post = await prisma.blogPost.findUnique({ where: { id } });
-  if (!post) throw ApiError.notFound('Blog post not found');
+  if (!post) throw ApiError.notFound('Không tìm thấy bài viết');
   return prisma.blogPost.delete({ where: { id } });
 };

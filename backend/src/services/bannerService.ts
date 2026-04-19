@@ -33,7 +33,7 @@ export const updateBanner = async (
   },
 ) => {
   const banner = await prisma.banner.findUnique({ where: { id } });
-  if (!banner) throw ApiError.notFound('Banner not found');
+  if (!banner) throw ApiError.notFound('Không tìm thấy banner');
 
   const { startDate, endDate, ...rest } = data;
   return prisma.banner.update({
@@ -48,7 +48,7 @@ export const updateBanner = async (
 
 export const deleteBanner = async (id: string) => {
   const banner = await prisma.banner.findUnique({ where: { id } });
-  if (!banner) throw ApiError.notFound('Banner not found');
+  if (!banner) throw ApiError.notFound('Không tìm thấy banner');
   return prisma.banner.delete({ where: { id } });
 };
 
