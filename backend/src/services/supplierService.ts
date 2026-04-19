@@ -30,7 +30,7 @@ export const updateSupplier = async (
   },
 ) => {
   const supplier = await prisma.supplier.findUnique({ where: { id } });
-  if (!supplier) throw ApiError.notFound('Supplier not found');
+  if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
 
   return prisma.supplier.update({ where: { id }, data });
 };
@@ -40,9 +40,9 @@ export const deleteSupplier = async (id: string) => {
     where: { id },
     include: { inventoryTransactions: { select: { id: true }, take: 1 } },
   });
-  if (!supplier) throw ApiError.notFound('Supplier not found');
+  if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
   if (supplier.inventoryTransactions.length > 0) {
-    throw ApiError.badRequest('Cannot delete supplier with inventory transactions');
+    throw ApiError.badRequest('Không thể xóa nhà cung cấp đang có phiếu nhập hàng');
   }
 
   return prisma.supplier.delete({ where: { id } });
@@ -50,7 +50,7 @@ export const deleteSupplier = async (id: string) => {
 
 export const getSupplierById = async (id: string) => {
   const supplier = await prisma.supplier.findUnique({ where: { id } });
-  if (!supplier) throw ApiError.notFound('Supplier not found');
+  if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
   return supplier;
 };
 

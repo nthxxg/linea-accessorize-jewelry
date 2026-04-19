@@ -31,9 +31,9 @@ interface BulkImportRow {
 
 export const createGrn = async (staffId: string, input: CreateGrnInput) => {
   const supplier = await prisma.supplier.findUnique({ where: { id: input.supplierId } });
-  if (!supplier) throw ApiError.notFound('Supplier not found');
+  if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
 
-  if (!input.items.length) throw ApiError.badRequest('At least one item is required');
+  if (!input.items.length) throw ApiError.badRequest('Phiếu nhập hàng phải có ít nhất một sản phẩm');
 
   // Validate all products exist
   const productIds = [...new Set(input.items.map(i => i.productId))];
@@ -45,9 +45,9 @@ export const createGrn = async (staffId: string, input: CreateGrnInput) => {
 
   for (const item of input.items) {
     const product = productMap.get(item.productId);
-    if (!product) throw ApiError.notFound(`Product ${item.productId} not found`);
+    if (!product) throw ApiError.notFound(`Không tìm thấy sản phẩm ${item.productId}`);
     if (product.hasVariants && !item.variantId) {
-      throw ApiError.badRequest(`Variant ID required for product ${item.productId}`);
+      throw ApiError.badRequest(`Sản phẩm ${item.productId} có biến thể — vui lòng chọn biến thể`);
     }
   }
 
@@ -111,7 +111,7 @@ interface UpdateGrnInput {
 
 export const updateGrn = async (id: string, _staffId: string, input: UpdateGrnInput) => {
   const grn = await prisma.goodsReceiptNote.findUnique({ where: { id } });
-  if (!grn) throw ApiError.notFound('GRN not found');
+  if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
   if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể sửa GRN ở trạng thái DRAFT');
 
   return prisma.$transaction(async (tx) => {
@@ -128,9 +128,9 @@ export const updateGrn = async (id: string, _staffId: string, input: UpdateGrnIn
 
       for (const item of input.items) {
         const product = productMap.get(item.productId);
-        if (!product) throw ApiError.notFound(`Product ${item.productId} not found`);
+        if (!product) throw ApiError.notFound(`Không tìm thấy sản phẩm ${item.productId}`);
         if (product.hasVariants && !item.variantId) {
-          throw ApiError.badRequest(`Variant ID required for product ${item.productId}`);
+          throw ApiError.badRequest(`Sản phẩm ${item.productId} có biến thể — vui lòng chọn biến thể`);
         }
       }
 
@@ -179,7 +179,7 @@ export const deleteGrn = async (id: string) => {
     where: { id },
     select: { status: true },
   });
-  if (!grn) throw ApiError.notFound('GRN not found');
+  if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
   if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể xoá GRN ở trạng thái DRAFT');
 
   await prisma.goodsReceiptNote.delete({ where: { id } });
@@ -193,8 +193,8 @@ export const confirmGrn = async (id: string, staffId: string) => {
     where: { id },
     include: { items: true },
   });
-  if (!grn) throw ApiError.notFound('GRN not found');
-  if (grn.status === 'CONFIRMED') throw ApiError.badRequest('GRN is already confirmed');
+  if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
+  if (grn.status === 'CONFIRMED') throw ApiError.badRequest('Phiếu nhập hàng này đã được xác nhận');
 
   return prisma.$transaction(async (tx) => {
     // Create inventory transactions and update stock for each item
@@ -302,7 +302,7 @@ export const getGrnDetail = async (id: string) => {
       inventoryTransactions: { select: { id: true, createdAt: true } },
     },
   });
-  if (!grn) throw ApiError.notFound('GRN not found');
+  if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
   return grn;
 };
 
@@ -313,10 +313,10 @@ export const bulkImport = async (
   supplierId: string,
   rows: BulkImportRow[],
 ) => {
-  if (!rows.length) throw ApiError.badRequest('No rows to import');
+  if (!rows.length) throw ApiError.badRequest('Không có dòng dữ liệu nào để nhập');
 
   const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
-  if (!supplier) throw ApiError.notFound('Supplier not found');
+  if (!supplier) throw ApiError.notFound('Không tìm thấy nhà cung cấp');
 
   // Resolve SKUs to product/variant IDs
   const skus = rows.map(r => r.sku);
@@ -369,7 +369,7 @@ export const bulkImport = async (
   }
 
   if (!items.length) {
-    throw ApiError.badRequest(`No valid items to import. Errors: ${errors.join('; ')}`);
+    throw ApiError.badRequest(`Không có sản phẩm hợp lệ để nhập. Lỗi: ${errors.join('; ')}`);
   }
 
   // Create a GRN and auto-confirm it
