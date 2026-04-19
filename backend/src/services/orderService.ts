@@ -11,6 +11,7 @@ import {
 import { createBulkNotifications, createNotification } from './notificationService.js';
 import { rollupProductStock } from './variantService.js';
 import { checkAndNotifyLowStock } from './inventoryService.js';
+import { env } from '../config/env.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -39,27 +40,27 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
           include: { images: { where: { isPrimary: true }, take: 1 } },
         });
         if (!product || product.status !== 'ACTIVE') {
-          throw ApiError.badRequest(`Product ${item.productId} is not available`);
+          throw ApiError.badRequest(`Sản phẩm không còn được bán`);
         }
 
         let variant = null;
         if (product.hasVariants) {
           if (!item.variantId) {
-            throw ApiError.badRequest(`Variant selection is required for ${product.name}`);
+            throw ApiError.badRequest(`Vui lòng chọn biến thể cho sản phẩm "${product.name}"`);
           }
           variant = await tx.productVariant.findFirst({
             where: { id: item.variantId, productId: product.id, isActive: true },
             include: { attributes: true },
           });
           if (!variant) {
-            throw ApiError.badRequest(`Variant not found for ${product.name}`);
+            throw ApiError.badRequest(`Không tìm thấy biến thể cho sản phẩm "${product.name}"`);
           }
           if (variant.stockQuantity < item.quantity) {
-            throw ApiError.badRequest(`Insufficient stock for ${product.name} variant`);
+            throw ApiError.badRequest(`Biến thể của sản phẩm "${product.name}" không đủ tồn kho`);
           }
         } else {
           if (product.stockQuantity < item.quantity) {
-            throw ApiError.badRequest(`Insufficient stock for ${product.name}`);
+            throw ApiError.badRequest(`Sản phẩm "${product.name}" không đủ tồn kho`);
           }
         }
 
@@ -248,7 +249,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
   } catch (error) {
     // CHECK constraint violation: stock would go negative (race condition safety net)
     if (error instanceof Prisma.PrismaClientKnownRequestError || (error as any)?.message?.includes('stock_non_negative')) {
-      throw ApiError.badRequest('Insufficient stock — please refresh and try again');
+      throw ApiError.badRequest('Không đủ tồn kho — vui lòng tải lại trang và thử lại');
     }
     throw error;
   }
@@ -324,8 +325,15 @@ export const getMyOrderDetail = async (userId: string, orderId: string) => {
       statusHistory: { orderBy: { createdAt: 'asc' } },
     },
   });
-  if (!order) throw ApiError.notFound('Order not found');
-  return order;
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
+
+  // Compute return window expiry so frontend stays in sync with RETURN_WINDOW_DAYS env var.
+  const returnExpiresAt =
+    order.status === 'DELIVERED' && order.deliveredAt
+      ? new Date(order.deliveredAt.getTime() + env.RETURN_WINDOW_DAYS * 86400000).toISOString()
+      : null;
+
+  return { ...order, returnExpiresAt };
 };
 
 export const cancelMyOrder = async (userId: string, orderId: string) => {
@@ -333,9 +341,9 @@ export const cancelMyOrder = async (userId: string, orderId: string) => {
     where: { id: orderId, userId },
     include: { items: true, user: { select: { email: true } } },
   });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
   if (order.status !== 'PENDING') {
-    throw ApiError.badRequest('Only pending orders can be cancelled');
+    throw ApiError.badRequest('Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xử lý');
   }
 
   const result = await cancelOrderTransaction(order, userId);
@@ -417,7 +425,7 @@ export const adminGetOrderDetail = async (orderId: string) => {
       },
     },
   });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
   return order;
 };
 
@@ -441,11 +449,11 @@ export const adminUpdateOrderStatus = async (
     where: { id: orderId },
     include: { items: true, user: { select: { email: true } } },
   });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
 
   const allowed = VALID_TRANSITIONS[order.status];
   if (!allowed.includes(data.status)) {
-    throw ApiError.badRequest(`Cannot transition from ${order.status} to ${data.status}`);
+    throw ApiError.badRequest(`Không thể chuyển trạng thái từ ${order.status} sang ${data.status}`);
   }
 
   const result = await prisma.$transaction(async (tx) => {
@@ -503,9 +511,9 @@ export const adminCancelOrder = async (orderId: string, staffId: string) => {
     where: { id: orderId },
     include: { items: true, user: { select: { email: true } } },
   });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
   if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
-    throw ApiError.badRequest('Can only cancel pending or confirmed orders');
+    throw ApiError.badRequest('Chỉ có thể hủy đơn hàng ở trạng thái chờ xử lý hoặc đã xác nhận');
   }
 
   const result = await cancelOrderTransaction(order, staffId);

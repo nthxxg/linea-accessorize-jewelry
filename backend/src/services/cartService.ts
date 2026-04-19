@@ -67,18 +67,18 @@ export const addToCart = async (
     where: { id: productId },
     select: { id: true, status: true, stockQuantity: true, hasVariants: true },
   });
-  if (!product || product.status !== 'ACTIVE') throw ApiError.badRequest('Product not available');
+  if (!product || product.status !== 'ACTIVE') throw ApiError.badRequest('Sản phẩm không còn được bán');
 
   // For variant products, validate the variant
   if (product.hasVariants) {
-    if (!variantId) throw ApiError.badRequest('Variant selection is required for this product');
+    if (!variantId) throw ApiError.badRequest('Vui lòng chọn biến thể cho sản phẩm này');
     const variant = await prisma.productVariant.findFirst({
       where: { id: variantId, productId, isActive: true },
     });
-    if (!variant) throw ApiError.badRequest('Variant not found or inactive');
-    if (variant.stockQuantity < quantity) throw ApiError.badRequest('Insufficient variant stock');
+    if (!variant) throw ApiError.badRequest('Không tìm thấy biến thể hoặc biến thể đã ngừng bán');
+    if (variant.stockQuantity < quantity) throw ApiError.badRequest('Biến thể không đủ tồn kho');
   } else {
-    if (product.stockQuantity < quantity) throw ApiError.badRequest('Insufficient stock');
+    if (product.stockQuantity < quantity) throw ApiError.badRequest('Sản phẩm không đủ tồn kho');
   }
 
   // Check if item already exists
@@ -125,7 +125,7 @@ export const updateCartItem = async (
   variantId?: string | null,
 ) => {
   const item = await findCartItem(userId, productId, variantId);
-  if (!item) throw ApiError.notFound('Cart item not found');
+  if (!item) throw ApiError.notFound('Không tìm thấy sản phẩm trong giỏ hàng');
 
   // Check stock against variant or product
   if (variantId) {
@@ -134,7 +134,7 @@ export const updateCartItem = async (
       select: { stockQuantity: true },
     });
     if (variant && variant.stockQuantity < quantity) {
-      throw ApiError.badRequest('Insufficient variant stock');
+      throw ApiError.badRequest('Biến thể không đủ tồn kho');
     }
   } else {
     const product = await prisma.product.findUnique({
@@ -142,7 +142,7 @@ export const updateCartItem = async (
       select: { stockQuantity: true },
     });
     if (product && product.stockQuantity < quantity) {
-      throw ApiError.badRequest('Insufficient stock');
+      throw ApiError.badRequest('Sản phẩm không đủ tồn kho');
     }
   }
 
@@ -158,7 +158,7 @@ export const removeCartItem = async (
   variantId?: string | null,
 ) => {
   const item = await findCartItem(userId, productId, variantId);
-  if (!item) throw ApiError.notFound('Cart item not found');
+  if (!item) throw ApiError.notFound('Không tìm thấy sản phẩm trong giỏ hàng');
 
   return prisma.cartItem.delete({
     where: { id: item.id },
