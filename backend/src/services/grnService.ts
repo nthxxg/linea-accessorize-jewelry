@@ -348,7 +348,7 @@ export const bulkImport = async (
 
     if (product) {
       if (product.hasVariants) {
-        errors.push(`SKU "${row.sku}" is a variant product — use variant SKU instead`);
+        errors.push(`SKU "${row.sku}" là sản phẩm có biến thể — vui lòng dùng SKU biến thể`);
         continue;
       }
       items.push({
@@ -364,7 +364,7 @@ export const bulkImport = async (
         unitCost: row.costPrice ?? 0,
       });
     } else {
-      errors.push(`SKU "${row.sku}" not found`);
+      errors.push(`SKU "${row.sku}" không tìm thấy`);
     }
   }
 
