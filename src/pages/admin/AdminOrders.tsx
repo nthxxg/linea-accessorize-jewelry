@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
 import {
   Search,
@@ -16,21 +15,6 @@ import type { RefundData } from "@/components/admin/RefundDialog";
 import { cn, formatVND } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import {
   Popover,
   PopoverContent,
@@ -38,8 +22,8 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchParams } from "react-router-dom";
-import { useAdminOrders, useAdminOrder, useUpdateOrderStatus } from "@/hooks/useAdminQueries";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAdminOrders } from "@/hooks/useAdminQueries";
 import type { Order, OrderStatus as ApiOrderStatus, PaymentMethod as ApiPaymentMethod } from "@/types/api.types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -74,249 +58,8 @@ const PAYMENT_CONFIG: Record<ApiPaymentMethod, string> = {
   BANK_TRANSFER: "bg-violet-100 text-violet-700 border-violet-200",
 };
 
-const NEXT_STATES: Record<ApiOrderStatus, ApiOrderStatus[]> = {
-  PENDING:          ["CONFIRMED", "CANCELLED"],
-  CONFIRMED:        ["PACKAGING", "CANCELLED"],
-  PACKAGING:        ["SHIPPING", "CANCELLED"],
-  SHIPPING:         ["DELIVERED"],
-  DELIVERED:        ["RETURN_REQUESTED"],
-  CANCELLED:        [],
-  RETURN_REQUESTED: ["RETURNED"],
-  RETURNED:         [],
-};
-
-
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("vi-VN", { month: "short", day: "numeric", year: "numeric" });
-}
-
-// ─── Order Detail Sheet ───────────────────────────────────────────────────────
-
-function OrderDetailSheet({
-  order,
-  onClose,
-  onStatusUpdate,
-  isUpdating,
-}: {
-  order: Order | null;
-  onClose: () => void;
-  onStatusUpdate: (id: string, newStatus: ApiOrderStatus) => void;
-  isUpdating: boolean;
-}) {
-  const { t } = useTranslation("admin");
-  const [nextStatus, setNextStatus] = useState<ApiOrderStatus | "">("");
-  const { can } = usePermission();
-
-  if (!order) return null;
-
-  const nextStates = NEXT_STATES[order.orderStatus].filter(
-    (s) => s !== "CANCELLED" || can("order:force-cancel"),
-  );
-
-  const subtotal = order.totalAmount;
-
-  const handleUpdate = () => {
-    if (!nextStatus) return;
-    onStatusUpdate(order.id, nextStatus as ApiOrderStatus);
-    setNextStatus("");
-  };
-
-  return (
-    <Sheet open={!!order} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-[540px] p-0 flex flex-col overflow-hidden"
-      >
-        {/* Header */}
-        <SheetHeader className="px-5 py-4 border-b border-border shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <SheetTitle className="font-mono text-sm font-semibold truncate">
-              {order.orderCode}
-            </SheetTitle>
-            <span
-              className={cn(
-                "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0",
-                STATUS_BADGE[order.orderStatus]
-              )}
-            >
-              {t(`orderStatus.${order.orderStatus}`)}
-            </span>
-          </div>
-        </SheetHeader>
-
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-5 space-y-5">
-            {/* 1. Customer info */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.customer")}
-              </h4>
-              <div className="space-y-1 text-sm">
-                <p className="font-medium text-foreground">{order.recipientName}</p>
-                <p className="text-muted-foreground">{order.recipientPhone}</p>
-              </div>
-            </section>
-            <Separator />
-
-            {/* 2. Shipping address */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.shippingAddress")}
-              </h4>
-              <p className="text-sm text-foreground leading-relaxed">
-                {[order.shippingAddress, order.shippingWard, order.shippingDistrict, order.shippingProvince]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-            </section>
-            <Separator />
-
-            {/* 3. Items */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.products", { count: order.items.length })}
-              </h4>
-              <div className="space-y-3">
-                {order.items.map((item) => {
-                  let attrs: Record<string, string> | null = null;
-                  try { if (item.variantAttributes) attrs = JSON.parse(item.variantAttributes); } catch {}
-                  return (
-                    <div key={item.id} className="flex items-center gap-3">
-                      <img
-                        src={item.productImage || "/placeholder.svg"}
-                        alt={item.productName}
-                        className="w-12 h-12 rounded-lg object-cover bg-muted shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
-                        {attrs && Object.keys(attrs).length > 0 && (
-                          <p className="text-xs text-muted-foreground truncate">
-                            {Object.entries(attrs).map(([k, v]) => `${k}: ${v}`).join(" · ")}
-                          </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">{t("orders.detail.qty")} {item.quantity}</p>
-                      </div>
-                      <p className="text-sm font-medium text-foreground shrink-0">{formatVND(item.totalPrice)}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-            <Separator />
-
-            {/* 4. Price breakdown */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.pricing")}
-              </h4>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t("orders.detail.subtotal")}</span>
-                  <span className="text-foreground">{formatVND(subtotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t("orders.detail.shippingFee")}</span>
-                  <span className="text-foreground">{order.shippingFee === 0 ? t("orders.detail.free") : formatVND(order.shippingFee)}</span>
-                </div>
-                {order.discountAmount > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">{t("orders.detail.discount")}</span>
-                    <span className="text-green-600">{`\u2212 ${formatVND(order.discountAmount)}`}</span>
-                  </div>
-                )}
-                <Separator className="my-2" />
-                <div className="flex justify-between font-semibold">
-                  <span className="text-foreground">{t("orders.detail.total")}</span>
-                  <span className="text-foreground">{formatVND(order.finalAmount)}</span>
-                </div>
-              </div>
-            </section>
-            <Separator />
-
-            {/* 5. Payment */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.paymentMethod")}
-              </h4>
-              <span className={cn("inline-block px-2.5 py-1 rounded-full text-xs font-medium border", PAYMENT_CONFIG[order.paymentMethod])}>
-                {order.paymentMethod === "COD" ? t("orders.detail.cod") : order.paymentMethod === "BANK_TRANSFER" ? t("orders.detail.bankTransfer") : order.paymentMethod}
-              </span>
-            </section>
-            <Separator />
-
-            {/* 6. Notes */}
-            {(order.notes || order.internalNotes || order.trackingNumber) && (
-              <>
-                <section>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                    {t("orders.detail.notes")}
-                  </h4>
-                  <div className="space-y-2 text-sm">
-                    {order.trackingNumber && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">{t("orders.detail.trackingCode")}</p>
-                        <p className="font-mono text-foreground">{order.trackingNumber}</p>
-                      </div>
-                    )}
-                    {order.notes && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">{t("orders.detail.customerNote")}</p>
-                        <p className="text-foreground">{order.notes}</p>
-                      </div>
-                    )}
-                    {order.internalNotes && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">{t("orders.detail.staffNote")}</p>
-                        <p className="text-foreground">{order.internalNotes}</p>
-                      </div>
-                    )}
-                  </div>
-                </section>
-                <Separator />
-              </>
-            )}
-
-            {/* 7. Status update */}
-            <section>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                {t("orders.detail.updateStatus")}
-              </h4>
-              <div className="mb-3">
-                <p className="text-xs text-muted-foreground mb-1">{t("orders.detail.currentStatus")}</p>
-                <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", STATUS_BADGE[order.orderStatus])}>
-                  {t(`orderStatus.${order.orderStatus}`)}
-                </span>
-              </div>
-              {nextStates.length > 0 ? (
-                <div className="flex gap-2">
-                  <Select value={nextStatus} onValueChange={(v) => setNextStatus(v as ApiOrderStatus)}>
-                    <SelectTrigger className="rounded-none h-9 flex-1 text-sm">
-                      <SelectValue placeholder={t("orders.detail.selectStatus")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {nextStates.map((s) => (
-                        <SelectItem key={s} value={s}>{t(`orderStatus.${s}`)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    onClick={handleUpdate}
-                    disabled={!nextStatus || isUpdating}
-                    className="rounded-none h-9 px-4 font-light shrink-0"
-                    style={{ background: "hsl(var(--brand))", color: "hsl(var(--brand-foreground))" }}
-                  >
-                    {isUpdating ? t("orders.detail.updating") : t("orders.detail.update")}
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">{t("orders.detail.noNextStatus")}</p>
-              )}
-            </section>
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
 }
 
 // ─── Loading Skeleton ─────────────────────────────────────────────────────────
@@ -380,12 +123,12 @@ export default function AdminOrders() {
     { value: "RETURNED",         label: t("orderStatus.RETURNED") },
   ];
 
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabStatus>("all");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [page, setPage] = useState(1);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
 
   const queryParams = useMemo(() => ({
@@ -398,36 +141,22 @@ export default function AdminOrders() {
   }), [page, activeTab, search, dateFrom, dateTo]);
 
   const { data: response, isLoading } = useAdminOrders(queryParams);
-  const updateStatusMutation = useUpdateOrderStatus();
 
-  // Auto-open order detail when navigated from notification (?order=id)
-  const [searchParams, setSearchParams] = useSearchParams();
+  // Backward-compat: old notifications and links used ?order=:id query param
+  // to open an embedded detail sheet. Redirect to the dedicated detail page.
+  const [searchParams] = useSearchParams();
   const highlightOrderId = searchParams.get('order');
-  const { data: highlightedOrder } = useAdminOrder(highlightOrderId ?? undefined);
 
   useEffect(() => {
-    if (highlightedOrder && !selectedOrder) {
-      setSelectedOrder(highlightedOrder);
-      // Clean up the query param after opening
-      searchParams.delete('order');
-      setSearchParams(searchParams, { replace: true });
+    if (highlightOrderId) {
+      navigate(`/quan-tri/don-hang/${highlightOrderId}`, { replace: true });
     }
-  }, [highlightedOrder]);
+  }, [highlightOrderId, navigate]);
 
   const orders = response?.data ?? [];
   const pagination = response?.pagination;
   const totalPages = pagination?.totalPages ?? 1;
   const totalCount = pagination?.total ?? 0;
-
-  const handleStatusUpdate = (id: string, newStatus: ApiOrderStatus) => {
-    updateStatusMutation.mutate({ id, status: newStatus }, {
-      onSuccess: () => {
-        if (selectedOrder?.id === id) {
-          setSelectedOrder(null);
-        }
-      },
-    });
-  };
 
   const handleTabChange = (tab: TabStatus) => {
     setActiveTab(tab);
@@ -573,7 +302,7 @@ export default function AdminOrders() {
                          <Button
                            variant="outline"
                            size="sm"
-                           onClick={() => setSelectedOrder(order)}
+                           onClick={() => navigate(`/quan-tri/don-hang/${order.id}`)}
                            className="h-7 px-3 rounded-none text-xs"
                          >
                            {t("orders.viewAction")}
@@ -637,14 +366,6 @@ export default function AdminOrders() {
           />
         </div>
       )}
-
-      {/* ── Detail Sheet ── */}
-      <OrderDetailSheet
-        order={selectedOrder}
-        onClose={() => setSelectedOrder(null)}
-        onStatusUpdate={handleStatusUpdate}
-        isUpdating={updateStatusMutation.isPending}
-      />
 
       {/* ── Refund Dialog ── */}
       {refundOrder && (

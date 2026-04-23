@@ -23,8 +23,10 @@ function timeAgo(iso: string): string {
 
 /** Rewrite legacy notification URLs to current frontend routes */
 function normalizeNotificationUrl(url: string): string {
-  const legacyMatch = url.match(/^\/admin\/don-hang\/(.+)$/);
-  if (legacyMatch) return `/quan-tri/don-hang?order=${legacyMatch[1]}`;
+  const legacyPathMatch = url.match(/^\/admin\/don-hang\/(.+)$/);
+  if (legacyPathMatch) return `/quan-tri/don-hang/${legacyPathMatch[1]}`;
+  const legacyQueryMatch = url.match(/^\/quan-tri\/don-hang\?order=([^&]+)$/);
+  if (legacyQueryMatch) return `/quan-tri/don-hang/${legacyQueryMatch[1]}`;
   return url;
 }
 

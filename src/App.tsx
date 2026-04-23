@@ -41,6 +41,7 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminOrders from "./pages/admin/AdminOrders";
+import AdminOrderDetail from "./pages/admin/AdminOrderDetail";
 import AdminCategories from "./pages/admin/AdminCategories";
 
 import AdminCustomers from "./pages/admin/AdminCustomers";
@@ -52,6 +53,8 @@ import AdminStaff from "./pages/admin/AdminStaff";
 import AdminSystemSettings from "./pages/admin/AdminSystemSettings";
 import AdminContent from "./pages/admin/AdminContent";
 import AdminMarketing from "./pages/admin/AdminMarketing";
+import AdminReturnRequests from "./pages/admin/AdminReturnRequests";
+import AdminReturnRequestDetail from "./pages/admin/AdminReturnRequestDetail";
 import Compare from "./pages/Compare";
 import FAQ from "./pages/about/FAQ";
 import ShoppingGuide from "./pages/about/ShoppingGuide";
@@ -120,6 +123,9 @@ const App = () => {
                 <Route path="san-pham/them-moi" element={<AdminProductForm />} />
                 <Route path="san-pham/:id/chinh-sua" element={<AdminProductForm />} />
                 <Route path="don-hang" element={<AdminOrders />} />
+                <Route path="don-hang/:orderId" element={<AdminOrderDetail />} />
+                <Route path="doi-tra" element={<AdminReturnRequests />} />
+                <Route path="doi-tra/:id" element={<AdminReturnRequestDetail />} />
                 <Route path="danh-muc" element={<AdminCategories />} />
 
                 <Route path="khach-hang" element={<AdminCustomers />} />

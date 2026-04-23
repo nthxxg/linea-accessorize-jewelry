@@ -278,7 +278,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
           type: 'NEW_ORDER',
           title: `Đơn hàng mới #${result.orderCode}`,
           message: `${input.recipientName} đặt ${itemCount} sản phẩm, tổng ${totalFormatted}đ (${input.paymentMethod})`,
-          linkUrl: `/quan-tri/don-hang?order=${result.id}`,
+          linkUrl: `/quan-tri/don-hang/${result.id}`,
         },
       );
     })

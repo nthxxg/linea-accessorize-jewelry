@@ -28,6 +28,7 @@ import {
   Search,
   Bell,
   Megaphone,
+  Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -164,6 +165,7 @@ export default function AdminLayout() {
       label: t("layout.sections.commerce"),
       items: [
         { label: t("layout.nav.orders"),    icon: ShoppingBag, href: "/quan-tri/don-hang" },
+        { label: t("layout.nav.returnRequests"), icon: Undo2,  href: "/quan-tri/doi-tra" },
         { label: t("layout.nav.customers"), icon: Users,       href: "/quan-tri/khach-hang" },
         { label: t("layout.nav.vouchers"),  icon: Ticket,      href: "/quan-tri/khuyen-mai" },
         { label: t("layout.nav.marketing"), icon: Megaphone,   href: "/quan-tri/tiep-thi" },
@@ -197,6 +199,7 @@ export default function AdminLayout() {
     "/quan-tri/san-pham/them-moi":  t("products.dialog.addTitle"),
     "/quan-tri/danh-muc":           t("layout.nav.categories"),
     "/quan-tri/don-hang":     t("layout.nav.orders"),
+    "/quan-tri/doi-tra":      t("layout.nav.returnRequests"),
     "/quan-tri/khach-hang":   t("layout.nav.customers"),
     "/quan-tri/khuyen-mai":   t("layout.nav.vouchers"),
     "/quan-tri/kho-hang":     t("layout.nav.inventory"),
