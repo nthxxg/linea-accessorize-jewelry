@@ -57,6 +57,31 @@ export function useProductsByCategory() {
   });
 }
 
+export function useRevenueComparison(params: {
+  dateFrom?: string;
+  dateTo?: string;
+  compare?: boolean;
+}) {
+  return useQuery({
+    queryKey: ['admin', 'revenue-comparison', params],
+    queryFn: () => adminService.getRevenueComparison(params),
+  });
+}
+
+export function useRevenueByCategory(params?: { dateFrom?: string; dateTo?: string }) {
+  return useQuery({
+    queryKey: ['admin', 'revenue-by-category', params],
+    queryFn: () => adminService.getRevenueByCategory(params),
+  });
+}
+
+export function useCustomerAnalytics(limit = 20) {
+  return useQuery({
+    queryKey: ['admin', 'customer-analytics', limit],
+    queryFn: () => adminService.getCustomerAnalytics(limit),
+  });
+}
+
 // ─── Products (Admin) ───────────────────────────────────────
 
 export function useAdminProducts(params?: AdminProductParams) {
@@ -654,5 +679,77 @@ export function useDeleteSize() {
   return useMutation({
     mutationFn: (id: string) => adminService.deleteSize(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sizes'] }),
+  });
+}
+
+// ─── Returns / Refunds ──────────────────────────────────────
+
+export interface ReturnRequestParams {
+  page?: number;
+  limit?: number;
+  status?: string;
+  search?: string;
+}
+
+const invalidateReturnQueries = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ['admin', 'returnRequests'] });
+  qc.invalidateQueries({ queryKey: ['admin', 'returnRequest'] });
+  qc.invalidateQueries({ queryKey: ['admin', 'notifications'] });
+  qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+};
+
+export function useReturnRequests(params?: ReturnRequestParams) {
+  return useQuery({
+    queryKey: ['admin', 'returnRequests', params],
+    queryFn: () => adminService.getReturnRequests(params),
+  });
+}
+
+export function useReturnRequestDetail(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'returnRequest', id],
+    queryFn: () => adminService.getReturnRequest(id!),
+    enabled: !!id,
+  });
+}
+
+export function useApproveReturn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { refundAmount: number; adminNotes?: string } }) =>
+      adminService.approveReturn(id, payload),
+    onSuccess: () => invalidateReturnQueries(qc),
+  });
+}
+
+export function useRejectReturn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { adminNotes: string } }) =>
+      adminService.rejectReturn(id, payload),
+    onSuccess: () => invalidateReturnQueries(qc),
+  });
+}
+
+export function useProcessReturnRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { refundAmount: number; refundMethod: string; adminNotes?: string };
+    }) => adminService.processRefund(id, payload),
+    onSuccess: () => invalidateReturnQueries(qc),
+  });
+}
+
+export function useCancelReturn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { adminNotes: string } }) =>
+      adminService.cancelReturn(id, payload),
+    onSuccess: () => invalidateReturnQueries(qc),
   });
 }

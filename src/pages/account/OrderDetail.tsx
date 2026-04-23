@@ -5,17 +5,12 @@ import ArrowLeft from "lucide-react/dist/esm/icons/arrow-left";
 import MapPin from "lucide-react/dist/esm/icons/map-pin";
 import CreditCard from "lucide-react/dist/esm/icons/credit-card";
 import Banknote from "lucide-react/dist/esm/icons/banknote";
-import Package from "lucide-react/dist/esm/icons/package";
-import CheckCircle2 from "lucide-react/dist/esm/icons/check-circle-2";
-import Circle from "lucide-react/dist/esm/icons/circle";
-import Truck from "lucide-react/dist/esm/icons/truck";
-import ClipboardCheck from "lucide-react/dist/esm/icons/clipboard-check";
-import PackageCheck from "lucide-react/dist/esm/icons/package-check";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import ImagePlus from "lucide-react/dist/esm/icons/image-plus";
 import X from "lucide-react/dist/esm/icons/x";
 import { ReorderButton } from "@/components/account/ReorderButton";
+import { OrderStatusTimeline } from "@/components/OrderStatusTimeline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,15 +61,6 @@ function formatDate(iso: string) {
   });
 }
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("vi-VN", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function differenceInDays(a: Date, b: Date) {
   return Math.floor((a.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
 }
@@ -103,20 +89,6 @@ function StatusBadge({ status }: { status: OrderStatus }) {
       {t(`orderDetail.status.${status}`)}
     </Badge>
   );
-}
-
-// ── Timeline ─────────────────────────────────────────────────────────────────
-
-const TIMELINE_KEYS: OrderStatus[] = ["PENDING", "CONFIRMED", "PACKAGING", "SHIPPING", "DELIVERED"];
-
-const STEP_ICONS = [Package, CheckCircle2, PackageCheck, Truck, ClipboardCheck];
-
-function getActiveStepIndex(orderStatus: OrderStatus): number {
-  if (orderStatus === "CANCELLED" || orderStatus === "RETURN_REQUESTED" || orderStatus === "RETURNED") {
-    return -1;
-  }
-  const idx = TIMELINE_KEYS.indexOf(orderStatus);
-  return idx >= 0 ? idx : 0;
 }
 
 // ── Loading Skeleton ─────────────────────────────────────────────────────────
@@ -156,14 +128,6 @@ export default function OrderDetailPage() {
   const [evidencePreviews, setEvidencePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const TIMELINE_STEPS: { key: OrderStatus; label: string }[] = [
-    { key: "PENDING",    label: t('orderDetail.timeline.placed') },
-    { key: "CONFIRMED",  label: t('orderDetail.timeline.confirmed') },
-    { key: "PACKAGING",  label: t('orderDetail.timeline.packaged') },
-    { key: "SHIPPING",   label: t('orderDetail.timeline.shipped') },
-    { key: "DELIVERED",  label: t('orderDetail.timeline.delivered') },
-  ];
-
   if (isLoading) return <OrderDetailSkeleton />;
 
   if (error || !order) {
@@ -187,12 +151,14 @@ export default function OrderDetailPage() {
 
   const statusLower = order.orderStatus.toLowerCase() as StatusKey;
   const canCancel = statusLower === "pending" || statusLower === "confirmed";
+  // Backend provides returnExpiresAt (deliveredAt + RETURN_WINDOW_DAYS) when status is DELIVERED.
+  // Falls back to the 7-day hardcode in case returnExpiresAt is missing (older API).
   const canReturn =
     statusLower === "delivered" &&
-    !!order.deliveredAt &&
-    differenceInDays(new Date(), new Date(order.deliveredAt)) <= 7;
+    (order.returnExpiresAt
+      ? new Date(order.returnExpiresAt).getTime() > Date.now()
+      : !!order.deliveredAt && differenceInDays(new Date(), new Date(order.deliveredAt)) <= 7);
 
-  const activeStepIdx = getActiveStepIndex(order.orderStatus);
   const isCancelled = order.orderStatus === "CANCELLED";
 
   function handleCancel() {
@@ -202,17 +168,77 @@ export default function OrderDetailPage() {
     });
   }
 
-  function handleEvidenceSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files || []);
-    const remaining = 5 - evidenceFiles.length;
-    const newFiles = files.slice(0, remaining);
-    if (newFiles.length === 0) return;
-
-    setEvidenceFiles((prev) => [...prev, ...newFiles]);
-    const newPreviews = newFiles.map((f) => URL.createObjectURL(f));
-    setEvidencePreviews((prev) => [...prev, ...newPreviews]);
-    // Reset input so same file can be re-selected
+  async function handleEvidenceSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const incoming = Array.from(e.target.files || []);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (incoming.length === 0) return;
+
+    const EVIDENCE_MAX_FILES = 5;
+    const EVIDENCE_MAX_VIDEOS = 1;
+    const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+    const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+    const VIDEO_MAX_SECONDS = 60;
+    const ALLOWED_IMAGE = ['image/jpeg', 'image/png', 'image/webp'];
+    const ALLOWED_VIDEO = ['video/mp4', 'video/quicktime', 'video/webm'];
+
+    const existingVideos = evidenceFiles.filter((f) => f.type.startsWith('video/')).length;
+    let videoCount = existingVideos;
+
+    const accepted: File[] = [];
+    for (const file of incoming) {
+      if (evidenceFiles.length + accepted.length >= EVIDENCE_MAX_FILES) {
+        toast.error(t('orderDetail.returnEvidence.errors.tooMany'));
+        break;
+      }
+      const isImage = ALLOWED_IMAGE.includes(file.type);
+      const isVideo = ALLOWED_VIDEO.includes(file.type);
+      if (!isImage && !isVideo) {
+        toast.error(t('orderDetail.returnEvidence.errors.invalidType'));
+        continue;
+      }
+      if (isImage && file.size > IMAGE_MAX_BYTES) {
+        toast.error(t('orderDetail.returnEvidence.errors.imageTooLarge', { name: file.name }));
+        continue;
+      }
+      if (isVideo) {
+        if (videoCount >= EVIDENCE_MAX_VIDEOS) {
+          toast.error(t('orderDetail.returnEvidence.errors.tooManyVideos'));
+          continue;
+        }
+        if (file.size > VIDEO_MAX_BYTES) {
+          toast.error(t('orderDetail.returnEvidence.errors.videoTooLarge', { name: file.name }));
+          continue;
+        }
+        // Check duration
+        const durationOk = await new Promise<boolean>((resolve) => {
+          const probeUrl = URL.createObjectURL(file);
+          const probe = document.createElement('video');
+          probe.preload = 'metadata';
+          probe.onloadedmetadata = () => {
+            const ok = isFinite(probe.duration) && probe.duration <= VIDEO_MAX_SECONDS;
+            URL.revokeObjectURL(probeUrl);
+            resolve(ok);
+          };
+          probe.onerror = () => {
+            URL.revokeObjectURL(probeUrl);
+            resolve(false);
+          };
+          probe.src = probeUrl;
+        });
+        if (!durationOk) {
+          toast.error(t('orderDetail.returnEvidence.errors.videoTooLong', { name: file.name }));
+          continue;
+        }
+        videoCount += 1;
+      }
+      accepted.push(file);
+    }
+
+    if (accepted.length === 0) return;
+
+    setEvidenceFiles((prev) => [...prev, ...accepted]);
+    const newPreviews = accepted.map((f) => URL.createObjectURL(f));
+    setEvidencePreviews((prev) => [...prev, ...newPreviews]);
   }
 
   function removeEvidence(index: number) {
@@ -275,92 +301,17 @@ export default function OrderDetailPage() {
       {!isCancelled && (
         <Card className="rounded-2xl shadow-sm mb-8">
           <CardContent className="px-6 py-6">
-            <div className="flex flex-col md:flex-row gap-6 md:gap-0">
-              {TIMELINE_STEPS.map((step, idx) => {
-                const Icon = STEP_ICONS[idx] ?? Circle;
-                const completed = idx <= activeStepIdx;
-                const isActive = idx === activeStepIdx;
-                return (
-                  <div
-                    key={step.key}
-                    className="flex-1 flex md:flex-col items-center md:items-center gap-4 md:gap-0 relative"
-                  >
-                    {idx > 0 && (
-                      <div
-                        className={cn(
-                          "hidden md:block absolute top-[20px] right-[50%] left-[-50%] h-px",
-                          completed
-                            ? "bg-[hsl(var(--primary))]"
-                            : "bg-border",
-                        )}
-                      />
-                    )}
-                    {idx > 0 && (
-                      <div
-                        className={cn(
-                          "md:hidden absolute left-[19px] top-[-24px] w-px h-6",
-                          completed
-                            ? "bg-[hsl(var(--primary))]"
-                            : "bg-border",
-                        )}
-                      />
-                    )}
-                    <div className="relative shrink-0 z-10">
-                      {isActive && (
-                        <span
-                          className="absolute inset-0 rounded-full animate-pulse"
-                          style={{
-                            boxShadow:
-                              "0 0 0 4px hsl(var(--primary)/0.25)",
-                          }}
-                        />
-                      )}
-                      <div
-                        className={cn(
-                          "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
-                          completed
-                            ? "bg-[hsl(var(--primary))]"
-                            : "bg-muted border border-border",
-                        )}
-                      >
-                        <Icon
-                          size={16}
-                          className={
-                            completed
-                              ? "text-white"
-                              : "text-muted-foreground"
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div className="md:mt-2.5 text-left md:text-center min-w-0">
-                      <p
-                        className={cn(
-                          "text-xs font-medium font-sans",
-                          completed
-                            ? "text-foreground"
-                            : "text-muted-foreground",
-                          isActive && "text-[hsl(var(--primary))]",
-                        )}
-                      >
-                        {step.label}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        {completed ? (
-                          idx === 0
-                            ? formatDateTime(order.createdAt)
-                            : idx === activeStepIdx
-                              ? formatDateTime(order.updatedAt)
-                              : ""
-                        ) : (
-                          t('orderDetail.status.PENDING')
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <OrderStatusTimeline
+              order={order}
+              labels={{
+                PENDING: t('orderDetail.timeline.placed'),
+                CONFIRMED: t('orderDetail.timeline.confirmed'),
+                PACKAGING: t('orderDetail.timeline.packaged'),
+                SHIPPING: t('orderDetail.timeline.shipped'),
+                DELIVERED: t('orderDetail.timeline.delivered'),
+              }}
+              pendingPlaceholder={t('orderDetail.status.PENDING')}
+            />
           </CardContent>
         </Card>
       )}
@@ -520,26 +471,36 @@ export default function OrderDetailPage() {
                       className="min-h-[100px] resize-none text-sm"
                     />
 
-                    {/* Evidence upload */}
+                    {/* Evidence upload (ảnh + 1 video) */}
                     <div className="space-y-2">
-                      <p className="text-sm font-medium">Ảnh bằng chứng (tối đa 5 ảnh)</p>
+                      <p className="text-sm font-medium">{t('orderDetail.returnEvidence.label')}</p>
                       <div className="flex flex-wrap gap-2">
-                        {evidencePreviews.map((url, i) => (
-                          <div key={i} className="relative w-16 h-16 rounded-md overflow-hidden border">
-                            <img src={url} alt={`evidence-${i}`} className="w-full h-full object-cover" />
-                            <button
-                              type="button"
-                              onClick={() => removeEvidence(i)}
-                              className="absolute top-0 right-0 bg-black/60 text-white rounded-bl p-0.5"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        ))}
+                        {evidencePreviews.map((url, i) => {
+                          const file = evidenceFiles[i];
+                          const isVideo = file?.type.startsWith('video/');
+                          return (
+                            <div key={i} className="relative w-16 h-16 rounded-md overflow-hidden border bg-muted/30">
+                              {isVideo ? (
+                                <video src={url} muted className="w-full h-full object-cover" />
+                              ) : (
+                                <img src={url} alt={`evidence-${i}`} className="w-full h-full object-cover" />
+                              )}
+                              <button
+                                type="button"
+                                aria-label={t('orderDetail.returnEvidence.remove')}
+                                onClick={() => removeEvidence(i)}
+                                className="absolute top-0 right-0 bg-black/60 text-white rounded-bl p-0.5"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          );
+                        })}
                         {evidenceFiles.length < 5 && (
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
+                            aria-label={t('orderDetail.returnEvidence.add')}
                             className="w-16 h-16 rounded-md border-2 border-dashed border-muted-foreground/30 flex items-center justify-center hover:border-muted-foreground/50 transition-colors"
                           >
                             <ImagePlus size={20} className="text-muted-foreground/50" />
@@ -549,12 +510,12 @@ export default function OrderDetailPage() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
                         multiple
                         onChange={handleEvidenceSelect}
                         className="hidden"
                       />
-                      <p className="text-xs text-muted-foreground">JPEG, PNG hoặc WebP. Tối đa 5MB mỗi ảnh.</p>
+                      <p className="text-xs text-muted-foreground">{t('orderDetail.returnEvidence.hint')}</p>
                     </div>
 
                     <DialogFooter>

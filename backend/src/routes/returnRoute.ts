@@ -1,13 +1,19 @@
 import { Router } from 'express';
 import { verifyToken } from '../middlewares/auth.js';
 import { authorize } from '../middlewares/authorize.js';
-import { uploadReturnEvidenceMulter } from '../middlewares/upload.js';
+import { uploadReturnEvidenceMulter, validateReturnEvidenceFiles } from '../middlewares/upload.js';
 import * as returnController from '../controllers/returnController.js';
 
 const router = Router();
 
-// Customer: upload evidence images (before submitting return request)
-router.post('/upload-evidence', verifyToken, uploadReturnEvidenceMulter.array('files', 5), returnController.uploadEvidence);
+// Customer: upload evidence files (images or video) before submitting return request
+router.post(
+  '/upload-evidence',
+  verifyToken,
+  uploadReturnEvidenceMulter.array('files', 5),
+  validateReturnEvidenceFiles,
+  returnController.uploadEvidence,
+);
 
 // Admin/Staff routes
 router.get('/', verifyToken, authorize('ADMIN', 'STAFF'), returnController.list);

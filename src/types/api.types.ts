@@ -234,6 +234,19 @@ export interface OrderItem {
   totalPrice: number;
 }
 
+export interface OrderStatusHistoryItem {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string | null;
+  createdAt: string;
+  changedByUser?: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
+}
+
 export interface Order {
   id: string;
   orderCode: string;
@@ -252,11 +265,62 @@ export interface Order {
   shippingProvince: string;
   trackingNumber?: string | null;
   deliveredAt?: string | null;
+  returnExpiresAt?: string | null;
   notes?: string | null;
   internalNotes?: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
+  statusHistory?: OrderStatusHistoryItem[];
+}
+
+// ─── Return Request ─────────────────────────────────────────
+
+export type ReturnStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'REFUND_PROCESSING'
+  | 'COMPLETED';
+
+export type RefundMethod = 'ORIGINAL' | 'STORE_CREDIT' | 'BANK_TRANSFER';
+
+export interface ReturnRequestOrderSummary {
+  id?: string;
+  orderCode: string;
+  totalAmount?: number;
+  finalAmount?: number;
+  recipientName?: string;
+  recipientPhone?: string;
+  deliveredAt?: string | null;
+  status?: OrderStatus;
+  items?: Array<{ productName: string; quantity: number; price?: number; unitPrice?: number }>;
+}
+
+export interface ReturnRequestUser {
+  id: string;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+}
+
+export interface ReturnRequest {
+  id: string;
+  orderId: string;
+  userId: string;
+  reason: string;
+  evidence: string[];
+  status: ReturnStatus;
+  adminNotes?: string | null;
+  refundAmount?: number | null;
+  refundMethod?: RefundMethod | string | null;
+  processedBy?: string | null;
+  processedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  order?: ReturnRequestOrderSummary;
+  user?: ReturnRequestUser;
 }
 
 export interface CreateOrderPayload {

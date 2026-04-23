@@ -163,7 +163,7 @@ export const getReturnRequestDetail = async (id: string) => {
         },
       },
       user: {
-        select: { id: true, firstName: true, lastName: true, email: true },
+        select: { id: true, firstName: true, lastName: true, email: true, phone: true },
       },
     },
   });

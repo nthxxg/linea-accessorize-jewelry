@@ -88,7 +88,7 @@ export const uploadEvidence = async (req: Request, res: Response, next: NextFunc
     }
 
     const results = await Promise.all(
-      files.map((f) => uploadReturnEvidence(f.buffer)),
+      files.map((f) => uploadReturnEvidence(f.buffer, f.mimetype)),
     );
 
     const urls = results.map((r) => r.secure_url);
