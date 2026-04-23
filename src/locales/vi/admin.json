@@ -125,7 +125,8 @@
       "selectStatus": "Chọn trạng thái mới…",
       "updating": "Đang cập nhật…",
       "update": "Cập nhật",
-      "noNextStatus": "Không còn trạng thái tiếp theo."
+      "noNextStatus": "Không còn trạng thái tiếp theo.",
+      "updateSuccess": "Cập nhật trạng thái đơn hàng thành công"
     },
     "pagination": "Hiển thị {{start}}–{{end}} trong {{total}}",
     "print": {
@@ -136,6 +137,27 @@
       "preview": "Xem trước",
       "cancel": "Huỷ",
       "printAction": "In"
+    }
+  },
+  "orderDetail": {
+    "backToList": "Quay lại đơn hàng",
+    "heading": "Đơn hàng #{{code}}",
+    "placedOn": "Đặt ngày {{date}}",
+    "notFound": "Không tìm thấy đơn hàng",
+    "timelinePending": "Chờ xử lý",
+    "cancelledBanner": "Đơn hàng đã bị huỷ ngày {{date}}",
+    "deliveredAt": "Giao thành công: {{date}}",
+    "statusHistory": {
+      "title": "Lịch sử thay đổi trạng thái",
+      "empty": "Chưa có lịch sử thay đổi",
+      "system": "Hệ thống",
+      "initial": "Tạo mới",
+      "expand": "Xem thêm",
+      "collapse": "Thu gọn"
+    },
+    "actions": {
+      "title": "Hành động",
+      "refund": "Hoàn tiền"
     }
   },
   "products": {
@@ -286,6 +308,7 @@
     "colStatus": "Trạng thái",
     "colActions": "Thao tác",
     "empty": "Không tìm thấy khách hàng.",
+    "roleCustomer": "Khách hàng",
     "viewAction": "Xem",
     "lockAction": "Khóa tài khoản",
     "unlockAction": "Mở khóa tài khoản",
@@ -751,9 +774,18 @@
       "vsLastMonth": "So với tháng trước",
       "dailyTrend": "Doanh thu theo ngày",
       "byCategory": "Sản phẩm theo danh mục",
+      "revenueByCategory": "Doanh thu theo danh mục",
       "top5Days": "Top 5 ngày doanh thu cao nhất",
       "colDate": "Ngày",
-      "colRevenue": "Doanh thu"
+      "colRevenue": "Doanh thu",
+      "currentPeriod": "Kỳ hiện tại",
+      "previousPeriod": "Kỳ trước",
+      "compareHint": "So sánh với kỳ trước cùng độ dài",
+      "enableCompareToSee": "Bật \"So sánh kỳ trước\" để xem",
+      "growthNotAvailable": "—",
+      "noData": "Chưa có dữ liệu trong khoảng thời gian đã chọn",
+      "periodLabel": "{{from}} – {{to}}",
+      "basedOnSelectedRange": "Dựa trên khoảng đã chọn"
     },
     "products": {
       "totalProducts": "Tổng sản phẩm",
@@ -786,7 +818,16 @@
       "avgRevenue": "Doanh thu TB / khách",
       "avgRevenueSubtitle": "Doanh thu trung bình",
       "detailReportTitle": "Báo cáo khách hàng chi tiết",
-      "detailReportDesc": "Báo cáo chi tiết về khách hàng (phân khúc, khách quay lại, top khách hàng) đang được phát triển. Hiện tại bạn có thể xem tổng quan khách hàng qua các chỉ số KPI ở trên."
+      "detailReportDesc": "Báo cáo chi tiết về khách hàng (phân khúc, khách quay lại, top khách hàng) đang được phát triển. Hiện tại bạn có thể xem tổng quan khách hàng qua các chỉ số KPI ở trên.",
+      "topCustomersTitle": "Top 20 khách hàng theo chi tiêu",
+      "colName": "Khách hàng",
+      "colEmail": "Email",
+      "colOrders": "Số đơn",
+      "colTotalSpent": "Tổng chi tiêu",
+      "colAvgOrder": "Giá trị TB/đơn",
+      "colLastOrder": "Đơn gần nhất",
+      "noCustomers": "Chưa có dữ liệu khách hàng trong khoảng đã chọn.",
+      "never": "Chưa có"
     }
   },
   "content": {

@@ -78,6 +78,7 @@ export default function AdminCustomers() {
   const isActiveParam = statusFilter === "active" ? true : statusFilter === "locked" ? false : undefined;
 
   const { data: usersResponse, isLoading } = useAdminUsers({
+    role: "CUSTOMER",
     page,
     limit: PAGE_SIZE,
     search: search || undefined,
@@ -205,8 +206,13 @@ export default function AdminCustomers() {
                 </TableCell>
 
                 {/* Role */}
-                <TableCell className="text-sm text-muted-foreground capitalize">
-                  {user.role}
+                <TableCell>
+                  <Badge
+                    variant="secondary"
+                    className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 hover:bg-amber-100"
+                  >
+                    {t("customers.roleCustomer")}
+                  </Badge>
                 </TableCell>
 
                 {/* Registered */}
@@ -298,7 +304,14 @@ export default function AdminCustomers() {
                   </div>
                   <div className="rounded-lg bg-muted/40 p-3">
                     <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailRole")}</Label>
-                    <p className="text-sm font-medium mt-1 capitalize">{detailUser.role}</p>
+                    <div className="mt-1">
+                      <Badge
+                        variant="secondary"
+                        className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 hover:bg-amber-100"
+                      >
+                        {t("customers.roleCustomer")}
+                      </Badge>
+                    </div>
                   </div>
                   <div className="rounded-lg bg-muted/40 p-3">
                     <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailStatus")}</Label>

@@ -252,3 +252,33 @@ function Container() {
 ```css
 .product-card { content-visibility: auto; contain-intrinsic-size: 0 320px; }
 ```
+
+## Data Consistency Rules
+
+**MANDATORY:** Mọi query thống kê/báo cáo liên quan đến sản phẩm phải áp dụng cùng bộ lọc status như trang quản lý sản phẩm tương ứng. Vi phạm quy tắc này dẫn đến dữ liệu không nhất quán giữa các module.
+
+### Quy tắc bộ lọc theo ngữ cảnh
+
+| Ngữ cảnh | Bộ lọc status bắt buộc | Lý do |
+|----------|------------------------|-------|
+| Báo cáo / thống kê admin | `status: { not: 'DELETED' }` | Nhất quán với trang quản lý sản phẩm "Tất cả trạng thái" |
+| Storefront / khách hàng | `status: 'ACTIVE'` | Chỉ hiện sản phẩm đang bán |
+| Phân tích phân bổ theo trạng thái | Không lọc (cố ý) | Cần thấy tất cả kể cả DELETED để phân tích |
+| Export/import tồn kho | `status: { not: 'DELETED' }` | Không xuất sản phẩm đã xoá mềm |
+
+### Checklist khi viết query thống kê mới
+
+- [ ] Query đếm sản phẩm — đã lọc `status: { not: 'DELETED' }`?
+- [ ] Query relation count (Prisma `_count`) — đã truyền `where` vào relation filter?
+- [ ] Kết quả có nhất quán với số liệu ở trang quản lý tương ứng không?
+
+**Ví dụ đúng (Prisma relation count với filter):**
+```typescript
+_count: {
+  select: {
+    products: {
+      where: { status: { not: 'DELETED' } },
+    },
+  },
+}
+```

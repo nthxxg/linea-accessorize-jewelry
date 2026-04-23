@@ -353,12 +353,25 @@ export const getInventoryStats = async () => {
 
 // Low-stock alerts including per-variant alerts
 export const getLowStockAlerts = async () => {
+  type RawAlert = {
+    id: string;
+    name: string;
+    sku: string | null;
+    stockQuantity: number;
+    minStockLevel: number;
+    hasVariants: boolean;
+    variantSku: string | null;
+    variantInfo: string | null;
+    imageUrl: string | null;
+  };
+
   // Product-level alerts (non-variant products)
-  const productAlerts = await prisma.$queryRaw<
-    Array<{ id: string; name: string; sku: string | null; stockQuantity: number; minStockLevel: number; variantSku: null; variantInfo: null }>
-  >`
-    SELECT p.id, p.name, p.sku, p."stockQuantity", p."minStockLevel",
-           NULL as "variantSku", NULL as "variantInfo"
+  const productAlerts = await prisma.$queryRaw<RawAlert[]>`
+    SELECT p.id, p.name, p.sku, p."stockQuantity", p."minStockLevel", p."hasVariants",
+           NULL::text as "variantSku", NULL::text as "variantInfo",
+           (SELECT url FROM product_images
+            WHERE "productId" = p.id AND "variantId" IS NULL
+            LIMIT 1) AS "imageUrl"
     FROM products p
     WHERE p.status != 'DELETED'
       AND p."hasVariants" = false
@@ -367,13 +380,14 @@ export const getLowStockAlerts = async () => {
   `;
 
   // Variant-level alerts
-  const variantAlerts = await prisma.$queryRaw<
-    Array<{ id: string; name: string; sku: string | null; stockQuantity: number; minStockLevel: number; variantSku: string; variantInfo: string }>
-  >`
-    SELECT p.id, p.name, p.sku, v."stockQuantity", p."minStockLevel",
+  const variantAlerts = await prisma.$queryRaw<RawAlert[]>`
+    SELECT p.id, p.name, p.sku, v."stockQuantity", p."minStockLevel", p."hasVariants",
            v.sku as "variantSku",
            (SELECT string_agg(pva.name || ': ' || pva.value, ', ')
-            FROM product_variant_attributes pva WHERE pva."variantId" = v.id) as "variantInfo"
+            FROM product_variant_attributes pva WHERE pva."variantId" = v.id) as "variantInfo",
+           (SELECT url FROM product_images
+            WHERE "productId" = p.id AND "variantId" IS NULL
+            LIMIT 1) AS "imageUrl"
     FROM products p
     JOIN product_variants v ON v."productId" = p.id
     WHERE p.status != 'DELETED'
@@ -383,5 +397,15 @@ export const getLowStockAlerts = async () => {
     ORDER BY v."stockQuantity" ASC
   `;
 
-  return [...productAlerts, ...variantAlerts];
+  return [...productAlerts, ...variantAlerts].map((r) => ({
+    id: r.id,
+    productId: r.id,
+    productName: r.name,
+    sku: r.variantSku ?? r.sku ?? '',
+    stockQuantity: Number(r.stockQuantity),
+    minStockLevel: Number(r.minStockLevel),
+    hasVariants: r.hasVariants,
+    imageUrl: r.imageUrl ?? null,
+    variantInfo: r.variantInfo ?? null,
+  }));
 };

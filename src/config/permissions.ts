@@ -16,6 +16,7 @@ const PAGE_ACCESS: Record<string, readonly Role[]> = {
   "/quan-tri/danh-muc":    ADMIN_ONLY,
 
   "/quan-tri/don-hang":    ADMIN_AND_STAFF,
+  "/quan-tri/doi-tra":     ADMIN_AND_STAFF,
   "/quan-tri/khach-hang":  ADMIN_AND_STAFF,
   "/quan-tri/khuyen-mai":  ADMIN_ONLY,
   "/quan-tri/tiep-thi":    ADMIN_ONLY,

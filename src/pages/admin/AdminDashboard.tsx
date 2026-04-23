@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Eye,
+  Package,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
@@ -370,12 +371,23 @@ export default function AdminDashboard() {
               lowStockData.map((item, i) => (
                 <div key={item.id}>
                   <div className="flex items-center gap-3 py-2.5">
-                    <img
-                      src={item.imageUrl ?? "/placeholder.svg"}
-                      alt={item.productName}
-                      className="w-8 h-8 rounded-md object-cover shrink-0 bg-muted"
-                    />
-                    <p className="text-sm text-foreground flex-1 min-w-0 truncate">{item.productName}</p>
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                        <Package className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-foreground truncate">{item.productName}</p>
+                      {item.variantInfo && (
+                        <p className="text-xs text-muted-foreground truncate">{item.variantInfo}</p>
+                      )}
+                    </div>
                     <span
                       className={cn(
                         "text-xs font-semibold px-2 py-0.5 rounded-full shrink-0",

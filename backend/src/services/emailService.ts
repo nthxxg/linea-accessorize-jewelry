@@ -106,6 +106,7 @@ interface OrderEmailData {
   shippingAddress: string;
   trackingNumber?: string | null;
   createdAt: Date;
+  deliveredAt?: Date | null;
   items: OrderEmailItem[];
   payment?: { method: string; status: string } | null;
 }
@@ -271,7 +272,7 @@ export async function sendOrderDeliveredEmail(
   order: OrderEmailData,
 ): Promise<void> {
   const vars = orderVariables(order);
-  vars.deliveryDate = new Date().toLocaleDateString('vi-VN');
+  vars.deliveryDate = (order.deliveredAt ?? new Date()).toLocaleDateString('vi-VN');
   await sendTemplateEmail('delivery-confirmed', to, vars);
 }
 
