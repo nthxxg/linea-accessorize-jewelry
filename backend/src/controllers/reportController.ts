@@ -12,10 +12,23 @@ export const dashboard = async (req: Request, res: Response, next: NextFunction)
 
 export const revenueByMonth = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const months = parseInt(req.query.months as string, 10) || 12;
-    const dateFrom = req.query.dateFrom as string | undefined;
-    const dateTo = req.query.dateTo as string | undefined;
-    const data = await reportService.getRevenueByMonth({ months, dateFrom, dateTo });
+    const range = req.query.range as string | undefined;
+    let dateFrom = req.query.dateFrom as string | undefined;
+    let dateTo = req.query.dateTo as string | undefined;
+
+    // Parse range param (e.g., "7d", "30d", "90d") into dateFrom/dateTo
+    if (range && !dateFrom) {
+      const match = range.match(/^(\d+)d$/);
+      if (match) {
+        const days = parseInt(match[1], 10);
+        const from = new Date();
+        from.setDate(from.getDate() - days);
+        dateFrom = from.toISOString().split('T')[0];
+        dateTo = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    const data = await reportService.getRevenueByDay({ dateFrom, dateTo });
     res.json({ success: true, data });
   } catch (error) {
     next(error);
@@ -69,6 +82,31 @@ export const customerAnalytics = async (req: Request, res: Response, next: NextF
   }
 };
 
+export const revenueComparison = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const dateFrom = req.query.dateFrom as string | undefined;
+    const dateTo = req.query.dateTo as string | undefined;
+    const compare = req.query.compare === 'true' || req.query.compare === '1';
+
+    const data = await reportService.getRevenueByDayWithComparison({ dateFrom, dateTo, compare });
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const revenueByCategory = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const dateFrom = req.query.dateFrom as string | undefined;
+    const dateTo = req.query.dateTo as string | undefined;
+
+    const data = await reportService.getRevenueByCategory({ dateFrom, dateTo });
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const exportReport = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const format = (req.query.format as string) || 'csv';
@@ -77,18 +115,25 @@ export const exportReport = async (req: Request, res: Response, next: NextFuncti
     const dateTo = req.query.dateTo as string | undefined;
 
     const data = await reportService.getExportData({ sections, dateFrom, dateTo });
+    const today = new Date().toISOString().split('T')[0];
 
-    if (format === 'csv') {
-      const csv = reportService.exportToCsv(data);
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${new Date().toISOString().split('T')[0]}.csv"`);
-      res.send(csv);
+    if (format === 'xlsx') {
+      const buffer = await reportService.exportToXlsx(data);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.xlsx"`);
+      res.send(buffer);
+    } else if (format === 'pdf') {
+      const buffer = await reportService.exportToPdf(data);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.pdf"`);
+      res.send(buffer);
     } else {
-      // For xlsx and pdf, fall back to CSV for now (can add libraries later)
       const csv = reportService.exportToCsv(data);
-      const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${new Date().toISOString().split('T')[0]}.${ext}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.csv"`);
       res.send(csv);
     }
   } catch (error) {

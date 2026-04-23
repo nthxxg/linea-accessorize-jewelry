@@ -18,7 +18,10 @@ import type {
   Size,
   PaginatedResponse,
   ApiSuccessResponse,
+  ReturnRequest,
 } from '@/types/api.types';
+
+export type { ReturnRequest } from '@/types/api.types';
 
 // ─── Report Types ───────────────────────────────────────────
 
@@ -47,6 +50,45 @@ export interface TopSellingProduct {
   totalQuantity: number;
   totalRevenue: number;
   imageUrl?: string;
+}
+
+export interface RevenueSeriesPoint {
+  date: string;
+  revenue: number;
+  orderCount: number;
+}
+
+export interface RevenueComparisonResponse {
+  current: RevenueSeriesPoint[];
+  previous?: RevenueSeriesPoint[];
+  summary: {
+    currentTotal: number;
+    previousTotal: number | null;
+    growthPct: number | null;
+    currentOrders: number;
+    previousOrders: number | null;
+    avgOrderValue: number;
+    currentRange: { from: string; to: string };
+    previousRange: { from: string; to: string } | null;
+  };
+}
+
+export interface RevenueByCategoryItem {
+  categoryId: string;
+  category: string;
+  revenue: number;
+  orderCount: number;
+}
+
+export interface CustomerAnalyticsItem {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  orderCount: number;
+  totalSpending: number;
+  avgOrderValue: number;
+  lastOrderDate: string | null;
 }
 
 // ─── Admin Product Types ────────────────────────────────────
@@ -148,6 +190,7 @@ export interface InventoryItem {
   costPrice?: number | null;
   hasVariants: boolean;
   imageUrl?: string | null;
+  variantInfo?: string | null;
 }
 
 export interface InventoryTransactionPayload {
@@ -287,36 +330,6 @@ export interface AuditLog {
   createdAt: string;
 }
 
-// ─── Return Request Types ────────────────────────────────────
-
-export interface ReturnRequest {
-  id: string;
-  orderId: string;
-  userId: string;
-  reason: string;
-  evidence: string[];
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REFUND_PROCESSING' | 'COMPLETED';
-  adminNotes?: string;
-  refundAmount?: number;
-  refundMethod?: string;
-  processedBy?: string;
-  processedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  order?: {
-    orderCode: string;
-    totalAmount: number;
-    recipientName: string;
-    items: Array<{ productName: string; quantity: number; price: number }>;
-  };
-  user?: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
-}
-
 // ─── Email Template Types ────────────────────────────────────
 
 export interface EmailTemplate {
@@ -409,6 +422,37 @@ export const adminService = {
   async getProductsByCategory(): Promise<{ category: string; count: number }[]> {
     const { data } = await apiClient.get<ApiSuccessResponse<{ category: string; count: number }[]>>(
       '/reports/products-by-category',
+    );
+    return data.data;
+  },
+
+  async getRevenueComparison(params: {
+    dateFrom?: string;
+    dateTo?: string;
+    compare?: boolean;
+  }): Promise<RevenueComparisonResponse> {
+    const { data } = await apiClient.get<ApiSuccessResponse<RevenueComparisonResponse>>(
+      '/reports/revenue-comparison',
+      { params },
+    );
+    return data.data;
+  },
+
+  async getRevenueByCategory(params?: {
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<RevenueByCategoryItem[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<RevenueByCategoryItem[]>>(
+      '/reports/revenue-by-category',
+      { params },
+    );
+    return data.data;
+  },
+
+  async getCustomerAnalytics(limit = 20): Promise<CustomerAnalyticsItem[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<CustomerAnalyticsItem[]>>(
+      '/reports/customer-analytics',
+      { params: { limit } },
     );
     return data.data;
   },

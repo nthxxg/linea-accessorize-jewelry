@@ -9,6 +9,8 @@ router.use(verifyToken, authorize('ADMIN', 'STAFF'));
 
 router.get('/dashboard', reportController.dashboard);
 router.get('/revenue', reportController.revenueByMonth);
+router.get('/revenue-comparison', reportController.revenueComparison);
+router.get('/revenue-by-category', reportController.revenueByCategory);
 router.get('/orders-by-status', reportController.ordersByStatus);
 router.get('/products-by-status', reportController.productsByStatus);
 router.get('/products-by-category', reportController.productsByCategory);

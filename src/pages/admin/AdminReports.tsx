@@ -21,24 +21,39 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ReportExportDialog } from "@/components/admin/ReportExportDialog";
 import {
-  useRevenue,
   useAdminDashboard,
   useOrdersByStatus,
   useTopSelling,
   useProductsByStatus,
   useProductsByCategory,
+  useRevenueComparison,
+  useRevenueByCategory,
+  useCustomerAnalytics,
 } from "@/hooks/useAdminQueries";
 
 // ─── Chart style constants ──────────────────────────────────────────────────
 const BRAND = "#9CBCC9";
-const BRAND_SHADES = ["#9CBCC9", "#B5D0D9", "#7BA9B9", "#CEE1E8", "#5B95A9"];
+const PREVIOUS_COLOR = "#B0B0B0";
+const CHART_COLORS = [
+  "#9CBCC9", // brand teal-blue
+  "#7CA5D4", // soft blue
+  "#82C4A0", // sage green
+  "#C4A882", // warm gold/sand
+  "#B482C4", // muted lavender
+  "#C48282", // rose/blush
+  "#82B4C4", // sky blue
+  "#A8C482", // yellow-green
+];
 const GRID_COLOR = "#F0F0F0";
 const STATUS_COLORS: Record<string, string> = {
-  Delivered: "#22c55e",
-  Pending: "#f59e0b",
-  Processing: "#3b82f6",
-  Cancelled: "#ef4444",
-  Returned: "#8b5cf6",
+  PENDING: "#f59e0b",
+  CONFIRMED: "#3b82f6",
+  PACKAGING: "#6366f1",
+  SHIPPING: "#8b5cf6",
+  DELIVERED: "#22c55e",
+  CANCELLED: "#ef4444",
+  RETURN_REQUESTED: "#f97316",
+  RETURNED: "#6b7280",
 };
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -47,6 +62,9 @@ const vndCompact = (n: number) => {
   if (n >= 1_000_000) return `₫${(n / 1_000_000).toFixed(0)}M`;
   return `₫${(n / 1_000).toFixed(0)}K`;
 };
+
+const toIsoDate = (d?: Date) => (d ? format(d, "yyyy-MM-dd") : undefined);
+const toDisplay = (iso?: string) => (iso ? format(new Date(iso), "dd/MM") : "");
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function KpiCard({ label, value, sub, subColor }: { label: string; value: string; sub?: string; subColor?: string }) {
@@ -93,6 +111,17 @@ function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number })
   );
 }
 
+function EmptyState({ message, height = 280 }: { message: string; height?: number }) {
+  return (
+    <div
+      className="flex items-center justify-center text-sm text-muted-foreground"
+      style={{ height }}
+    >
+      {message}
+    </div>
+  );
+}
+
 function DateBtn({ date, onSelect, placeholder }: { date?: Date; onSelect: (d?: Date) => void; placeholder: string }) {
   return (
     <Popover>
@@ -109,6 +138,20 @@ function DateBtn({ date, onSelect, placeholder }: { date?: Date; onSelect: (d?: 
   );
 }
 
+// Truncate long product names for Y-axis labels
+const truncateName = (name: string, maxLen = 22) =>
+  name.length > maxLen ? name.slice(0, maxLen) + "…" : name;
+
+// Only render inline label for pie slices ≥ 8% to avoid overlap on small slices
+const renderPieLabel = ({ percent, x, y }: { percent: number; x: number; y: number }) => {
+  if (percent < 0.08) return null;
+  return (
+    <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={11} fill="#374151">
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
+
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: { value: number; name: string; color: string }[]; label?: string }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -117,6 +160,32 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
       {payload.map((p, i) => (
         <p key={i} style={{ color: p.color }}>{p.name}: {typeof p.value === "number" && p.value > 10000 ? formatVND(p.value) : p.value}</p>
       ))}
+    </div>
+  );
+};
+
+// Custom tooltip for compare-chart — shows both real dates
+const CompareTooltip = ({
+  active, payload,
+  currentFn, prevFn,
+}: {
+  active?: boolean;
+  payload?: Array<{ value: number; name: string; color: string; payload: { currentDate?: string; previousDate?: string } }>;
+  currentFn: (iso?: string) => string;
+  prevFn: (iso?: string) => string;
+}) => {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  return (
+    <div className="rounded-lg border bg-background p-3 shadow-md text-xs">
+      {payload.map((p, i) => {
+        const date = p.name.toLowerCase().includes("trước") ? prevFn(row.previousDate) : currentFn(row.currentDate);
+        return (
+          <p key={i} style={{ color: p.color }}>
+            <span className="font-semibold">{p.name}</span> ({date}): {formatVND(p.value)}
+          </p>
+        );
+      })}
     </div>
   );
 };
@@ -130,29 +199,67 @@ export default function AdminReports() {
   const [exportOpen, setExportOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("revenue");
 
+  const isoFrom = toIsoDate(dateFrom);
+  const isoTo = toIsoDate(dateTo);
+
   // ─── API hooks ──────────────────────────────────────────────
-  const { data: revenueData, isLoading: revenueLoading } = useRevenue("30d");
+  const { data: revenueComparison, isLoading: revenueLoading } = useRevenueComparison({
+    dateFrom: isoFrom,
+    dateTo: isoTo,
+    compare: comparePrev,
+  });
+  const { data: revenueByCategory, isLoading: revenueByCategoryLoading } = useRevenueByCategory({
+    dateFrom: isoFrom,
+    dateTo: isoTo,
+  });
   const { data: dashboard, isLoading: dashboardLoading } = useAdminDashboard();
   const { data: ordersByStatus, isLoading: ordersStatusLoading } = useOrdersByStatus();
   const { data: topSelling, isLoading: topSellingLoading } = useTopSelling(10);
   const { data: productsByStatus, isLoading: prodStatusLoading } = useProductsByStatus();
   const { data: productsByCategory, isLoading: prodCategoryLoading } = useProductsByCategory();
+  const { data: customerAnalytics, isLoading: customersLoading } = useCustomerAnalytics(20);
 
   // ─── Derived values ─────────────────────────────────────────
-  const totalRevenue = dashboard?.totalRevenue ?? 0;
-  const totalOrders = dashboard?.totalOrders ?? 0;
-  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-  const revenueGrowth = dashboard?.revenueGrowth ?? 0;
+  const summary = revenueComparison?.summary;
+  const totalRevenue = summary?.currentTotal ?? 0;
+  const totalOrders = summary?.currentOrders ?? 0;
+  const avgOrderValue = summary?.avgOrderValue ?? 0;
+  const growthPct = summary?.growthPct ?? null;
 
-  const chartData = useMemo(
-    () => (revenueData ?? []).map((d) => ({ ...d, date: d.date && d.date.length > 5 ? format(new Date(d.date), "dd/MM") : (d.date ?? '') })),
-    [revenueData],
-  );
+  // Merge current + previous series by index for side-by-side comparison.
+  // Uses index-based labels ("Ngày 1", "Ngày 2"...) so a 5-day current vs 5-day
+  // previous align horizontally. Real ISO dates preserved in payload for tooltip.
+  const chartData = useMemo(() => {
+    const curr = revenueComparison?.current ?? [];
+    const prev = revenueComparison?.previous ?? [];
+    const len = Math.max(curr.length, prev.length);
+    if (len === 0) return [];
+    const arr: Array<{ label: string; currentDate?: string; previousDate?: string; revenue?: number; previousRevenue?: number }> = [];
+    for (let i = 0; i < len; i++) {
+      const c = curr[i];
+      const p = prev[i];
+      arr.push({
+        label: c ? format(new Date(c.date), "dd/MM") : (p ? `D${i + 1}` : ""),
+        currentDate: c?.date,
+        previousDate: p?.date,
+        revenue: c?.revenue,
+        previousRevenue: p?.revenue,
+      });
+    }
+    return arr;
+  }, [revenueComparison]);
 
-  // Top 5 revenue days
-  const top5Days = useMemo(
-    () => [...chartData].sort((a, b) => b.revenue - a.revenue).slice(0, 5),
-    [chartData],
+  const top5Days = useMemo(() => {
+    const curr = revenueComparison?.current ?? [];
+    return [...curr]
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5)
+      .map((d) => ({ date: toDisplay(d.date), revenue: d.revenue }));
+  }, [revenueComparison]);
+
+  const categoryRevenue = useMemo(
+    () => (revenueByCategory ?? []).map((c) => ({ name: c.category, value: c.revenue })),
+    [revenueByCategory],
   );
 
   // Orders KPIs from ordersByStatus
@@ -161,11 +268,11 @@ export default function AdminReports() {
     [ordersByStatus],
   );
   const deliveredCount = useMemo(
-    () => (ordersByStatus ?? []).find((o) => o.status === "Delivered")?.count ?? 0,
+    () => (ordersByStatus ?? []).find((o) => o.status === "DELIVERED")?.count ?? 0,
     [ordersByStatus],
   );
   const cancelledCount = useMemo(
-    () => (ordersByStatus ?? []).find((o) => o.status === "Cancelled")?.count ?? 0,
+    () => (ordersByStatus ?? []).find((o) => o.status === "CANCELLED")?.count ?? 0,
     [ordersByStatus],
   );
   const completionRate = totalOrdersAll > 0 ? ((deliveredCount / totalOrdersAll) * 100).toFixed(1) : "0";
@@ -189,7 +296,21 @@ export default function AdminReports() {
     [topSelling],
   );
 
-  const isLoading = revenueLoading || dashboardLoading;
+  // Growth KPI: null growthPct → "—" ; compare off → neutral message
+  const growthDisplay = (() => {
+    if (!comparePrev) return { value: "—", sub: t("reports.revenue.enableCompareToSee"), color: "text-muted-foreground" };
+    if (growthPct === null || growthPct === undefined) return { value: t("reports.revenue.growthNotAvailable"), sub: t("reports.revenue.vsPrevPeriod"), color: "text-muted-foreground" };
+    const sign = growthPct >= 0 ? "+" : "";
+    const prevRange = summary?.previousRange;
+    const rangeLabel = prevRange
+      ? t("reports.revenue.periodLabel", { from: toDisplay(prevRange.from), to: toDisplay(prevRange.to) })
+      : t("reports.revenue.vsPrevPeriod");
+    return {
+      value: `${sign}${growthPct.toFixed(1)}%`,
+      sub: rangeLabel,
+      color: growthPct >= 0 ? "text-green-600" : "text-red-500",
+    };
+  })();
 
   return (
     <div className="p-6 space-y-6">
@@ -224,7 +345,7 @@ export default function AdminReports() {
 
         {/* ── Tab 1: Revenue ──────────────────────────────────────────────── */}
         <TabsContent value="revenue" className="space-y-6">
-          {dashboardLoading ? (
+          {revenueLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <KpiCardSkeleton />
               <KpiCardSkeleton />
@@ -232,9 +353,22 @@ export default function AdminReports() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard label={t("reports.revenue.totalRevenue")} value={formatVND(totalRevenue)} sub={revenueGrowth > 0 ? `+${revenueGrowth.toFixed(1)}% ${t("reports.revenue.vsPrevPeriod")}` : `${revenueGrowth.toFixed(1)}% ${t("reports.revenue.vsPrevPeriod")}`} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
-              <KpiCard label={t("reports.revenue.avgOrderValue")} value={formatVND(avgOrderValue)} sub={t("reports.revenue.basedOnCurrentMonth")} />
-              <KpiCard label={t("reports.revenue.revenueGrowth")} value={`${revenueGrowth >= 0 ? "+" : ""}${revenueGrowth.toFixed(1)}%`} sub={t("reports.revenue.vsLastMonth")} subColor={revenueGrowth >= 0 ? "text-green-600" : "text-red-500"} />
+              <KpiCard
+                label={t("reports.revenue.totalRevenue")}
+                value={formatVND(totalRevenue)}
+                sub={t("reports.revenue.basedOnSelectedRange")}
+              />
+              <KpiCard
+                label={t("reports.revenue.avgOrderValue")}
+                value={formatVND(avgOrderValue)}
+                sub={`${totalOrders} ${t("reports.orders.ordersKey")}`}
+              />
+              <KpiCard
+                label={t("reports.revenue.revenueGrowth")}
+                value={growthDisplay.value}
+                sub={growthDisplay.sub}
+                subColor={growthDisplay.color}
+              />
             </div>
           )}
 
@@ -244,44 +378,71 @@ export default function AdminReports() {
           ) : (
             <div className="rounded-lg border bg-card p-5">
               <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.dailyTrend")}</h3>
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="brandGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={BRAND} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={BRAND} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="revenue" name={t("reports.revenue.colRevenue")} stroke={BRAND} strokeWidth={2} fill="url(#brandGrad)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              {chartData.length === 0 ? (
+                <EmptyState message={t("reports.revenue.noData")} height={280} />
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <AreaChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="brandGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={BRAND} stopOpacity={0.4} />
+                        <stop offset="95%" stopColor={BRAND} stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
+                    <Tooltip content={<CompareTooltip currentFn={toDisplay} prevFn={toDisplay} />} />
+                    {comparePrev && (
+                      <Area
+                        type="monotone"
+                        dataKey="previousRevenue"
+                        name={t("reports.revenue.previousPeriod")}
+                        stroke={PREVIOUS_COLOR}
+                        strokeDasharray="4 4"
+                        strokeWidth={2}
+                        fill="transparent"
+                      />
+                    )}
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      name={t("reports.revenue.currentPeriod")}
+                      stroke={BRAND}
+                      strokeWidth={2}
+                      fill="url(#brandGrad)"
+                    />
+                    {comparePrev && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
           )}
 
-          {/* Category revenue + Top 5 days */}
+          {/* Revenue by category + Top 5 days */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {prodCategoryLoading ? (
+            {revenueByCategoryLoading ? (
               <ChartSkeleton height={220} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.byCategory")}</h3>
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={categoryPie} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} width={68} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="value" name={t("reports.orders.colCount")} radius={[4, 4, 0, 0]}>
-                      {categoryPie.map((_, i) => (
-                        <Cell key={i} fill={BRAND_SHADES[i % BRAND_SHADES.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.revenueByCategory")}</h3>
+                {categoryRevenue.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={220} />
+                ) : (
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={categoryRevenue} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                      <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar dataKey="value" name={t("reports.revenue.colRevenue")} radius={[4, 4, 0, 0]}>
+                        {categoryRevenue.map((_, i) => (
+                          <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             )}
 
@@ -291,22 +452,26 @@ export default function AdminReports() {
             ) : (
               <div className="rounded-lg border bg-card p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.top5Days")}</h3>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("reports.revenue.colDate")}</TableHead>
-                      <TableHead className="text-right">{t("reports.revenue.colRevenue")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {top5Days.map((d, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-medium">{d.date}</TableCell>
-                        <TableCell className="text-right text-sm">{formatVND(d.revenue)}</TableCell>
+                {top5Days.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={200} />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t("reports.revenue.colDate")}</TableHead>
+                        <TableHead className="text-right">{t("reports.revenue.colRevenue")}</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {top5Days.map((d, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium">{d.date}</TableCell>
+                          <TableCell className="text-right text-sm">{formatVND(d.revenue)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </div>
             )}
           </div>
@@ -314,7 +479,7 @@ export default function AdminReports() {
 
         {/* ── Tab 2: Products ─────────────────────────────────────────────── */}
         <TabsContent value="products" className="space-y-6">
-          {dashboardLoading || topSellingLoading ? (
+          {dashboardLoading || topSellingLoading || prodStatusLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <KpiCardSkeleton />
               <KpiCardSkeleton />
@@ -343,32 +508,65 @@ export default function AdminReports() {
             ) : (
               <div className="rounded-lg border bg-card p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.products.top10Chart")}</h3>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={topSellingChart} layout="vertical" margin={{ top: 4, right: 40, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 10 }} />
-                    <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 10 }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="sold" name={t("reports.products.soldKey")} fill={BRAND} radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {topSellingChart.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={300} />
+                ) : (
+                  <ResponsiveContainer width="100%" height={380}>
+                    <BarChart data={topSellingChart} layout="vertical" margin={{ top: 4, right: 50, left: 8, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
+                      <YAxis
+                        dataKey="name"
+                        type="category"
+                        width={150}
+                        tick={{ fontSize: 10 }}
+                        tickFormatter={(v) => truncateName(v, 22)}
+                      />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar dataKey="sold" name={t("reports.products.soldKey")} radius={[0, 4, 4, 0]}>
+                        {topSellingChart.map((_, i) => (
+                          <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             )}
 
-            {/* Pie chart — by category */}
+            {/* Pie chart — by category (count, not revenue) */}
             {prodCategoryLoading ? (
               <ChartSkeleton height={300} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.byCategory")}</h3>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie data={categoryPie} cx="50%" cy="50%" outerRadius={100} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine>
-                      {categoryPie.map((_, i) => <Cell key={i} fill={BRAND_SHADES[i % BRAND_SHADES.length]} />)}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
+                {categoryPie.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={300} />
+                ) : (
+                  <ResponsiveContainer width="100%" height={380}>
+                    <PieChart>
+                      <Pie
+                        data={categoryPie}
+                        cx="50%" cy="45%"
+                        innerRadius={60} outerRadius={100}
+                        dataKey="value"
+                        label={renderPieLabel}
+                        labelLine={false}
+                      >
+                        {categoryPie.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend
+                        layout="horizontal"
+                        verticalAlign="bottom"
+                        align="center"
+                        iconType="circle"
+                        iconSize={8}
+                        formatter={(value) => <span style={{ fontSize: 11 }}>{value}</span>}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             )}
           </div>
@@ -418,21 +616,25 @@ export default function AdminReports() {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Revenue chart reused for orders context */}
+            {/* Daily trend line — reuses current-period series */}
             {revenueLoading ? (
               <ChartSkeleton height={240} />
             ) : (
               <div className="rounded-lg border bg-card p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.revenue.dailyTrend")}</h3>
-                <ResponsiveContainer width="100%" height={240}>
-                  <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Line type="monotone" dataKey="revenue" name={t("reports.revenue.colRevenue")} stroke={BRAND} strokeWidth={2} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
+                {chartData.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={240} />
+                ) : (
+                  <ResponsiveContainer width="100%" height={240}>
+                    <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                      <YAxis tickFormatter={vndCompact} tick={{ fontSize: 11 }} width={72} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Line type="monotone" dataKey="revenue" name={t("reports.revenue.colRevenue")} stroke={BRAND} strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             )}
 
@@ -442,20 +644,24 @@ export default function AdminReports() {
             ) : (
               <div className="rounded-lg border bg-card p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.orders.byStatusChart")}</h3>
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={statusBarData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="value" name={t("reports.orders.ordersKey")} radius={[4, 4, 0, 0]}>
-                      {statusBarData.map((d, i) => (
-                        <Cell key={i} fill={STATUS_COLORS[d.name] ?? BRAND_SHADES[i % BRAND_SHADES.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                {statusBarData.length === 0 ? (
+                  <EmptyState message={t("reports.revenue.noData")} height={240} />
+                ) : (
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={statusBarData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar dataKey="value" name={t("reports.orders.ordersKey")} radius={[4, 4, 0, 0]}>
+                        {statusBarData.map((d, i) => (
+                          <Cell key={i} fill={STATUS_COLORS[d.name] ?? CHART_COLORS[i % CHART_COLORS.length]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             )}
           </div>
@@ -506,18 +712,45 @@ export default function AdminReports() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <KpiCard label={t("reports.customers.totalCustomers")} value={(dashboard?.totalCustomers ?? 0).toLocaleString()} sub={t("reports.customers.registered")} />
               <KpiCard label={t("reports.orders.totalOrders")} value={(dashboard?.totalOrders ?? 0).toLocaleString()} sub={t("reports.orders.inPeriod")} />
-              <KpiCard label={t("reports.customers.avgRevenue")} value={formatVND(dashboard?.totalCustomers ? Math.round(totalRevenue / dashboard.totalCustomers) : 0)} sub={t("reports.customers.avgRevenueSubtitle")} />
+              <KpiCard label={t("reports.customers.avgRevenue")} value={formatVND(dashboard?.totalCustomers ? Math.round((dashboard?.totalRevenue ?? 0) / dashboard.totalCustomers) : 0)} sub={t("reports.customers.avgRevenueSubtitle")} />
             </div>
           )}
 
-          <div className="rounded-lg border bg-card p-5">
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-lg font-semibold text-foreground mb-2">{t("reports.customers.detailReportTitle")}</p>
-              <p className="text-sm text-muted-foreground max-w-md">
-                {t("reports.customers.detailReportDesc")}
-              </p>
+          {customersLoading ? (
+            <TableSkeleton rows={8} cols={6} />
+          ) : (
+            <div className="rounded-lg border bg-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("reports.customers.topCustomersTitle")}</h3>
+              {(customerAnalytics ?? []).length === 0 ? (
+                <EmptyState message={t("reports.customers.noCustomers")} height={200} />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("reports.customers.colName")}</TableHead>
+                      <TableHead>{t("reports.customers.colEmail")}</TableHead>
+                      <TableHead className="text-right">{t("reports.customers.colOrders")}</TableHead>
+                      <TableHead className="text-right">{t("reports.customers.colTotalSpent")}</TableHead>
+                      <TableHead className="text-right">{t("reports.customers.colAvgOrder")}</TableHead>
+                      <TableHead>{t("reports.customers.colLastOrder")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(customerAnalytics ?? []).map((c) => (
+                      <TableRow key={c.userId}>
+                        <TableCell className="font-medium text-sm">{`${c.firstName} ${c.lastName}`.trim() || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{c.email}</TableCell>
+                        <TableCell className="text-right">{c.orderCount}</TableCell>
+                        <TableCell className="text-right text-sm">{formatVND(c.totalSpending)}</TableCell>
+                        <TableCell className="text-right text-sm">{formatVND(c.avgOrderValue)}</TableCell>
+                        <TableCell className="text-sm">{c.lastOrderDate ? format(new Date(c.lastOrderDate), "dd/MM/yyyy") : t("reports.customers.never")}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </div>
-          </div>
+          )}
         </TabsContent>
       </Tabs>
 
