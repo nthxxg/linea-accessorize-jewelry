@@ -174,13 +174,18 @@ export const updateGrn = async (id: string, _staffId: string, input: UpdateGrnIn
 
 // ─── Delete GRN (only DRAFT) ───────────────────────────────────────────────
 
-export const deleteGrn = async (id: string) => {
+export const deleteGrn = async (id: string, userId: string, userRole: 'ADMIN' | 'STAFF') => {
   const grn = await prisma.goodsReceiptNote.findUnique({
     where: { id },
-    select: { status: true },
+    select: { status: true, staffId: true },
   });
   if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
   if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể xoá GRN ở trạng thái DRAFT');
+
+  // STAFF chỉ được xoá phiếu do chính mình tạo; ADMIN xoá bất kỳ
+  if (userRole === 'STAFF' && grn.staffId !== userId) {
+    throw ApiError.forbidden('Bạn chỉ có thể xoá phiếu nhập do mình tạo');
+  }
 
   await prisma.goodsReceiptNote.delete({ where: { id } });
   return { success: true };
@@ -230,7 +235,7 @@ export const confirmGrn = async (id: string, staffId: string) => {
     // Mark GRN as confirmed
     return tx.goodsReceiptNote.update({
       where: { id },
-      data: { status: 'CONFIRMED', confirmedAt: new Date() },
+      data: { status: 'CONFIRMED', confirmedAt: new Date(), confirmedById: staffId },
       include: {
         items: {
           include: {
@@ -240,6 +245,7 @@ export const confirmGrn = async (id: string, staffId: string) => {
         },
         supplier: { select: { id: true, name: true } },
         staff: { select: { id: true, firstName: true, lastName: true } },
+        confirmedBy: { select: { id: true, firstName: true, lastName: true } },
       },
     });
   });
@@ -276,6 +282,7 @@ export const listGrns = async (query: {
       include: {
         supplier: { select: { id: true, name: true } },
         staff: { select: { id: true, firstName: true, lastName: true } },
+        confirmedBy: { select: { id: true, firstName: true, lastName: true } },
         _count: { select: { items: true } },
       },
     }),
@@ -299,6 +306,7 @@ export const getGrnDetail = async (id: string) => {
       },
       supplier: { select: { id: true, name: true } },
       staff: { select: { id: true, firstName: true, lastName: true } },
+      confirmedBy: { select: { id: true, firstName: true, lastName: true } },
       inventoryTransactions: { select: { id: true, createdAt: true } },
     },
   });

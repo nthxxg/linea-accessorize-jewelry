@@ -238,6 +238,7 @@ export interface GrnListItem {
   totalCost: number;
   _count: { items: number };
   confirmedAt?: string;
+  confirmedBy?: { id: string; firstName: string; lastName: string } | null;
   createdAt: string;
 }
 

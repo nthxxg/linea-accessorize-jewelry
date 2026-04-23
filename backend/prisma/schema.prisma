@@ -199,6 +199,7 @@ model User {
   notifications           Notification[]          // [NEW] User's notifications
   returnRequests          ReturnRequest[]
   goodsReceiptNotes       GoodsReceiptNote[]      @relation("GrnStaff")
+  confirmedGoodsReceiptNotes GoodsReceiptNote[]   @relation("GrnConfirmer")
   blogPosts               BlogPost[]              @relation("BlogAuthor")
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
@@ -624,6 +625,8 @@ model GoodsReceiptNote {
   items                 GoodsReceiptNoteItem[]
   inventoryTransactions InventoryTransaction[]
   confirmedAt           DateTime?
+  confirmedById         String?
+  confirmedBy           User?                  @relation("GrnConfirmer", fields: [confirmedById], references: [id])
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 

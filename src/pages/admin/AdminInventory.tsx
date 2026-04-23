@@ -46,6 +46,8 @@ import {
   useGrnProductPicker,
 } from "@/hooks/useAdminQueries";
 import { useCategories } from "@/hooks/useProductQueries";
+import { usePermission } from "@/hooks/usePermission";
+import { useAuthStore } from "@/stores/authStore";
 import type { InventoryItem, GrnListItem } from "@/services/adminService";
 import { ProductPickerCombobox } from "@/components/admin/ProductPickerCombobox";
 import { BulkProductPickerDialog } from "@/components/admin/BulkProductPickerDialog";
@@ -150,6 +152,8 @@ const KpiSkeleton = () => (
 
 export default function AdminInventory() {
   const { t } = useTranslation("admin");
+  const { can, role } = usePermission();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   // ── Stock tab state ──────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -555,6 +559,7 @@ export default function AdminInventory() {
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground">{t("inventory.grn.refCodeLabel")}</label>
                 <Input placeholder={t("inventory.grn.refCodePlaceholder")} value={grnReference} onChange={e => setGrnReference(e.target.value)} />
+                <p className="text-xs text-muted-foreground">{t("inventory.grn.refCodeHelp")}</p>
               </div>
             </div>
 
@@ -694,6 +699,7 @@ export default function AdminInventory() {
                   <TableHead className="text-right">{t("inventory.grn.listColProducts")}</TableHead>
                   <TableHead className="text-right">{t("inventory.grn.listColTotal")}</TableHead>
                   <TableHead>{t("inventory.grn.listColCreatedBy")}</TableHead>
+                  <TableHead>{t("inventory.grn.listColApprover")}</TableHead>
                   <TableHead>{t("inventory.grn.listColStatus")}</TableHead>
                   <TableHead className="text-right">{t("inventory.grn.listColActions")}</TableHead>
                 </TableRow>
@@ -702,8 +708,10 @@ export default function AdminInventory() {
                 {grnHistoryLoading ? (
                   <StockTableSkeleton />
                 ) : grnHistoryItems.length === 0 ? (
-                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-10">{t("inventory.grn.listEmpty")}</TableCell></TableRow>
-                ) : grnHistoryItems.map((g: GrnListItem) => (
+                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-10">{t("inventory.grn.listEmpty")}</TableCell></TableRow>
+                ) : grnHistoryItems.map((g: GrnListItem) => {
+                  const canDeleteThis = g.status === "DRAFT" && (role === "ADMIN" || g.staff.id === currentUserId);
+                  return (
                   <TableRow key={g.id}>
                     <TableCell className="font-mono font-semibold text-sm">{g.grnCode}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{format(new Date(g.receiptDate), "dd/MM/yyyy")}</TableCell>
@@ -711,6 +719,9 @@ export default function AdminInventory() {
                     <TableCell className="text-right">{g._count.items}</TableCell>
                     <TableCell className="text-right font-medium">{formatVND(Number(g.totalCost))}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{g.staff.firstName} {g.staff.lastName}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {g.confirmedBy ? `${g.confirmedBy.firstName} ${g.confirmedBy.lastName}` : "—"}
+                    </TableCell>
                     <TableCell><GrnStatusBadge status={g.status} /></TableCell>
                     <TableCell className="text-right space-x-1">
                       <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => setViewingGrnId(g.id)}>
@@ -718,30 +729,39 @@ export default function AdminInventory() {
                       </Button>
                       {g.status === "DRAFT" && (
                         <>
-                          <Button
-                            size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
-                            disabled={confirmGrnMutation.isPending}
-                            onClick={() => confirmGrnMutation.mutate(g.id, {
-                              onSuccess: () => toast.success(t("inventory.toast.grnConfirmed")),
-                              onError: (err) => toast.error(getErrorMessage(err)),
-                            })}
-                          >
-                            {confirmGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
-                            {t("inventory.grn.confirmButton")}
-                          </Button>
-                          <Button
-                            variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
-                            disabled={deleteGrnMutation.isPending}
-                            onClick={() => setDeleteGrnId(g.id)}
-                          >
-                            {deleteGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                            {t("inventory.grn.deleteButton")}
-                          </Button>
+                          {can("grn:approve") ? (
+                            <Button
+                              size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
+                              disabled={confirmGrnMutation.isPending}
+                              onClick={() => confirmGrnMutation.mutate(g.id, {
+                                onSuccess: () => toast.success(t("inventory.toast.grnConfirmed")),
+                                onError: (err) => toast.error(getErrorMessage(err)),
+                              })}
+                            >
+                              {confirmGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                              {t("inventory.grn.confirmButton")}
+                            </Button>
+                          ) : (
+                            <Badge variant="outline" className="h-7 px-2 text-xs font-normal text-amber-700 border-amber-300 bg-amber-50 dark:text-amber-400 dark:border-amber-800 dark:bg-amber-950/30">
+                              {t("inventory.grn.pendingApprovalBadge")}
+                            </Badge>
+                          )}
+                          {canDeleteThis && (
+                            <Button
+                              variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              disabled={deleteGrnMutation.isPending}
+                              onClick={() => setDeleteGrnId(g.id)}
+                            >
+                              {deleteGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                              {t("inventory.grn.deleteButton")}
+                            </Button>
+                          )}
                         </>
                       )}
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -802,6 +822,22 @@ export default function AdminInventory() {
                 <div className="rounded-md bg-muted/30 px-4 py-3 text-muted-foreground">
                   <p className="text-foreground font-medium mb-1">{t("inventory.grn.dialogNotes")}</p>
                   {viewingGrnData.notes}
+                </div>
+              )}
+
+              {viewingGrnData.status === "CONFIRMED" && (
+                <div className="rounded-md border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/20 px-4 py-3">
+                  <p className="text-xs text-muted-foreground mb-0.5">{t("inventory.grn.detailApprovedBy")}</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {viewingGrnData.confirmedBy
+                      ? `${viewingGrnData.confirmedBy.firstName} ${viewingGrnData.confirmedBy.lastName}`
+                      : "—"}
+                    {viewingGrnData.confirmedAt && (
+                      <span className="text-muted-foreground font-normal ml-2">
+                        · {format(new Date(viewingGrnData.confirmedAt), "dd/MM/yyyy HH:mm")}
+                      </span>
+                    )}
+                  </p>
                 </div>
               )}
 

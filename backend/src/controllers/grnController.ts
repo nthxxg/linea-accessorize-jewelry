@@ -53,7 +53,8 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await grnService.deleteGrn(req.params.id);
+    const { userId, role } = req.user as JwtPayload;
+    await grnService.deleteGrn(req.params.id, userId, role as 'ADMIN' | 'STAFF');
     res.json({ success: true, message: 'GRN deleted' });
   } catch (error) {
     next(error);
