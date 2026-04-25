@@ -49,7 +49,9 @@ export type ActionKey =
   | "size:delete"
   | "supplier:delete"
   | "order:force-cancel"
-  | "grn:approve";
+  | "grn:approve"
+  | "grn:reject"
+  | "grn:delete";
 
 const ACTION_PERMISSIONS: Record<ActionKey, readonly Role[]> = {
   "product:delete":     ADMIN_ONLY,
@@ -60,6 +62,8 @@ const ACTION_PERMISSIONS: Record<ActionKey, readonly Role[]> = {
   "supplier:delete":    ADMIN_ONLY,
   "order:force-cancel": ADMIN_ONLY,
   "grn:approve":        ADMIN_ONLY,
+  "grn:reject":         ADMIN_ONLY,
+  "grn:delete":         ADMIN_ONLY,
 };
 
 export function hasActionPermission(action: ActionKey, role: Role): boolean {

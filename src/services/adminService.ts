@@ -232,13 +232,16 @@ export interface GrnListItem {
   supplierId: string;
   supplier: { id: string; name: string };
   staff: { id: string; firstName: string; lastName: string };
-  status: 'DRAFT' | 'CONFIRMED';
+  status: 'DRAFT' | 'CONFIRMED' | 'REJECTED';
   receiptDate: string;
   referenceNumber?: string;
   totalCost: number;
   _count: { items: number };
   confirmedAt?: string;
   confirmedBy?: { id: string; firstName: string; lastName: string } | null;
+  rejectedAt?: string;
+  rejectedBy?: { id: string; firstName: string; lastName: string } | null;
+  rejectedReason?: string;
   createdAt: string;
 }
 
@@ -251,8 +254,18 @@ export interface GrnDetail extends Omit<GrnListItem, '_count'> {
     variantId?: string;
     variant?: { id: string; sku: string };
     quantity: number;
+    receivedQuantity?: number | null;
     unitCost: number;
   }[];
+}
+
+export interface ConfirmGrnReceivedItem {
+  itemId: string;
+  receivedQuantity: number;
+}
+
+export interface ConfirmGrnPayload {
+  receivedItems: ConfirmGrnReceivedItem[];
 }
 
 export interface UpdateGrnPayload {
@@ -681,8 +694,16 @@ export const adminService = {
     return data.data;
   },
 
-  async confirmGrn(id: string): Promise<GrnDetail> {
-    const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(`/grn/${id}/confirm`);
+  async confirmGrn(id: string, payload: ConfirmGrnPayload): Promise<GrnDetail> {
+    const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(
+      `/grn/${id}/confirm`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async rejectGrn(id: string, reason: string): Promise<GrnDetail> {
+    const { data } = await apiClient.put<ApiSuccessResponse<GrnDetail>>(`/grn/${id}/reject`, { reason });
     return data.data;
   },
 

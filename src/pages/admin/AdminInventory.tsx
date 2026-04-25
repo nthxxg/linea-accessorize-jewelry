@@ -40,6 +40,7 @@ import {
   useGrns,
   useCreateGrn,
   useConfirmGrn,
+  useRejectGrn,
   useGrnDetail,
   useAdminVariants,
   useDeleteGrn,
@@ -47,11 +48,11 @@ import {
 } from "@/hooks/useAdminQueries";
 import { useCategories } from "@/hooks/useProductQueries";
 import { usePermission } from "@/hooks/usePermission";
-import { useAuthStore } from "@/stores/authStore";
-import type { InventoryItem, GrnListItem } from "@/services/adminService";
+import type { InventoryItem, GrnListItem, ConfirmGrnReceivedItem } from "@/services/adminService";
 import { ProductPickerCombobox } from "@/components/admin/ProductPickerCombobox";
-import { BulkProductPickerDialog } from "@/components/admin/BulkProductPickerDialog";
+import { GrnProductBrowserDialog } from "@/components/admin/GrnProductBrowserDialog";
 import { QuickAddProductDialog } from "@/components/admin/QuickAddProductDialog";
+import { ConfirmGrnDialog } from "@/components/admin/ConfirmGrnDialog";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,8 +79,16 @@ function GrnVariantCell({
   if (!product?.hasVariants) return <span className="text-muted-foreground text-sm">Không có biến thể</span>;
   if (isLoading) return <Skeleton className="h-8 w-32" />;
 
+  const handleVariantChange = (v: string) => {
+    onUpdate(row.id, "variantId", v);
+    const picked = variants?.find(x => x.id === v);
+    if (picked?.costPrice != null) {
+      onUpdate(row.id, "unitCost", picked.costPrice);
+    }
+  };
+
   return (
-    <Select value={row.variantId} onValueChange={v => onUpdate(row.id, "variantId", v)}>
+    <Select value={row.variantId} onValueChange={handleVariantChange}>
       <SelectTrigger className="h-8 text-sm">
         <SelectValue placeholder="Chọn biến thể..." />
       </SelectTrigger>
@@ -112,9 +121,11 @@ const StatusBadge = ({ item }: { item: InventoryItem }) => {
 
 const GrnStatusBadge = ({ status }: { status: string }) => {
   const { t } = useTranslation("admin");
-  return status === "CONFIRMED"
-    ? <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50">{t("inventory.grn.statusConfirmed")}</Badge>
-    : <Badge variant="secondary">{t("inventory.grn.statusDraft")}</Badge>;
+  if (status === "CONFIRMED")
+    return <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50">{t("inventory.grn.statusConfirmed")}</Badge>;
+  if (status === "REJECTED")
+    return <Badge className="bg-red-50 text-red-700 border-red-200 hover:bg-red-50">{t("inventory.grn.statusRejected")}</Badge>;
+  return <Badge variant="secondary">{t("inventory.grn.statusDraft")}</Badge>;
 };
 
 const PAGE_SIZE = 10;
@@ -152,8 +163,7 @@ const KpiSkeleton = () => (
 
 export default function AdminInventory() {
   const { t } = useTranslation("admin");
-  const { can, role } = usePermission();
-  const currentUserId = useAuthStore((s) => s.user?.id);
+  const { can } = usePermission();
   // ── Stock tab state ──────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -222,8 +232,20 @@ export default function AdminInventory() {
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
-  // Load all (active+draft) products to lookup name/sku/hasVariants for displayed rows
-  const { data: allProductsData } = useGrnProductPicker({ includeDraft: true });
+  // ── History status filter ────────────────────────────────────────────────
+  // Radix Select forbids SelectItem value="". Use "all" as the non-empty sentinel.
+  const [historyStatusFilter, setHistoryStatusFilter] = useState("all");
+
+  // ── Reject GRN state ─────────────────────────────────────────────────────
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+
+  // ── Confirm GRN state ────────────────────────────────────────────────────
+  const [confirmingGrnId, setConfirmingGrnId] = useState<string | null>(null);
+
+  // Load all non-deleted products to lookup name/sku/hasVariants for GrnVariantCell and validation
+  const { data: allProductsData } = useGrnProductPicker({ includeDraft: true, includeInactive: true });
   const allProducts = allProductsData?.data ?? [];
 
   // ── History tab state (API-backed) ─────────────────────────────────────
@@ -234,16 +256,21 @@ export default function AdminInventory() {
   // ── GRN API hooks ──────────────────────────────────────────────────────
   const createGrnMutation = useCreateGrn();
   const confirmGrnMutation = useConfirmGrn();
+  const rejectGrnMutation = useRejectGrn();
   const deleteGrnMutation = useDeleteGrn();
   const { data: grnHistoryData, isLoading: grnHistoryLoading } = useGrns({
     page: historyPage,
     limit: PAGE_SIZE,
     search: historySearch || undefined,
+    status: historyStatusFilter === "all" ? undefined : historyStatusFilter,
   });
   const { data: viewingGrnData } = useGrnDetail(viewingGrnId);
 
   // ── GRN items helpers ─────────────────────────────────────────────────────
-  const removeGrnRow = (id: string) => setGrnItems(r => r.filter(x => x.id !== id));
+  const removeGrnRow = (id: string) => {
+    setGrnItems(r => r.filter(x => x.id !== id));
+    toast.success(t("inventory.toast.grnItemRemoved"));
+  };
 
   const updateGrnRow = (id: string, field: keyof GRNItem, value: string | number) =>
     setGrnItems(r => r.map(x => x.id === id ? { ...x, [field]: value } : x));
@@ -262,6 +289,7 @@ export default function AdminInventory() {
         unitCost: product.costPrice ?? 0,
       },
     ]);
+    toast.success(t("inventory.toast.grnItemAdded"));
   };
 
   // Add rows from Mode B (Bulk Dialog multi-pick)
@@ -276,6 +304,7 @@ export default function AdminInventory() {
         unitCost: p.costPrice ?? 0,
       })),
     ]);
+    toast.success(t("inventory.toast.grnItemsAdded", { count: products.length }));
   };
 
   // Add row from Mode C (Quick Add Product)
@@ -290,6 +319,7 @@ export default function AdminInventory() {
         unitCost: newProduct.costPrice ?? 0,
       },
     ]);
+    toast.success(t("inventory.toast.grnItemAdded"));
   };
 
   // Submit validation: must have supplier + at least 1 item; variant products must have variantId
@@ -326,6 +356,24 @@ export default function AdminInventory() {
         onError: (err) => {
           toast.error(getErrorMessage(err));
         },
+      }
+    );
+  };
+
+  // ── Reject GRN ───────────────────────────────────────────────────────────
+  const handleReject = () => {
+    if (!rejectingId || !rejectReason.trim()) return;
+    rejectGrnMutation.mutate(
+      { id: rejectingId, reason: rejectReason.trim() },
+      {
+        onSuccess: () => {
+          setRejectOpen(false);
+          setRejectReason("");
+          setRejectingId(null);
+          setViewingGrnId(null);
+          toast.success(t("inventory.toast.grnRejected"));
+        },
+        onError: (err) => toast.error(getErrorMessage(err)),
       }
     );
   };
@@ -527,6 +575,10 @@ export default function AdminInventory() {
           <div className="rounded-lg border border-border bg-card p-6 space-y-6">
             <h2 className="font-semibold text-foreground text-base">{t("inventory.grn.createTitle")}</h2>
 
+            <div className="rounded-md border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30 px-4 py-3 text-sm text-blue-800 dark:text-blue-300">
+              {t("inventory.grn.bannerDraftNotice")}
+            </div>
+
             {/* GRN Header Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
@@ -571,7 +623,7 @@ export default function AdminInventory() {
               <div className="flex flex-wrap items-center gap-2">
                 <ProductPickerCombobox includeDraft={includeDraft} onSelect={handlePickProduct} />
                 <Button variant="outline" onClick={() => setBulkPickerOpen(true)} className="gap-1.5">
-                  <List size={14} /> Chọn nhiều
+                  <List size={14} /> {t("inventory.grn.browseListButton")}
                 </Button>
                 <Button variant="outline" onClick={() => setQuickAddOpen(true)} className="gap-1.5">
                   <Plus size={14} /> Tạo sản phẩm mới
@@ -684,9 +736,22 @@ export default function AdminInventory() {
             TAB 3 — GRN HISTORY
         ══════════════════════════════════════════════════ */}
         <TabsContent value="history" className="space-y-4">
-          <div className="relative max-w-xs">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder={t("inventory.grn.searchPlaceholder")} className="pl-9" value={historySearch} onChange={e => { setHistorySearch(e.target.value); setHistoryPage(1); }} />
+          <div className="flex flex-wrap gap-2">
+            <div className="relative max-w-xs flex-1">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input placeholder={t("inventory.grn.searchPlaceholder")} className="pl-9" value={historySearch} onChange={e => { setHistorySearch(e.target.value); setHistoryPage(1); }} />
+            </div>
+            <Select value={historyStatusFilter} onValueChange={(v) => { setHistoryStatusFilter(v); setHistoryPage(1); }}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder={t("inventory.grn.historyFilterAll")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("inventory.grn.historyFilterAll")}</SelectItem>
+                <SelectItem value="DRAFT">{t("inventory.grn.statusDraft")}</SelectItem>
+                <SelectItem value="CONFIRMED">{t("inventory.grn.statusConfirmed")}</SelectItem>
+                <SelectItem value="REJECTED">{t("inventory.grn.statusRejected")}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="rounded-lg border border-border overflow-hidden">
@@ -710,7 +775,7 @@ export default function AdminInventory() {
                 ) : grnHistoryItems.length === 0 ? (
                   <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-10">{t("inventory.grn.listEmpty")}</TableCell></TableRow>
                 ) : grnHistoryItems.map((g: GrnListItem) => {
-                  const canDeleteThis = g.status === "DRAFT" && (role === "ADMIN" || g.staff.id === currentUserId);
+                  const canDeleteThis = (g.status === "DRAFT" || g.status === "REJECTED") && can("grn:delete");
                   return (
                   <TableRow key={g.id}>
                     <TableCell className="font-mono font-semibold text-sm">{g.grnCode}</TableCell>
@@ -732,13 +797,9 @@ export default function AdminInventory() {
                           {can("grn:approve") ? (
                             <Button
                               size="sm" className="h-7 text-xs gap-1.5 bg-green-600 hover:bg-green-700 text-white border-0"
-                              disabled={confirmGrnMutation.isPending}
-                              onClick={() => confirmGrnMutation.mutate(g.id, {
-                                onSuccess: () => toast.success(t("inventory.toast.grnConfirmed")),
-                                onError: (err) => toast.error(getErrorMessage(err)),
-                              })}
+                              onClick={() => setConfirmingGrnId(g.id)}
                             >
-                              {confirmGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                              <Check size={13} />
                               {t("inventory.grn.confirmButton")}
                             </Button>
                           ) : (
@@ -746,17 +807,17 @@ export default function AdminInventory() {
                               {t("inventory.grn.pendingApprovalBadge")}
                             </Badge>
                           )}
-                          {canDeleteThis && (
-                            <Button
-                              variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
-                              disabled={deleteGrnMutation.isPending}
-                              onClick={() => setDeleteGrnId(g.id)}
-                            >
-                              {deleteGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                              {t("inventory.grn.deleteButton")}
-                            </Button>
-                          )}
                         </>
+                      )}
+                      {canDeleteThis && (
+                        <Button
+                          variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          disabled={deleteGrnMutation.isPending}
+                          onClick={() => setDeleteGrnId(g.id)}
+                        >
+                          {deleteGrnMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                          {t("inventory.grn.deleteButton")}
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>
@@ -799,21 +860,44 @@ export default function AdminInventory() {
                     <TableRow className="bg-muted/40">
                       <TableHead>{t("inventory.grn.colProduct")}</TableHead>
                       <TableHead>{t("inventory.grn.colVariant")}</TableHead>
-                      <TableHead className="text-right">{t("inventory.grn.colQty")}</TableHead>
+                      <TableHead className="text-right">{t("inventory.grn.colOrderedQty")}</TableHead>
+                      {viewingGrnData.status === "CONFIRMED" && (
+                        <TableHead className="text-right">{t("inventory.grn.colReceivedHeader")}</TableHead>
+                      )}
                       <TableHead className="text-right">{t("inventory.grn.colUnitPrice")}</TableHead>
                       <TableHead className="text-right">{t("inventory.grn.colTotal")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {viewingGrnData.items.map((item, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="font-medium">{item.product.name}</TableCell>
-                        <TableCell className="text-muted-foreground">{item.variant?.sku || "\u2014"}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
-                        <TableCell className="text-right">{formatVND(Number(item.unitCost))}</TableCell>
-                        <TableCell className="text-right font-medium">{formatVND(item.quantity * Number(item.unitCost))}</TableCell>
-                      </TableRow>
-                    ))}
+                    {viewingGrnData.items.map((item, idx) => {
+                      const recv = item.receivedQuantity ?? null;
+                      const isVariance = recv !== null && recv !== item.quantity;
+                      const lineQty = recv ?? item.quantity;
+                      return (
+                        <TableRow key={idx}>
+                          <TableCell className="font-medium">{item.product.name}</TableCell>
+                          <TableCell className="text-muted-foreground">{item.variant?.sku || "\u2014"}</TableCell>
+                          <TableCell className="text-right">{item.quantity}</TableCell>
+                          {viewingGrnData.status === "CONFIRMED" && (
+                            <TableCell className="text-right">
+                              <span className={isVariance ? "font-medium text-amber-700 dark:text-amber-400" : ""}>
+                                {recv ?? "\u2014"}
+                              </span>
+                              {isVariance && (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-2 text-xs text-amber-700 border-amber-300 bg-amber-50 dark:text-amber-400 dark:border-amber-800 dark:bg-amber-950/30"
+                                >
+                                  {t("inventory.grn.varianceBadge")}
+                                </Badge>
+                              )}
+                            </TableCell>
+                          )}
+                          <TableCell className="text-right">{formatVND(Number(item.unitCost))}</TableCell>
+                          <TableCell className="text-right font-medium">{formatVND(lineQty * Number(item.unitCost))}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -841,6 +925,27 @@ export default function AdminInventory() {
                 </div>
               )}
 
+              {viewingGrnData.status === "REJECTED" && (
+                <div className="rounded-md border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/20 px-4 py-3 space-y-1">
+                  <p className="text-xs text-muted-foreground">{t("inventory.grn.detailRejectedBy")}</p>
+                  <p className="text-sm font-medium text-red-800 dark:text-red-300">
+                    {viewingGrnData.rejectedBy
+                      ? `${viewingGrnData.rejectedBy.firstName} ${viewingGrnData.rejectedBy.lastName}`
+                      : "—"}
+                    {viewingGrnData.rejectedAt && (
+                      <span className="font-normal ml-2">
+                        · {format(new Date(viewingGrnData.rejectedAt), "dd/MM/yyyy HH:mm")}
+                      </span>
+                    )}
+                  </p>
+                  {viewingGrnData.rejectedReason && (
+                    <p className="text-sm text-red-700 dark:text-red-400">
+                      <span className="font-medium">{t("inventory.grn.detailRejectedReason")}:</span> {viewingGrnData.rejectedReason}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex justify-end">
                 <div className="rounded-lg border border-border bg-muted/30 px-6 py-3 text-right">
                   <p className="text-xs text-muted-foreground mb-0.5">{t("inventory.grn.dialogTotal")}</p>
@@ -852,6 +957,17 @@ export default function AdminInventory() {
             <div className="flex justify-center py-8"><Loader2 size={24} className="animate-spin text-muted-foreground" /></div>
           )}
           <DialogFooter>
+            {viewingGrnData?.status === "DRAFT" && can("grn:reject") && (
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setRejectingId(viewingGrnData.id);
+                  setRejectOpen(true);
+                }}
+              >
+                {t("inventory.grn.rejectButton")}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setViewingGrnId(null)}>{t("inventory.grn.closeButton")}</Button>
           </DialogFooter>
         </DialogContent>
@@ -894,8 +1010,8 @@ export default function AdminInventory() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ── Bulk Product Picker Dialog (Mode B) ── */}
-      <BulkProductPickerDialog
+      {/* ── Product Browser Dialog (Mode B) ── */}
+      <GrnProductBrowserDialog
         open={bulkPickerOpen}
         onOpenChange={setBulkPickerOpen}
         onConfirm={handleBulkAdd}
@@ -907,6 +1023,64 @@ export default function AdminInventory() {
         onOpenChange={setQuickAddOpen}
         onCreated={handleQuickAddCreated}
       />
+
+      {/* ── Confirm GRN Dialog (received quantity) ── */}
+      <ConfirmGrnDialog
+        open={!!confirmingGrnId}
+        onOpenChange={(v) => { if (!v) setConfirmingGrnId(null); }}
+        grnId={confirmingGrnId}
+        isPending={confirmGrnMutation.isPending}
+        onConfirm={(receivedItems: ConfirmGrnReceivedItem[]) => {
+          if (!confirmingGrnId) return;
+          confirmGrnMutation.mutate(
+            { id: confirmingGrnId, payload: { receivedItems } },
+            {
+              onSuccess: () => {
+                setConfirmingGrnId(null);
+                toast.success(t("inventory.toast.grnConfirmed"));
+              },
+              onError: (err) => toast.error(getErrorMessage(err)),
+            }
+          );
+        }}
+      />
+
+      {/* ── Reject GRN Dialog ── */}
+      <Dialog open={rejectOpen} onOpenChange={(v) => {
+        if (!v) { setRejectOpen(false); setRejectReason(""); setRejectingId(null); }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("inventory.grn.rejectDialogTitle")}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("inventory.grn.rejectDialogDesc")}</p>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t("inventory.grn.rejectReasonLabel")}</label>
+            <Textarea
+              placeholder={t("inventory.grn.rejectReasonPlaceholder")}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setRejectOpen(false); setRejectReason(""); setRejectingId(null); }}>
+              Huỷ
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!rejectReason.trim() || rejectGrnMutation.isPending}
+              onClick={handleReject}
+            >
+              {rejectGrnMutation.isPending
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : t("inventory.grn.rejectSubmitButton")
+              }
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

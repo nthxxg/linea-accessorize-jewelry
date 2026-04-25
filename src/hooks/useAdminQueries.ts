@@ -351,8 +351,10 @@ export function useInventory(params?: { page?: number; limit?: number; search?: 
   });
 }
 
-export function useGrnProductPicker(params: { search?: string; includeDraft?: boolean }) {
-  const status = params.includeDraft ? 'ACTIVE,DRAFT' : 'ACTIVE';
+export function useGrnProductPicker(params: { search?: string; includeDraft?: boolean; includeInactive?: boolean }) {
+  const status = params.includeInactive
+    ? 'ACTIVE,INACTIVE,DRAFT'
+    : params.includeDraft ? 'ACTIVE,DRAFT' : 'ACTIVE';
   return useQuery({
     queryKey: ['admin', 'inventory', 'grn-picker', status, params.search ?? ''],
     queryFn: () => adminService.getInventory({
@@ -418,10 +420,24 @@ export function useCreateGrn() {
 export function useConfirmGrn() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => adminService.confirmGrn(id),
+    mutationFn: ({ id, payload }: { id: string; payload: import('@/services/adminService').ConfirmGrnPayload }) =>
+      adminService.confirmGrn(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
       qc.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'inventory-stats'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'low-stock'] });
+    },
+  });
+}
+
+export function useRejectGrn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      adminService.rejectGrn(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'grn'] });
     },
   });
 }

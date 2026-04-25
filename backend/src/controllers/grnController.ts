@@ -16,7 +16,10 @@ export const create = async (req: Request, res: Response, next: NextFunction) =>
 export const confirm = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.user as JwtPayload;
-    const grn = await grnService.confirmGrn(req.params.id, userId);
+    const { receivedItems } = (req.body ?? {}) as {
+      receivedItems?: { itemId: string; receivedQuantity: number }[];
+    };
+    const grn = await grnService.confirmGrn(req.params.id, userId, receivedItems);
     res.json({ success: true, data: grn });
   } catch (error) {
     next(error);
@@ -53,9 +56,23 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { userId, role } = req.user as JwtPayload;
-    await grnService.deleteGrn(req.params.id, userId, role as 'ADMIN' | 'STAFF');
+    await grnService.deleteGrn(req.params.id);
     res.json({ success: true, message: 'GRN deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const reject = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId } = req.user as JwtPayload;
+    const { reason } = req.body;
+    if (!reason?.trim()) {
+      res.status(400).json({ success: false, message: 'Lý do từ chối không được để trống' });
+      return;
+    }
+    const grn = await grnService.rejectGrn(req.params.id, userId, reason.trim());
+    res.json({ success: true, data: grn });
   } catch (error) {
     next(error);
   }

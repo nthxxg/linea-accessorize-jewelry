@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { Prisma } from '@prisma/client';
 import { rollupProductStock } from './variantService.js';
+import { checkAndNotifyLowStock } from './inventoryService.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -172,19 +173,16 @@ export const updateGrn = async (id: string, _staffId: string, input: UpdateGrnIn
   });
 };
 
-// ─── Delete GRN (only DRAFT) ───────────────────────────────────────────────
+// ─── Delete GRN (only DRAFT/REJECTED, ADMIN only — middleware enforces role) ──
 
-export const deleteGrn = async (id: string, userId: string, userRole: 'ADMIN' | 'STAFF') => {
+export const deleteGrn = async (id: string) => {
   const grn = await prisma.goodsReceiptNote.findUnique({
     where: { id },
-    select: { status: true, staffId: true },
+    select: { status: true },
   });
   if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
-  if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể xoá GRN ở trạng thái DRAFT');
-
-  // STAFF chỉ được xoá phiếu do chính mình tạo; ADMIN xoá bất kỳ
-  if (userRole === 'STAFF' && grn.staffId !== userId) {
-    throw ApiError.forbidden('Bạn chỉ có thể xoá phiếu nhập do mình tạo');
+  if (grn.status !== 'DRAFT' && grn.status !== 'REJECTED') {
+    throw ApiError.badRequest('Chỉ có thể xoá phiếu ở trạng thái Nháp hoặc Đã từ chối');
   }
 
   await prisma.goodsReceiptNote.delete({ where: { id } });
@@ -193,27 +191,95 @@ export const deleteGrn = async (id: string, userId: string, userRole: 'ADMIN' | 
 
 // ─── Confirm GRN (DRAFT → CONFIRMED) ───────────────────────────────────────
 
-export const confirmGrn = async (id: string, staffId: string) => {
+export interface ConfirmGrnReceivedItem {
+  itemId: string;
+  receivedQuantity: number;
+}
+
+/**
+ * ADMIN xác nhận GRN. Tồn kho được cộng theo `receivedQuantity` (số lượng thực
+ * tế nhận về kho), không phải `quantity` (số lượng đặt). Nếu `receivedItems`
+ * không truyền (ví dụ bulkImport), mặc định nhận đủ — receivedQuantity =
+ * quantity của từng dòng.
+ */
+export const confirmGrn = async (
+  id: string,
+  staffId: string,
+  receivedItems?: ConfirmGrnReceivedItem[],
+) => {
   const grn = await prisma.goodsReceiptNote.findUnique({
     where: { id },
     include: { items: true },
   });
   if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
-  if (grn.status === 'CONFIRMED') throw ApiError.badRequest('Phiếu nhập hàng này đã được xác nhận');
+  if (grn.status !== 'DRAFT') throw ApiError.badRequest('Chỉ có thể xác nhận phiếu ở trạng thái Nháp');
+
+  // Build itemId → receivedQuantity map. If caller didn't provide, default to
+  // ordered quantity (legacy / bulkImport behaviour).
+  const receivedMap = new Map<string, number>();
+  if (receivedItems && receivedItems.length > 0) {
+    const grnItemIds = new Set(grn.items.map(i => i.id));
+    for (const r of receivedItems) {
+      if (!grnItemIds.has(r.itemId)) {
+        throw ApiError.badRequest(`Dòng phiếu nhập "${r.itemId}" không thuộc phiếu này`);
+      }
+      if (!Number.isInteger(r.receivedQuantity) || r.receivedQuantity < 0) {
+        throw ApiError.badRequest('Số lượng nhận thực tế phải là số nguyên không âm');
+      }
+      receivedMap.set(r.itemId, r.receivedQuantity);
+    }
+    for (const item of grn.items) {
+      if (!receivedMap.has(item.id)) {
+        throw ApiError.badRequest(`Thiếu số lượng nhận thực tế cho một dòng sản phẩm`);
+      }
+    }
+  } else {
+    for (const item of grn.items) receivedMap.set(item.id, item.quantity);
+  }
 
   return prisma.$transaction(async (tx) => {
-    // Create inventory transactions and update stock for each item
+    // Validate products/variants are still valid, then update stock + audit
     for (const item of grn.items) {
+      const receivedQty = receivedMap.get(item.id)!;
+
+      // Guard: reject if product or variant was deleted since GRN was created
+      const productCheck = await tx.product.findUnique({
+        where: { id: item.productId },
+        select: { status: true, name: true },
+      });
+      if (productCheck?.status === 'DELETED') {
+        throw ApiError.badRequest(`Sản phẩm "${productCheck.name}" đã bị xoá, không thể duyệt phiếu`);
+      }
+      if (item.variantId) {
+        const variantCheck = await tx.productVariant.findUnique({
+          where: { id: item.variantId },
+          select: { isActive: true },
+        });
+        if (!variantCheck?.isActive) {
+          throw ApiError.badRequest(`Biến thể của sản phẩm đã bị xoá hoặc vô hiệu hoá, không thể duyệt phiếu`);
+        }
+      }
+
+      // Always persist receivedQuantity on the item so audit/UI reflects what
+      // was actually received (including 0).
+      await tx.goodsReceiptNoteItem.update({
+        where: { id: item.id },
+        data: { receivedQuantity: receivedQty },
+      });
+
+      // Skip stock mutation + InventoryTransaction when nothing was received.
+      if (receivedQty === 0) continue;
+
       if (item.variantId) {
         await tx.productVariant.update({
           where: { id: item.variantId },
-          data: { stockQuantity: { increment: item.quantity } },
+          data: { stockQuantity: { increment: receivedQty } },
         });
         await rollupProductStock(tx, item.productId);
       } else {
         await tx.product.update({
           where: { id: item.productId },
-          data: { stockQuantity: { increment: item.quantity } },
+          data: { stockQuantity: { increment: receivedQty } },
         });
       }
 
@@ -222,7 +288,7 @@ export const confirmGrn = async (id: string, staffId: string) => {
           productId: item.productId,
           variantId: item.variantId,
           type: 'IMPORT',
-          quantity: item.quantity,
+          quantity: receivedQty,
           costPrice: item.unitCost,
           supplierId: grn.supplierId,
           staffId,
@@ -230,6 +296,8 @@ export const confirmGrn = async (id: string, staffId: string) => {
           reason: `GRN ${grn.grnCode}`,
         },
       });
+
+      await checkAndNotifyLowStock(item.productId);
     }
 
     // Mark GRN as confirmed
@@ -251,6 +319,33 @@ export const confirmGrn = async (id: string, staffId: string) => {
   });
 };
 
+// ─── Reject GRN (DRAFT → REJECTED) ────────────────────────────────────────
+
+export const rejectGrn = async (id: string, adminUserId: string, reason: string) => {
+  const grn = await prisma.goodsReceiptNote.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!grn) throw ApiError.notFound('Không tìm thấy phiếu nhập hàng');
+  if (grn.status !== 'DRAFT') {
+    throw ApiError.badRequest('Chỉ có thể từ chối phiếu ở trạng thái Nháp');
+  }
+  return prisma.goodsReceiptNote.update({
+    where: { id },
+    data: {
+      status: 'REJECTED',
+      rejectedAt: new Date(),
+      rejectedById: adminUserId,
+      rejectedReason: reason,
+    },
+    include: {
+      supplier: { select: { id: true, name: true } },
+      staff: { select: { id: true, firstName: true, lastName: true } },
+      rejectedBy: { select: { id: true, firstName: true, lastName: true } },
+    },
+  });
+};
+
 // ─── List GRNs ──────────────────────────────────────────────────────────────
 
 export const listGrns = async (query: {
@@ -263,7 +358,7 @@ export const listGrns = async (query: {
   const { page, limit, skip, take } = parsePagination(query);
 
   const where: Prisma.GoodsReceiptNoteWhereInput = {};
-  if (query.status) where.status = query.status as 'DRAFT' | 'CONFIRMED';
+  if (query.status) where.status = query.status as 'DRAFT' | 'CONFIRMED' | 'REJECTED';
   if (query.supplierId) where.supplierId = query.supplierId;
   if (query.search) {
     where.OR = [
@@ -283,6 +378,7 @@ export const listGrns = async (query: {
         supplier: { select: { id: true, name: true } },
         staff: { select: { id: true, firstName: true, lastName: true } },
         confirmedBy: { select: { id: true, firstName: true, lastName: true } },
+        rejectedBy: { select: { id: true, firstName: true, lastName: true } },
         _count: { select: { items: true } },
       },
     }),
@@ -307,6 +403,7 @@ export const getGrnDetail = async (id: string) => {
       supplier: { select: { id: true, name: true } },
       staff: { select: { id: true, firstName: true, lastName: true } },
       confirmedBy: { select: { id: true, firstName: true, lastName: true } },
+      rejectedBy: { select: { id: true, firstName: true, lastName: true } },
       inventoryTransactions: { select: { id: true, createdAt: true } },
     },
   });
