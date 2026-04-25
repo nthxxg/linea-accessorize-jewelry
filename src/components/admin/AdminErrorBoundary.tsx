@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -10,7 +12,7 @@ interface State {
   error: Error | null;
 }
 
-export class AdminErrorBoundary extends Component<Props, State> {
+class AdminErrorBoundaryInner extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -24,6 +26,10 @@ export class AdminErrorBoundary extends Component<Props, State> {
     console.error("[AdminErrorBoundary]", error, info.componentStack);
   }
 
+  private handleReset = () => {
+    this.setState({ hasError: false, error: null });
+  };
+
   render() {
     if (this.state.hasError) {
       return (
@@ -35,16 +41,31 @@ export class AdminErrorBoundary extends Component<Props, State> {
               {this.state.error?.message ?? "Đã xảy ra lỗi không mong muốn trên trang này."}
             </p>
           </div>
-          <a
-            href="/quan-tri"
-            className="text-sm font-medium underline text-[hsl(var(--brand))] hover:opacity-80 transition-opacity"
-          >
-            Quay về Bảng Điều Khiển
-          </a>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={this.handleReset}>
+              Thử lại
+            </Button>
+            <a
+              href="/quan-tri"
+              className="text-sm font-medium underline text-[hsl(var(--brand))] hover:opacity-80 transition-opacity"
+            >
+              Quay về Bảng Điều Khiển
+            </a>
+          </div>
         </div>
       );
     }
 
     return this.props.children;
   }
+}
+
+// Keying the class boundary by pathname forces React to remount it on every
+// route change, which clears any latched error state. This is why clicking
+// another sidebar link after an error now recovers without a full page reload.
+export function AdminErrorBoundary({ children }: Props) {
+  const { pathname } = useLocation();
+  return (
+    <AdminErrorBoundaryInner key={pathname}>{children}</AdminErrorBoundaryInner>
+  );
 }
