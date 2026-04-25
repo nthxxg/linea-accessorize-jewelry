@@ -187,6 +187,9 @@ export interface ProductListItem {
   images: { url: string; altText?: string | null; isPrimary: boolean }[];
   averageRating?: number;
   totalReviews?: number;
+  hasVariants: boolean;
+  sku?: string | null;
+  costPrice?: number | null;
 }
 
 // ─── Category ───────────────────────────────────────────────

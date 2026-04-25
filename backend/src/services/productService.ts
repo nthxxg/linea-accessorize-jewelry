@@ -461,7 +461,14 @@ export const listProducts = async (query: {
         ? Math.round((p.reviews.reduce((s, r) => s + r.rating, 0) / totalReviews) * 10) / 10
         : 0;
     const { reviews, ...rest } = p;
-    return { ...rest, averageRating, totalReviews };
+    return {
+      ...rest,
+      price: Number(rest.price),
+      discountPrice: rest.discountPrice != null ? Number(rest.discountPrice) : null,
+      costPrice: rest.costPrice != null ? Number(rest.costPrice) : null,
+      averageRating,
+      totalReviews,
+    };
   });
 
   return { data: enriched, total, page, limit };

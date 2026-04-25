@@ -39,23 +39,33 @@ async function rollupProductStock(
 
 export { rollupProductStock };
 
+const serializeVariant = <T extends { price: unknown; discountPrice: unknown; costPrice: unknown; weight: unknown }>(v: T) => ({
+  ...v,
+  price: Number(v.price),
+  discountPrice: v.discountPrice != null ? Number(v.discountPrice) : null,
+  costPrice: v.costPrice != null ? Number(v.costPrice) : null,
+  weight: v.weight != null ? Number(v.weight) : null,
+});
+
 export const listVariants = async (productId: string) => {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
 
-  return prisma.productVariant.findMany({
+  const variants = await prisma.productVariant.findMany({
     where: { productId },
     include: { attributes: true },
     orderBy: { createdAt: 'asc' },
   });
+  return variants.map(serializeVariant);
 };
 
 export const listActiveVariants = async (productId: string) => {
-  return prisma.productVariant.findMany({
+  const variants = await prisma.productVariant.findMany({
     where: { productId, isActive: true },
     include: { attributes: true },
     orderBy: { createdAt: 'asc' },
   });
+  return variants.map(serializeVariant);
 };
 
 export const createVariant = async (productId: string, data: VariantInput) => {
