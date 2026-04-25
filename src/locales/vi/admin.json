@@ -277,14 +277,19 @@
       "bulkConfirm": "Xóa tất cả"
     },
     "materialAction": {
-      "add": "Thêm chất liệu",
+      "add": "Thêm chất liệu khác",
       "edit": "Chỉnh sửa",
       "delete": "Xóa"
     },
     "materialToast": {
       "created": "Đã tạo chất liệu thành công",
       "updated": "Đã cập nhật chất liệu",
-      "deleted": "Đã xóa chất liệu"
+      "deleted": "Đã xóa chất liệu",
+      "alreadyAdded": "Chất liệu này đã được thêm vào sản phẩm."
+    },
+    "materialSection": {
+      "selected": "Đã chọn",
+      "suggested": "Gợi ý phổ biến (bấm để thêm)"
     },
     "materialDelete": {
       "title": "Xóa chất liệu?",

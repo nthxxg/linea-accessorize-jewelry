@@ -220,6 +220,10 @@ export function useGenerateVariants() {
       qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
       qc.invalidateQueries({ queryKey: ['admin', 'product'] });
       qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+      // Backend's generateVariants auto-inserts Material records when the
+      // Material axis is used; keep the materials cache in sync so the edit
+      // form sees them immediately.
+      qc.invalidateQueries({ queryKey: ['materials'] });
     },
   });
 }

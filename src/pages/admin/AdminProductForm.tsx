@@ -149,23 +149,18 @@ export default function AdminProductForm() {
     }));
   })();
 
-  const materialOptions: Material[] = isEdit
-    ? (apiMaterials.length > 0
-        ? apiMaterials
-        : variantDerivedMaterials.length > 0
-          ? variantDerivedMaterials
-          : MATERIAL_OPTIONS.map((m) => ({
-              id: m.value,
-              productId: id || "",
-              value: m.value,
-              label: m.label,
-              colorHex: m.color,
-              displayOrder: 0,
-              isActive: true,
-              createdAt: "",
-              updatedAt: "",
-            })))
+  // Đã chọn: real Material records from DB (or derived from variant attributes
+  // when variant-generation auto-inserted them). In create mode this is the
+  // locally-built list. No hardcoded fallback — an empty product shows an
+  // empty "Đã chọn" row, and the user picks from "Gợi ý" below.
+  const selectedMaterials: Material[] = isEdit
+    ? (apiMaterials.length > 0 ? apiMaterials : variantDerivedMaterials)
     : localMaterials;
+
+  // Gợi ý: hardcoded presets, filtered to exclude anything already saved.
+  const suggestedMaterials = MATERIAL_OPTIONS.filter(
+    (opt) => !selectedMaterials.some((m) => m.value === opt.value),
+  );
   const createMaterialMut = useCreateMaterial();
   const updateMaterialMut = useUpdateMaterial();
   const deleteMaterialMut = useDeleteMaterial();
@@ -347,6 +342,57 @@ export default function AdminProductForm() {
     }
   };
 
+  // Add a suggested material preset. In edit mode we POST immediately so the
+  // chip moves from "Gợi ý" to "Đã chọn" as soon as the cache invalidates.
+  // In create mode we push into the local state; the real record is created
+  // later as part of the product-create payload (buildAndSave).
+  const addSuggestion = async (value: string) => {
+    const preset = MATERIAL_OPTIONS.find((m) => m.value === value);
+    if (!preset) return;
+
+    if (isEdit && id) {
+      try {
+        await createMaterialMut.mutateAsync({
+          productId: id,
+          value,
+          label: preset.label,
+          colorHex: preset.color,
+          displayOrder: apiMaterials.length,
+        });
+      } catch (error) {
+        const msg = getErrorMessage(error);
+        // Race / stale cache: treat "đã tồn tại" as a no-op instead of hard error.
+        if (msg.includes("đã tồn tại")) {
+          toast.info(t("products.materialToast.alreadyAdded"));
+        } else {
+          toast.error(msg);
+        }
+      }
+      return;
+    }
+
+    // Create mode: build a local Material object and select it.
+    setLocalMaterials((prev) =>
+      prev.some((m) => m.value === value)
+        ? prev
+        : [
+            ...prev,
+            {
+              id: value,
+              productId: "",
+              value,
+              label: preset.label,
+              colorHex: preset.color,
+              displayOrder: prev.length,
+              isActive: true,
+              createdAt: "",
+              updatedAt: "",
+            },
+          ],
+    );
+    setMaterials((prev) => (prev.includes(value) ? prev : [...prev, value]));
+  };
+
   // ── Build & Save ──
 
   const buildAndSave = async (overrideStatus?: string) => {
@@ -439,20 +485,9 @@ export default function AdminProductForm() {
       };
 
       if (isEdit && id) {
-        // Create Material DB records for selected materials that don't exist yet
-        for (const value of materials) {
-          const existsInApi = apiMaterials.some((m) => m.value === value);
-          if (!existsInApi) {
-            const constant = MATERIAL_OPTIONS.find((m) => m.value === value);
-            await createMaterialMut.mutateAsync({
-              productId: id,
-              value,
-              label: constant?.label ?? value,
-              colorHex: constant?.color ?? null,
-              displayOrder: MATERIAL_OPTIONS.findIndex((m) => m.value === value),
-            });
-          }
-        }
+        // Materials are already persisted via the chip-level handlers
+        // (addSuggestion / MaterialDialog). No batch create here — that used
+        // to collide with variant-generation's auto-inserted Material rows.
         await updateProduct.mutateAsync({ id, payload, imageFiles: newFiles });
         toast.success(t("products.toast.updated"));
       } else {
@@ -581,67 +616,85 @@ export default function AdminProductForm() {
             </Select>
           </div>
 
-          {/* ── Materials with inline edit/delete ── */}
-          <div className="space-y-1.5">
+          {/* ── Materials: "Đã chọn" + "Gợi ý phổ biến" ── */}
+          <div className="space-y-2">
             <Label className="text-sm font-light">
               {t("products.dialog.materialLabel")} <span className="text-muted-foreground">({t("products.dialog.optional")})</span>
             </Label>
-            <div className="flex flex-wrap gap-2">
-              {materialOptions.map((opt) => (
-                <div
-                  key={opt.value}
-                  className={cn(
-                    "inline-flex items-center border rounded-none text-sm font-light transition-colors",
-                    materials.includes(opt.value)
-                      ? "border-foreground bg-foreground/5"
-                      : "border-border hover:border-foreground",
-                  )}
-                >
-                  <button
-                    type="button"
-                    title={opt.colorHex ? `${opt.label} (${opt.colorHex})` : opt.label}
-                    onClick={() =>
-                      setMaterials((prev) =>
-                        prev.includes(opt.value)
-                          ? prev.filter((v) => v !== opt.value)
-                          : [...prev, opt.value],
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5"
-                  >
-                    {opt.colorHex && (
+
+            {selectedMaterials.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">{t("products.materialSection.selected")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedMaterials.map((opt) => (
+                    <div
+                      key={opt.value}
+                      className="inline-flex items-center border border-foreground bg-foreground/5 rounded-none text-sm font-light"
+                    >
+                      <span
+                        title={opt.colorHex ? `${opt.label} (${opt.colorHex})` : opt.label}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5"
+                      >
+                        {opt.colorHex && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                            style={{ backgroundColor: opt.colorHex }}
+                          />
+                        )}
+                        {opt.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => { setEditMaterial(opt); setMatDialogOpen(true); }}
+                        className="p-1 hover:bg-muted transition-colors"
+                        title={t("products.materialAction.edit")}
+                      >
+                        <Pencil className="w-3 h-3 text-muted-foreground" />
+                      </button>
+                      {canDeleteMaterial && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteMaterialTarget(opt)}
+                          className="p-1 hover:bg-destructive/10 transition-colors"
+                          title={t("products.materialAction.delete")}
+                        >
+                          <X className="w-3 h-3 text-muted-foreground" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {suggestedMaterials.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">{t("products.materialSection.suggested")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestedMaterials.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={createMaterialMut.isPending}
+                      title={`${opt.label} (${opt.color})`}
+                      onClick={() => addSuggestion(opt.value)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dashed border-muted-foreground/50 rounded-none text-sm font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                       <span
                         className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                        style={{ backgroundColor: opt.colorHex }}
+                        style={{ backgroundColor: opt.color }}
                       />
-                    )}
-                    {opt.label}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setEditMaterial(opt); setMatDialogOpen(true); }}
-                    className="p-1 hover:bg-muted transition-colors"
-                    title={t("products.materialAction.edit")}
-                  >
-                    <Pencil className="w-3 h-3 text-muted-foreground" />
-                  </button>
-                  {canDeleteMaterial && (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteMaterialTarget(opt)}
-                      className="p-1 hover:bg-destructive/10 transition-colors"
-                      title={t("products.materialAction.delete")}
-                    >
-                      <X className="w-3 h-3 text-muted-foreground" />
+                      {opt.label}
                     </button>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => { setEditMaterial(null); setMatDialogOpen(true); }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dashed border-muted-foreground/40 text-xs font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors mt-2"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dashed border-muted-foreground/40 text-xs font-light text-muted-foreground hover:border-foreground hover:text-foreground transition-colors mt-1"
             >
               <Plus size={12} />
               {t("products.materialAction.add")}
