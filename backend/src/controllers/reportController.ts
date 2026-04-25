@@ -109,7 +109,6 @@ export const revenueByCategory = async (req: Request, res: Response, next: NextF
 
 export const exportReport = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const format = (req.query.format as string) || 'csv';
     const sections = ((req.query.sections as string) || 'revenue,orders').split(',');
     const dateFrom = req.query.dateFrom as string | undefined;
     const dateTo = req.query.dateTo as string | undefined;
@@ -117,25 +116,13 @@ export const exportReport = async (req: Request, res: Response, next: NextFuncti
     const data = await reportService.getExportData({ sections, dateFrom, dateTo });
     const today = new Date().toISOString().split('T')[0];
 
-    if (format === 'xlsx') {
-      const buffer = await reportService.exportToXlsx(data);
-      res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      );
-      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.xlsx"`);
-      res.send(buffer);
-    } else if (format === 'pdf') {
-      const buffer = await reportService.exportToPdf(data);
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.pdf"`);
-      res.send(buffer);
-    } else {
-      const csv = reportService.exportToCsv(data);
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.csv"`);
-      res.send(csv);
-    }
+    const buffer = await reportService.exportToXlsx(data);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="linea-report-${today}.xlsx"`);
+    res.send(buffer);
   } catch (error) {
     next(error);
   }

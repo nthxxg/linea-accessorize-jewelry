@@ -196,8 +196,6 @@
     "dialogDescription": "Cấu hình và tải xuống dữ liệu báo cáo",
     "formatLabel": "Định dạng xuất",
     "formatXlsx": "Excel (.xlsx)",
-    "formatCsv": "CSV (.csv)",
-    "formatPdf": "PDF (.pdf)",
     "dateRangeLabel": "Khoảng thời gian",
     "preset7days": "7 ngày",
     "preset30days": "30 ngày",

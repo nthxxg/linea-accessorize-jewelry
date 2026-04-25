@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { format, subDays, startOfYear } from "date-fns";
-import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { Button } from "@/components/ui/button";
@@ -15,21 +15,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type ExportFormat = "xlsx" | "csv" | "pdf";
-
 interface ExportConfig {
-  format: ExportFormat;
   dateFrom: string;
   dateTo: string;
   sections: {
@@ -49,17 +39,7 @@ export interface ReportExportDialogProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const FORMAT_EXT: Record<ExportFormat, string> = {
-  xlsx: "xlsx",
-  csv: "csv",
-  pdf: "pdf",
-};
-
-const FILE_SIZE_MOCK: Record<ExportFormat, string> = {
-  xlsx: "~2.4 MB",
-  csv: "~0.8 MB",
-  pdf: "~3.1 MB",
-};
+const ESTIMATED_SIZE = "~2.4 MB";
 
 function toInputDate(d: Date) {
   return format(d, "yyyy-MM-dd");
@@ -84,12 +64,6 @@ function defaultSectionsForTab(tab?: string): ExportConfig["sections"] {
 export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExportDialogProps) {
   const { t } = useTranslation("adminSettings");
 
-  const FORMAT_LABELS: Record<ExportFormat, string> = {
-    xlsx: t("reportExport.formatXlsx"),
-    csv: t("reportExport.formatCsv"),
-    pdf: t("reportExport.formatPdf"),
-  };
-
   const SECTION_LABELS: Array<{ key: keyof ExportConfig["sections"]; label: string }> = [
     { key: "revenue",   label: t("reportExport.sectionRevenue") },
     { key: "orders",    label: t("reportExport.sectionOrders") },
@@ -98,7 +72,6 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
     { key: "inventory", label: t("reportExport.sectionInventory") },
   ];
 
-  const [format_, setFormat] = useState<ExportFormat>("xlsx");
   const [dateFrom, setDateFrom] = useState(() => toInputDate(subDays(new Date(), 29)));
   const [dateTo, setDateTo] = useState(() => toInputDate(new Date()));
   const [sections, setSections] = useState<ExportConfig["sections"]>(() =>
@@ -142,7 +115,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
 
       const response = await apiClient.get("/reports/export", {
         params: {
-          format: format_,
+          format: "xlsx",
           sections: selectedSections,
           dateFrom,
           dateTo,
@@ -150,18 +123,22 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
         responseType: "blob",
       });
 
-      const blob = new Blob([response.data], { type: response.headers["content-type"] || "text/csv" });
+      const blob = new Blob([response.data], {
+        type:
+          response.headers["content-type"] ||
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `linea-report-${new Date().toISOString().split("T")[0]}.${FORMAT_EXT[format_]}`;
+      anchor.download = `linea-report-${new Date().toISOString().split("T")[0]}.xlsx`;
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
 
       toast.success(t("reportExport.toastSuccess"), {
-        description: `${FORMAT_LABELS[format_]} · ${sectionNames}`,
+        description: `${t("reportExport.formatXlsx")} · ${sectionNames}`,
       });
 
       onClose();
@@ -189,31 +166,10 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
           {/* Format */}
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">{t("reportExport.formatLabel")}</Label>
-            <Select value={format_} onValueChange={(v) => setFormat(v as ExportFormat)}>
-              <SelectTrigger className="h-9 rounded-none text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="xlsx">
-                  <span className="flex items-center gap-2">
-                    <FileSpreadsheet size={14} className="text-green-600" />
-                    {t("reportExport.formatXlsx")}
-                  </span>
-                </SelectItem>
-                <SelectItem value="csv">
-                  <span className="flex items-center gap-2">
-                    <FileText size={14} className="text-blue-600" />
-                    {t("reportExport.formatCsv")}
-                  </span>
-                </SelectItem>
-                <SelectItem value="pdf">
-                  <span className="flex items-center gap-2">
-                    <FileText size={14} className="text-red-600" />
-                    {t("reportExport.formatPdf")}
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="h-9 px-3 rounded-none border border-input bg-background flex items-center gap-2 text-sm">
+              <FileSpreadsheet size={14} className="text-green-600" />
+              <span>{t("reportExport.formatXlsx")}</span>
+            </div>
           </div>
 
           {/* Date range */}
@@ -280,7 +236,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>
                   <span className="font-medium text-foreground">{t("reportExport.previewFormat")}</span>{" "}
-                  {FORMAT_LABELS[format_]}
+                  {t("reportExport.formatXlsx")}
                 </span>
                 <span className="text-border">|</span>
                 <span>
@@ -297,7 +253,7 @@ export function ReportExportDialog({ isOpen, onClose, currentTab }: ReportExport
               </div>
               <p className="text-xs text-muted-foreground">
                 {t("reportExport.estimatedSize")}{" "}
-                <span className="font-medium text-foreground">{FILE_SIZE_MOCK[format_]}</span>
+                <span className="font-medium text-foreground">{ESTIMATED_SIZE}</span>
               </p>
             </CardContent>
           </Card>
