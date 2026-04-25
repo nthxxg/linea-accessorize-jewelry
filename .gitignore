@@ -32,3 +32,10 @@ dist-ssr
 # Generated files
 .agents
 .claude
+
+# Local artifacts (capstone report assets, MCP tool cache)
+.playwright-mcp/
+UML-images/
+activity-Diagram/
+my-word-report/
+requirement/
