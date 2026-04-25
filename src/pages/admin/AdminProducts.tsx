@@ -54,8 +54,12 @@ import {
   useBulkUpdateStatus,
 } from "@/hooks/useAdminQueries";
 import { useCategories } from "@/hooks/useProductQueries";
-import type { ProductListItem } from "@/types/api.types";
+import type { ProductListItem, ProductStatus } from "@/types/api.types";
 import type { AdminProductParams } from "@/services/adminService";
+import {
+  getProductStatusLabel,
+  getProductStatusBadgeClass,
+} from "@/lib/productStatus";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -67,14 +71,6 @@ const STATUS_MAP: Record<string, string> = {
   Draft: "DRAFT",
   Pending: "PENDING_APPROVAL",
   "Out of Stock": "ACTIVE",
-};
-
-const STATUS_CLASS: Record<string, string> = {
-  ACTIVE:           "bg-green-100 text-green-700 border-green-200",
-  INACTIVE:         "bg-gray-100 text-gray-500 border-gray-200",
-  DRAFT:            "bg-yellow-100 text-yellow-700 border-yellow-200",
-  PENDING_APPROVAL: "bg-blue-100 text-blue-600 border-blue-200",
-  DELETED:          "bg-red-100 text-red-600 border-red-200",
 };
 
 // ─── Sort icon helper ─────────────────────────────────────────────────────────
@@ -182,14 +178,6 @@ export default function AdminProducts() {
     Draft: t("products.statusDraft"),
     Pending: t("products.statusPendingApproval"),
     "Out of Stock": t("products.statusOutOfStock"),
-  };
-
-  const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-    ACTIVE:           { label: t("products.statusActive"),          className: STATUS_CLASS.ACTIVE },
-    INACTIVE:         { label: t("products.statusInactive"),        className: STATUS_CLASS.INACTIVE },
-    DRAFT:            { label: t("products.statusDraft"),           className: STATUS_CLASS.DRAFT },
-    PENDING_APPROVAL: { label: t("products.statusPendingApproval"), className: STATUS_CLASS.PENDING_APPROVAL },
-    DELETED:          { label: t("products.statusDeleted"),         className: STATUS_CLASS.DELETED },
   };
 
   const handleDelete = async (id: string) => {
@@ -324,8 +312,8 @@ export default function AdminProducts() {
                     }
                   }}
                 >
-                  <span className={cn("inline-block w-2 h-2 rounded-full mr-2", STATUS_CONFIG[s]?.className?.split(' ')[0])} />
-                  {STATUS_CONFIG[s]?.label ?? s}
+                  <span className={cn("inline-block w-2 h-2 rounded-full mr-2", getProductStatusBadgeClass(s as ProductStatus).split(' ')[0])} />
+                  {getProductStatusLabel(s as ProductStatus, t)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -378,7 +366,7 @@ export default function AdminProducts() {
                   </td>
                 </tr>
               ) : products.map((product) => {
-                const s = STATUS_CONFIG[product.status] ?? STATUS_CONFIG.ACTIVE;
+                const status = (product.status as ProductStatus) ?? "ACTIVE";
                 const primaryImg = product.images?.find((img: { isPrimary?: boolean }) => img.isPrimary);
                 const imgUrl = primaryImg?.url ?? product.images?.[0]?.url ?? "/placeholder.svg";
                 return (
@@ -408,8 +396,8 @@ export default function AdminProducts() {
                       </span>
                     </td>
                     <td className="py-3">
-                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", s.className)}>
-                        {s.label}
+                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border", getProductStatusBadgeClass(status))}>
+                        {getProductStatusLabel(status, t)}
                       </span>
                     </td>
                     <td className="py-3 pr-5 text-right">

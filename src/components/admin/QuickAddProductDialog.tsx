@@ -171,7 +171,7 @@ export function QuickAddProductDialog({ open, onOpenChange, onCreated }: Props) 
 
           <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
             Sản phẩm tạo ở trạng thái <strong>Nháp</strong> (chưa hiển thị trên trang bán).
-            Vào trang Sản phẩm để bổ sung ảnh, mô tả, biến thể rồi đổi sang "Đang bán".
+            Vào trang Sản phẩm để bổ sung ảnh, mô tả, biến thể rồi đổi sang "Đang hoạt động".
           </div>
         </div>
 
