@@ -470,7 +470,7 @@ export const listProducts = async (query: {
   }
 
   if (query.onSale === 'true') {
-    where.discountPrice = { not: null };
+    where.discountPrice = { not: null, gt: new Prisma.Decimal(0) };
   }
 
   const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
