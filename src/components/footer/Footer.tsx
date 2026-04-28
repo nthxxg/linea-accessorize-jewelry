@@ -69,7 +69,7 @@ const Footer = () => {
             <div>
               <h4 className="text-sm font-normal mb-4">{t('footer.shopSection')}</h4>
               <ul className="space-y-2">
-                <li><Link to="/danh-muc/hang-moi" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.newIn')}</Link></li>
+                <li><Link to="/danh-muc/hang-moi-trong-tuan" className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">{t('footer.newIn')}</Link></li>
                 {categories.map((cat) => (
                   <li key={cat.id}>
                     <Link to={`/danh-muc/${cat.slug}`} className="text-sm font-light text-muted-foreground hover:text-foreground transition-colors">

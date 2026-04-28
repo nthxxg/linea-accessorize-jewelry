@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
@@ -21,6 +22,7 @@ const SORT_MAP: Record<string, ApiSort | undefined> = {
 };
 
 const Promotions = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -134,7 +136,7 @@ const Promotions = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="pt-6">
-        <CategoryHeader categoryName="Khuyến Mãi" />
+        <CategoryHeader categoryName={t('nav.promotions')} />
         <FilterSortBar
           filters={filters}
           onFiltersChange={handleFiltersChange}

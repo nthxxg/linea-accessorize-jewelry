@@ -59,9 +59,6 @@ const Navigation = () => {
     const imagesToPreload = [
       "/rings-collection.png",
       "/earrings-collection.png",
-      "/arcus-bracelet.png",
-      "/span-bracelet.png"
-      
     ];
 
     imagesToPreload.forEach(src => {
