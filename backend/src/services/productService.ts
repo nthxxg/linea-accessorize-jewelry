@@ -46,6 +46,7 @@ interface ImageInput {
   altText?: string;
   isPrimary?: boolean;
   displayOrder?: number;
+  materialId?: string | null;
 }
 
 interface MaterialInput {
@@ -102,6 +103,10 @@ export const createProduct = async (data: {
 
   const { images, materials, sizes, ...productData } = data;
 
+  // During create, nested materials get auto-generated IDs the frontend can't know.
+  // Strip any materialId from images — assignment happens after creation via update.
+  const sanitizedImages = images?.map(({ materialId: _ignored, ...rest }) => rest);
+
   return prisma.product.create({
     data: {
       ...productData,
@@ -109,8 +114,8 @@ export const createProduct = async (data: {
       discountPrice: productData.discountPrice != null ? new Prisma.Decimal(productData.discountPrice) : null,
       costPrice: productData.costPrice != null ? new Prisma.Decimal(productData.costPrice) : null,
       weight: productData.weight != null ? new Prisma.Decimal(productData.weight) : null,
-      images: images?.length
-        ? { create: images }
+      images: sanitizedImages?.length
+        ? { create: sanitizedImages }
         : undefined,
       materials: materials?.length
         ? { create: materials }
@@ -204,10 +209,36 @@ export const updateProduct = async (
         select: { publicId: true },
       });
 
+      // Validate: any materialId on incoming images must belong to this product.
+      // FK only enforces existence, not productId match — defensive check.
+      const incomingMaterialIds = Array.from(
+        new Set(
+          images
+            .map((img) => img.materialId)
+            .filter((mid): mid is string => typeof mid === 'string' && mid.length > 0),
+        ),
+      );
+      let validMaterialIds = new Set<string>();
+      if (incomingMaterialIds.length > 0) {
+        const matched = await tx.material.findMany({
+          where: { id: { in: incomingMaterialIds }, productId: id },
+          select: { id: true },
+        });
+        validMaterialIds = new Set(matched.map((m) => m.id));
+      }
+
       await tx.productImage.deleteMany({ where: { productId: id } });
       if (images.length > 0) {
         await tx.productImage.createMany({
-          data: images.map((img) => ({ ...img, productId: id })),
+          data: images.map((img) => ({
+            ...img,
+            productId: id,
+            // Drop materialId if it doesn't belong to this product (silent sanitize)
+            materialId:
+              img.materialId && validMaterialIds.has(img.materialId)
+                ? img.materialId
+                : null,
+          })),
         });
       }
 
@@ -357,6 +388,11 @@ export const getRelatedProducts = async (slug: string, limit = 8) => {
       images: true,
       category: { select: { id: true, name: true, slug: true } },
       reviews: { select: { rating: true } },
+      materials: {
+        where: { isActive: true },
+        orderBy: { displayOrder: 'asc' },
+        select: { id: true, value: true, label: true, colorHex: true, displayOrder: true },
+      },
     },
     take: limit,
   });
@@ -385,6 +421,7 @@ export const listProducts = async (query: {
   isFeatured?: string;
   excludeId?: string;
   material?: string;
+  onSale?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
@@ -422,17 +459,18 @@ export const listProducts = async (query: {
   if (query.excludeId) where.id = { not: query.excludeId };
 
   if (query.material) {
-    const materials = query.material.split('|');
-    // Match products that have matching materials in EITHER:
-    // 1. Material model records (product-level), OR
-    // 2. ProductVariantAttribute records where name="Material" (variant-level)
-    // Use case-insensitive matching for robustness
-    const materialOrConditions: Prisma.ProductWhereInput[] = materials.flatMap((m) => [
-      { materials: { some: { value: { equals: m, mode: 'insensitive' as const }, isActive: true } } },
-      { variants: { some: { attributes: { some: { name: 'Material', value: { equals: m, mode: 'insensitive' as const } } } } } },
-    ]);
-    const materialCondition: Prisma.ProductWhereInput = { OR: materialOrConditions };
-    where.AND = [...(where.AND as Prisma.ProductWhereInput[] ?? []), materialCondition];
+    // Filter param now carries Material.label (canonical identity, deduped across products).
+    // Match by label case-insensitive — picks up products regardless of internal `value` variant
+    // ("Yellow Gold" vs "Gold" both surface under label="Vàng").
+    const labels = query.material.split('|');
+    const materialOrConditions: Prisma.ProductWhereInput[] = labels.map((m) => ({
+      materials: { some: { label: { equals: m, mode: 'insensitive' as const }, isActive: true } },
+    }));
+    where.AND = [...(where.AND as Prisma.ProductWhereInput[] ?? []), { OR: materialOrConditions }];
+  }
+
+  if (query.onSale === 'true') {
+    where.discountPrice = { not: null };
   }
 
   const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
@@ -448,6 +486,11 @@ export const listProducts = async (query: {
         images: true,
         category: { select: { id: true, name: true, slug: true } },
         reviews: { select: { rating: true } },
+        materials: {
+          where: { isActive: true },
+          orderBy: { displayOrder: 'asc' },
+          select: { id: true, value: true, label: true, colorHex: true, displayOrder: true },
+        },
       },
     }),
     prisma.product.count({ where }),

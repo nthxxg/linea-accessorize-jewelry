@@ -6,10 +6,22 @@ const imageSchema = z.object({
   altText: z.string().optional(),
   isPrimary: z.boolean().optional(),
   displayOrder: z.number().int().optional(),
+  materialId: z.string().nullable().optional(),
 });
 
-export const createProductSchema = z.object({
-  body: z.object({
+// Khi cả price và discountPrice đều có giá trị, discountPrice phải nhỏ hơn price
+const discountPriceRefinement = (data: unknown): boolean => {
+  const d = data as { price?: number | null; discountPrice?: number | null };
+  if (d.price == null || d.discountPrice == null) return true;
+  return d.discountPrice < d.price;
+};
+const discountPriceRefinementOptions: { message: string; path: (string | number)[] } = {
+  message: 'Giá khuyến mãi phải nhỏ hơn giá gốc',
+  path: ['discountPrice'],
+};
+
+const createProductBodySchema = z
+  .object({
     name: z.string().min(1, 'Product name is required'),
     slug: z.string().min(1, 'Slug is required'),
     description: z.string().optional(),
@@ -29,14 +41,15 @@ export const createProductSchema = z.object({
     metaTitle: z.string().max(70).optional(),
     metaDescription: z.string().max(160).optional(),
     images: z.array(imageSchema).optional(),
-  }),
+  })
+  .refine(discountPriceRefinement, discountPriceRefinementOptions);
+
+export const createProductSchema = z.object({
+  body: createProductBodySchema,
 });
 
-export const updateProductSchema = z.object({
-  params: z.object({
-    id: z.string().min(1),
-  }),
-  body: z.object({
+const updateProductBodySchema = z
+  .object({
     name: z.string().min(1).optional(),
     slug: z.string().min(1).optional(),
     description: z.string().optional(),
@@ -56,7 +69,14 @@ export const updateProductSchema = z.object({
     metaTitle: z.string().max(70).optional(),
     metaDescription: z.string().max(160).optional(),
     images: z.array(imageSchema).optional(),
+  })
+  .refine(discountPriceRefinement, discountPriceRefinementOptions);
+
+export const updateProductSchema = z.object({
+  params: z.object({
+    id: z.string().min(1),
   }),
+  body: updateProductBodySchema,
 });
 
 // Multipart schemas — FormData sends everything as strings, so use z.coerce
@@ -65,7 +85,7 @@ const booleanFromString = z.preprocess(
   z.boolean(),
 );
 
-export const createProductMultipartSchema = z.object({
+const createProductMultipartBaseSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
   slug: z.string().min(1, 'Slug is required'),
   description: z.string().optional(),
@@ -104,11 +124,19 @@ export const createProductMultipartSchema = z.object({
   sizes: z.string().optional(),         // JSON string of SizeInput[]
 });
 
-export const updateProductMultipartSchema = createProductMultipartSchema.partial().extend({
-  existingImages: z.string().optional(),
-  materials: z.string().optional(),
-  sizes: z.string().optional(),
-});
+export const createProductMultipartSchema = createProductMultipartBaseSchema.refine(
+  discountPriceRefinement,
+  discountPriceRefinementOptions,
+);
+
+export const updateProductMultipartSchema = createProductMultipartBaseSchema
+  .partial()
+  .extend({
+    existingImages: z.string().optional(),
+    materials: z.string().optional(),
+    sizes: z.string().optional(),
+  })
+  .refine(discountPriceRefinement, discountPriceRefinementOptions);
 
 export const bulkStatusSchema = z.object({
   body: z.object({
@@ -131,5 +159,6 @@ export const listProductsSchema = z.object({
     isFeatured: z.string().optional(),
     excludeId: z.string().optional(),
     material: z.string().optional(),
+    onSale: z.string().optional(),
   }),
 });
