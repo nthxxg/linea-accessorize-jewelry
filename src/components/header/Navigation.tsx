@@ -95,18 +95,16 @@ const Navigation = () => {
     {
       id: 'hang-moi',
       name: t('nav.newIn'),
-      href: "/danh-muc/hang-moi",
-      submenuItems: [
-        { label: t('nav.thisWeekArrivals'), slug: "hang-moi-trong-tuan" },
-        { label: t('nav.springCollection'), slug: "bo-suu-tap-xuan" },
-        { label: t('nav.featuredDesigners'), slug: "nha-thiet-ke-noi-bat" },
-        { label: t('nav.limitedEdition'), slug: "phien-ban-gioi-han" },
-        { label: t('nav.preOrders'), slug: "dat-truoc" },
-      ],
-      images: [
-        { src: "/arcus-bracelet.png", alt: "Vòng tay Arcus", label: "Vòng Tay Arcus", href: "/san-pham/arcus-bracelet" },
-        { src: "/span-bracelet.png", alt: "Vòng tay Span", label: "Vòng Tay Span", href: "/san-pham/span-bracelet" }
-      ]
+      href: "/danh-muc/hang-moi-trong-tuan",
+      submenuItems: [],
+      images: [],
+    },
+    {
+      id: 'khuyen-mai',
+      name: t('nav.promotions'),
+      href: "/khuyen-mai",
+      submenuItems: [],
+      images: [],
     },
     {
       id: 'about',
@@ -283,7 +281,7 @@ const Navigation = () => {
       </div>
 
       {/* Full width dropdown */}
-      {activeDropdown && (
+      {activeDropdown && (navItems.find(i => i.id === activeDropdown)?.submenuItems.length ?? 0) > 0 && (
         <div
           className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50"
           onMouseEnter={() => setActiveDropdown(activeDropdown)}
