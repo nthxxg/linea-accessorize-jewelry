@@ -281,7 +281,7 @@ const Navigation = () => {
       </div>
 
       {/* Full width dropdown */}
-      {activeDropdown && (navItems.find(i => i.id === activeDropdown)?.submenuItems.length ?? 0) > 0 && (
+      {activeDropdown && ((navItems.find(i => i.id === activeDropdown)?.submenuItems.length ?? 0) + (navItems.find(i => i.id === activeDropdown)?.images.length ?? 0)) > 0 && (
         <div
           className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50"
           onMouseEnter={() => setActiveDropdown(activeDropdown)}
@@ -349,6 +349,7 @@ const Navigation = () => {
                   >
                     {item.name}
                   </Link>
+                   {item.submenuItems.length > 0 && (
                    <div className="mt-3 pl-4 space-y-2">
                      {item.submenuItems.map((subItem, subIndex) => (
                        <Link
@@ -361,6 +362,7 @@ const Navigation = () => {
                        </Link>
                      ))}
                    </div>
+                   )}
                 </div>
               ))}
               {isAuthenticated ? (
