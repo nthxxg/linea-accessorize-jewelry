@@ -64,6 +64,7 @@ import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
 import AdminProductForm from "./pages/admin/AdminProductForm";
 import CartPage from "./pages/Cart";
 import OrderConfirmation from "./pages/OrderConfirmation";
+import Promotions from "./pages/Promotions";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,6 +107,7 @@ const App = () => {
 
             {/* Category / Product / Checkout */}
             <Route path="/danh-muc/:category" element={<Category />} />
+            <Route path="/khuyen-mai" element={<Promotions />} />
             <Route path="/san-pham/:productId" element={<ProductDetail />} />
             <Route path="/thanh-toan" element={<Checkout />} />
             <Route path="/tim-kiem" element={<SearchResults />} />

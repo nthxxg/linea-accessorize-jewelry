@@ -35,6 +35,7 @@ export interface ProductQueryParams {
   color?: string;
   isFeatured?: boolean;
   excludeId?: string;
+  onSale?: boolean;
 }
 
 // ─── Product API ────────────────────────────────────────────
@@ -97,10 +98,11 @@ export const productService = {
   },
 
   /**
-   * Get distinct material options across all active products (for filter UI)
+   * Get distinct material options across all active products (for filter UI).
+   * Server dedupes by Material.label — the canonical identity surfaced to customers.
    */
-  async getDistinctMaterials(): Promise<{ value: string; label: string; colorHex: string | null }[]> {
-    const { data } = await apiClient.get<ApiSuccessResponse<{ value: string; label: string; colorHex: string | null }[]>>('/materials/distinct');
+  async getDistinctMaterials(): Promise<{ label: string; colorHex: string | null }[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<{ label: string; colorHex: string | null }[]>>('/materials/distinct');
     return data.data;
   },
 
