@@ -17,7 +17,8 @@ import X from "lucide-react/dist/esm/icons/x";
 import ExternalLink from "lucide-react/dist/esm/icons/external-link";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import ProductApprovalWorkflow from "@/components/admin/ProductApprovalWorkflow";
-import { cn, formatVND } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import PriceDisplay from "@/components/product/PriceDisplay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -385,10 +386,14 @@ export default function AdminProducts() {
                       <Badge variant="outline" className="text-xs font-normal">{product.category?.name}</Badge>
                     </td>
                     <td className="py-3 text-right whitespace-nowrap">
-                      <span className="text-sm font-medium text-foreground">{formatVND(product.price)}</span>
-                      {product.discountPrice != null && (
-                        <p className="text-xs text-muted-foreground line-through">{formatVND(product.discountPrice)}</p>
-                      )}
+                      <div className="flex justify-end">
+                        <PriceDisplay
+                          price={product.price}
+                          discountPrice={product.discountPrice}
+                          size="sm"
+                          inline={false}
+                        />
+                      </div>
                     </td>
                     <td className="py-3 text-center">
                       <span className={cn("text-sm font-medium", product.stockQuantity < 5 && product.stockQuantity > 0 ? "text-destructive" : "text-foreground")}>

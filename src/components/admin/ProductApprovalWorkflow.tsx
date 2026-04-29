@@ -13,6 +13,7 @@ import {
   Package,
 } from "lucide-react";
 import { cn, formatVND } from "@/lib/utils";
+import PriceDisplay from "@/components/product/PriceDisplay";
 import { getErrorMessage } from "@/services/apiClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,9 +76,18 @@ export default function ProductApprovalWorkflow() {
   const products = pendingData?.data ?? [];
 
   // ── Derive materials & sizes from variant attributes (same as ProductInfo.tsx) ──
-  const apiMaterials = reviewProduct?.materials ?? [];
-  const apiSizes = reviewProduct?.sizes ?? [];
-  const variants = reviewProduct?.variants ?? [];
+  const apiMaterials = useMemo(
+    () => reviewProduct?.materials ?? [],
+    [reviewProduct?.materials],
+  );
+  const apiSizes = useMemo(
+    () => reviewProduct?.sizes ?? [],
+    [reviewProduct?.sizes],
+  );
+  const variants = useMemo(
+    () => reviewProduct?.variants ?? [],
+    [reviewProduct?.variants],
+  );
   const hasVariants = (reviewProduct?.hasVariants ?? false) && variants.length > 0;
 
   const { displayMaterials, displaySizes } = useMemo(() => {
@@ -240,7 +250,14 @@ export default function ProductApprovalWorkflow() {
                       <Badge variant="outline" className="text-xs font-normal">{product.category?.name}</Badge>
                     </td>
                     <td className="py-3 pr-4 text-right whitespace-nowrap">
-                      <span className="text-sm font-medium">{formatVND(product.price)}</span>
+                      <div className="flex justify-end">
+                        <PriceDisplay
+                          price={product.price}
+                          discountPrice={product.discountPrice}
+                          size="sm"
+                          inline={false}
+                        />
+                      </div>
                     </td>
                     <td className="py-3 pr-4 hidden lg:table-cell text-center">
                       <span className="text-sm font-medium">{product.stockQuantity}</span>
@@ -335,16 +352,12 @@ export default function ProductApprovalWorkflow() {
                     </div>
 
                     {/* Price */}
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-semibold" style={{ color: "hsl(var(--brand))" }}>
-                        {formatVND(reviewProduct.discountPrice ?? reviewProduct.price)}
-                      </span>
-                      {reviewProduct.discountPrice != null && (
-                        <span className="text-sm text-muted-foreground line-through">
-                          {formatVND(reviewProduct.price)}
-                        </span>
-                      )}
-                    </div>
+                    <PriceDisplay
+                      price={reviewProduct.price}
+                      discountPrice={reviewProduct.discountPrice}
+                      size="lg"
+                      inline
+                    />
 
                     <Separator />
 

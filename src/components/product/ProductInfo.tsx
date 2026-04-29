@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import Minus from "lucide-react/dist/esm/icons/minus";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Ruler from "lucide-react/dist/esm/icons/ruler";
-import { cn, formatVND } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import SizeChartDialog from "./SizeChartDialog";
+import PriceDisplay from "@/components/product/PriceDisplay";
+import { resolveProductPricing } from "@/lib/price";
 import { getMaterialLabel as getConstantsMaterialLabel, getMaterialColor as getConstantsMaterialColor } from "@/constants/materials";
 import type { Product, ProductVariant } from "@/types/api.types";
 
@@ -26,24 +28,28 @@ function isBraceletCategory(slug: string | undefined): boolean {
 
 interface ProductInfoProps {
   product: Product;
+  /** Currently selected material id (controlled by parent for image-gallery sync). Optional. */
+  selectedMaterialId?: string | null;
+  /** Notifies parent when the user picks a material so the parent can sync the gallery. */
+  onMaterialChange?: (materialId: string | null) => void;
 }
 
-const ProductInfo = ({ product }: ProductInfoProps) => {
+const ProductInfo = ({ product, selectedMaterialId: controlledMaterialId, onMaterialChange }: ProductInfoProps) => {
   const { t } = useTranslation('shop');
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
-  const [sizingKitConfirmed, setSizingKitConfirmed] = useState<boolean | null>(null);
+  
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
 
   const categorySlug = product.category?.slug;
   const showBraceletKit = isBraceletCategory(categorySlug);
   const hasVariants = product.hasVariants && (product.variants?.length ?? 0) > 0;
-  const variants = product.variants ?? [];
+  const variants = useMemo(() => product.variants ?? [], [product.variants]);
 
   // Materials and sizes come directly from the product (product-scoped)
-  const apiMaterials = product.materials ?? [];
-  const apiSizes = product.sizes ?? [];
+  const apiMaterials = useMemo(() => product.materials ?? [], [product.materials]);
+  const apiSizes = useMemo(() => product.sizes ?? [], [product.sizes]);
 
   // Build lookup maps from product materials
   const materialLabelMap = useMemo(() => new Map(apiMaterials.map((m) => [m.value, m.label])), [apiMaterials]);
@@ -81,9 +87,32 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
     if (usingVariantMaterials) return variantMaterials;
     return apiMaterials.filter((m) => m.isActive).map((m) => m.value);
   }, [usingVariantMaterials, variantMaterials, apiMaterials]);
-  const sizes = hasVariants ? variantSizes : apiSizes.filter((s) => s.isActive).map((s) => s.value);
+  const sizes = useMemo(
+    () => (hasVariants ? variantSizes : apiSizes.filter((s) => s.isActive).map((s) => s.value)),
+    [hasVariants, variantSizes, apiSizes],
+  );
 
-  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(materials[0] ?? null);
+  // Maps for converting between material `value` (used for variant matching) and database `id` (used for image linking)
+  const valueToIdMap = useMemo(
+    () => new Map(apiMaterials.map((m) => [m.value, m.id])),
+    [apiMaterials],
+  );
+  const idToValueMap = useMemo(
+    () => new Map(apiMaterials.map((m) => [m.id, m.value])),
+    [apiMaterials],
+  );
+
+  // Material is fully controlled by the parent (ProductDetail). Derive the display value from
+  // the controlled id; fall back to the first material when the parent hasn't initialised yet
+  // or holds a stale id from a previous product (during SPA navigation).
+  const selectedMaterial: string | null = useMemo(() => {
+    if (controlledMaterialId) {
+      const fromMap = idToValueMap.get(controlledMaterialId);
+      if (fromMap !== undefined) return fromMap;
+    }
+    return materials[0] ?? null;
+  }, [controlledMaterialId, idToValueMap, materials]);
+
   const [selectedSize, setSelectedSize] = useState<string | null>(sizes[0] ?? null);
 
   // Find the matching variant for the current selection
@@ -95,7 +124,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       const sizeMatch = !selectedSize || attrMap["Size"] === selectedSize;
       return materialMatch && sizeMatch && v.isActive;
     }) ?? null;
-  }, [hasVariants, variants, selectedMaterial, selectedSize]);
+  }, [hasVariants, variants, selectedMaterial, selectedSize, usingVariantMaterials]);
 
   // Determine availability of each size for the selected material
   const sizeAvailability = useMemo(() => {
@@ -110,16 +139,16 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       map.set(size, v ? v.stockQuantity > 0 : false);
     }
     return map;
-  }, [hasVariants, variants, sizes, selectedMaterial]);
+  }, [hasVariants, variants, sizes, selectedMaterial, usingVariantMaterials]);
 
   // Resolve display price & stock
-  const displayPrice = hasVariants && selectedVariant
-    ? (selectedVariant.discountPrice ?? selectedVariant.price)
-    : (product.discountPrice ?? product.price);
-  const originalPrice = hasVariants && selectedVariant
-    ? selectedVariant.price
-    : product.price;
-  const hasDiscount = displayPrice < originalPrice;
+  // Discount luôn lấy từ cấp product; variant chỉ override base price (xem docs/promotional-price-display-bug-analysis.md)
+  const { price: originalPrice, discountPrice: variantDiscountPrice } =
+    resolveProductPricing({
+      productPrice: product.price,
+      productDiscountPrice: product.discountPrice,
+      variantPrice: hasVariants && selectedVariant ? selectedVariant.price : null,
+    });
   const currentStock = hasVariants && selectedVariant
     ? selectedVariant.stockQuantity
     : product.stockQuantity;
@@ -150,8 +179,8 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
       name: product.name,
       slug: product.slug,
       sku: selectedVariant?.sku ?? product.sku ?? null,
-      price: hasVariants && selectedVariant ? selectedVariant.price : product.price,
-      discountPrice: hasVariants && selectedVariant ? selectedVariant.discountPrice : product.discountPrice,
+      price: originalPrice,
+      discountPrice: variantDiscountPrice,
       image: imageUrl,
       category: product.category?.name ?? "",
       maxStock: currentStock,
@@ -201,15 +230,14 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
             Mã: {selectedVariant?.sku ?? product.sku}
           </p>
         )}
-        <div className="flex items-baseline gap-3 pt-1">
-          <p className="text-xl font-semibold text-foreground">
-            {formatVND(displayPrice)}
-          </p>
-          {hasDiscount && (
-            <p className="text-sm font-light text-muted-foreground line-through">
-              {formatVND(originalPrice)}
-            </p>
-          )}
+        <div className="pt-1">
+          <PriceDisplay
+            price={originalPrice}
+            discountPrice={variantDiscountPrice}
+            size="lg"
+            inline={true}
+            
+          />
         </div>
       </div>
 
@@ -221,7 +249,10 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
             {materials.map((m) => (
               <button
                 key={m}
-                onClick={() => setSelectedMaterial(m)}
+                onClick={() => {
+                  if (!onMaterialChange) return;
+                  onMaterialChange(valueToIdMap.get(m) ?? null);
+                }}
                 title={getMaterialLabel(m)}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-light transition-colors",
@@ -270,39 +301,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         </div>
       )}
 
-      {/* Sizing kit confirmation (bracelet only) */}
-      {showBraceletKit && (
-        <div className="space-y-3">
-          <p className="text-sm font-light text-muted-foreground">
-            {t('product.sizingKit')}
-          </p>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setSizingKitConfirmed(true)}
-              className={cn(
-                "px-6 py-2 border text-sm font-light transition-colors",
-                sizingKitConfirmed === true
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:border-foreground"
-              )}
-            >
-              {t('product.yes')}
-            </button>
-            <button
-              onClick={() => setSizingKitConfirmed(false)}
-              className={cn(
-                "px-6 py-2 border text-sm font-light transition-colors",
-                sizingKitConfirmed === false
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:border-foreground"
-              )}
-            >
-              {t('product.no')}
-            </button>
-          </div>
-        </div>
-      )}
-
+      
       {/* Quantity and Add to Cart */}
       <div className="space-y-4">
         <div className="flex items-center gap-4">
