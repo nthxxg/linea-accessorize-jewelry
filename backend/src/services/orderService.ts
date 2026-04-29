@@ -12,6 +12,7 @@ import { createBulkNotifications, createNotification } from './notificationServi
 import { rollupProductStock } from './variantService.js';
 import { checkAndNotifyLowStock } from './inventoryService.js';
 import { env } from '../config/env.js';
+import { resolveProductPricing } from '../utils/pricing.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -74,9 +75,13 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
     // 3. Calculate pricing
     let subtotal = new Prisma.Decimal(0);
     const orderItems = products.map(({ product, variant, quantity, variantId }) => {
-      const unitPrice = variant
-        ? (variant.discountPrice ?? variant.price)
-        : (product.discountPrice ?? product.price);
+      // Discount luôn lấy từ cấp product (xem docs/promotional-price-display-bug-analysis.md)
+      const resolved = resolveProductPricing({
+        productPrice: product.price,
+        productDiscountPrice: product.discountPrice,
+        variantPrice: variant?.price ?? null,
+      });
+      const unitPrice = resolved.discountPrice ?? resolved.price;
       const totalPrice = unitPrice.mul(quantity);
       subtotal = subtotal.add(totalPrice);
 

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { formatVND } from "@/lib/utils";
+import PriceDisplay from "@/components/product/PriceDisplay";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
 import { orderService } from "@/services/orderService";
 import { toast } from "sonner";
@@ -170,9 +171,14 @@ export default function CartPage() {
                           )}
 
                         {/* Unit price */}
-                        <p className="text-sm font-light text-muted-foreground mt-2">
-                          {formatVND(unitPrice)}
-                        </p>
+                        <div className="mt-2">
+                          <PriceDisplay
+                            price={item.price}
+                            discountPrice={item.discountPrice}
+                            size="sm"
+                            inline
+                          />
+                        </div>
                       </div>
 
                       {/* Bottom: qty + total + remove */}

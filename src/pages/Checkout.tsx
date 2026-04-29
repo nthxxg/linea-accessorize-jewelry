@@ -28,6 +28,7 @@ import { cartService } from "@/services/cartService";
 import { getErrorMessage } from "@/services/apiClient";
 import { toast } from "sonner";
 import { formatVND } from "@/lib/utils";
+import PriceDisplay from "@/components/product/PriceDisplay";
 import type { PaymentMethod, Voucher } from "@/types/api.types";
 
 const CHECKOUT_FORM_KEY = "checkoutFormState";
@@ -421,8 +422,16 @@ const Checkout = () => {
                           </Button>
                         </div>
                       </div>
-                      <div className="text-foreground font-medium">
-                        {formatVND((item.discountPrice ?? item.price) * item.quantity)}
+                      <div className="flex flex-col items-end gap-1">
+                        <PriceDisplay
+                          price={item.price}
+                          discountPrice={item.discountPrice}
+                          size="sm"
+                          inline={false}
+                        />
+                        <div className="text-foreground font-medium">
+                          {formatVND((item.discountPrice ?? item.price) * item.quantity)}
+                        </div>
                       </div>
                     </div>
                   ))}

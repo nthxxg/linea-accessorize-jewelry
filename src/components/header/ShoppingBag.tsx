@@ -177,9 +177,20 @@ const ShoppingBag = ({
                                 <Plus size={13} />
                               </button>
                             </div>
-                            <span className="text-sm font-semibold text-foreground">
-                              {formatVND(lineTotal)}
-                            </span>
+                            {item.discountPrice != null && item.discountPrice < item.price ? (
+                              <div className="flex flex-col items-end">
+                                <span className="text-sm font-semibold text-foreground">
+                                  {formatVND(lineTotal)}
+                                </span>
+                                <span className="text-xs text-muted-foreground line-through">
+                                  {formatVND(item.price * item.quantity)}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-sm font-semibold text-foreground">
+                                {formatVND(lineTotal)}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
