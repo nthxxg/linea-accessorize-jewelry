@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as variantService from '../services/variantService.js';
-import { createVariantSchema, updateVariantSchema, generateVariantsSchema, bulkDeleteSchema } from '../validations/variantValidation.js';
+import { updateVariantSchema, generateVariantsSchema, bulkDeleteSchema } from '../validations/variantValidation.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const list = async (req: Request, res: Response, next: NextFunction) => {
@@ -16,20 +16,6 @@ export const listPublic = async (req: Request, res: Response, next: NextFunction
   try {
     const variants = await variantService.listActiveVariants(req.params.productId);
     res.json({ success: true, data: variants });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const create = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const parsed = createVariantSchema.safeParse({ body: req.body });
-    if (!parsed.success) {
-      const message = parsed.error.errors.map((e) => e.message).join(', ');
-      throw ApiError.badRequest(message);
-    }
-    const variant = await variantService.createVariant(req.params.productId, parsed.data.body);
-    res.status(201).json({ success: true, data: variant });
   } catch (error) {
     next(error);
   }

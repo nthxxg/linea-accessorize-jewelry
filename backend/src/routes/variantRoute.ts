@@ -10,7 +10,6 @@ router.get('/', variantController.listPublic);
 
 // Protected (ADMIN, STAFF): full CRUD
 router.get('/admin', verifyToken, authorize('ADMIN', 'STAFF'), variantController.list);
-router.post('/', verifyToken, authorize('ADMIN', 'STAFF'), variantController.create);
 router.post('/generate', verifyToken, authorize('ADMIN', 'STAFF'), variantController.generate);
 router.put('/:variantId', verifyToken, authorize('ADMIN', 'STAFF'), variantController.update);
 router.delete('/bulk', verifyToken, authorize('ADMIN'), variantController.bulkRemove);

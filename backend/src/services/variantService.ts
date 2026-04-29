@@ -68,45 +68,6 @@ export const listActiveVariants = async (productId: string) => {
   return variants.map(serializeVariant);
 };
 
-export const createVariant = async (productId: string, data: VariantInput) => {
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
-
-  const skuExists = await prisma.productVariant.findUnique({ where: { sku: data.sku } });
-  if (skuExists) throw ApiError.badRequest('Mã SKU biến thể đã tồn tại');
-
-  return prisma.$transaction(async (tx) => {
-    const variant = await tx.productVariant.create({
-      data: {
-        productId,
-        sku: data.sku,
-        barcode: data.barcode,
-        price: new Prisma.Decimal(data.price),
-        discountPrice: data.discountPrice != null ? new Prisma.Decimal(data.discountPrice) : null,
-        costPrice: data.costPrice != null ? new Prisma.Decimal(data.costPrice) : null,
-        stockQuantity: data.stockQuantity ?? 0,
-        weight: data.weight != null ? new Prisma.Decimal(data.weight) : null,
-        isActive: data.isActive ?? true,
-        attributes: {
-          create: data.attributes,
-        },
-      },
-      include: { attributes: true },
-    });
-
-    // Ensure product is marked as having variants
-    if (!product.hasVariants) {
-      await tx.product.update({
-        where: { id: productId },
-        data: { hasVariants: true },
-      });
-    }
-
-    await rollupProductStock(tx, productId);
-    return variant;
-  });
-};
-
 export const updateVariant = async (
   productId: string,
   variantId: string,

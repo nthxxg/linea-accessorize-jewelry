@@ -5,20 +5,6 @@ const variantAttributeSchema = z.object({
   value: z.string().min(1, 'Attribute value is required'),
 });
 
-export const createVariantSchema = z.object({
-  body: z.object({
-    sku: z.string().min(1, 'SKU is required'),
-    barcode: z.string().optional().nullable(),
-    price: z.number().positive('Price must be positive'),
-    discountPrice: z.number().positive().optional().nullable(),
-    costPrice: z.number().positive().optional().nullable(),
-    stockQuantity: z.number().int().min(0).optional(),
-    weight: z.number().positive().optional().nullable(),
-    isActive: z.boolean().optional(),
-    attributes: z.array(variantAttributeSchema).min(1, 'At least one attribute is required'),
-  }),
-});
-
 export const updateVariantSchema = z.object({
   body: z.object({
     sku: z.string().min(1).optional(),

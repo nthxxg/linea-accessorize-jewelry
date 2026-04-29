@@ -30,7 +30,6 @@ import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import { toast } from "sonner";
 import {
   useAdminVariants,
-  useCreateVariant,
   useUpdateVariant,
   useBulkDeleteVariants,
   useGenerateVariants,
@@ -60,7 +59,6 @@ interface VariantManagerProps {
 const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues }: VariantManagerProps) => {
   const { t } = useTranslation("admin");
   const { data: variants, isLoading } = useAdminVariants(productId);
-  const createVariant = useCreateVariant();
   const updateVariant = useUpdateVariant();
   const bulkDeleteVariants = useBulkDeleteVariants();
   const generateVariants = useGenerateVariants();
@@ -159,13 +157,6 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editStock, setEditStock] = useState("");
   const [editSku, setEditSku] = useState("");
-
-  // Manual add state
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newSku, setNewSku] = useState("");
-  const [newStock, setNewStock] = useState("0");
-  const [newAttrName, setNewAttrName] = useState("Size");
-  const [newAttrValue, setNewAttrValue] = useState("");
 
   // Multi-select state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -320,34 +311,6 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
       variantId: v.id,
       payload: { isActive: !v.isActive },
     });
-  };
-
-  const handleAddManual = () => {
-    if (!newSku || !newAttrValue) {
-      toast.error(t("products.toast.variantValidationError"));
-      return;
-    }
-    createVariant.mutate(
-      {
-        productId,
-        payload: {
-          sku: newSku,
-          price: basePrice,
-          stockQuantity: Number(newStock) || 0,
-          attributes: [{ name: newAttrName, value: newAttrValue }],
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success(t("variantManager.toastVariantCreated"));
-          setShowAddForm(false);
-          setNewSku("");
-          setNewStock("0");
-          setNewAttrValue("");
-        },
-        onError: (err: any) => toast.error(err.response?.data?.message ?? t("variantManager.toastCreateFailed")),
-      },
-    );
   };
 
   const variantLabel = (v: ProductVariant) =>
@@ -529,62 +492,9 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
 
       {/* Variant list */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-medium">
-            {t("variantManager.variantsTitle")} {variants ? `(${variants.length})` : ""}
-          </h4>
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-none text-xs gap-1"
-            onClick={() => setShowAddForm(!showAddForm)}
-          >
-            <Plus className="h-3 w-3" />
-            {t("variantManager.addManually")}
-          </Button>
-        </div>
-
-        {/* Manual add form */}
-        {showAddForm && (
-          <div className="border border-border p-3 space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs">{t("variantManager.skuLabel")}</Label>
-                <Input value={newSku} onChange={(e) => setNewSku(e.target.value)} className="rounded-none h-8 text-xs" placeholder={t("variantManager.skuPlaceholder")} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">{t("variantManager.stockLabel")}</Label>
-                <Input value={newStock} onChange={(e) => setNewStock(e.target.value)} type="number" className="rounded-none h-8 text-xs" placeholder="0" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs">{t("variantManager.attrNameLabel")}</Label>
-                <Select value={newAttrName} onValueChange={setNewAttrName}>
-                  <SelectTrigger className="rounded-none h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Size">{t("variantManager.sizeOption")}</SelectItem>
-                    <SelectItem value="Material">{t("variantManager.materialOption")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">{t("variantManager.attrValueLabel")}</Label>
-                <Input value={newAttrValue} onChange={(e) => setNewAttrValue(e.target.value)} className="rounded-none h-8 text-xs" placeholder={t("variantManager.attrValuePlaceholder")} />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" className="rounded-none text-xs h-7" onClick={handleAddManual} disabled={createVariant.isPending}>
-                {t("variantManager.addButton")}
-              </Button>
-              <Button variant="ghost" size="sm" className="rounded-none text-xs h-7" onClick={() => setShowAddForm(false)}>
-                {t("variantManager.cancelButton")}
-              </Button>
-            </div>
-          </div>
-        )}
+        <h4 className="text-sm font-medium">
+          {t("variantManager.variantsTitle")} {variants ? `(${variants.length})` : ""}
+        </h4>
 
         {/* Bulk action bar */}
         {selectedIds.size > 0 && (

@@ -160,19 +160,6 @@ export function useAdminVariants(productId: string | undefined) {
   });
 }
 
-export function useCreateVariant() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ productId, payload }: { productId: string; payload: Parameters<typeof adminService.createVariant>[1] }) =>
-      adminService.createVariant(productId, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'variants'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'product'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
-    },
-  });
-}
-
 export function useUpdateVariant() {
   const qc = useQueryClient();
   return useMutation({
