@@ -67,6 +67,7 @@ interface GalleryItem {
   publicId: string | null;
   file: File | null;
   altText: string;
+  materialId: string | null;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -161,6 +162,11 @@ export default function AdminProductForm() {
   const suggestedMaterials = MATERIAL_OPTIONS.filter(
     (opt) => !selectedMaterials.some((m) => m.value === opt.value),
   );
+
+  // Materials that can be assigned to images. Only real DB rows have valid IDs the
+  // backend can resolve via FK — variant-derived rows (id === value) don't exist
+  // in the Material table, and local-only create-mode rows don't have IDs yet.
+  const pickableMaterials: Material[] = isEdit ? apiMaterials : [];
   const createMaterialMut = useCreateMaterial();
   const updateMaterialMut = useUpdateMaterial();
   const deleteMaterialMut = useDeleteMaterial();
@@ -174,6 +180,7 @@ export default function AdminProductForm() {
   const [mainPreview, setMainPreview] = useState<string | null>(null);
   const [mainPublicId, setMainPublicId] = useState<string | null>(null);
   const [mainFile, setMainFile] = useState<File | null>(null);
+  const [mainMaterialId, setMainMaterialId] = useState<string | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -216,12 +223,14 @@ export default function AdminProductForm() {
     setMainPreview(primary?.url ?? null);
     setMainPublicId(primary?.publicId ?? null);
     setMainFile(null);
+    setMainMaterialId(primary?.materialId ?? null);
     setGalleryItems(
       (product.images?.filter((img) => !img.isPrimary) ?? []).map((img) => ({
         preview: img.url,
         publicId: img.publicId ?? null,
         file: null,
         altText: img.altText ?? "",
+        materialId: img.materialId ?? null,
       })),
     );
   }, [product?.id, canPublish]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -240,6 +249,7 @@ export default function AdminProductForm() {
       setMainFile(file);
       setMainPreview(URL.createObjectURL(file));
       setMainPublicId(null);
+      setMainMaterialId(null); // new upload starts unassigned; admin can assign after first save
     }
   };
 
@@ -250,9 +260,16 @@ export default function AdminProductForm() {
       publicId: null,
       file: f,
       altText: "",
+      materialId: null,
     }));
     setGalleryItems((prev) => [...prev, ...newItems].slice(0, 8));
     if (galleryRef.current) galleryRef.current.value = "";
+  };
+
+  const updateGalleryMaterialId = (i: number, materialId: string | null) => {
+    setGalleryItems((prev) =>
+      prev.map((item, idx) => (idx === i ? { ...item, materialId } : item)),
+    );
   };
 
   const removeGallery = (i: number) => {
@@ -432,6 +449,7 @@ export default function AdminProductForm() {
           publicId: mainPublicId ?? undefined,
           isPrimary: true,
           displayOrder: 0,
+          materialId: mainMaterialId,
         });
       }
 
@@ -445,6 +463,7 @@ export default function AdminProductForm() {
             altText: item.altText || undefined,
             isPrimary: false,
             displayOrder: existingImages.length + i,
+            materialId: item.materialId,
           });
         }
       });
@@ -468,7 +487,10 @@ export default function AdminProductForm() {
         metaTitle: metaTitle || undefined,
         metaDescription: metaDesc || undefined,
         categoryId,
-        images: existingImages.length > 0 ? existingImages : undefined,
+        // Always send the array (even empty) so the backend can distinguish
+        // "user cleared all images" from "user didn't touch images". Without this,
+        // deleting the last image would silently no-op on the server.
+        images: existingImages,
         // For new products: create Material records for ALL selected materials
         ...(!isEdit && materials.length > 0 && {
           materials: materials.map((value, idx): MaterialInput => {
@@ -838,6 +860,32 @@ export default function AdminProductForm() {
               )}
             </div>
             <input ref={mainImageRef} type="file" accept="image/*" className="hidden" onChange={handleMainImage} />
+            {/* Material picker for main image — only meaningful for already-saved images */}
+            {mainPreview && (
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-light text-muted-foreground shrink-0">
+                  Chất liệu liên kết:
+                </Label>
+                <select
+                  value={mainMaterialId ?? ""}
+                  onChange={(e) => setMainMaterialId(e.target.value || null)}
+                  disabled={!!mainFile || pickableMaterials.length === 0}
+                  title={
+                    mainFile
+                      ? "Lưu sản phẩm trước rồi gán chất liệu cho ảnh mới"
+                      : pickableMaterials.length === 0
+                        ? "Cần tạo chất liệu trước"
+                        : ""
+                  }
+                  className="rounded-none text-xs h-8 px-2 border border-input bg-background disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <option value="">— Không gán (ảnh dùng chung) —</option>
+                  {pickableMaterials.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <Label className="text-sm font-light">
@@ -878,6 +926,25 @@ export default function AdminProductForm() {
                     placeholder={t("products.dialog.imageAltPlaceholder")}
                     className="rounded-none text-[10px] h-6 px-1"
                   />
+                  {/* Material picker — disabled for new uploads until first save */}
+                  <select
+                    value={item.materialId ?? ""}
+                    onChange={(e) => updateGalleryMaterialId(i, e.target.value || null)}
+                    disabled={!!item.file || pickableMaterials.length === 0}
+                    title={
+                      item.file
+                        ? "Lưu sản phẩm trước rồi gán chất liệu"
+                        : pickableMaterials.length === 0
+                          ? "Cần tạo chất liệu trước"
+                          : "Chất liệu liên kết với ảnh này"
+                    }
+                    className="rounded-none text-[10px] h-6 px-1 border border-input bg-background disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <option value="">Không gán</option>
+                    {pickableMaterials.map((m) => (
+                      <option key={m.id} value={m.id}>{m.label}</option>
+                    ))}
+                  </select>
                 </div>
               ))}
               {galleryItems.length < 8 && (

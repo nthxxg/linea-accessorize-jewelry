@@ -11,6 +11,7 @@ interface ImageInput {
   altText?: string;
   isPrimary?: boolean;
   displayOrder?: number;
+  materialId?: string | null;
 }
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
@@ -142,16 +143,20 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
       }
     }
 
-    // 4. Merge images if any image data was provided
+    // 4. Merge images if any image data was provided.
+    // If `kept` has no primary (caller replaced/cleared the main image), the first
+    // newly uploaded file becomes the new primary. Frontend convention: mainFile is
+    // always pushed first into the upload list, so index 0 = the new main image.
     let images: ImageInput[] | undefined;
     if (existingImages !== undefined || uploadedImages.length > 0) {
       const kept = existingImages ?? [];
+      const hasExistingPrimary = kept.some((img) => img.isPrimary === true);
       images = [
         ...kept,
         ...uploadedImages.map((img, i) => ({
           url: img.url,
           publicId: img.publicId,
-          isPrimary: false,
+          isPrimary: !hasExistingPrimary && i === 0,
           displayOrder: kept.length + i,
         })),
       ];

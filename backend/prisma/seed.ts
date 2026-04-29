@@ -119,35 +119,69 @@ async function main() {
   ];
 
   for (const p of productData) {
-    await prisma.product.create({
+    // 1. Create product with nested materials (auto-generates material IDs)
+    const created = await prisma.product.create({
       data: {
         name: p.name,
         slug: p.slug,
         description: `Beautiful ${p.name} from our exclusive collection. Crafted with premium materials for the modern woman.`,
         shortDescription: `Stunning ${p.name} piece`,
         price: p.price,
-        costPrice: Math.round(p.price * 0.4),  // 40% of selling price
+        costPrice: Math.round(p.price * 0.4),
         stockQuantity: Math.floor(Math.random() * 50) + 10,
         categoryId: categories[p.category].id,
         status: ProductStatus.ACTIVE,
         isFeatured: p.featured,
-        // Create materials for this specific product
-        materials: {
-          create: materialDefs,
-        },
-        // Create a primary image for each product
-        images: {
-          create: {
-            url: `/images/${p.slug}.jpg`,
-            altText: `${p.name} - Linea Accessorize`,
-            isPrimary: true,
-            displayOrder: 0,
-          },
-        },
+        materials: { create: materialDefs },
       },
+      include: { materials: { orderBy: { displayOrder: 'asc' } } },
+    });
+
+    // 2. Create one image per material, plus one shared "front" image (materialId: null).
+    //    This gives the storefront something to swap to when each swatch is clicked,
+    //    plus a fallback image for products viewed without a material selection.
+    const matByValue = new Map(created.materials.map((m) => [m.value, m]));
+    await prisma.productImage.createMany({
+      data: [
+        // Primary, shared image (materialId: null) — shown by default
+        {
+          productId: created.id,
+          url: `/images/${p.slug}.jpg`,
+          altText: `${p.name} - Linea Accessorize`,
+          isPrimary: true,
+          displayOrder: 0,
+          materialId: null,
+        },
+        // One image per material — uses the same demo file but tagged so the swatch behavior is exercised.
+        // In production, admin uploads a distinct photo per material via the admin form.
+        {
+          productId: created.id,
+          url: `/images/${p.slug}.jpg`,
+          altText: `${p.name} - Vàng`,
+          isPrimary: false,
+          displayOrder: 1,
+          materialId: matByValue.get('Yellow Gold')?.id ?? null,
+        },
+        {
+          productId: created.id,
+          url: `/images/${p.slug}.jpg`,
+          altText: `${p.name} - Vàng trắng`,
+          isPrimary: false,
+          displayOrder: 2,
+          materialId: matByValue.get('White Gold')?.id ?? null,
+        },
+        {
+          productId: created.id,
+          url: `/images/${p.slug}.jpg`,
+          altText: `${p.name} - Vàng hồng`,
+          isPrimary: false,
+          displayOrder: 3,
+          materialId: matByValue.get('Rose Gold')?.id ?? null,
+        },
+      ],
     });
   }
-  console.log('  Created', productData.length, 'products (each with own materials)');
+  console.log('  Created', productData.length, 'products (each with own materials + per-material images)');
 
   // ========================================
   // 5. Create Sample Voucher

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import ImageZoom from "./ImageZoom";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/types/api.types";
@@ -6,21 +6,33 @@ import type { ProductImage } from "@/types/api.types";
 interface ProductImageGalleryProps {
   images: ProductImage[];
   productName: string;
+  /** When set, the gallery jumps to the first image whose materialId matches. */
+  selectedMaterialId?: string | null;
 }
 
-const ProductImageGallery = ({ images, productName }: ProductImageGalleryProps) => {
+const ProductImageGallery = ({ images, productName, selectedMaterialId }: ProductImageGalleryProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [zoomInitialIndex, setZoomInitialIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
-  const sorted = [...images].sort((a, b) => a.displayOrder - b.displayOrder);
+  const sorted = useMemo(
+    () => [...images].sort((a, b) => a.displayOrder - b.displayOrder),
+    [images],
+  );
   const imageUrls = sorted.map((img) => img.url);
 
   if (imageUrls.length === 0) {
     imageUrls.push("/placeholder.svg");
   }
+
+  // Jump to the first image tagged with the selected material. Graceful no-op when no match.
+  useEffect(() => {
+    if (!selectedMaterialId) return;
+    const idx = sorted.findIndex((img) => img.materialId === selectedMaterialId);
+    if (idx >= 0) setCurrentImageIndex(idx);
+  }, [selectedMaterialId, sorted]);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % imageUrls.length);

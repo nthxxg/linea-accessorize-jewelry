@@ -86,7 +86,11 @@
     "sizeChart": "Bảng kích cỡ",
     "outOfStock": "Hết hàng",
     "addToCart": "Thêm vào giỏ hàng",
-    "buyNow": "Mua ngay"
+    "buyNow": "Mua ngay",
+    "priceLabel": {
+      "save": "Tiết kiệm {{amount}} (-{{percent}}%)",
+      "discount": "Giảm {{percent}}%"
+    }
   },
   "orderStatus": {
     "PENDING": "Chờ xử lý",

@@ -119,6 +119,7 @@ export interface ProductImage {
   altText?: string | null;
   isPrimary: boolean;
   displayOrder: number;
+  materialId?: string | null;
 }
 
 export interface ProductVariantAttribute {
@@ -184,7 +185,15 @@ export interface ProductListItem {
   isFeatured: boolean;
   status: ProductStatus;
   category: { id: string; name: string; slug: string };
-  images: { url: string; altText?: string | null; isPrimary: boolean }[];
+  images: { url: string; altText?: string | null; isPrimary: boolean; materialId?: string | null; displayOrder?: number }[];
+  /** Lightweight active materials for swatch rendering on listing cards */
+  materials?: {
+    id: string;
+    value: string;
+    label: string;
+    colorHex: string | null;
+    displayOrder: number;
+  }[];
   averageRating?: number;
   totalReviews?: number;
   hasVariants: boolean;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
@@ -37,6 +38,17 @@ const ProductDetail = () => {
   const { productId: slug } = useParams();
   const { data: product, isLoading, error } = useProduct(slug);
   const { data: relatedProducts, isLoading: relatedLoading } = useRelatedProducts(slug);
+  // Shared state — picking a material in ProductInfo makes the gallery jump to that material's first image.
+  // Material selection is fully controlled here; ProductInfo derives display from this id and emits clicks back.
+  const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(null);
+
+  // Reset to the first active material whenever the loaded product changes (mount or SPA navigation).
+  // Without this reset, navigating between products with React Query cache hits would keep a stale id.
+  useEffect(() => {
+    if (!product) return;
+    const firstId = product.materials?.find((m) => m.isActive)?.id ?? null;
+    setSelectedMaterialId(firstId);
+  }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) {
     return (
@@ -92,11 +104,19 @@ const ProductDetail = () => {
                       </BreadcrumbList>
                     </Breadcrumb>
                   </div>
-                  <ProductImageGallery images={product.images ?? []} productName={product.name} />
+                  <ProductImageGallery
+                    images={product.images ?? []}
+                    productName={product.name}
+                    selectedMaterialId={selectedMaterialId}
+                  />
                 </div>
 
                 <div className="mt-8 lg:mt-0 lg:pl-8 lg:pt-16 lg:sticky lg:top-8 lg:h-fit">
-                  <ProductInfo product={product} />
+                  <ProductInfo
+                    product={product}
+                    selectedMaterialId={selectedMaterialId}
+                    onMaterialChange={setSelectedMaterialId}
+                  />
                   <ProductDescription product={product} />
                 </div>
               </div>

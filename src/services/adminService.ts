@@ -109,6 +109,8 @@ export interface ProductImageInput {
   altText?: string;
   isPrimary?: boolean;
   displayOrder?: number;
+  /** Optional link to a Material — when set, swatch click on storefront swaps to this image. */
+  materialId?: string | null;
 }
 
 export interface ProductImageUploadResult {
@@ -380,8 +382,10 @@ function buildProductFormData(
     fd.append('sizes', JSON.stringify(sizes));
   }
 
-  // Existing images (URLs already in Cloudinary) go as a JSON string
-  if (images && images.length > 0) {
+  // Existing images (URLs already in Cloudinary) go as a JSON string.
+  // Empty array is meaningful: signals "user cleared all images". Only skip
+  // when the caller didn't supply the field at all.
+  if (images !== undefined) {
     fd.append('existingImages', JSON.stringify(images));
   }
 
@@ -528,17 +532,6 @@ export const adminService = {
   async getProductVariants(productId: string): Promise<import('@/types/api.types').ProductVariant[]> {
     const { data } = await apiClient.get<ApiSuccessResponse<import('@/types/api.types').ProductVariant[]>>(
       `/products/${productId}/variants/admin`,
-    );
-    return data.data;
-  },
-
-  async createVariant(
-    productId: string,
-    payload: { sku: string; price: number; attributes: { name: string; value: string }[]; stockQuantity?: number; discountPrice?: number; costPrice?: number; weight?: number; isActive?: boolean },
-  ): Promise<import('@/types/api.types').ProductVariant> {
-    const { data } = await apiClient.post<ApiSuccessResponse<import('@/types/api.types').ProductVariant>>(
-      `/products/${productId}/variants`,
-      payload,
     );
     return data.data;
   },
