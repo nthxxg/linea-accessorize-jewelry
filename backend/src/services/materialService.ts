@@ -101,11 +101,19 @@ export const listMaterials = async (query: { productId?: string; active?: string
 
 /** Return distinct material options across all active products (for public filter UI). */
 export const getDistinctMaterials = async () => {
-  const materials = await prisma.material.findMany({
+  // Material is per-product, so the same conceptual color (label="Vàng") can have different `value`
+  // strings ("Yellow Gold" vs "Gold") across products. Prisma `distinct: ['value']` would surface
+  // them as separate rows. Dedupe by normalized label (canonical identity) in JS instead.
+  const rows = await prisma.material.findMany({
     where: { isActive: true, product: { status: 'ACTIVE' } },
-    distinct: ['value'],
-    select: { value: true, label: true, colorHex: true },
-    orderBy: { label: 'asc' },
+    select: { label: true, colorHex: true },
+    orderBy: [{ displayOrder: 'asc' }, { label: 'asc' }],
   });
-  return materials;
+
+  const seen = new Map<string, { label: string; colorHex: string | null }>();
+  for (const r of rows) {
+    const key = r.label.trim().toLowerCase();
+    if (!seen.has(key)) seen.set(key, { label: r.label, colorHex: r.colorHex });
+  }
+  return Array.from(seen.values());
 };

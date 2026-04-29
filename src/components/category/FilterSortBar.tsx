@@ -56,7 +56,7 @@ export function hasActiveFilters(filters: CategoryFilters): boolean {
 // - Color swatches as standalone circles (no text)
 // - Thin separators between accordion sections
 
-export type MaterialOption = { value: string; label: string; colorHex: string | null };
+export type MaterialOption = { label: string; colorHex: string | null };
 
 interface FilterPanelProps {
   filters: CategoryFilters;
@@ -112,7 +112,7 @@ function FilterPanel({
             <div className="space-y-4 pb-2">
               {materialOptions.map((mat) => (
                 <label
-                  key={mat.value}
+                  key={mat.label}
                   className="flex items-center justify-between cursor-pointer group"
                 >
                   <span className="flex items-center gap-2.5">
@@ -127,8 +127,8 @@ function FilterPanel({
                     </span>
                   </span>
                   <Checkbox
-                    checked={filters.materials.includes(mat.value)}
-                    onCheckedChange={() => toggleArr("materials", mat.value)}
+                    checked={filters.materials.includes(mat.label)}
+                    onCheckedChange={() => toggleArr("materials", mat.label)}
                     className="h-[18px] w-[18px] rounded border-muted-foreground/40 data-[state=checked]:bg-foreground data-[state=checked]:border-foreground"
                   />
                 </label>

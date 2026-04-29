@@ -30,6 +30,8 @@ import { Slider } from "@/components/ui/slider";
 import { cn, formatVND } from "@/lib/utils";
 import { useProducts, useCategories, useDistinctMaterials } from "@/hooks/useProductQueries";
 import type { ProductListItem } from "@/types/api.types";
+import PriceDisplay from "@/components/product/PriceDisplay";
+import DiscountBadge from "@/components/product/DiscountBadge";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -86,7 +88,7 @@ interface FilterPanelProps {
   onChange: (f: SearchFilters) => void;
   onClear: () => void;
   categoryNames: string[];
-  materialOptions: { value: string; label: string; colorHex: string | null }[];
+  materialOptions: { label: string; colorHex: string | null }[];
 }
 
 function FilterPanel({ filters, onChange, onClear, categoryNames, materialOptions }: FilterPanelProps) {
@@ -160,7 +162,7 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, materialOption
           </AccordionTrigger>
           <AccordionContent className="pb-3 space-y-2">
             {materialOptions.map((mat) => (
-              <label key={mat.value} className="flex items-center justify-between cursor-pointer group">
+              <label key={mat.label} className="flex items-center justify-between cursor-pointer group">
                 <span className="flex items-center gap-2.5">
                   {mat.colorHex && (
                     <span
@@ -173,8 +175,8 @@ function FilterPanel({ filters, onChange, onClear, categoryNames, materialOption
                   </span>
                 </span>
                 <Checkbox
-                  checked={filters.materials.includes(mat.value)}
-                  onCheckedChange={() => toggleArr("materials", mat.value)}
+                  checked={filters.materials.includes(mat.label)}
+                  onCheckedChange={() => toggleArr("materials", mat.label)}
                   className="h-[18px] w-[18px] rounded border-muted-foreground/40 data-[state=checked]:bg-foreground data-[state=checked]:border-foreground"
                 />
               </label>
@@ -223,7 +225,6 @@ interface ProductCardProps {
 function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: ProductCardProps) {
   const navigate = useNavigate();
   const imageUrl = getPrimaryImage(product.images);
-  const displayPrice = product.discountPrice ?? product.price;
 
   return (
     <div
@@ -237,6 +238,11 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
           alt={product.name}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
+        />
+        <DiscountBadge
+          price={product.price}
+          discountPrice={product.discountPrice}
+          className="absolute top-3 left-3"
         />
         {/* Wishlist heart */}
         <button
@@ -266,12 +272,13 @@ function ProductCard({ product, keyword, wishlisted, onToggleWishlist }: Product
         <p className="text-sm font-medium text-foreground leading-snug group-hover:text-[hsl(var(--brand))] transition-colors">
           {highlightKeyword(product.name, keyword)}
         </p>
-        <p
-          className="text-sm font-medium mt-1"
-          style={{ color: "hsl(var(--brand))" }}
-        >
-          {formatVND(displayPrice)}
-        </p>
+        <div className="mt-1">
+          <PriceDisplay
+            price={product.price}
+            discountPrice={product.discountPrice}
+            size="sm"
+          />
+        </div>
       </div>
     </div>
   );
