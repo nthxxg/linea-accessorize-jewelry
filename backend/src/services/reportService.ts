@@ -48,11 +48,11 @@ export const getDashboardCounts = async () => {
       _sum: { totalAmount: true },
     }),
     prisma.order.aggregate({
-      where: { status: 'DELIVERED', createdAt: { gte: currentMonthStart } },
+      where: { status: 'DELIVERED', deliveredAt: { gte: currentMonthStart } },
       _sum: { totalAmount: true },
     }),
     prisma.order.aggregate({
-      where: { status: 'DELIVERED', createdAt: { gte: previousMonthStart, lte: previousMonthEnd } },
+      where: { status: 'DELIVERED', deliveredAt: { gte: previousMonthStart, lte: previousMonthEnd } },
       _sum: { totalAmount: true },
     }),
     prisma.order.count({ where: { createdAt: { gte: currentMonthStart } } }),
@@ -90,13 +90,13 @@ export const getRevenueByDay = async (opts?: { dateFrom?: string; dateTo?: strin
     Array<{ date: string; revenue: number }>
   >`
     SELECT
-      DATE("createdAt")::text AS date,
+      DATE("deliveredAt")::text AS date,
       COALESCE(SUM("totalAmount"), 0)::float AS revenue
     FROM orders
-    WHERE "createdAt" >= ${startDate}
-      AND "createdAt" <= ${endDate}
+    WHERE "deliveredAt" >= ${startDate}
+      AND "deliveredAt" <= ${endDate}
       AND status = 'DELIVERED'
-    GROUP BY DATE("createdAt")
+    GROUP BY DATE("deliveredAt")
     ORDER BY date ASC
   `;
 
@@ -119,12 +119,12 @@ export const getRevenueByMonth = async (opts?: { months?: number; dateFrom?: str
     Array<{ month: number; year: number; total: number }>
   >`
     SELECT
-      EXTRACT(MONTH FROM "createdAt")::int AS month,
-      EXTRACT(YEAR FROM "createdAt")::int AS year,
+      EXTRACT(MONTH FROM "deliveredAt")::int AS month,
+      EXTRACT(YEAR FROM "deliveredAt")::int AS year,
       SUM("totalAmount")::float AS total
     FROM orders
-    WHERE "createdAt" >= ${startDate}
-      AND "createdAt" <= ${endDate}
+    WHERE "deliveredAt" >= ${startDate}
+      AND "deliveredAt" <= ${endDate}
       AND status = 'DELIVERED'
     GROUP BY year, month
     ORDER BY year ASC, month ASC
@@ -135,17 +135,18 @@ export const getRevenueByMonth = async (opts?: { months?: number; dateFrom?: str
 
 // Revenue for a given [start, end] window, one row per calendar day.
 // Days with no DELIVERED orders are returned as revenue 0 so the chart can render a continuous line.
+// Grouped by Order.deliveredAt — revenue is recognized on the day the order is delivered to the customer.
 const revenueForRange = async (start: Date, end: Date) => {
   const rows = await prisma.$queryRaw<Array<{ date: string; revenue: number; orderCount: number }>>`
     SELECT
-      DATE("createdAt")::text AS date,
+      DATE("deliveredAt")::text AS date,
       COALESCE(SUM("totalAmount"), 0)::float AS revenue,
       COUNT(id)::int AS "orderCount"
     FROM orders
-    WHERE "createdAt" >= ${start}
-      AND "createdAt" <= ${end}
+    WHERE "deliveredAt" >= ${start}
+      AND "deliveredAt" <= ${end}
       AND status = 'DELIVERED'
-    GROUP BY DATE("createdAt")
+    GROUP BY DATE("deliveredAt")
     ORDER BY date ASC
   `;
 
@@ -259,8 +260,8 @@ export const getRevenueByCategory = async (opts?: { dateFrom?: string; dateTo?: 
     LEFT JOIN order_items oi ON oi."productId" = p.id
     LEFT JOIN orders o ON o.id = oi."orderId"
       AND o.status = 'DELIVERED'
-      AND o."createdAt" >= ${startDate}
-      AND o."createdAt" <= ${endDate}
+      AND o."deliveredAt" >= ${startDate}
+      AND o."deliveredAt" <= ${endDate}
     GROUP BY c.id, c.name
     HAVING COALESCE(SUM(oi."totalPrice"), 0) > 0
     ORDER BY revenue DESC
@@ -315,12 +316,22 @@ export const getProductsByCategory = async () => {
 };
 
 export const getTopSellingProducts = async (limit = 10) => {
-  const result = await prisma.orderItem.groupBy({
-    by: ['productId'],
-    _sum: { quantity: true, totalPrice: true },
-    orderBy: { _sum: { quantity: 'desc' } },
-    take: limit,
-  });
+  // Only count items from DELIVERED orders — revenue is recognized on delivery,
+  // and PENDING/CANCELLED order lines should not pollute "top selling".
+  const result = await prisma.$queryRaw<
+    Array<{ productId: string; totalQuantity: number; totalRevenue: number }>
+  >`
+    SELECT
+      oi."productId" AS "productId",
+      SUM(oi.quantity)::int AS "totalQuantity",
+      SUM(oi."totalPrice")::float AS "totalRevenue"
+    FROM order_items oi
+    JOIN orders o ON o.id = oi."orderId"
+    WHERE o.status = 'DELIVERED'
+    GROUP BY oi."productId"
+    ORDER BY "totalQuantity" DESC
+    LIMIT ${limit}
+  `;
 
   const productIds = result.map((r) => r.productId);
   const products = await prisma.product.findMany({
@@ -338,8 +349,8 @@ export const getTopSellingProducts = async (limit = 10) => {
     return {
       productId: r.productId,
       productName: product?.name ?? 'Sản phẩm không tìm thấy',
-      totalQuantity: r._sum.quantity ?? 0,
-      totalRevenue: Number(r._sum.totalPrice ?? 0),
+      totalQuantity: r.totalQuantity,
+      totalRevenue: r.totalRevenue,
       imageUrl: product?.images?.[0]?.url ?? null,
     };
   });
@@ -368,7 +379,7 @@ export const getCustomerAnalytics = async (limit = 20) => {
       COUNT(o.id)::int AS "orderCount",
       COALESCE(SUM(o."totalAmount"), 0)::float AS "totalSpending",
       COALESCE(AVG(o."totalAmount"), 0)::float AS "avgOrderValue",
-      MAX(o."createdAt") AS "lastOrderDate"
+      MAX(o."deliveredAt") AS "lastOrderDate"
     FROM users u
     LEFT JOIN orders o ON o."userId" = u.id AND o.status = 'DELIVERED'
     WHERE u.role = 'CUSTOMER' AND u."isActive" = true
@@ -399,20 +410,50 @@ export const getExportData = async (opts: ExportReportOptions) => {
 
   if (sectionSet.has('orders')) {
     const { from, to } = parseDateRange(opts.dateFrom, opts.dateTo);
+    // Include any order that had activity in the period — either placed (createdAt)
+    // or delivered (deliveredAt) within the range. This keeps the sheet consistent
+    // with the revenue sheet (which is grouped by deliveredAt) without losing
+    // visibility into orders newly placed in the period.
     const where: Prisma.OrderWhereInput = {};
     if (from || to) {
-      where.createdAt = {};
-      if (from) where.createdAt.gte = from;
-      if (to) where.createdAt.lte = to;
+      const createdRange: Prisma.DateTimeFilter = {};
+      const deliveredRange: Prisma.DateTimeFilter = {};
+      if (from) {
+        createdRange.gte = from;
+        deliveredRange.gte = from;
+      }
+      if (to) {
+        createdRange.lte = to;
+        deliveredRange.lte = to;
+      }
+      where.OR = [
+        { createdAt: createdRange },
+        { deliveredAt: deliveredRange },
+      ];
     }
     data.orders = await prisma.order.findMany({
       where,
       select: {
         orderCode: true,
         recipientName: true,
+        recipientPhone: true,
+        guestEmail: true,
+        user: { select: { email: true } },
+        items: { select: { quantity: true } },
+        subtotal: true,
+        discountAmount: true,
+        voucher: { select: { code: true } },
+        shippingFee: true,
         totalAmount: true,
         status: true,
+        payment: { select: { method: true, status: true } },
         createdAt: true,
+        deliveredAt: true,
+        trackingNumber: true,
+        shippingAddress: true,
+        shippingWard: true,
+        shippingDistrict: true,
+        shippingProvince: true,
       },
       orderBy: { createdAt: 'desc' },
       take: 1000,
@@ -449,11 +490,64 @@ export const getExportData = async (opts: ExportReportOptions) => {
 
 // ─── XLSX Export ────────────────────────────────────────────────────────────
 
+// Excel number formats. ExcelJS applies these per-cell so values stay numeric
+// (sortable, summable) while displaying with units.
+const VND_FORMAT = '#,##0 ₫';
+const DATE_FORMAT = 'dd/mm/yyyy';
+const DATETIME_FORMAT = 'dd/mm/yyyy hh:mm';
+
+const ORDER_STATUS_VI: Record<string, string> = {
+  PENDING: 'Chờ xử lý',
+  CONFIRMED: 'Đã xác nhận',
+  PACKAGING: 'Đang đóng gói',
+  SHIPPING: 'Đang giao hàng',
+  DELIVERED: 'Đã giao hàng',
+  CANCELLED: 'Đã hủy',
+  RETURN_REQUESTED: 'Yêu cầu đổi trả',
+  RETURNED: 'Đã trả hàng',
+};
+
+const PAYMENT_STATUS_VI: Record<string, string> = {
+  PENDING: 'Chưa thanh toán',
+  PAID: 'Đã thanh toán',
+  FAILED: 'Thất bại',
+  REFUNDED: 'Đã hoàn tiền',
+};
+
+const PAYMENT_METHOD_VI: Record<string, string> = {
+  COD: 'Thanh toán khi nhận hàng',
+  VNPAY: 'VNPay',
+  BANK_TRANSFER: 'Chuyển khoản',
+};
+
+const PRODUCT_STATUS_VI: Record<string, string> = {
+  DRAFT: 'Bản nháp',
+  PENDING_APPROVAL: 'Chờ duyệt',
+  ACTIVE: 'Đang bán',
+  INACTIVE: 'Tạm ẩn',
+  DELETED: 'Đã xóa',
+};
+
 const formatDay = (d: Date | string | null): string => {
   if (!d) return '';
   const date = typeof d === 'string' ? new Date(d) : d;
   return date.toISOString().split('T')[0];
 };
+
+const toDate = (d: Date | string | null | undefined): Date | null => {
+  if (!d) return null;
+  return typeof d === 'string' ? new Date(d) : d;
+};
+
+const formatAddress = (parts: {
+  shippingAddress: string;
+  shippingWard: string;
+  shippingDistrict: string;
+  shippingProvince: string;
+}): string =>
+  [parts.shippingAddress, parts.shippingWard, parts.shippingDistrict, parts.shippingProvince]
+    .filter(Boolean)
+    .join(', ');
 
 const styleHeader = (ws: ExcelJS.Worksheet) => {
   const row = ws.getRow(1);
@@ -463,14 +557,28 @@ const styleHeader = (ws: ExcelJS.Worksheet) => {
   row.height = 20;
 };
 
-const autoSizeColumns = (ws: ExcelJS.Worksheet) => {
+const autoSizeColumns = (ws: ExcelJS.Worksheet, maxWidth = 60) => {
   ws.columns.forEach((col) => {
     let maxLen = 10;
     col.eachCell?.({ includeEmpty: false }, (cell) => {
-      const len = String(cell.value ?? '').length;
-      if (len > maxLen) maxLen = Math.min(len, 50);
+      let display: string;
+      if (cell.value instanceof Date) {
+        display = '00/00/0000 00:00';
+      } else if (typeof cell.value === 'number') {
+        display = cell.value.toLocaleString('en-US') + ' ₫';
+      } else {
+        display = String(cell.value ?? '');
+      }
+      if (display.length > maxLen) maxLen = Math.min(display.length, maxWidth);
     });
     col.width = maxLen + 2;
+  });
+};
+
+// Apply Excel cell format to every data cell in a column (skipping the header row).
+const applyColumnFormat = (ws: ExcelJS.Worksheet, colIndex: number, numFmt: string) => {
+  ws.getColumn(colIndex).eachCell?.({ includeEmpty: false }, (cell, rowNumber) => {
+    if (rowNumber > 1) cell.numFmt = numFmt;
   });
 };
 
@@ -481,31 +589,96 @@ export const exportToXlsx = async (data: Record<string, unknown>): Promise<Buffe
 
   if (data.revenue) {
     const ws = wb.addWorksheet('Doanh thu');
-    ws.addRow(['Năm', 'Tháng', 'Doanh thu (VND)']);
+    ws.addRow(['Năm', 'Tháng', 'Doanh thu']);
     for (const r of data.revenue as Array<{ year: number; month: number; total: number }>) {
       ws.addRow([r.year, r.month, r.total]);
     }
     styleHeader(ws);
+    applyColumnFormat(ws, 3, VND_FORMAT);
     autoSizeColumns(ws);
   }
 
   if (data.orders) {
+    type OrderRow = {
+      orderCode: string;
+      recipientName: string;
+      recipientPhone: string;
+      guestEmail: string | null;
+      user: { email: string } | null;
+      items: Array<{ quantity: number }>;
+      subtotal: unknown;
+      discountAmount: unknown;
+      voucher: { code: string } | null;
+      shippingFee: unknown;
+      totalAmount: unknown;
+      status: string;
+      payment: { method: string; status: string } | null;
+      createdAt: Date;
+      deliveredAt: Date | null;
+      trackingNumber: string | null;
+      shippingAddress: string;
+      shippingWard: string;
+      shippingDistrict: string;
+      shippingProvince: string;
+    };
     const ws = wb.addWorksheet('Đơn hàng');
-    ws.addRow(['Mã đơn', 'Khách hàng', 'Tổng tiền (VND)', 'Trạng thái', 'Ngày tạo']);
-    for (const o of data.orders as Array<{ orderCode: string; recipientName: string; totalAmount: unknown; status: string; createdAt: Date }>) {
-      ws.addRow([o.orderCode, o.recipientName, Number(o.totalAmount), o.status, formatDay(o.createdAt)]);
+    ws.addRow([
+      'Mã đơn',
+      'Khách hàng',
+      'SĐT',
+      'Email',
+      'Số SP',
+      'Tạm tính',
+      'Giảm giá',
+      'Mã voucher',
+      'Phí vận chuyển',
+      'Tổng tiền',
+      'Trạng thái',
+      'TT thanh toán',
+      'Phương thức TT',
+      'Ngày tạo',
+      'Ngày giao',
+      'Mã vận đơn',
+      'Địa chỉ giao',
+    ]);
+    for (const o of data.orders as OrderRow[]) {
+      const totalQty = o.items.reduce((sum, it) => sum + it.quantity, 0);
+      ws.addRow([
+        o.orderCode,
+        o.recipientName,
+        o.recipientPhone,
+        o.user?.email ?? o.guestEmail ?? '',
+        totalQty,
+        Number(o.subtotal),
+        Number(o.discountAmount),
+        o.voucher?.code ?? '',
+        Number(o.shippingFee),
+        Number(o.totalAmount),
+        ORDER_STATUS_VI[o.status] ?? o.status,
+        o.payment ? (PAYMENT_STATUS_VI[o.payment.status] ?? o.payment.status) : '—',
+        o.payment ? (PAYMENT_METHOD_VI[o.payment.method] ?? o.payment.method) : '—',
+        toDate(o.createdAt),
+        toDate(o.deliveredAt),
+        o.trackingNumber ?? '',
+        formatAddress(o),
+      ]);
     }
     styleHeader(ws);
+    // Currency columns: 6=Tạm tính, 7=Giảm giá, 9=Phí VC, 10=Tổng tiền
+    [6, 7, 9, 10].forEach((c) => applyColumnFormat(ws, c, VND_FORMAT));
+    // Date columns: 14=Ngày tạo, 15=Ngày giao
+    [14, 15].forEach((c) => applyColumnFormat(ws, c, DATETIME_FORMAT));
     autoSizeColumns(ws);
   }
 
   if (data.topSelling) {
     const ws = wb.addWorksheet('Sản phẩm bán chạy');
-    ws.addRow(['Sản phẩm', 'Số lượng bán', 'Doanh thu (VND)']);
+    ws.addRow(['Sản phẩm', 'Số lượng bán', 'Doanh thu']);
     for (const p of data.topSelling as Array<{ productName: string; totalQuantity: number; totalRevenue: number }>) {
       ws.addRow([p.productName ?? 'Không xác định', p.totalQuantity ?? 0, p.totalRevenue ?? 0]);
     }
     styleHeader(ws);
+    applyColumnFormat(ws, 3, VND_FORMAT);
     autoSizeColumns(ws);
   }
 
@@ -523,7 +696,7 @@ export const exportToXlsx = async (data: Record<string, unknown>): Promise<Buffe
     const ws = wb.addWorksheet('SP theo trạng thái');
     ws.addRow(['Trạng thái', 'Số lượng']);
     for (const s of data.productsByStatus as Array<{ status: string; count: number }>) {
-      ws.addRow([s.status, s.count]);
+      ws.addRow([PRODUCT_STATUS_VI[s.status] ?? s.status, s.count]);
     }
     styleHeader(ws);
     autoSizeColumns(ws);
@@ -531,7 +704,7 @@ export const exportToXlsx = async (data: Record<string, unknown>): Promise<Buffe
 
   if (data.customers) {
     const ws = wb.addWorksheet('Khách hàng');
-    ws.addRow(['Họ tên', 'Email', 'Số đơn', 'Tổng chi tiêu (VND)', 'Giá trị TB/đơn (VND)', 'Đơn gần nhất']);
+    ws.addRow(['Họ tên', 'Email', 'Số đơn', 'Tổng chi tiêu', 'Giá trị TB/đơn', 'Đơn gần nhất']);
     for (const c of data.customers as Array<{ firstName: string; lastName: string; email: string; orderCount: number; totalSpending: number; avgOrderValue: number; lastOrderDate: Date | null }>) {
       ws.addRow([
         `${c.firstName} ${c.lastName}`.trim(),
@@ -539,20 +712,23 @@ export const exportToXlsx = async (data: Record<string, unknown>): Promise<Buffe
         c.orderCount,
         Math.round(c.totalSpending),
         Math.round(c.avgOrderValue),
-        c.lastOrderDate ? formatDay(c.lastOrderDate) : '',
+        toDate(c.lastOrderDate),
       ]);
     }
     styleHeader(ws);
+    [4, 5].forEach((col) => applyColumnFormat(ws, col, VND_FORMAT));
+    applyColumnFormat(ws, 6, DATE_FORMAT);
     autoSizeColumns(ws);
   }
 
   if (data.inventory) {
     const ws = wb.addWorksheet('Tồn kho');
-    ws.addRow(['Sản phẩm', 'SKU', 'Tồn kho', 'Giá bán (VND)', 'Giá vốn (VND)']);
+    ws.addRow(['Sản phẩm', 'SKU', 'Tồn kho', 'Giá bán', 'Giá vốn']);
     for (const i of data.inventory as Array<{ name: string; sku: string | null; stockQuantity: number; price: unknown; costPrice: unknown }>) {
       ws.addRow([i.name, i.sku ?? '', i.stockQuantity, Number(i.price), i.costPrice == null ? '' : Number(i.costPrice)]);
     }
     styleHeader(ws);
+    [4, 5].forEach((col) => applyColumnFormat(ws, col, VND_FORMAT));
     autoSizeColumns(ws);
   }
 
