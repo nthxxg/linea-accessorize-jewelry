@@ -211,7 +211,7 @@ const Navigation = () => {
                     </Link>
                     <button
                       onClick={() => { setIsUserMenuOpen(false); handleLogout(); }}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-nav-hover hover:bg-muted transition-colors"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-nav-foreground hover:text-destructive hover:bg-destructive/8"
                     >
                       <LogOut className="w-4 h-4" />
                       {t('nav.logout')}
