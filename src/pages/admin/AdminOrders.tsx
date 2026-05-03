@@ -233,9 +233,7 @@ export default function AdminOrders() {
           </button>
         )}
 
-        <Button variant="ghost" className="h-9 rounded-none text-sm gap-2 ml-auto border border-border">
-          <Download size={14} /> {t("orders.exportCsv")}
-        </Button>
+        
       </div>
 
       {/* ── Table ── */}
