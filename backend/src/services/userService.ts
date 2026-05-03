@@ -183,10 +183,10 @@ export const getUserAnalytics = async (userId: string) => {
 };
 
 async function getCustomerAnalytics(userId: string) {
-  const [orderStats, recentOrders, reviewCount] = await Promise.all([
+  const [totalOrdersCount, deliveredStats, recentOrders, lastOrder, reviewCount] = await Promise.all([
+    prisma.order.count({ where: { userId } }),
     prisma.order.aggregate({
-      where: { userId },
-      _count: { id: true },
+      where: { userId, status: 'DELIVERED' },
       _sum: { totalAmount: true },
       _avg: { totalAmount: true },
     }),
@@ -196,14 +196,20 @@ async function getCustomerAnalytics(userId: string) {
       take: 5,
       select: { id: true, orderCode: true, totalAmount: true, status: true, createdAt: true },
     }),
+    prisma.order.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    }),
     prisma.review.count({ where: { userId } }),
   ]);
 
   return {
     type: 'customer' as const,
-    totalOrders: orderStats._count.id,
-    totalSpending: orderStats._sum.totalAmount ?? 0,
-    averageOrderValue: orderStats._avg.totalAmount ?? 0,
+    totalOrders: totalOrdersCount,
+    totalSpending: deliveredStats._sum.totalAmount ?? 0,
+    averageOrderValue: deliveredStats._avg.totalAmount ?? 0,
+    lastOrderDate: lastOrder?.createdAt ?? null,
     reviewCount,
     recentOrders,
   };

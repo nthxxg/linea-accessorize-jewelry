@@ -375,10 +375,14 @@ export const adminListOrders = async (query: {
   sort?: string;
   dateFrom?: string;
   dateTo?: string;
+  userId?: string;
 }) => {
   const { page, limit, skip, take } = parsePagination(query);
 
   const where: Prisma.OrderWhereInput = {};
+  if (query.userId) {
+    where.userId = query.userId;
+  }
   if (query.status) {
     const statuses = query.status.split('|') as OrderStatus[];
     where.status = statuses.length === 1 ? statuses[0] : { in: statuses };

@@ -212,7 +212,11 @@ export default function AdminLayout() {
     "/quan-tri/nhat-ky":      t("layout.nav.auditLogs"),
   };
 
-  const pageTitle = PAGE_TITLES[pathname] ?? "Quản trị";
+  const pageTitle =
+    PAGE_TITLES[pathname] ??
+    (pathname.startsWith("/quan-tri/khach-hang/")
+      ? t("customers.detail.pageTitle")
+      : "Quản trị");
 
   // Redirect if current URL is not accessible for the user's role
   useEffect(() => {

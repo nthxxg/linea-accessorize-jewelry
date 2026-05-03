@@ -45,6 +45,7 @@ import AdminOrderDetail from "./pages/admin/AdminOrderDetail";
 import AdminCategories from "./pages/admin/AdminCategories";
 
 import AdminCustomers from "./pages/admin/AdminCustomers";
+import AdminCustomerDetail from "./pages/admin/AdminCustomerDetail";
 import AdminInventory from "./pages/admin/AdminInventory";
 import AdminVouchers from "./pages/admin/AdminVouchers";
 import AdminReports from "./pages/admin/AdminReports";
@@ -131,6 +132,7 @@ const App = () => {
                 <Route path="danh-muc" element={<AdminCategories />} />
 
                 <Route path="khach-hang" element={<AdminCustomers />} />
+                <Route path="khach-hang/:id" element={<AdminCustomerDetail />} />
                 <Route path="kho-hang" element={<AdminInventory />} />
                 <Route path="khuyen-mai" element={<AdminVouchers />} />
                 <Route path="bao-cao" element={<AdminReports />} />

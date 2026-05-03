@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { useTranslation } from "react-i18next";
 import { Search, Download, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -13,9 +13,6 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -68,11 +65,11 @@ function UserAvatar({ user, size = 32 }: { user: User; size?: number }) {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminCustomers() {
   const { t } = useTranslation("admin");
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
-  const [detailUser, setDetailUser] = useState<User | null>(null);
   const [lockTarget, setLockTarget] = useState<{ user: User; action: "lock" | "unlock" } | null>(null);
 
   const isActiveParam = statusFilter === "active" ? true : statusFilter === "locked" ? false : undefined;
@@ -99,19 +96,8 @@ export default function AdminCustomers() {
     const newIsActive = action === "unlock";
     updateUser.mutate(
       { id: user.id, payload: { isActive: newIsActive } },
-      {
-        onSuccess: () => {
-          if (detailUser?.id === user.id) {
-            setDetailUser(prev => prev ? { ...prev, isActive: newIsActive } : null);
-          }
-          setLockTarget(null);
-        },
-      },
+      { onSuccess: () => setLockTarget(null) },
     );
-  };
-
-  const openDetail = (u: User) => {
-    setDetailUser(u);
   };
 
   return (
@@ -142,9 +128,7 @@ export default function AdminCustomers() {
               <SelectItem value="locked">{t("customers.statusLocked")}</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="h-9 gap-2 text-sm">
-            <Download size={14} /> {t("customers.export")}
-          </Button>
+          
         </div>
       </div>
 
@@ -234,7 +218,7 @@ export default function AdminCustomers() {
                     <Button
                       variant="outline" size="sm"
                       className="h-7 px-2.5 text-xs"
-                      onClick={() => openDetail(user)}
+                      onClick={() => navigate(`/quan-tri/khach-hang/${user.id}`)}
                     >
                       {t("customers.viewAction")}
                     </Button>
@@ -265,85 +249,6 @@ export default function AdminCustomers() {
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
       />
-
-      {/* ── Customer Detail Dialog ── */}
-      <Dialog open={!!detailUser} onOpenChange={open => !open && setDetailUser(null)}>
-        <DialogContent className="max-w-[600px] max-h-[85vh] overflow-hidden flex flex-col">
-          {detailUser && (
-            <>
-              <DialogHeader>
-                {/* Header: avatar + name + email + meta */}
-                <div className="flex items-start gap-4 pb-2">
-                  <UserAvatar user={detailUser} size={64} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <DialogTitle className="text-lg font-semibold">{getFullName(detailUser)}</DialogTitle>
-                      {detailUser.isActive
-                        ? <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100 text-xs">{t("customers.statusActive")}</Badge>
-                        : <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100 text-xs">{t("customers.statusLocked")}</Badge>
-                      }
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-0.5">{detailUser.email}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {t("customers.detailRegisteredOn")} {formatDate(detailUser.createdAt)}
-                    </p>
-                  </div>
-                </div>
-              </DialogHeader>
-
-              {/* Detail Fields */}
-              <div className="flex-1 overflow-y-auto mt-3 pr-1 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailUsername")}</Label>
-                    <p className="text-sm font-medium mt-1">{detailUser.username || "—"}</p>
-                  </div>
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailPhone")}</Label>
-                    <p className="text-sm font-medium mt-1">{detailUser.phone ?? "—"}</p>
-                  </div>
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailRole")}</Label>
-                    <div className="mt-1">
-                      <Badge
-                        variant="secondary"
-                        className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 hover:bg-amber-100"
-                      >
-                        {t("customers.roleCustomer")}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">{t("customers.detailStatus")}</Label>
-                    <p className="text-sm font-medium mt-1">{detailUser.isActive ? t("customers.statusActive") : t("customers.statusLocked")}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer: Lock/Unlock */}
-              <DialogFooter className="pt-3 border-t border-border mt-3">
-                {detailUser.isActive ? (
-                  <Button
-                    variant="outline"
-                    className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                    onClick={() => setLockTarget({ user: detailUser, action: "lock" })}
-                  >
-                    <Lock size={14} className="mr-2" /> {t("customers.lockAction")}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="border-green-600 text-green-700 hover:bg-green-50"
-                    onClick={() => setLockTarget({ user: detailUser, action: "unlock" })}
-                  >
-                    <LockOpen size={14} className="mr-2" /> {t("customers.unlockAction")}
-                  </Button>
-                )}
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* ── Lock / Unlock AlertDialog ── */}
       <AlertDialog open={!!lockTarget} onOpenChange={open => !open && setLockTarget(null)}>

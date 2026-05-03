@@ -168,6 +168,7 @@ export interface AdminOrderParams {
   dateTo?: string;
   sort?: string;
   order?: 'asc' | 'desc';
+  userId?: string;
 }
 
 // ─── Admin User Types ───────────────────────────────────────
@@ -178,6 +179,24 @@ export interface AdminUserParams {
   search?: string;
   role?: string;
   isActive?: boolean;
+}
+
+export interface UserAnalyticsRecentOrder {
+  id: string;
+  orderCode: string;
+  totalAmount: number;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface UserAnalytics {
+  type: 'customer' | 'staff';
+  totalOrders: number;
+  totalSpending: number;
+  averageOrderValue: number;
+  lastOrderDate: string | null;
+  reviewCount: number;
+  recentOrders: UserAnalyticsRecentOrder[];
 }
 
 // ─── Inventory Types ────────────────────────────────────────
@@ -643,10 +662,9 @@ export const adminService = {
     await apiClient.delete(`/users/${id}`);
   },
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async getUserAnalytics(id: string): Promise<any> {
-    const { data } = await apiClient.get(`/users/${id}/analytics`);
-    return (data as ApiSuccessResponse<unknown>).data;
+  async getUserAnalytics(id: string): Promise<UserAnalytics> {
+    const { data } = await apiClient.get<ApiSuccessResponse<UserAnalytics>>(`/users/${id}/analytics`);
+    return data.data;
   },
 
   // ─── Inventory ─────────────────────────────────────────────
