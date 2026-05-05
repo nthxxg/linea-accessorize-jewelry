@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
+import { runCartSelfHeal } from "@/lib/cartSelfHeal";
 import { useAuthStore } from "@/stores/authStore";
 import { useAddresses } from "@/hooks/useAccountQueries";
 import { useProvinces, useDistricts, useWards } from "@/hooks/useProvinces";
@@ -112,6 +113,13 @@ const Checkout = () => {
   const subtotal = isBuyNowMode
     ? (buyNowItem.discountPrice ?? buyNowItem.price) * buyNowQty
     : cartSubtotal;
+
+  // Re-resolve any stale cart entries (e.g. after admin renames a product)
+  // before the user sees the order summary, so cart row names align with what
+  // the backend will validate against.
+  useEffect(() => {
+    runCartSelfHeal();
+  }, []);
 
   // Pre-populate customer details from user profile (async — hydrate may not be done at mount)
   const userSynced = useRef(false);
@@ -289,6 +297,10 @@ const Checkout = () => {
     } catch (err) {
       setOrderError(getErrorMessage(err));
       toast.error(getErrorMessage(err));
+      // Backend toast may reference the *current* product name (after admin
+      // edits) while the cart still shows the old snapshot. Run self-heal so
+      // the cart row updates to match what the user just read in the toast.
+      runCartSelfHeal();
     } finally {
       setIsProcessing(false);
     }

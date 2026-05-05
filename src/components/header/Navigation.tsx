@@ -11,6 +11,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useLogout } from "@/hooks/useLogout";
 import ShoppingBag from "./ShoppingBag";
 import { useCartStore, selectCartCount } from "@/stores/cartStore";
+import { runCartSelfHeal } from "@/lib/cartSelfHeal";
 import { useAuthStore } from "@/stores/authStore";
 import { useCategoryTree } from "@/hooks/useProductQueries";
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,13 @@ const Navigation = () => {
     document.body.classList.toggle('overflow-hidden', isMobileMenuOpen);
     return () => { document.body.classList.remove('overflow-hidden'); };
   }, [isMobileMenuOpen]);
+
+  // Re-resolve any stale cart entries whenever the bag opens (silent best-effort)
+  useEffect(() => {
+    if (isShoppingBagOpen) {
+      runCartSelfHeal();
+    }
+  }, [isShoppingBagOpen]);
 
   // Close user menu when clicking outside
   useEffect(() => {

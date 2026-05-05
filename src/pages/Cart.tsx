@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import Minus from "lucide-react/dist/esm/icons/minus";
@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { formatVND } from "@/lib/utils";
 import PriceDisplay from "@/components/product/PriceDisplay";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
+import { runCartSelfHeal } from "@/lib/cartSelfHeal";
 import { orderService } from "@/services/orderService";
 import { toast } from "sonner";
 import type { Voucher } from "@/types/api.types";
@@ -29,6 +30,11 @@ export default function CartPage() {
   const [voucherCode, setVoucherCode] = useState("");
   const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
   const [applyingVoucher, setApplyingVoucher] = useState(false);
+
+  // On mount, silently re-resolve any stale cart entries against the live backend
+  useEffect(() => {
+    runCartSelfHeal();
+  }, []);
 
   const discountAmount = appliedVoucher
     ? appliedVoucher.type === "PERCENTAGE"
@@ -128,6 +134,9 @@ export default function CartPage() {
                           src={item.image}
                           alt={item.name}
                           className="w-full h-full object-cover hover:opacity-80 transition-opacity"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
+                          }}
                         />
                       </div>
                     </Link>

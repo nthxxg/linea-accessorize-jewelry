@@ -114,6 +114,9 @@ const ShoppingBag = ({
                               src={item.image}
                               alt={item.name}
                               className="w-full h-full object-cover hover:opacity-80 transition-opacity"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
+                              }}
                             />
                           </div>
                         </Link>
