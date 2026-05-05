@@ -18,6 +18,7 @@
  */
 import { create } from 'zustand';
 import { authService } from '@/services/authService';
+import { isJwtExpired } from '@/lib/jwt';
 import type { User, LoginPayload, RegisterPayload } from '@/types/api.types';
 
 interface AuthState {
@@ -134,6 +135,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!token) {
       set({ isInitialized: true });
       return;
+    }
+
+    // Pre-check exp để tránh /auth/me chắc-chắn-401 với access token đã hết hạn.
+    // Khi expired, đi qua /auth/refresh-token chủ động (path đúng) thay vì
+    // dựa vào response interceptor reactive. Refresh-token flow trong session
+    // (apiClient interceptor) không bị chạm.
+    if (isJwtExpired(token)) {
+      try {
+        const newToken = await authService.refreshToken();
+        localStorage.setItem('accessToken', newToken);
+      } catch {
+        // Cả refresh cookie cũng hết hạn → session truly invalid → guest.
+        localStorage.removeItem('accessToken');
+        set({ user: null, isAuthenticated: false, isInitialized: true });
+        return;
+      }
     }
 
     set({ isLoading: true });

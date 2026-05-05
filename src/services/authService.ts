@@ -12,7 +12,9 @@
  *   POST /api/auth/forgot-password
  *   POST /api/auth/reset-password
  */
+import axios from 'axios';
 import apiClient from './apiClient';
+import { env } from '@/config/env';
 import type {
   AuthResponse,
   LoginPayload,
@@ -49,6 +51,20 @@ export const authService = {
    */
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
+  },
+
+  /**
+   * Đổi access token mới bằng refresh token (HTTP-only cookie).
+   * Dùng axios trực tiếp (không qua apiClient) để response interceptor
+   * không tự kích hoạt vòng lặp refresh nếu chính endpoint này 401.
+   */
+  async refreshToken(): Promise<string> {
+    const { data } = await axios.post<ApiSuccessResponse<{ accessToken: string }>>(
+      `${env.API_URL}/api/auth/refresh-token`,
+      {},
+      { withCredentials: true },
+    );
+    return data.data.accessToken;
   },
 
   /**
