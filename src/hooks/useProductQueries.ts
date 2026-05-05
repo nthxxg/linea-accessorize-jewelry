@@ -18,6 +18,15 @@ export function useProduct(slug: string | undefined) {
   });
 }
 
+export function useProductById(id: string | undefined, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['product', 'by-id', id],
+    queryFn: () => productService.getProductById(id!),
+    enabled: !!id && enabled,
+    retry: false, // 404 is a meaningful "unavailable" signal — don't retry
+  });
+}
+
 export function useFeaturedProducts(limit = 8) {
   return useQuery({
     queryKey: ['products', 'featured', limit],

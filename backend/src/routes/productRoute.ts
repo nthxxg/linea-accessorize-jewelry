@@ -13,6 +13,7 @@ const router = Router();
 router.get('/autocomplete', productController.autocomplete);
 router.get('/', validate(listProductsSchema), productController.list);
 router.get('/slug/:slug', productController.getBySlug);
+router.get('/by-id/:id', productController.getPublicById); // must be registered BEFORE the admin '/:id' below
 router.get('/related/:slug', productController.getRelated);
 
 // Protected routes (ADMIN, STAFF)

@@ -210,6 +210,16 @@ export const getBySlug = async (req: Request, res: Response, next: NextFunction)
   }
 };
 
+// Public lookup by id (active products only). Used by reorder + cart self-heal.
+export const getPublicById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const product = await productService.getActiveProductById(req.params.id);
+    res.json({ success: true, data: product });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getRelated = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await productService.getRelatedProducts(req.params.slug);

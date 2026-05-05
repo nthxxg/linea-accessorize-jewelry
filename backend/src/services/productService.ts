@@ -342,6 +342,40 @@ export const getProductById = async (id: string) => {
   return product;
 };
 
+// Public lookup by id — mirrors getProductBySlug shape but keys on id.
+// Used by reorder + cart self-heal so the customer-facing UI can re-resolve
+// a product whose slug has changed since the snapshot was taken.
+export const getActiveProductById = async (id: string) => {
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      images: { orderBy: { displayOrder: 'asc' } },
+      category: true,
+      materials: { orderBy: { displayOrder: 'asc' } },
+      sizes: { orderBy: { displayOrder: 'asc' } },
+      reviews: { select: { rating: true } },
+      variants: {
+        where: { isActive: true },
+        include: { attributes: true },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+  if (!product || product.status !== 'ACTIVE') {
+    throw ApiError.notFound('Không tìm thấy sản phẩm');
+  }
+
+  const ratings = product.reviews;
+  const totalReviews = ratings.length;
+  const averageRating =
+    totalReviews > 0
+      ? ratings.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+      : 0;
+
+  const { reviews, ...productData } = product;
+  return { ...productData, averageRating: Math.round(averageRating * 10) / 10, totalReviews };
+};
+
 export const getProductBySlug = async (slug: string) => {
   const product = await prisma.product.findUnique({
     where: { slug },

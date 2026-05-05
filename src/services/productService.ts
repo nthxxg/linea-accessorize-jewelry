@@ -62,6 +62,17 @@ export const productService = {
   },
 
   /**
+   * Get an active product by id. Used by reorder + cart self-heal when a slug
+   * has gone stale. Returns 404 for inactive/deleted products.
+   */
+  async getProductById(id: string): Promise<Product> {
+    const { data } = await apiClient.get<ApiSuccessResponse<Product>>(
+      `/products/by-id/${id}`,
+    );
+    return data.data;
+  },
+
+  /**
    * Get featured products for the homepage carousel
    */
   async getFeaturedProducts(limit = 8): Promise<PaginatedResponse<ProductListItem>> {

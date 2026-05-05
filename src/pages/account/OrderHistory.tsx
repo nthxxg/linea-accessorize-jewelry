@@ -24,9 +24,10 @@ const STATUS_TABS: { value: string; label: string }[] = [
   { value: "PENDING", label: "Chờ xử lý" },
   { value: "CONFIRMED", label: "Đã xác nhận" },
   { value: "PACKAGING", label: "Đang đóng gói" },
-  { value: "SHIPPING", label: "Đang giao" },
-  { value: "DELIVERED", label: "Đã giao" },
+  { value: "SHIPPING", label: "Đang giao hàng" },
+  { value: "DELIVERED", label: "Đã giao hàng" },
   { value: "CANCELLED", label: "Đã hủy" },
+  { value: "RETURN_REQUESTED", label: "Yêu cầu đổi trả" },
   { value: "RETURNED", label: "Đã đổi trả" },
 ];
 
@@ -65,11 +66,11 @@ const STATUS_MAP: Record<OrderStatus, { label: string; className: string }> = {
     className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-50",
   },
   SHIPPING: {
-    label: "Đang giao",
+    label: "Đang giao hàng",
     className: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50",
   },
   DELIVERED: {
-    label: "Đã giao",
+    label: "Đã giao hàng",
     className: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50",
   },
   CANCELLED: {
@@ -325,11 +326,13 @@ function OrderCard({ order }: { order: Order }) {
             orderNumber={order.orderCode}
             items={order.items.map((item) => ({
               productId: item.productId,
+              productSlug: item.productSlug ?? null,
+              variantId: item.variantId ?? null,
+              variantAttributes: item.variantAttributes ?? null,
               productName: item.productName,
               imageUrl: item.productImage ?? "/placeholder.svg",
               quantity: item.quantity,
               price: item.unitPrice,
-              maxStock: 5,
             }))}
           />
           <Button variant="outline" size="sm" asChild className="text-xs gap-1">
