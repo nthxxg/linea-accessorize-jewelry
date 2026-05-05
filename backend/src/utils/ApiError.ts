@@ -11,4 +11,5 @@ export class ApiError extends Error {
   static unauthorized(msg = 'Không có quyền truy cập') { return new ApiError(401, msg); }
   static forbidden(msg = 'Truy cập bị từ chối') { return new ApiError(403, msg); }
   static notFound(msg = 'Không tìm thấy') { return new ApiError(404, msg); }
+  static conflict(msg: string) { return new ApiError(409, msg); }
 }

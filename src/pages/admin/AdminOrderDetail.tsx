@@ -6,7 +6,12 @@ import ChevronDown from "lucide-react/dist/esm/icons/chevron-down";
 import ChevronUp from "lucide-react/dist/esm/icons/chevron-up";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
-import { useAdminOrder, useUpdateOrderStatus } from "@/hooks/useAdminQueries";
+import {
+  useAdminOrder,
+  useUpdateOrderStatus,
+  useCancelOrder,
+  useConfirmRefund,
+} from "@/hooks/useAdminQueries";
 import { OrderStatusTimeline } from "@/components/OrderStatusTimeline";
 import { RefundDialog } from "@/components/admin/RefundDialog";
 import type { RefundData } from "@/components/admin/RefundDialog";
@@ -28,6 +33,7 @@ import type {
   Order,
   OrderStatus,
   PaymentMethod,
+  PaymentStatus,
   OrderStatusHistoryItem,
 } from "@/types/api.types";
 
@@ -48,6 +54,22 @@ const PAYMENT_BADGE: Record<PaymentMethod, string> = {
   COD: "bg-gray-100 text-gray-600 border-gray-200",
   VNPAY: "bg-sky-100 text-sky-700 border-sky-200",
   BANK_TRANSFER: "bg-violet-100 text-violet-700 border-violet-200",
+};
+
+const PAYMENT_STATUS_BADGE: Record<PaymentStatus, string> = {
+  PENDING: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  PAID: "bg-green-100 text-green-700 border-green-200",
+  REFUND_PENDING: "bg-amber-100 text-amber-700 border-amber-200",
+  FAILED: "bg-red-100 text-red-700 border-red-200",
+  REFUNDED: "bg-gray-100 text-gray-700 border-gray-200",
+};
+
+const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  PENDING: "Chờ thanh toán",
+  PAID: "Đã thanh toán",
+  REFUND_PENDING: "Chờ hoàn tiền",
+  FAILED: "Thất bại",
+  REFUNDED: "Đã hoàn tiền",
 };
 
 const NEXT_STATES: Record<OrderStatus, OrderStatus[]> = {
@@ -230,6 +252,8 @@ export default function AdminOrderDetail() {
 
   const { data: order, isLoading, error } = useAdminOrder(orderId);
   const updateStatus = useUpdateOrderStatus();
+  const cancelOrder = useCancelOrder();
+  const confirmRefund = useConfirmRefund();
 
   const [nextStatus, setNextStatus] = useState<OrderStatus | "">("");
   const [refundOpen, setRefundOpen] = useState(false);
@@ -262,6 +286,21 @@ export default function AdminOrderDetail() {
 
   const handleUpdate = () => {
     if (!nextStatus) return;
+    // CANCELLED no longer goes through the generic /status endpoint —
+    // it must run cancelOrderTransaction (stock restore, voucher rollback, refund handling).
+    if (nextStatus === "CANCELLED") {
+      cancelOrder.mutate(
+        { id: order.id },
+        {
+          onSuccess: () => {
+            toast.success(t("orders.detail.updateSuccess"));
+            setNextStatus("");
+          },
+          onError: (err) => toast.error(getErrorMessage(err)),
+        },
+      );
+      return;
+    }
     updateStatus.mutate(
       { id: order.id, status: nextStatus as OrderStatus },
       {
@@ -272,6 +311,13 @@ export default function AdminOrderDetail() {
         onError: (err) => toast.error(getErrorMessage(err)),
       },
     );
+  };
+
+  const handleConfirmRefund = () => {
+    confirmRefund.mutate(order.id, {
+      onSuccess: () => toast.success("Đã ghi nhận hoàn tiền cho đơn hàng"),
+      onError: (err) => toast.error(getErrorMessage(err)),
+    });
   };
 
   const handleBack = () => {
@@ -490,24 +536,50 @@ export default function AdminOrderDetail() {
           {/* Payment */}
           <div className="bg-background rounded-2xl shadow-sm border border-border p-5">
             <SectionHeading>{t("orders.detail.paymentMethod")}</SectionHeading>
-            <span
-              className={cn(
-                "inline-block px-2.5 py-1 rounded-full text-xs font-medium border",
-                PAYMENT_BADGE[order.paymentMethod],
-              )}
-            >
-              {order.paymentMethod === "COD"
-                ? t("orders.detail.cod")
-                : order.paymentMethod === "BANK_TRANSFER"
-                  ? t("orders.detail.bankTransfer")
-                  : order.paymentMethod}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-block px-2.5 py-1 rounded-full text-xs font-medium border",
+                  PAYMENT_BADGE[order.paymentMethod],
+                )}
+              >
+                {order.paymentMethod === "COD"
+                  ? t("orders.detail.cod")
+                  : order.paymentMethod === "BANK_TRANSFER"
+                    ? t("orders.detail.bankTransfer")
+                    : order.paymentMethod}
+              </span>
+              <span
+                className={cn(
+                  "inline-block px-2.5 py-1 rounded-full text-xs font-medium border",
+                  PAYMENT_STATUS_BADGE[order.paymentStatus],
+                )}
+              >
+                {PAYMENT_STATUS_LABEL[order.paymentStatus]}
+              </span>
+            </div>
             {order.deliveredAt && (
               <p className="text-xs text-muted-foreground mt-2">
                 {t("orderDetail.deliveredAt", {
                   date: formatDateTime(order.deliveredAt),
                 })}
               </p>
+            )}
+            {order.paymentStatus === "REFUND_PENDING" && (
+              <div className="mt-3 pt-3 border-t border-border">
+                <p className="text-xs text-muted-foreground mb-2">
+                  Đơn hàng đã hủy, đang chờ hoàn tiền cho khách. Sau khi đã chuyển khoản hoàn tiền, hãy bấm xác nhận để ghi nhận.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleConfirmRefund}
+                  disabled={confirmRefund.isPending}
+                  className="w-full h-9 rounded-none text-sm border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                >
+                  {confirmRefund.isPending ? "Đang xác nhận…" : "Xác nhận đã hoàn tiền"}
+                </Button>
+              </div>
             )}
           </div>
 
@@ -546,14 +618,14 @@ export default function AdminOrderDetail() {
                 </Select>
                 <Button
                   onClick={handleUpdate}
-                  disabled={!nextStatus || updateStatus.isPending}
+                  disabled={!nextStatus || updateStatus.isPending || cancelOrder.isPending}
                   className="rounded-none h-9 px-4 font-light shrink-0"
                   style={{
                     background: "hsl(var(--brand))",
                     color: "hsl(var(--brand-foreground))",
                   }}
                 >
-                  {updateStatus.isPending
+                  {updateStatus.isPending || cancelOrder.isPending
                     ? t("orders.detail.updating")
                     : t("orders.detail.update")}
                 </Button>

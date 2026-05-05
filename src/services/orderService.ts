@@ -56,11 +56,13 @@ export const orderService = {
   },
 
   /**
-   * Cancel an order (only if status is PENDING)
+   * Cancel an order. Allowed while status is PENDING / CONFIRMED / PACKAGING.
+   * `reason` follows the convention "<CODE>: <text>" (e.g. "CHANGED_MIND: Tôi đổi ý").
    */
-  async cancelOrder(orderId: string): Promise<Order> {
+  async cancelOrder(orderId: string, reason: string): Promise<Order> {
     const { data } = await apiClient.put<ApiSuccessResponse<Order>>(
       `/orders/me/${orderId}/cancel`,
+      { reason },
     );
     return data.data;
   },

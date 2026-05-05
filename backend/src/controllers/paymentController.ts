@@ -43,3 +43,13 @@ export const reconciliation = async (req: Request, res: Response, next: NextFunc
     next(error);
   }
 };
+
+export const confirmRefund = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const staffId = req.user!.userId;
+    const data = await paymentService.confirmRefund(req.params.orderId, staffId);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};

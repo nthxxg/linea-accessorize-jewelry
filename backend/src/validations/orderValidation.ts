@@ -33,3 +33,20 @@ export const updateOrderStatusSchema = z.object({
     trackingNumber: z.string().optional(),
   }),
 });
+
+export const cancelMyOrderSchema = z.object({
+  params: z.object({ id: z.string().min(1) }),
+  body: z.object({
+    reason: z
+      .string({ required_error: 'Vui lòng cung cấp lý do hủy đơn' })
+      .min(1, 'Vui lòng cung cấp lý do hủy đơn')
+      .max(300, 'Lý do hủy đơn không được vượt quá 300 ký tự'),
+  }),
+});
+
+export const adminCancelOrderSchema = z.object({
+  params: z.object({ id: z.string().min(1) }),
+  body: z.object({
+    reason: z.string().max(300).optional(),
+  }),
+});

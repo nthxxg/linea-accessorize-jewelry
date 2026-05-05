@@ -14,5 +14,6 @@ router.get('/vnpay/callback', paymentController.vnpayCallback);
 // Admin: manual payment update and reconciliation
 router.put('/:orderId/manual', verifyToken, authorize('ADMIN', 'STAFF'), paymentController.manualPaymentUpdate);
 router.get('/reconcile', verifyToken, authorize('ADMIN'), paymentController.reconciliation);
+router.put('/:orderId/confirm-refund', verifyToken, authorize('ADMIN'), paymentController.confirmRefund);
 
 export default router;

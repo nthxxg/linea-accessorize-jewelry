@@ -95,6 +95,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
         productId: product.id,
         variantId: variantId ?? null,
         productName: product.name,
+        productSlug: product.slug,
         productImage: product.images[0]?.url ?? null,
         variantAttributes,
         quantity,
@@ -341,17 +342,20 @@ export const getMyOrderDetail = async (userId: string, orderId: string) => {
   return { ...order, returnExpiresAt };
 };
 
-export const cancelMyOrder = async (userId: string, orderId: string) => {
+export const cancelMyOrder = async (userId: string, orderId: string, reason: string) => {
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId },
     include: { items: true, user: { select: { email: true } } },
   });
   if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
-  if (order.status !== 'PENDING') {
-    throw ApiError.badRequest('Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xử lý');
+  if (!CANCELLABLE_STATUSES.includes(order.status)) {
+    throw ApiError.badRequest(
+      'Chỉ có thể hủy đơn hàng khi đang chờ xử lý, đã xác nhận hoặc đang đóng gói',
+    );
   }
 
-  const result = await cancelOrderTransaction(order, userId);
+  const fromStatus = order.status;
+  const result = await cancelOrderTransaction(order, userId, reason);
 
   // Send cancellation email (need payment for paymentNote)
   if (order.user?.email) {
@@ -362,6 +366,11 @@ export const cancelMyOrder = async (userId: string, orderId: string) => {
     if (orderWithPayment) {
       sendOrderCancellationEmail(order.user.email, orderWithPayment).catch((err) => console.error('[Email] Cancellation failed:', err.message));
     }
+  }
+
+  // Notify ADMIN/STAFF if cancelled while warehouse was packing
+  if (fromStatus === 'PACKAGING') {
+    notifyStaffOfPackagingCancel(order.id, order.orderCode);
   }
 
   return result;
@@ -438,9 +447,15 @@ export const adminGetOrderDetail = async (orderId: string) => {
   return order;
 };
 
+// Trạng thái cho phép hủy (cả khách lẫn admin) — phải đi qua cancelOrderTransaction
+// để đảm bảo hoàn kho, hoàn voucher, cập nhật Payment, gửi email, ghi audit log.
+export const CANCELLABLE_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PACKAGING'];
+
+// VALID_TRANSITIONS chỉ phục vụ forward-progression. Hủy đơn KHÔNG đi qua đây
+// để tránh bypass cancelOrderTransaction (xem cancelMyOrder / adminCancelOrder).
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['PACKAGING', 'CANCELLED'],
+  PENDING: ['CONFIRMED'],
+  CONFIRMED: ['PACKAGING'],
   PACKAGING: ['SHIPPING'],
   SHIPPING: ['DELIVERED'],
   DELIVERED: [],
@@ -515,17 +530,23 @@ export const adminUpdateOrderStatus = async (
   return result;
 };
 
-export const adminCancelOrder = async (orderId: string, staffId: string) => {
+export const adminCancelOrder = async (orderId: string, staffId: string, reason?: string) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { items: true, user: { select: { email: true } } },
   });
   if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
-  if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
-    throw ApiError.badRequest('Chỉ có thể hủy đơn hàng ở trạng thái chờ xử lý hoặc đã xác nhận');
+  if (!CANCELLABLE_STATUSES.includes(order.status)) {
+    throw ApiError.badRequest(
+      'Chỉ có thể hủy đơn hàng khi đang chờ xử lý, đã xác nhận hoặc đang đóng gói',
+    );
   }
 
-  const result = await cancelOrderTransaction(order, staffId);
+  const fromStatus = order.status;
+  const effectiveReason = reason && reason.trim().length > 0
+    ? reason
+    : 'STAFF_CANCEL: Hủy bởi nhân viên';
+  const result = await cancelOrderTransaction(order, staffId, effectiveReason);
 
   // Send cancellation email (need payment for paymentNote)
   if (order.user?.email) {
@@ -538,21 +559,28 @@ export const adminCancelOrder = async (orderId: string, staffId: string) => {
     }
   }
 
+  if (fromStatus === 'PACKAGING') {
+    notifyStaffOfPackagingCancel(order.id, order.orderCode);
+  }
+
   return result;
 };
 
-// Shared cancel logic: restore stock, update status
+// Shared cancel logic: restore stock, roll back voucher, update Payment, update status atomically.
 async function cancelOrderTransaction(
   order: {
     id: string;
     status: OrderStatus;
     orderCode: string;
+    voucherId: string | null;
+    internalNotes: string | null;
     items: Array<{ id: string; productId: string; variantId?: string | null; quantity: number }>;
   },
   changedBy: string,
+  reason: string,
 ) {
   return prisma.$transaction(async (tx) => {
-    // Restore stock
+    // 1. Restore stock + RETURN_ADD inventory transaction
     for (const item of order.items) {
       if (item.variantId) {
         await tx.productVariant.update({
@@ -580,20 +608,114 @@ async function cancelOrderTransaction(
       });
     }
 
-    return tx.order.update({
-      where: { id: order.id },
+    // 2. Voucher rollback — reverse the increment from createOrder
+    if (order.voucherId) {
+      await tx.voucherUsage.deleteMany({ where: { orderId: order.id } });
+      await tx.voucher.update({
+        where: { id: order.voucherId },
+        data: { usedCount: { decrement: 1 } },
+      });
+    }
+
+    // 3. Payment refund handling
+    const payment = await tx.payment.findUnique({ where: { orderId: order.id } });
+    if (payment) {
+      if (
+        payment.status === 'PAID' &&
+        (payment.method === 'VNPAY' || payment.method === 'BANK_TRANSFER')
+      ) {
+        // Tiền đã vào tài khoản shop — chuyển sang chờ admin chuyển khoản hoàn tiền cho khách
+        await tx.payment.update({
+          where: { orderId: order.id },
+          data: { status: 'REFUND_PENDING' },
+        });
+      } else if (
+        payment.status === 'PENDING' &&
+        (payment.method === 'VNPAY' || payment.method === 'BANK_TRANSFER')
+      ) {
+        // Khách chưa hoàn tất thanh toán online — fail luôn để webhook/đối soát
+        // trễ không thể "hồi sinh" đơn đã hủy.
+        await tx.payment.update({
+          where: { orderId: order.id },
+          data: { status: 'FAILED' },
+        });
+      }
+      // COD / FAILED / REFUNDED → giữ nguyên
+    }
+
+    // 4. Atomic status transition (race-condition guard against concurrent admin advance)
+    const updated = await tx.order.updateMany({
+      where: { id: order.id, status: { in: CANCELLABLE_STATUSES } },
       data: {
         status: 'CANCELLED',
-        statusHistory: {
-          create: {
-            fromStatus: order.status,
-            toStatus: 'CANCELLED',
-            note: 'Order cancelled',
-            changedBy,
-          },
-        },
+        // Nếu hủy lúc đang đóng gói, ghi chú nội bộ để kho biết phải xếp lại lên kệ
+        ...(order.status === 'PACKAGING'
+          ? {
+              internalNotes: appendInternalNote(
+                order.internalNotes,
+                `[AUTO ${formatTimestamp(new Date())}] Đơn bị hủy khi đang đóng gói — vui lòng kiểm tra và xếp hàng lại lên kệ.`,
+              ),
+            }
+          : {}),
       },
-      include: { items: true, payment: true },
     });
+    if (updated.count !== 1) {
+      throw ApiError.conflict(
+        'Đơn hàng đã được cập nhật bởi người khác — vui lòng tải lại trang',
+      );
+    }
+
+    // 5. Status history with cancel reason
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        fromStatus: order.status,
+        toStatus: 'CANCELLED',
+        note: reason,
+        changedBy,
+      },
+    });
+
+    const refreshed = await tx.order.findUnique({
+      where: { id: order.id },
+      include: {
+        items: true,
+        payment: true,
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!refreshed) {
+      throw ApiError.notFound('Không tìm thấy đơn hàng sau khi hủy');
+    }
+    return refreshed;
   });
+}
+
+function appendInternalNote(existing: string | null, line: string): string {
+  return existing && existing.length > 0 ? `${existing}\n${line}` : line;
+}
+
+function formatTimestamp(d: Date): string {
+  return d.toISOString().replace('T', ' ').slice(0, 19);
+}
+
+function notifyStaffOfPackagingCancel(orderId: string, orderCode: string): void {
+  prisma.user
+    .findMany({
+      where: { role: { in: ['ADMIN', 'STAFF'] }, isActive: true },
+      select: { id: true },
+    })
+    .then((staffUsers) => {
+      if (staffUsers.length === 0) return;
+      return createBulkNotifications(
+        staffUsers.map((u) => u.id),
+        {
+          type: 'NEW_ORDER',
+          title: `Đơn #${orderCode} bị hủy khi đang đóng gói`,
+          message: 'Vui lòng kiểm tra và xếp hàng lại lên kệ.',
+          linkUrl: `/quan-tri/don-hang/${orderId}`,
+        },
+      );
+    })
+    .catch((err) => console.error('[Notification] Cancel-during-packaging failed:', err.message));
 }

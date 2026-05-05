@@ -37,6 +37,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -50,6 +57,18 @@ import { orderService } from "@/services/orderService";
 import { useOrderDetail, useCancelMyOrder } from "@/hooks/useAccountQueries";
 import { getErrorMessage } from "@/services/apiClient";
 import type { OrderStatus } from "@/types/api.types";
+
+// ── Cancel reason taxonomy ────────────────────────────────────────────────────
+// Persisted into OrderStatusHistory.note as `<CODE>: <human label or free text>`.
+// Codes are stable; labels are i18n-driven (account.orderDetail.cancelReasons.*).
+const CANCEL_REASONS = [
+  { code: "CHANGED_MIND",          labelKey: "orderDetail.cancelReasons.changedMind" },
+  { code: "FOUND_BETTER_PRICE",    labelKey: "orderDetail.cancelReasons.foundBetterPrice" },
+  { code: "WRONG_ITEM",            labelKey: "orderDetail.cancelReasons.wrongItem" },
+  { code: "DELIVERY_TOO_SLOW",     labelKey: "orderDetail.cancelReasons.deliveryTooSlow" },
+  { code: "WANT_DIFFERENT_PAYMENT", labelKey: "orderDetail.cancelReasons.wantDifferentPayment" },
+  { code: "OTHER",                 labelKey: "orderDetail.cancelReasons.other" },
+] as const;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -121,6 +140,9 @@ export default function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { data: order, isLoading, error } = useOrderDetail(orderId);
   const cancelOrder = useCancelMyOrder();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReasonCode, setCancelReasonCode] = useState<string>("");
+  const [cancelReasonNote, setCancelReasonNote] = useState("");
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
@@ -150,7 +172,10 @@ export default function OrderDetailPage() {
   }
 
   const statusLower = order.orderStatus.toLowerCase() as StatusKey;
-  const canCancel = statusLower === "pending" || statusLower === "confirmed";
+  const canCancel =
+    statusLower === "pending" ||
+    statusLower === "confirmed" ||
+    statusLower === "packaging";
   // Backend provides returnExpiresAt (deliveredAt + RETURN_WINDOW_DAYS) when status is DELIVERED.
   // Falls back to the 7-day hardcode in case returnExpiresAt is missing (older API).
   const canReturn =
@@ -161,11 +186,37 @@ export default function OrderDetailPage() {
 
   const isCancelled = order.orderStatus === "CANCELLED";
 
+  const cancelReasonValid =
+    cancelReasonCode !== "" &&
+    (cancelReasonCode !== "OTHER" || cancelReasonNote.trim().length > 0);
+
+  function resetCancelForm() {
+    setCancelReasonCode("");
+    setCancelReasonNote("");
+  }
+
+  function handleCancelOpenChange(open: boolean) {
+    setCancelOpen(open);
+    if (!open) resetCancelForm();
+  }
+
   function handleCancel() {
-    cancelOrder.mutate(order!.id, {
-      onSuccess: () => toast.success(t('orderDetail.cancelSuccess')),
-      onError: (err) => toast.error(getErrorMessage(err)),
-    });
+    if (!cancelReasonValid) return;
+    const meta = CANCEL_REASONS.find((r) => r.code === cancelReasonCode);
+    const reason =
+      cancelReasonCode === "OTHER"
+        ? `OTHER: ${cancelReasonNote.trim()}`
+        : `${cancelReasonCode}: ${meta ? t(meta.labelKey) : cancelReasonCode}`;
+    cancelOrder.mutate(
+      { orderId: order!.id, reason },
+      {
+        onSuccess: () => {
+          toast.success(t('orderDetail.cancelSuccess'));
+          handleCancelOpenChange(false);
+        },
+        onError: (err) => toast.error(getErrorMessage(err)),
+      },
+    );
   }
 
   async function handleEvidenceSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -397,16 +448,17 @@ export default function OrderDetailPage() {
               orderNumber={order.orderCode}
               items={order.items.map((item) => ({
                 productId: item.productId,
+                productSlug: item.productSlug ?? null,
+                variantId: item.variantId ?? null,
+                variantAttributes: item.variantAttributes ?? null,
                 productName: item.productName,
-                variant: "",
                 imageUrl: item.productImage ?? "",
                 quantity: item.quantity,
                 price: item.unitPrice,
-                maxStock: 99,
               }))}
             />
             {canCancel && (
-              <AlertDialog>
+              <AlertDialog open={cancelOpen} onOpenChange={handleCancelOpenChange}>
                 <AlertDialogTrigger asChild>
                   <Button
                     variant="outline"
@@ -430,10 +482,50 @@ export default function OrderDetailPage() {
                       {t('orderDetail.cancelDialogDesc', { code: `#${order.orderCode}` })}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
+
+                  <div className="space-y-3 py-2">
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">
+                        {t('orderDetail.cancelReasonLabel')}
+                        <span className="text-destructive ml-0.5">*</span>
+                      </label>
+                      <Select value={cancelReasonCode} onValueChange={setCancelReasonCode}>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('orderDetail.cancelReasonPlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CANCEL_REASONS.map((r) => (
+                            <SelectItem key={r.code} value={r.code}>
+                              {t(r.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {cancelReasonCode === "OTHER" && (
+                      <div className="space-y-1.5">
+                        <Textarea
+                          value={cancelReasonNote}
+                          onChange={(e) => setCancelReasonNote(e.target.value.slice(0, 200))}
+                          placeholder={t('orderDetail.cancelReasonOtherPlaceholder')}
+                          rows={3}
+                        />
+                        <p className="text-xs text-muted-foreground text-right">
+                          {cancelReasonNote.length}/200
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('orderDetail.keepOrder')}</AlertDialogCancel>
                     <AlertDialogAction
-                      onClick={handleCancel}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleCancel();
+                      }}
+                      disabled={!cancelReasonValid || cancelOrder.isPending}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
                       {t('orderDetail.confirmCancel')}

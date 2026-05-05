@@ -247,8 +247,23 @@ export function useUpdateOrderStatus() {
 export function useCancelOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => adminService.cancelOrder(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'orders'] }),
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      adminService.cancelOrder(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'order'] });
+    },
+  });
+}
+
+export function useConfirmRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => adminService.confirmRefund(orderId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'order'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'payment-reconciliation'] });
+    },
   });
 }
 

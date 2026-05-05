@@ -26,7 +26,7 @@ export type OrderStatus =
   | 'RETURNED';
 
 export type PaymentMethod = 'COD' | 'VNPAY' | 'BANK_TRANSFER';
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUND_PENDING' | 'FAILED' | 'REFUNDED';
 export type ProductStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
 export type VoucherType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
 
@@ -239,6 +239,7 @@ export interface OrderItem {
   productId: string;
   variantId?: string | null;
   productName: string;
+  productSlug?: string | null;
   productImage?: string;
   variantAttributes?: string | null; // JSON string: {"Size":"7","Material":"Rose Gold"}
   quantity: number;

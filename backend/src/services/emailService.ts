@@ -150,7 +150,13 @@ function cancellationPaymentNote(order: OrderEmailData): string {
   const method = order.payment?.method;
   const status = order.payment?.status;
 
-  if ((method === 'VNPAY' || method === 'BANK_TRANSFER') && status === 'PAID') {
+  // After cancellation, online-paid orders move PAID \u2192 REFUND_PENDING (admin will
+  // confirm the actual transfer). Both states should advise the customer about the
+  // refund timeline, so the email mirrors the in-app cancel dialog.
+  if (
+    (method === 'VNPAY' || method === 'BANK_TRANSFER') &&
+    (status === 'PAID' || status === 'REFUND_PENDING')
+  ) {
     return `Ho\u00e0n ti\u1ec1n ${formatVND(order.totalAmount)} s\u1ebd \u0111\u01b0\u1ee3c x\u1eed l\u00fd trong 3\u20135 ng\u00e0y l\u00e0m vi\u1ec7c.`;
   }
   return '';

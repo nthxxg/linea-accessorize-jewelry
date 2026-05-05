@@ -60,7 +60,8 @@ export const getMyOrderDetail = async (req: Request, res: Response, next: NextFu
 export const cancelMyOrder = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.user as JwtPayload;
-    const order = await orderService.cancelMyOrder(userId, req.params.id);
+    const reason = (req.body?.reason ?? '').toString();
+    const order = await orderService.cancelMyOrder(userId, req.params.id, reason);
     res.json({ success: true, data: serializeOrder(order) });
   } catch (error) {
     next(error);
@@ -100,7 +101,8 @@ export const adminUpdateStatus = async (req: Request, res: Response, next: NextF
 export const adminCancel = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.user as JwtPayload;
-    const order = await orderService.adminCancelOrder(req.params.id, userId);
+    const reason: string | undefined = req.body?.reason;
+    const order = await orderService.adminCancelOrder(req.params.id, userId, reason);
     res.json({ success: true, data: serializeOrder(order) });
   } catch (error) {
     next(error);

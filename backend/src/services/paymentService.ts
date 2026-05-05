@@ -253,11 +253,31 @@ export const getReconciliation = async (query: { dateFrom?: string; dateTo?: str
     orderStatus: p.order.status,
     transactionId: p.transactionId,
     paidAt: p.paidAt,
+    refundedAt: p.refundedAt,
     createdAt: p.createdAt,
-    // Flag mismatches
-    hasMismatch: (p.order.status === 'DELIVERED' && p.status !== 'PAID') ||
-                 (p.status === 'PAID' && p.order.status === 'CANCELLED'),
+    // Flag mismatches. REFUND_PENDING on a CANCELLED order is the expected steady state
+    // until admin confirms the refund, so it's NOT a mismatch.
+    hasMismatch:
+      (p.order.status === 'DELIVERED' && p.status !== 'PAID') ||
+      (p.status === 'PAID' && p.order.status === 'CANCELLED') ||
+      (p.status === 'REFUND_PENDING' && p.order.status !== 'CANCELLED'),
   }));
+};
+
+/**
+ * Admin: Confirm an in-progress refund has actually been transferred to the customer.
+ * Flips Payment.status REFUND_PENDING → REFUNDED and stamps refundedAt.
+ */
+export const confirmRefund = async (orderId: string, _staffId: string) => {
+  const payment = await prisma.payment.findUnique({ where: { orderId } });
+  if (!payment) throw ApiError.notFound('Không tìm thấy thông tin thanh toán');
+  if (payment.status !== 'REFUND_PENDING') {
+    throw ApiError.badRequest('Chỉ có thể xác nhận hoàn tiền cho thanh toán đang chờ hoàn');
+  }
+  return prisma.payment.update({
+    where: { orderId },
+    data: { status: 'REFUNDED', refundedAt: new Date() },
+  });
 };
 
 function formatVNPayDate(date: Date): string {
