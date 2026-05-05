@@ -204,6 +204,7 @@ export interface UserAnalytics {
 export interface InventoryItem {
   id: string;
   productId: string;
+  variantId?: string | null;
   productName: string;
   sku: string;
   stockQuantity: number;
@@ -608,8 +609,18 @@ export const adminService = {
     return data.data;
   },
 
-  async cancelOrder(id: string): Promise<Order> {
-    const { data } = await apiClient.put<ApiSuccessResponse<Order>>(`/orders/${id}/cancel`);
+  async cancelOrder(id: string, reason?: string): Promise<Order> {
+    const { data } = await apiClient.put<ApiSuccessResponse<Order>>(
+      `/orders/${id}/cancel`,
+      reason ? { reason } : {},
+    );
+    return data.data;
+  },
+
+  async confirmRefund(orderId: string): Promise<{ id: string; status: string; refundedAt: string | null }> {
+    const { data } = await apiClient.put<ApiSuccessResponse<{ id: string; status: string; refundedAt: string | null }>>(
+      `/payments/${orderId}/confirm-refund`,
+    );
     return data.data;
   },
 

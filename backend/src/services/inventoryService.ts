@@ -355,6 +355,7 @@ export const getInventoryStats = async () => {
 export const getLowStockAlerts = async () => {
   type RawAlert = {
     id: string;
+    variantId: string | null;
     name: string;
     sku: string | null;
     stockQuantity: number;
@@ -367,7 +368,8 @@ export const getLowStockAlerts = async () => {
 
   // Product-level alerts (non-variant products)
   const productAlerts = await prisma.$queryRaw<RawAlert[]>`
-    SELECT p.id, p.name, p.sku, p."stockQuantity", p."minStockLevel", p."hasVariants",
+    SELECT p.id, NULL::text as "variantId",
+           p.name, p.sku, p."stockQuantity", p."minStockLevel", p."hasVariants",
            NULL::text as "variantSku", NULL::text as "variantInfo",
            (SELECT url FROM product_images
             WHERE "productId" = p.id AND "variantId" IS NULL
@@ -381,7 +383,8 @@ export const getLowStockAlerts = async () => {
 
   // Variant-level alerts
   const variantAlerts = await prisma.$queryRaw<RawAlert[]>`
-    SELECT p.id, p.name, p.sku, v."stockQuantity", p."minStockLevel", p."hasVariants",
+    SELECT p.id, v.id as "variantId",
+           p.name, p.sku, v."stockQuantity", p."minStockLevel", p."hasVariants",
            v.sku as "variantSku",
            (SELECT string_agg(pva.name || ': ' || pva.value, ', ')
             FROM product_variant_attributes pva WHERE pva."variantId" = v.id) as "variantInfo",
@@ -398,8 +401,11 @@ export const getLowStockAlerts = async () => {
   `;
 
   return [...productAlerts, ...variantAlerts].map((r) => ({
-    id: r.id,
+    // Row identifier: variant.id cho variant rows, product.id cho non-variant rows.
+    // Đảm bảo mỗi row trong response có id duy nhất → React key không bị trùng.
+    id: r.variantId ?? r.id,
     productId: r.id,
+    variantId: r.variantId,
     productName: r.name,
     sku: r.variantSku ?? r.sku ?? '',
     stockQuantity: Number(r.stockQuantity),
