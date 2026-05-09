@@ -402,6 +402,7 @@ model Voucher {
   validFrom            DateTime
   validTo              DateTime
   isActive             Boolean           @default(true)
+  isPublic             Boolean           @default(false)
   // Relations
   orders               Order[]
   usages               VoucherUsage[]    // [NEW] Per-user usage tracking
@@ -495,6 +496,7 @@ model Order {
   @@index([userId])
   @@index([status])
   @@index([createdAt])
+  @@index([guestEmail])
   @@map("orders")
 }
 
