@@ -68,6 +68,14 @@ export const orderService = {
   },
 
   /**
+   * Fetch all public vouchers visible on the storefront (no auth required)
+   */
+  async getPublicVouchers(): Promise<Voucher[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<Voucher[]>>('/vouchers/public');
+    return data.data;
+  },
+
+  /**
    * Validate a voucher code (check eligibility before placing order)
    */
   async validateVoucher(code: string, subtotal: number): Promise<Voucher> {
