@@ -11,6 +11,9 @@ import {
 
 const router = Router();
 
+// Public: list active vouchers visible on storefront (no auth required)
+router.get('/public', voucherController.listPublic);
+
 // Public (optional auth): validate voucher code
 // Guest xem trước giảm giá; usageLimitPerUser chỉ check khi có userId (re-check ở createOrder)
 router.post('/validate', optionalAuth, validateMiddleware(validateVoucherSchema), voucherController.validate);

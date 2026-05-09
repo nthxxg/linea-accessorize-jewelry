@@ -48,6 +48,15 @@ export const list = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+export const listPublic = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const vouchers = await voucherService.listPublicVouchers();
+    res.json({ success: true, data: vouchers });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const validate = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = (req.user as JwtPayload | undefined)?.userId ?? null;

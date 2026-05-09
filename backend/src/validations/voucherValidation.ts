@@ -12,6 +12,7 @@ export const createVoucherSchema = z.object({
     validFrom: z.string().datetime('Invalid date format'),
     validTo: z.string().datetime('Invalid date format'),
     isActive: z.boolean().optional(),
+    isPublic: z.boolean().optional(),
     categoryIds: z.array(z.string()).optional(),
     productIds: z.array(z.string()).optional(),
   }).superRefine((data, ctx) => {
@@ -40,6 +41,7 @@ export const updateVoucherSchema = z.object({
     validFrom: z.string().datetime().optional(),
     validTo: z.string().datetime().optional(),
     isActive: z.boolean().optional(),
+    isPublic: z.boolean().optional(),
     categoryIds: z.array(z.string()).optional(),
     productIds: z.array(z.string()).optional(),
   }).superRefine((data, ctx) => {

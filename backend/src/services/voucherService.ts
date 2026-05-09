@@ -14,6 +14,7 @@ export const createVoucher = async (data: {
   validFrom: string;
   validTo: string;
   isActive?: boolean;
+  isPublic?: boolean;
   categoryIds?: string[];
   productIds?: string[];
 }) => {
@@ -54,6 +55,7 @@ export const updateVoucher = async (
     validFrom?: string;
     validTo?: string;
     isActive?: boolean;
+    isPublic?: boolean;
     categoryIds?: string[];
     productIds?: string[];
   },
@@ -147,6 +149,19 @@ export const listVouchers = async (query: {
   ]);
 
   return { data, total, page, limit };
+};
+
+export const listPublicVouchers = async () => {
+  const now = new Date();
+  return prisma.voucher.findMany({
+    where: {
+      isActive: true,
+      isPublic: true,
+      validFrom: { lte: now },
+      validTo: { gte: now },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
 };
 
 export const validateVoucher = async (userId: string | null, code: string, subtotal: number) => {
