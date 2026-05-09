@@ -71,6 +71,7 @@ interface VoucherForm {
   validTo: string;
   usageLimit: string;
   isActive: boolean;
+  isPublic: boolean;
   description?: string;
 }
 
@@ -90,7 +91,7 @@ const EMPTY_FORM = (): VoucherForm => ({
   code: "", type: "percentage", value: "",
   maxDiscount: "", minOrderValue: "",
   validFrom: format(new Date(), "yyyy-MM-dd"),
-  validTo: "", usageLimit: "", isActive: true, description: "",
+  validTo: "", usageLimit: "", isActive: true, isPublic: false, description: "",
 });
 
 const PAGE_SIZE = 10;
@@ -237,6 +238,7 @@ export default function AdminVouchers() {
       validTo: v.validTo,
       usageLimit: v.usageLimit != null ? String(v.usageLimit) : "",
       isActive: v.isActive,
+      isPublic: v.isPublic ?? false,
       description: "",
     });
     setDialogOpen(true);
@@ -298,6 +300,7 @@ export default function AdminVouchers() {
       validFrom: toISODate(form.validFrom),
       validTo: toISODate(form.validTo),
       isActive: form.isActive,
+      isPublic: form.isPublic,
     };
 
     const handleApiError = (err: unknown) => {
@@ -593,6 +596,19 @@ export default function AdminVouchers() {
                 <p className="text-xs text-muted-foreground">{form.isActive ? t("vouchers.dialog.activeDesc") : t("vouchers.dialog.inactiveDesc")}</p>
               </div>
               <Switch checked={form.isActive} onCheckedChange={v => setF("isActive", v)} />
+            </div>
+
+            {/* isPublic switch */}
+            <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Hiển thị trên giao diện trang ưu đãi</p>
+                <p className="text-xs text-muted-foreground">
+                  {form.isPublic
+                    ? "Khách hàng sẽ thấy mã này trên trang /uu-dai và homepage"
+                    : "Mã ẩn — chỉ dùng được nếu khách biết code trực tiếp"}
+                </p>
+              </div>
+              <Switch checked={form.isPublic} onCheckedChange={v => setF("isPublic", v)} />
             </div>
 
             {/* Description */}
