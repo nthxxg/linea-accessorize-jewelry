@@ -7,6 +7,8 @@ import ProductCarousel from "../components/content/ProductCarousel";
 import TrustSignals from "../components/content/TrustSignals";
 import EditorialSection from "../components/content/EditorialSection";
 import NewsletterSection from "../components/content/NewsletterSection";
+import AnnouncementBar from "../components/content/AnnouncementBar";
+import CouponSection from "../components/content/CouponSection";
 import { useFeaturedProducts } from "@/hooks/useProductQueries";
 
 const Index = () => {
@@ -14,6 +16,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <AnnouncementBar />
       <Header />
 
       <main>
@@ -24,6 +27,7 @@ const Index = () => {
           isLoading={isLoading}
           title="Sản Phẩm Nổi Bật"
         />
+        <CouponSection />
         <CollectionShowcase />
         <TrustSignals />
         <EditorialSection />

@@ -112,6 +112,13 @@ const Navigation = () => {
       images: [],
     },
     {
+      id: 'uu-dai',
+      name: t('nav.deals'),
+      href: "/uu-dai",
+      submenuItems: [],
+      images: [],
+    },
+    {
       id: 'about',
       name: t('nav.about'),
       href: "/gioi-thieu/cau-chuyen",
