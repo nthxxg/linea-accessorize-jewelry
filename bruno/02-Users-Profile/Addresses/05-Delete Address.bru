@@ -1,0 +1,49 @@
+meta {
+  name: Delete Address
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{BaseURL}}/users/me/addresses/{{addressId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Delete Address — Xoá địa chỉ
+
+  **Khi nào frontend gọi:** Trong sổ địa chỉ, user bấm icon "Thùng rác" → confirm
+  → xoá địa chỉ vĩnh viễn.
+  Service: `addressService.deleteAddress()` (`src/services/addressService.ts:41`).
+
+  **Flow phía backend (`addressController.remove`):**
+  1. Verify token.
+  2. `addressService.deleteAddress(userId, addressId)`:
+     - Verify địa chỉ thuộc user.
+     - Xoá bản ghi `UserAddress`.
+  3. Trả về message thành công.
+
+  **Auth:** Bearer token bắt buộc.
+
+  **Params:** `id` (URL) → `{{addressId}}`.
+
+  **Source code:** `backend/src/routes/userRoute.ts:32` — `backend/src/controllers/addressController.ts:35`.
+
+  **Lỗi thường gặp:**
+  - **404 Address not found** — sai `addressId` hoặc không thuộc user.
+
+  **LƯU Ý:** Đây là hard delete. Nếu địa chỉ đã được dùng cho `Order` cũ, dữ liệu
+  đơn hàng cũ vẫn giữ được vì backend snapshot địa chỉ vào field `shippingAddress`
+  của Order tại thời điểm đặt hàng.
+}

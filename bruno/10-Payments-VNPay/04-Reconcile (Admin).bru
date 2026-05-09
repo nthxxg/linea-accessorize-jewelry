@@ -1,0 +1,82 @@
+meta {
+  name: Reconcile Payments (Admin)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{BaseURL}}/payments/reconcile?dateFrom=2026-01-01&dateTo=2026-12-31
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  dateFrom: 2026-01-01
+  dateTo: 2026-12-31
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response is an array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## Reconcile Payments — Đối soát thanh toán
+
+  **Khi nào frontend gọi:** Trang `/admin/payments/reconcile` (dành cho admin
+  tài chính). Hiển thị bảng tất cả các bản ghi `Payment` trong khoảng thời gian,
+  kèm trạng thái order tương ứng — dùng để đối chiếu với sao kê ngân hàng/báo
+  cáo VNPay.
+
+  **Flow phía backend (`paymentController.reconciliation`):**
+  1. `verifyToken` + `authorize('ADMIN')` (CHỈ ADMIN — staff không có quyền
+     đối soát).
+  2. Service `getReconciliation`:
+     - Lọc `Payment` theo khoảng `createdAt` (`dateFrom`/`dateTo`).
+     - Include order info (`orderCode`, `totalAmount`, `recipientName`,
+       `status`, `createdAt`).
+     - Giới hạn `take: 200` — nếu cần xem nhiều hơn, thu hẹp khoảng ngày.
+  3. Map về shape thân thiện cho frontend.
+
+  **Auth:** Bearer token role `ADMIN`.
+
+  **Query params (tùy chọn):**
+  - `dateFrom` — `YYYY-MM-DD`.
+  - `dateTo` — `YYYY-MM-DD` (sẽ tự cộng `T23:59:59.999Z` để bao trọn ngày).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "paymentId": "...",
+        "orderId": "...",
+        "orderCode": "ORD-2026-0001",
+        "recipientName": "Nguyễn Văn Long",
+        "method": "VNPAY",
+        "status": "PAID",
+        "amount": 1530000,
+        "paidAt": "2026-05-01T...",
+        "transactionId": "1714650000000"
+      }
+    ]
+  }
+  ```
+
+  **Source code:** `backend/src/services/paymentService.ts:219`.
+
+  **Lỗi thường gặp:**
+  - **403** — token không phải ADMIN.
+  - **Quá nhiều bản ghi không hiển thị hết** — backend giới hạn 200; thu hẹp
+    `dateFrom`/`dateTo`.
+}

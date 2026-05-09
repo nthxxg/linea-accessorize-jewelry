@@ -1,0 +1,40 @@
+meta {
+  name: Dismiss Review Report
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{BaseURL}}/reviews/{{reviewId}}/dismiss-report
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Dismiss Review Report — Bỏ qua báo cáo đánh giá (Admin)
+
+  **Khi nào frontend gọi:** Trang quản lý đánh giá khi Admin xem xét một báo cáo và quyết định đánh giá đó không vi phạm — cho phép hiển thị lại bình thường.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **URL params:**
+  - `reviewId` — ID của đánh giá cần bỏ qua báo cáo. Được lưu tự động khi chạy `01-Create Review`.
+
+  **Body:** Không có.
+
+  **Response thành công (200):** Review object với trạng thái báo cáo đã được xoá (`isReported: false`).
+
+  **Lỗi thường gặp:**
+  - **404** — Đánh giá không tồn tại.
+  - **403** — Không có quyền ADMIN.
+}

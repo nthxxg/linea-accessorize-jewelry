@@ -1,0 +1,60 @@
+meta {
+  name: Create Size
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{BaseURL}}/sizes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "value": "Size 15 Test",
+    "type": "RING"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("sizeId", res.body.data.id);
+    console.log("[Create Size] sizeId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response data has id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Size — Tạo size mới
+
+  **Khi nào frontend gọi:** Admin/Staff tạo size mới trong trang quản lý size.
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Body bắt buộc:**
+  - `value` — giá trị size (ví dụ: "Size 15", "Size M", "50mm").
+  - `type` — loại size tương ứng với loại trang sức (ví dụ: "RING", "BRACELET", "NECKLACE").
+
+  **Post-response:** Lưu `sizeId` vào biến môi trường để dùng cho các request tiếp theo.
+
+  **Response thành công (201):** Object size vừa tạo với id.
+
+  **Lỗi thường gặp:**
+  - **409** — Giá trị size này đã tồn tại trong cùng loại.
+  - **400** — Thiếu trường bắt buộc hoặc `type` không hợp lệ.
+  - **403** — Không có quyền ADMIN/STAFF.
+}

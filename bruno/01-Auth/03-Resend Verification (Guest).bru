@@ -1,0 +1,51 @@
+meta {
+  name: Resend Verification (Guest)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{BaseURL}}/auth/resend-verification-by-email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{testEmail}}"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Resend Verification (Guest) — Gửi lại email xác minh (chưa đăng nhập)
+
+  **Khi nào frontend gọi:** Trên trang verify email, nếu user không nhận được mail
+  hoặc token đã hết hạn → bấm nút "Gửi lại email xác minh" mà không cần đăng nhập.
+  Service: `authService.resendVerificationByEmail()` (`authService.ts:88`).
+
+  **Đặc điểm bảo mật quan trọng:**
+  Endpoint LUÔN trả success dù email có tồn tại trong hệ thống hay không.
+  Đây là biện pháp chống "user enumeration attack" — nếu trả khác nhau, attacker có
+  thể dò xem email nào đã đăng ký trên hệ thống.
+
+  **Body:**
+  - `email` — địa chỉ email cần gửi lại token xác minh.
+
+  **Rate limit:** Gắn middleware `emailRateLimiter` để chống spam (~5 request/15 phút/IP).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "message": "Nếu email tồn tại và chưa được xác minh, chúng tôi đã gửi liên kết mới"
+  }
+  ```
+
+  **Source:** `authController.ts:388-420`.
+}

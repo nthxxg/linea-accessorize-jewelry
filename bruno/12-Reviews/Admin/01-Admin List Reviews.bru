@@ -1,0 +1,31 @@
+meta {
+  name: Admin List Reviews
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/reviews
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Admin List Reviews — Danh sách tất cả đánh giá (Admin)
+
+  **Khi nào frontend gọi:** Trang quản lý đánh giá trong admin panel để xem toàn bộ đánh giá, kể cả những đánh giá đang bị báo cáo.
+
+  **Auth:** Bearer token. ADMIN hoặc STAFF.
+
+  **Response thành công (200):** Mảng tất cả đánh giá bao gồm trạng thái báo cáo (`isReported`), nội dung, điểm số và thông tin người mua.
+}

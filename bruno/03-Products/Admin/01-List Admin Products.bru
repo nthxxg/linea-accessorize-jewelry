@@ -1,0 +1,57 @@
+meta {
+  name: List Admin Products
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/products/admin?page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  page: 1
+  limit: 20
+  search:
+  status:
+  categoryId:
+  sort: createdAt
+  order: desc
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## List Admin Products — Danh sách sản phẩm cho Admin
+
+  **Khi nào frontend gọi:** Trang `/admin/san-pham` (`AdminProducts.tsx`).
+  Service: `adminService.getAdminProducts()` — `src/services/adminService.ts`.
+
+  **Khác biệt với endpoint Public `/products`:**
+  - Public chỉ hiển thị `status: ACTIVE`.
+  - Admin endpoint hiển thị TẤT CẢ status (DRAFT, PENDING_APPROVAL, ACTIVE, INACTIVE)
+    nhưng KHÔNG bao gồm DELETED (theo data-consistency rule).
+  - Admin endpoint trả thêm các field nhạy cảm: `costPrice`, audit info, v.v.
+
+  **Auth:** Bearer token với role `ADMIN` hoặc `STAFF`.
+
+  **Query params:** giống endpoint public + `status` cho phép `DRAFT/PENDING_APPROVAL/INACTIVE`.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [...products],
+    "total": 200, "page": 1, "limit": 20
+  }
+  ```
+}

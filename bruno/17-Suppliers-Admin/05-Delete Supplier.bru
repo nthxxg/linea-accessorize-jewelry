@@ -1,0 +1,57 @@
+meta {
+  name: Delete Supplier
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{BaseURL}}/suppliers/{{supplierId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response success", function() {
+    expect(res.body.success).to.equal(true);
+  });
+}
+
+docs {
+  ## Delete Supplier — Xoá nhà cung cấp
+
+  **Chỉ ADMIN.** STAFF không có quyền xoá (`supplierRoute.ts:19`).
+
+  **Khi nào frontend gọi:** Admin nhấn "Xoá" trên dòng NCC → confirm dialog.
+
+  **Flow phía backend (`supplierController.remove`):**
+  1. `verifyToken` + `authorize('ADMIN')`.
+  2. `supplierService.deleteSupplier(id)` — xoá bản ghi.
+  3. **Lưu ý:** Nếu NCC này đang có GRN hoặc InventoryTransaction tham chiếu,
+     Prisma sẽ throw foreign-key violation. Trong thực tế nên dùng soft-delete
+     (đặt `isActive = false`) thay vì xoá cứng.
+
+  **Params:**
+  - `id` (URL path) — env var `supplierId`.
+
+  **Auth:** Bearer token role `ADMIN`.
+
+  **Response thành công (200):**
+  ```json
+  { "success": true, "message": "Supplier deleted" }
+  ```
+
+  **Source code:** `backend/src/routes/supplierRoute.ts:19`
+
+  **Lỗi thường gặp:**
+  - **403** — đăng nhập STAFF (không đủ quyền).
+  - **500 Foreign key constraint** — NCC còn liên kết GRN/giao dịch tồn kho.
+    Dùng PUT để set `isActive: false` thay vì DELETE.
+}

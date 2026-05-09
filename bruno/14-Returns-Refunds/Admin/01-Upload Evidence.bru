@@ -1,0 +1,63 @@
+meta {
+  name: Upload Evidence
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{BaseURL}}/returns/upload-evidence
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  evidence: @file(/Users/mista/Downloads/test-image.jpg)
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data.url is string", function() {
+    expect(res.body.data.url).to.be.a("string");
+  });
+}
+
+docs {
+  ## Upload Evidence — Tải lên hình ảnh bằng chứng
+
+  **Khi nào frontend gọi:** Khi khách hàng hoặc admin cần đính kèm hình ảnh
+  bằng chứng (ảnh sản phẩm lỗi, ảnh hàng hỏng...) cho yêu cầu hoàn trả.
+
+  **Flow phía backend:**
+  1. `verifyToken` xác thực người dùng.
+  2. Middleware multer nhận file từ field `evidence`.
+  3. Upload ảnh lên Cloudinary, trả về URL công khai.
+
+  **Auth:** Bearer token. ADMIN và STAFF.
+
+  **Body (multipart/form-data):**
+  - `evidence` — file ảnh (jpg / png), key bắt buộc là `evidence`.
+
+  **LƯU Ý:** Trước khi chạy, sửa đường dẫn `@file(...)` thành ảnh thật trên
+  máy bạn (ví dụ: `/Users/mista/Pictures/loi-san-pham.jpg`).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "url": "https://res.cloudinary.com/.../evidence.jpg"
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400 "No file uploaded"** — chưa chọn file hoặc sai tên field (phải là `evidence`).
+  - **500 Cloudinary error** — sai cấu hình `CLOUDINARY_*` env hoặc file quá lớn.
+}

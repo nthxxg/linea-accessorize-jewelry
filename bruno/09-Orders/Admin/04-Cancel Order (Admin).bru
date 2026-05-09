@@ -1,0 +1,64 @@
+meta {
+  name: Cancel Order (Admin)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{BaseURL}}/orders/{{orderId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("orderStatus is CANCELLED", function() {
+    expect(res.body.data.orderStatus).to.equal("CANCELLED");
+  });
+}
+
+docs {
+  ## Cancel Order (Admin) — Admin hủy đơn hàng
+
+  **Khi nào frontend gọi:** Trang `/admin/orders/:id` có nút "Hủy đơn"
+  (chỉ admin mới thấy). Dùng cho các tình huống:
+  - Khách yêu cầu hủy nhưng đơn đã qua trạng thái `PENDING` (lúc này endpoint
+    của customer không cho hủy nữa).
+  - Hết hàng đột xuất, cần hủy đơn để hoàn lại tồn kho.
+  - Phát hiện đơn gian lận.
+
+  **Flow phía backend (`orderController.adminCancel`):**
+  1. `verifyToken` + `authorize('ADMIN')` (LƯU Ý: chỉ ADMIN, STAFF không có
+     quyền hủy đơn).
+  2. Service `adminCancelOrder`:
+     - Đổi `status` → `CANCELLED`.
+     - **Hoàn lại tồn kho** cho từng item (`stockQuantity += quantity`).
+     - Tạo `OrderStatusHistory` (changedBy = adminId).
+     - Nếu đã thanh toán (VNPay/bank transfer), gắn flag để bên admin xử lý
+       hoàn tiền thủ công sau (qua module return).
+  3. Gửi email thông báo cho khách.
+
+  **Auth:** Bearer token với role `ADMIN` (không phải STAFF).
+
+  **URL params:**
+  - `:id` — order ID.
+
+  **Body:** không có. Nếu cần ghi chú lý do hủy, nên dùng tính năng note ở
+  module statusHistory hoặc audit log.
+
+  **Response thành công (200):** order đã serialize với `orderStatus =
+  "CANCELLED"`.
+
+  **Source code:** `backend/src/routes/orderRoute.ts:22`.
+
+  **Lỗi thường gặp:**
+  - **403** — token là STAFF (không phải ADMIN).
+  - **400** — đơn đã ở trạng thái `CANCELLED` hoặc `DELIVERED` không thể hủy nữa.
+}

@@ -1,0 +1,88 @@
+meta {
+  name: Create Return Request
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{BaseURL}}/orders/me/{{orderId}}/return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "reason": "Sản phẩm bị lỗi, đường hàn không đều",
+    "returnItems": [
+      {
+        "orderItemId": "placeholder-item-id",
+        "quantity": 1,
+        "reason": "Lỗi sản xuất"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("returnId", res.body.data.id);
+    console.log("[Create Return] returnId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  ## Create Return Request — Tạo yêu cầu hoàn trả
+
+  **Khi nào frontend gọi:** Khách hàng vào trang chi tiết đơn hàng sau khi đơn
+  đã được giao (trạng thái `DELIVERED`) → bấm "Yêu cầu hoàn trả".
+
+  **Flow phía backend:**
+  1. `verifyToken` → xác thực khách hàng.
+  2. Kiểm tra đơn hàng thuộc về user và trạng thái là `DELIVERED`.
+  3. Tạo bản ghi `ReturnRequest` với trạng thái ban đầu là `PENDING`.
+  4. Tạo các bản ghi `ReturnItem` tương ứng với từng sản phẩm muốn trả.
+  5. Gửi thông báo cho admin về yêu cầu hoàn trả mới.
+
+  **Auth:** Bearer token. Chỉ chủ đơn hàng.
+
+  **URL params:**
+  - `{{orderId}}` — ID đơn hàng cần hoàn trả (được lưu tự động sau bước Create Order).
+
+  **Body bắt buộc:**
+  - `reason` — lý do hoàn trả tổng quát.
+  - `returnItems` — danh sách sản phẩm muốn trả, mỗi item gồm `orderItemId`, `quantity`, `reason`.
+
+  **LƯU Ý:** Thay `placeholder-item-id` bằng ID thật của `OrderItem`
+  (lấy từ response của Get My Order).
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "orderId": "...",
+      "status": "PENDING",
+      "reason": "Sản phẩm bị lỗi, đường hàn không đều",
+      "returnItems": [...]
+    }
+  }
+  ```
+
+  **Trạng thái ban đầu:** `PENDING` — chờ admin xem xét.
+
+  **Lỗi thường gặp:**
+  - **400** — đơn hàng chưa được giao (chưa ở trạng thái `DELIVERED`).
+  - **404** — không tìm thấy đơn hàng hoặc không phải đơn của user.
+  - **409** — đã có yêu cầu hoàn trả cho đơn hàng này rồi.
+}

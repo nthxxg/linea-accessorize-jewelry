@@ -1,0 +1,46 @@
+meta {
+  name: List Variants (Public)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{BaseURL}}/products/{{productId}}/variants
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## List Variants (Public) — Danh sách biến thể của sản phẩm
+
+  **Khi nào frontend gọi:** Trang chi tiết sản phẩm `/product/:slug` — khi user
+  chọn material / size, frontend cần variants để biết mã SKU, giá riêng, tồn kho
+  của tổ hợp đó.
+  Service: `productService.getProductVariants(productId)` (`src/services/productService.ts:112`).
+
+  **Flow phía backend (`variantController.listPublic`):**
+  1. `variantService.listActiveVariants(productId)`:
+     - Trả về variants có `isActive: true`.
+     - Include `attributes` (mảng `{ name, value }` — vd `[{name:"material", value:"Vàng 18K"}, {name:"size", value:"M"}]`).
+  2. Trả về mảng.
+
+  **Auth:** Không cần (endpoint public).
+
+  **Params:**
+  - `productId` (URL) — `{{productId}}` (lấy từ `03-Get Product by Slug.bru`).
+
+  **Source code:** `backend/src/routes/variantRoute.ts:9` — `backend/src/controllers/variantController.ts:15`.
+
+  **Lỗi thường gặp:**
+  - Mảng rỗng — sản phẩm `hasVariants: false` (không có biến thể).
+}

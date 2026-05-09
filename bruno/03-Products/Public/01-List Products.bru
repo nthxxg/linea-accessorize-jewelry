@@ -1,0 +1,83 @@
+meta {
+  name: List Products
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/products?page=1&limit=12&sort=newest
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  limit: 12
+  sort: newest
+  search:
+  categoryId:
+  minPrice:
+  maxPrice:
+  isFeatured:
+  material:
+  onSale:
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response is paginated", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.pagination.page).to.be.a("number");
+  });
+}
+
+docs {
+  ## List Products — Danh sách sản phẩm (public)
+
+  **Khi nào frontend gọi:**
+  - Trang chủ `/` — load các carousel: featured, mới nhất, đang giảm giá.
+  - Trang danh mục `/category/:slug` — list sản phẩm theo `categoryId` + filter.
+  - Trang search.
+  Service: `productService.getProducts()` (`src/services/productService.ts:47`).
+
+  **Flow phía backend (`productController.list`):**
+  1. Validate query bằng `listProductsSchema`.
+  2. `productService.listProducts(query)`:
+     - Mặc định lọc `status: 'ACTIVE'` (vì đây là endpoint cho khách hàng).
+     - Áp filter: search, categoryId, minPrice/maxPrice, material, onSale, isFeatured.
+     - Sort: `newest` | `price_asc` | `price_desc` | `best_selling` | `discount`.
+     - Pagination.
+  3. Trả về dạng `paginatedResponse(data, total, page, limit)`.
+
+  **Auth:** Không cần (endpoint public).
+
+  **Query params (mọi field optional):**
+  - `page` (default 1), `limit` (default 12)
+  - `search` — từ khoá tìm theo `name` / `slug`
+  - `sort` — `newest` | `price_asc` | `price_desc` | `best_selling` | `discount`
+  - `categoryId` — id category để lọc
+  - `minPrice`, `maxPrice` — số (VND)
+  - `isFeatured` — `true` để lấy sản phẩm featured
+  - `material` — label vật liệu (vd "Vàng 18K")
+  - `onSale` — `true` để chỉ lấy sản phẩm đang giảm giá
+  - `excludeId` — id sản phẩm cần loại trừ (dùng cho related)
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      { "id": "...", "name": "Vòng cổ ngọc trai", "price": 1500000, "discountPrice": 1200000, "slug": "..." }
+    ],
+    "pagination": { "page": 1, "limit": 12, "total": 48, "totalPages": 4 }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/productRoute.ts:14` — `backend/src/controllers/productController.ts:222`.
+
+  **Lỗi thường gặp:**
+  - **400 Validation Error** — `page` / `limit` không phải số.
+}

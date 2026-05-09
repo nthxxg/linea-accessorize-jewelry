@@ -1,0 +1,41 @@
+meta {
+  name: Reject GRN
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{BaseURL}}/grn/{{grnId}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "reason": "Hàng không đúng quy cách, cần nhập lại"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Reject GRN — Từ chối phiếu nhập hàng
+
+  **Khi nào frontend gọi:** Admin từ chối phiếu nhập hàng không đạt yêu cầu.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Luồng xử lý:** Status DRAFT → REJECTED. Tồn kho không bị thay đổi.
+
+  **Body bắt buộc:** reason — lý do từ chối.
+
+  **Response thành công (200):** GRN object với status REJECTED.
+}

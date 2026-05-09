@@ -1,0 +1,27 @@
+meta {
+  name: List Public Vouchers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/vouchers/public
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## List Public Vouchers — Danh sách voucher công khai
+
+  **Khi nào frontend gọi:** Trang "Ưu đãi" hoặc trang Checkout để hiển thị mã giảm giá khả dụng.
+
+  **Auth:** Không cần.
+
+  **Response thành công (200):** Mảng voucher đang active và chưa hết hạn.
+}

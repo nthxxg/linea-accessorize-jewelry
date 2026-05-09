@@ -1,0 +1,87 @@
+meta {
+  name: Create Supplier
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{BaseURL}}/suppliers
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Công ty TNHH Đá Quý ABC",
+    "contactPerson": "Nguyễn Văn A",
+    "phone": "0901234567",
+    "email": "contact@daquy-abc.vn",
+    "address": "123 Lê Lợi, Quận 1, TP. Hồ Chí Minh",
+    "taxCode": "0312345678",
+    "paymentTerms": "Thanh toán trong 30 ngày",
+    "isActive": true
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("supplierId", res.body.data.id);
+    console.log("[Create Supplier] saved supplierId =", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains supplier id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Supplier — Tạo nhà cung cấp mới
+
+  **Chỉ ADMIN hoặc STAFF.**
+
+  **Khi nào frontend gọi:** Admin nhấn "Thêm nhà cung cấp" trên trang
+  `/quan-tri/nha-cung-cap`.
+
+  **Flow phía backend (`supplierController.create`):**
+  1. `verifyToken` + `authorize('ADMIN','STAFF')`.
+  2. `validate(createSupplierSchema)` (Zod) — kiểm tra các field.
+  3. `supplierService.createSupplier(body)` → tạo bản ghi mới trong bảng
+     `suppliers`.
+
+  **Body bắt buộc (`createSupplierSchema`):**
+  - `name` (string, max 150) — tên công ty
+  - `contactPerson` (string, max 100) — người liên hệ
+  - `phone` (string, max 20)
+  - `email` (string, email hợp lệ, max 100)
+  - `address` (string, max 300)
+
+  **Body optional:**
+  - `taxCode` (max 30) — mã số thuế
+  - `paymentTerms` (max 100) — điều khoản thanh toán
+  - `isActive` (boolean) — mặc định `true`
+
+  **Script post-response:** Tự động lưu ID NCC vào env var `supplierId` để các
+  request GRN dùng.
+
+  **Auth:** Bearer token (ADMIN hoặc STAFF).
+
+  **Response thành công (201):** Trả về bản ghi NCC vừa tạo.
+
+  **Source code:**
+  - Validation: `backend/src/validations/supplierValidation.ts:3-14`
+  - Route: `backend/src/routes/supplierRoute.ts:17`
+
+  **Lỗi thường gặp:**
+  - **400 Validation error** — thiếu field bắt buộc hoặc email sai định dạng.
+  - **400 Trùng email/tên** — nếu DB có UNIQUE constraint thì sẽ throw.
+}

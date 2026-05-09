@@ -1,0 +1,54 @@
+meta {
+  name: Get Active Banners
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/banners
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## Get Active Banners — Lấy danh sách banner đang hoạt động
+
+  **Khi nào frontend gọi:** Trang chủ (`/`) tải lần đầu, component
+  `BannerSlider` (hoặc `Carousel`) gọi endpoint này để lấy danh sách banner
+  đang `isActive = true` để hiển thị trên slider/carousel.
+
+  **Auth:** Không cần xác thực. Endpoint công khai.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "clxxxx",
+        "title": "Khuyến mãi tháng 5",
+        "imageUrl": "https://res.cloudinary.com/.../banner.jpg",
+        "linkUrl": "/category/nhan",
+        "sortOrder": 1,
+        "isActive": true
+      }
+    ]
+  }
+  ```
+
+  **Lưu ý:** Chỉ trả về banner có `isActive = true`, sắp xếp theo `sortOrder`
+  tăng dần. Banner đã ẩn không xuất hiện ở đây.
+
+  **Lỗi thường gặp:**
+  - **500** — lỗi kết nối database.
+}

@@ -1,0 +1,82 @@
+meta {
+  name: Create Category
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{BaseURL}}/categories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Nhẫn Vàng Test",
+    "slug": "nhan-vang-test",
+    "description": "Danh mục test nhẫn vàng"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("categoryId", res.body.data.id);
+    console.log("[Create Category] categoryId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response data has id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+
+  test("response data name equals Nhẫn Vàng Test", function() {
+    expect(res.body.data.name).to.equal("Nhẫn Vàng Test");
+  });
+}
+
+docs {
+  ## Create Category — Tạo danh mục mới
+
+  **Khi nào frontend gọi:** Trang `/admin/danh-muc/them-moi` khi admin hoặc staff
+  tạo danh mục mới cho sản phẩm.
+
+  **Auth:** Bearer token, role `ADMIN` hoặc `STAFF`.
+
+  **Script post-response:** Tự động lưu `categoryId` vào env var để dùng cho
+  các request tiếp theo (Get, Update, Delete Category và Create Product).
+
+  **Body:**
+  - `name` — tên danh mục (bắt buộc).
+  - `slug` — đường dẫn URL (bắt buộc, phải unique).
+  - `description` — mô tả (tùy chọn).
+  - `parentId` — ID danh mục cha nếu là danh mục con (tùy chọn).
+  - `imageUrl` — ảnh đại diện danh mục (tùy chọn).
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "name": "Nhẫn Vàng Test",
+      "slug": "nhan-vang-test",
+      "description": "Danh mục test nhẫn vàng",
+      "parentId": null
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400 "Slug đã tồn tại"** — slug phải unique. Đổi sang slug khác.
+  - **403** — token không phải ADMIN/STAFF.
+  - **401** — chưa đăng nhập. Chạy `01-Auth/04-SignIn.bru` trước.
+}

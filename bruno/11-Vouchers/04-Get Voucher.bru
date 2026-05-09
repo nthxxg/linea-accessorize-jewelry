@@ -1,0 +1,42 @@
+meta {
+  name: Get Voucher
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{BaseURL}}/vouchers/{{voucherId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response contains voucher id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Get Voucher — Lấy chi tiết một voucher
+
+  **Khi nào frontend gọi:** Admin nhấn vào một voucher trong danh sách để xem chi tiết hoặc trước khi chỉnh sửa.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **URL params:**
+  - `voucherId` — ID của voucher cần xem. Được lưu tự động khi chạy `05-Create Voucher`.
+
+  **Response thành công (200):** Thông tin đầy đủ của voucher bao gồm số lần đã sử dụng.
+
+  **Lỗi thường gặp:**
+  - **404** — Voucher không tồn tại.
+  - **403** — Không có quyền ADMIN.
+}

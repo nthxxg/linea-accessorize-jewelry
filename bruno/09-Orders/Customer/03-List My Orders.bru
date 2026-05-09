@@ -1,0 +1,79 @@
+meta {
+  name: List My Orders
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{BaseURL}}/orders/me?page=1&limit=10
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  page: 1
+  limit: 10
+  ~status: PENDING
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response is paginated", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.meta.page).to.be.a("number");
+  });
+}
+
+docs {
+  ## List My Orders — Danh sách đơn hàng của tôi
+
+  **Khi nào frontend gọi:** User vào trang `/tai-khoan/don-hang`. Hiển thị
+  bảng các đơn hàng đã đặt, có phân trang và lọc theo trạng thái.
+
+  **Flow phía backend (`orderController.getMyOrders`):**
+  1. `verifyToken` → `req.user.userId`.
+  2. Service `getMyOrders` query `Order` với `where.userId = userId`.
+  3. Hỗ trợ lọc nhiều status cùng lúc bằng dấu `|`. Ví dụ
+     `?status=PENDING|CONFIRMED` → lấy đơn ở 1 trong 2 trạng thái.
+  4. Trả về danh sách đã serialize + thông tin phân trang.
+
+  **Auth:** Bearer token bắt buộc. Mỗi user chỉ xem được đơn của chính mình.
+
+  **Query params:**
+  - `page` (default 1)
+  - `limit` (default 10)
+  - `status` (tùy chọn) — `PENDING` | `CONFIRMED` | `PACKAGING` | `SHIPPING` |
+    `DELIVERED` | `CANCELLED` | `RETURN_REQUESTED` | `RETURNED`. Có thể nối nhiều
+    bằng dấu `|`.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "...",
+        "orderCode": "ORD-2026-0001",
+        "orderStatus": "PENDING",
+        "totalAmount": 1530000,
+        "items": [...]
+      }
+    ],
+    "meta": {
+      "total": 5,
+      "page": 1,
+      "limit": 10,
+      "totalPages": 1
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/orderRoute.ts:13` —
+  `backend/src/services/orderService.ts:295`.
+}

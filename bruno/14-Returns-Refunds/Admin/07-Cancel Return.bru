@@ -1,0 +1,67 @@
+meta {
+  name: Cancel Return
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{BaseURL}}/returns/{{returnId}}/cancel
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "reason": "Khách hàng đã rút yêu cầu"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Cancel Return — Huỷ yêu cầu hoàn trả
+
+  **Khi nào frontend gọi:** Admin/Staff huỷ yêu cầu hoàn trả theo đề nghị
+  của khách hàng hoặc do nội bộ xử lý.
+
+  **Flow phía backend:**
+  1. `verifyToken` + kiểm tra quyền ADMIN/STAFF.
+  2. Kiểm tra yêu cầu đang ở trạng thái có thể huỷ (`PENDING` hoặc `APPROVED`).
+  3. Cập nhật status thành `CANCELLED`.
+  4. Lưu lý do huỷ.
+  5. Gửi thông báo cho khách hàng.
+
+  **Auth:** Bearer token. Admin/Staff.
+
+  **URL params:**
+  - `{{returnId}}` — ID yêu cầu hoàn trả cần huỷ.
+
+  **Body:**
+  - `reason` — lý do huỷ (bắt buộc).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "status": "CANCELLED",
+      "cancellationReason": "Khách hàng đã rút yêu cầu",
+      "cancelledAt": "2026-05-07T..."
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400** — yêu cầu đã ở trạng thái cuối (đã `REFUNDED` hoặc đã `CANCELLED`).
+  - **400** — thiếu trường `reason`.
+  - **404** — không tìm thấy yêu cầu hoàn trả.
+}

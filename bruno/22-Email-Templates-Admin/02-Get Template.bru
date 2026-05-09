@@ -1,0 +1,37 @@
+meta {
+  name: Get Template
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{BaseURL}}/email-templates/{{emailTemplateSlug}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data.slug is string", function() {
+    expect(res.body.data.slug).to.be.a("string");
+  });
+}
+
+docs {
+  ## Get Template — Chi tiết template email
+
+  **Khi nào frontend gọi:** Admin xem nội dung của một template email cụ thể.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Env var:** emailTemplateSlug mặc định là "order-confirmation" — template xác nhận đơn hàng.
+
+  **Response thành công (200):** Object template với slug, subject và htmlContent đầy đủ.
+}

@@ -1,0 +1,71 @@
+meta {
+  name: Get Me
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{BaseURL}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns current user", function() {
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.passwordHash).to.equal(undefined);
+  });
+}
+
+docs {
+  ## Get Me — Lấy thông tin user đang đăng nhập
+
+  **Khi nào frontend gọi:**
+  - Mỗi khi app khởi động: `authStore.hydrate()` (`src/stores/authStore.ts:132-148`)
+    đọc accessToken từ localStorage, gọi endpoint này để xác nhận token còn hợp lệ
+    và lấy thông tin user mới nhất (role, emailVerifiedAt, v.v.).
+  - Sau khi login để rehydrate user info.
+  Service: `authService.getProfile()` (`authService.ts:55`).
+
+  **Flow phía backend:**
+  1. Middleware `verifyToken` (`backend/src/middlewares/auth.ts:34-53`):
+     - Đọc header `Authorization: Bearer <token>`.
+     - Verify chữ ký JWT bằng `JWT_SECRET`.
+     - Decode payload `{ userId, email, role }` → gán vào `req.user`.
+     - Nếu sai/hết hạn → 401.
+  2. Controller (`authController.getProfile`) tìm user trong DB bằng `userId`.
+  3. Loại bỏ `passwordHash` rồi trả về.
+
+  **Auth:** Bearer token bắt buộc. Bruno sẽ gửi header
+  `Authorization: Bearer <giá trị của env.accessToken>` tự động khi bạn chọn `auth: bearer`.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "email": "...",
+      "username": "...",
+      "firstName": "...",
+      "lastName": "...",
+      "role": "CUSTOMER",
+      "emailVerifiedAt": "..."
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **401 "Token không hợp lệ"** — accessToken bị sai/hết hạn.
+    → Chạy lại `04-SignIn.bru`, script sẽ tự refresh env var.
+  - **401 "Yêu cầu đăng nhập"** — env var `accessToken` đang rỗng. Kiểm tra Bruno
+    Environment → Local đã chọn chưa, và biến `accessToken` đã có giá trị chưa.
+}

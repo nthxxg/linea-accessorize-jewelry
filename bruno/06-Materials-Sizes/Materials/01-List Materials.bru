@@ -1,0 +1,32 @@
+meta {
+  name: List Materials
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/materials
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## List Materials — Danh sách chất liệu
+
+  **Khi nào frontend gọi:** Khi frontend tải bộ lọc sản phẩm trên trang danh mục
+  hoặc khi admin/staff mở form tạo/sửa sản phẩm để hiển thị dropdown chọn chất liệu.
+
+  **Auth:** Không cần (public).
+
+  **Response thành công (200):** Mảng danh sách chất liệu.
+}

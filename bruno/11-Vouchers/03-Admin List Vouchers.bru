@@ -1,0 +1,31 @@
+meta {
+  name: Admin List Vouchers
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{BaseURL}}/vouchers
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Admin List Vouchers — Danh sách toàn bộ voucher (Admin)
+
+  **Khi nào frontend gọi:** Trang quản lý Vouchers trong admin panel để hiển thị tất cả mã giảm giá.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Response thành công (200):** Mảng tất cả voucher kể cả đã hết hạn và đã vô hiệu hoá.
+}

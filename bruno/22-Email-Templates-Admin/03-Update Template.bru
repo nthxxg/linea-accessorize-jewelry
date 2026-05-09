@@ -1,0 +1,42 @@
+meta {
+  name: Update Template
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{BaseURL}}/email-templates/{{emailTemplateSlug}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "subject": "Xác nhận đơn hàng {{orderCode}} của bạn tại Linea Jewelry",
+    "htmlContent": "<h1>Cảm ơn bạn đã đặt hàng!</h1><p>Mã đơn hàng: {{orderCode}}</p>"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Update Template — Cập nhật template email
+
+  **Khi nào frontend gọi:** Admin chỉnh sửa nội dung template email.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Cú pháp biến:** Các biến động trong template dùng cú pháp {{variableName}}. Ví dụ: {{orderCode}}, {{customerName}}, {{totalAmount}}.
+
+  **Body bắt buộc:** subject — tiêu đề email. htmlContent — nội dung HTML của email.
+
+  **Response thành công (200):** Template sau khi cập nhật.
+}

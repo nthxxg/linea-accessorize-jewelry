@@ -1,0 +1,55 @@
+meta {
+  name: Get Post by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{BaseURL}}/blog/admin/{{blogPostId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response has post data", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Get Post by ID (Admin) — Lấy chi tiết bài viết bằng ID
+
+  **Chỉ ADMIN hoặc STAFF.** Khác với endpoint public theo slug, endpoint này
+  cho phép admin mở cả bài DRAFT (chưa đăng).
+
+  **Khi nào frontend gọi:** Trang `/quan-tri/blog/[id]` mở form sửa bài → frontend
+  cần lấy nội dung gốc đầy đủ.
+
+  **Flow phía backend (`blogController.getById` — `blogController.ts:35-42`):**
+  1. `verifyToken` + `authorize('ADMIN','STAFF')`.
+  2. `blogService.getById(id)` — tìm bài theo `id` (cuid). Nếu không thấy →
+     404 "Không tìm thấy bài viết".
+  3. Trả về kèm thông tin tác giả.
+
+  **Params bắt buộc:**
+  - `id` (URL path) — `blogPostId` lưu trong env Bruno (set tự động khi chạy
+    `03-Create Post.bru`).
+
+  **Auth:** Bearer token (ADMIN hoặc STAFF).
+
+  **Response thành công (200):** Cùng cấu trúc với Get by Slug, có thêm bài DRAFT.
+
+  **Source code:** `backend/src/services/blogService.ts:93-100`
+
+  **Lỗi thường gặp:**
+  - **404** — `blogPostId` env var rỗng/sai. Chạy `03-Create Post.bru` trước
+    để tạo bài và tự động lưu ID.
+}

@@ -1,0 +1,47 @@
+meta {
+  name: Update Size
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{BaseURL}}/sizes/{{sizeId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "value": "Size 15 Test (Đã cập nhật)"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Update Size — Cập nhật size
+
+  **Khi nào frontend gọi:** Admin/Staff nhấn "Lưu" sau khi chỉnh sửa thông tin
+  size trong form cập nhật.
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Params:** `sizeId` — ID của size cần cập nhật.
+
+  **Body:** `value` — giá trị size mới (có thể cập nhật `type` nếu cần).
+
+  **Response thành công (200):** Object size sau khi cập nhật.
+
+  **Lỗi thường gặp:**
+  - **404** — Không tìm thấy size với ID này.
+  - **409** — Giá trị size mới đã tồn tại.
+  - **403** — Không có quyền ADMIN/STAFF.
+}

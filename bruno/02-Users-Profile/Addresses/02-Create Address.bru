@@ -1,0 +1,96 @@
+meta {
+  name: Create Address
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{BaseURL}}/users/me/addresses
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "recipientName": "Nguyễn Long",
+    "phone": "0901234567",
+    "province": "Hồ Chí Minh",
+    "provinceCode": 79,
+    "district": "Quận 1",
+    "districtCode": 760,
+    "ward": "Phường Bến Nghé",
+    "wardCode": 26734,
+    "addressDetail": "123 Lê Lợi",
+    "isDefault": true
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("addressId", res.body.data.id);
+    console.log("[Create Address] addressId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returned address has id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Address — Thêm địa chỉ mới
+
+  **Khi nào frontend gọi:**
+  - Trang `/tai-khoan` → tab "Địa chỉ" → bấm "Thêm địa chỉ mới" → điền form.
+  - Trang `/checkout` → khi user lần đầu mua hàng → form thêm địa chỉ giao.
+  Service: `addressService.createAddress()` (`src/services/addressService.ts:25`).
+
+  **Flow phía backend (`addressController.create`):**
+  1. Middleware `verifyToken` xác thực Bearer token.
+  2. Validate body bằng `createAddressSchema` (Zod).
+  3. Gọi `addressService.createAddress(userId, body)`:
+     - Nếu `isDefault: true` → unset tất cả địa chỉ default cũ của user trước.
+     - Tạo bản ghi `UserAddress` mới.
+  4. Trả về địa chỉ vừa tạo.
+
+  **Auth:** Bearer token bắt buộc.
+
+  **Body bắt buộc:**
+  - `recipientName` (string, không rỗng) — tên người nhận
+  - `phone` (string, không rỗng) — số điện thoại liên hệ
+  - `province` (string) + `provinceCode` (number, optional) — tỉnh/thành
+  - `district` (string) + `districtCode` (number, optional)
+  - `ward` (string) + `wardCode` (number, optional)
+  - `addressDetail` (string) — số nhà, tên đường
+  - `isDefault` (boolean, optional)
+
+  **Script post-response:** Tự lưu `id` vào env `addressId` để các request
+  Update / Delete / Set Default sau dùng được.
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "claddrxxx",
+      "recipientName": "Nguyễn Long",
+      "isDefault": true
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/userRoute.ts:30` — `backend/src/controllers/addressController.ts:15`.
+
+  **Lỗi thường gặp:**
+  - **400 Validation Error** — thiếu `recipientName`, `phone`, `province`, ...
+  - **401** — chưa đăng nhập.
+}

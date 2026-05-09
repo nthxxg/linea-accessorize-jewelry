@@ -1,0 +1,52 @@
+meta {
+  name: Set Default Address
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{BaseURL}}/users/me/addresses/{{addressId}}/default
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returned address isDefault is true", function() {
+    expect(res.body.data.isDefault).to.equal(true);
+  });
+}
+
+docs {
+  ## Set Default Address — Đặt địa chỉ mặc định
+
+  **Khi nào frontend gọi:** Trong sổ địa chỉ, user bấm "Đặt làm mặc định" trên
+  một địa chỉ. Trang `/checkout` sẽ tự ưu tiên địa chỉ này khi load.
+  Service: `addressService.setDefaultAddress()` (`src/services/addressService.ts:45`).
+
+  **Flow phía backend (`addressController.setDefault`):**
+  1. Verify token.
+  2. `addressService.setDefaultAddress(userId, addressId)`:
+     - Trong 1 transaction: unset `isDefault` cho tất cả địa chỉ của user.
+     - Set `isDefault: true` cho địa chỉ được chọn.
+  3. Trả về địa chỉ đã cập nhật.
+
+  **Auth:** Bearer token bắt buộc.
+
+  **Params:**
+  - `id` (URL) → `{{addressId}}`.
+
+  **Body:** Không cần.
+
+  **Source code:** `backend/src/routes/userRoute.ts:33` — `backend/src/controllers/addressController.ts:45`.
+
+  **Lỗi thường gặp:**
+  - **404 Address not found** — `addressId` sai hoặc không thuộc user.
+}

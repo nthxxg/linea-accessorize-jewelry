@@ -1,0 +1,42 @@
+meta {
+  name: Upsert Setting
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{BaseURL}}/settings/{{settingKey}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "value": "35000",
+    "description": "Phí giao hàng mặc định"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Upsert Setting — Tạo hoặc cập nhật cài đặt
+
+  **Khi nào frontend gọi:** Admin thay đổi giá trị một cài đặt hệ thống.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Upsert logic:** Nếu key đã tồn tại thì cập nhật giá trị mới, nếu chưa có thì tạo mới — không cần gọi 2 endpoint riêng biệt.
+
+  **Body bắt buộc:** value — giá trị mới của cài đặt. description — mô tả tùy chọn.
+
+  **Response thành công (200):** Object cài đặt sau khi cập nhật hoặc tạo mới.
+}

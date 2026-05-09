@@ -1,0 +1,52 @@
+meta {
+  name: Delete Banner
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{BaseURL}}/banners/{{bannerId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200 or 204", function() {
+    expect([200, 204]).to.include(res.status);
+  });
+}
+
+docs {
+  ## Delete Banner — Xoá banner
+
+  **Khi nào frontend gọi:** Admin muốn xoá vĩnh viễn một banner → bấm "Xoá"
+  và xác nhận trong dialog.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **URL params:**
+  - `{{bannerId}}` — ID banner cần xoá (được lưu tự động bởi Create Banner).
+
+  **Body:** Không có.
+
+  **Response thành công:** `200` hoặc `204` (tuỳ implementation backend).
+
+  ```json
+  {
+    "success": true,
+    "message": "Xoá banner thành công"
+  }
+  ```
+
+  **LƯU Ý:** Đây là xoá vĩnh viễn (hard delete). Sau khi xoá, banner sẽ không
+  xuất hiện ở cả trang công khai lẫn trang quản lý. Nếu chỉ muốn ẩn tạm thời,
+  hãy dùng Update Banner với `isActive: false`.
+
+  **Lỗi thường gặp:**
+  - **404** — không tìm thấy banner với ID này.
+  - **403** — không có quyền ADMIN.
+}

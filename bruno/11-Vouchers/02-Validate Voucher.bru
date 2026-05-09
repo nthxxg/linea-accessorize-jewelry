@@ -1,0 +1,46 @@
+meta {
+  name: Validate Voucher
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{BaseURL}}/vouchers/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "code": "TEST50K",
+    "orderAmount": 500000
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response contains voucher code", function() {
+    expect(res.body.data.code).to.be.a("string");
+  });
+}
+
+docs {
+  ## Validate Voucher — Kiểm tra mã giảm giá
+
+  **Khi nào frontend gọi:** Trang Checkout khi người dùng nhập mã giảm giá và nhấn "Áp dụng".
+
+  **Auth:** Không cần (khách vãng lai cũng có thể dùng).
+
+  **Body bắt buộc:**
+  - `code` — mã giảm giá người dùng nhập vào.
+  - `orderAmount` — tổng giá trị đơn hàng hiện tại (dùng để kiểm tra điều kiện `minOrderValue` và tính `discountAmount`).
+
+  **Response thành công (200):** Thông tin voucher hợp lệ bao gồm `discountAmount` đã được tính toán.
+
+  **Lỗi thường gặp:**
+  - **404** — Mã voucher không tồn tại.
+  - **400** — Voucher đã hết hạn, đã dùng hết lượt, hoặc đơn hàng chưa đạt giá trị tối thiểu.
+}

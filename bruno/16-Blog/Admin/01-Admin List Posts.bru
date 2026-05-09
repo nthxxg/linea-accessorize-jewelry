@@ -1,0 +1,66 @@
+meta {
+  name: Admin List Posts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/blog/admin?page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  page: 1
+  limit: 20
+  ~status: DRAFT
+  ~search: vòng tay
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response has data array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## Admin List Posts — Danh sách tất cả bài viết (kể cả DRAFT)
+
+  **Chỉ ADMIN hoặc STAFF mới gọi được endpoint này.**
+
+  **Khi nào frontend gọi:** Trang `/quan-tri/blog` ở admin panel để hiển thị
+  bảng quản lý bài viết. Khác với endpoint public, endpoint này trả về cả bài
+  DRAFT (chưa đăng).
+
+  **Flow phía backend (`blogController.adminList` — `blogController.ts:26-33`):**
+  1. Middleware `verifyToken` → `authorize('ADMIN','STAFF')`. Nếu thiếu role,
+     trả về 403.
+  2. Đọc query `page`, `limit`, `status`, `search`.
+  3. Nếu có `status` thì lọc (`DRAFT` hoặc `PUBLISHED`); nếu không thì lấy hết.
+  4. Nếu có `search` thì tìm theo tiêu đề.
+  5. Sắp xếp theo `createdAt` giảm dần.
+
+  **Query params (đều optional):**
+  - `page`, `limit`
+  - `status` — `DRAFT` hoặc `PUBLISHED`
+  - `search` — từ khoá tìm theo tiêu đề
+
+  **Auth:** Bearer token bắt buộc, role `ADMIN` hoặc `STAFF`.
+
+  **Response thành công (200):** Cấu trúc `paginatedResponse` giống Public list.
+
+  **Source code:** `backend/src/services/blogService.ts:61-89`
+
+  **Lỗi thường gặp:**
+  - **401** — chưa đăng nhập (env `accessToken` rỗng).
+  - **403** — đã đăng nhập nhưng role là `CUSTOMER`. Chạy `04-SignIn.bru` với
+    tài khoản admin trước.
+}

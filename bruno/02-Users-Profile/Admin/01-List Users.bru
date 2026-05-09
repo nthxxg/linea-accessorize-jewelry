@@ -1,0 +1,76 @@
+meta {
+  name: List Users (Admin)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/users?page=1&limit=20&search=&role=&isActive=
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  page: 1
+  limit: 20
+  search:
+  role:
+  isActive:
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response is paginated", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.pagination).to.be.an("object");
+  });
+}
+
+docs {
+  ## List Users (Admin) — Danh sách người dùng (admin)
+
+  **Khi nào frontend gọi:** Trang admin `/admin/customers` (CRM khách hàng).
+  Admin có thể search, lọc theo role / trạng thái active. STAFF chỉ thấy CUSTOMER.
+  Service: `adminService.listUsers()` (`src/services/adminService.ts`).
+
+  **Flow phía backend (`userController.adminList`):**
+  1. `verifyToken` + `authorize('ADMIN', 'STAFF')`.
+  2. Validate query bằng `listUsersSchema`.
+  3. **Quan trọng:** Nếu `role` của caller là `STAFF`, controller ép thêm
+     `query.role = 'CUSTOMER'` → STAFF không xem được tài khoản ADMIN/STAFF khác.
+  4. `userService.listUsers(query)` → query DB có pagination + filter.
+  5. Trả về dạng phân trang chuẩn.
+
+  **Auth:** Bearer token + role `ADMIN` hoặc `STAFF`.
+
+  **Query params (mọi field optional):**
+  - `page` (default 1)
+  - `limit` (default 20)
+  - `search` — tìm theo email / username / firstName / lastName
+  - `sort` — vd `createdAt:desc`
+  - `role` — `CUSTOMER` | `STAFF` | `ADMIN`
+  - `isActive` — `true` | `false`
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      { "id": "...", "email": "...", "role": "CUSTOMER", "isActive": true }
+    ],
+    "pagination": { "page": 1, "limit": 20, "total": 42, "totalPages": 3 }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/userRoute.ts:36` — `backend/src/controllers/userController.ts:93`.
+
+  **Lỗi thường gặp:**
+  - **403 Forbidden** — token thuộc về CUSTOMER, không có quyền admin.
+}

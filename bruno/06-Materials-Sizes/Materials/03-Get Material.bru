@@ -1,0 +1,42 @@
+meta {
+  name: Get Material
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{BaseURL}}/materials/{{materialId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response data has id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Get Material — Chi tiết chất liệu
+
+  **Khi nào frontend gọi:** Khi admin/staff mở form chỉnh sửa một chất liệu cụ thể
+  để hiển thị thông tin hiện tại trong form.
+
+  **Auth:** Bearer token. Yêu cầu quyền ADMIN hoặc STAFF.
+
+  **Params:** `materialId` — ID của chất liệu cần xem.
+
+  **Response thành công (200):** Object chất liệu với đầy đủ thông tin.
+
+  **Lỗi thường gặp:**
+  - **404** — Không tìm thấy chất liệu với ID này.
+  - **403** — Không có quyền ADMIN/STAFF.
+}

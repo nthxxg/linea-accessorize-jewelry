@@ -1,0 +1,63 @@
+meta {
+  name: Create Voucher
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{BaseURL}}/vouchers
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "code": "TEST50K",
+    "type": "FIXED_AMOUNT",
+    "value": 50000,
+    "minOrderValue": 300000,
+    "usageLimit": 10,
+    "isPublic": true,
+    "validFrom": "2026-05-01T00:00:00.000Z",
+    "validTo": "2026-12-31T23:59:59.000Z"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("voucherId", res.body.data.id);
+    console.log("[Create Voucher] voucherId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains voucher id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Voucher — Tạo mã giảm giá mới
+
+  **Khi nào frontend gọi:** Admin tạo voucher mới trong trang quản lý Vouchers.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **VoucherType:** PERCENTAGE (giảm %), FIXED_AMOUNT (giảm tiền cố định), FREE_SHIPPING (miễn phí vận chuyển).
+
+  **Body bắt buộc:** code, type, value, validFrom, validTo.
+
+  **Response thành công (201):** Voucher object với id.
+
+  **Lỗi thường gặp:**
+  - **409** — Mã voucher đã tồn tại.
+  - **400** — validTo phải sau validFrom.
+}

@@ -1,0 +1,89 @@
+meta {
+  name: Create Banner
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{BaseURL}}/banners
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Banner Test Khuyến Mãi",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    "linkUrl": "/category/nhan",
+    "isActive": true,
+    "sortOrder": 1
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("bannerId", res.body.data.id);
+    console.log("[Create Banner] bannerId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("data.id is string", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Banner — Tạo banner mới
+
+  **Khi nào frontend gọi:** Admin vào trang quản lý banner → bấm "Thêm banner"
+  → điền thông tin và submit form.
+
+  **Flow phía backend:**
+  1. `verifyToken` + kiểm tra quyền ADMIN.
+  2. Validate dữ liệu đầu vào.
+  3. Tạo bản ghi `Banner` mới trong database.
+  4. Trả về banner vừa tạo.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Body bắt buộc:**
+  - `title` — tiêu đề banner (dùng cho alt text và quản lý nội bộ).
+  - `imageUrl` — URL ảnh banner (đã upload lên Cloudinary trước).
+  - `isActive` — `true` để hiển thị ngay, `false` để lưu nháp.
+
+  **Body tùy chọn:**
+  - `linkUrl` — URL chuyển hướng khi click vào banner (ví dụ: `/category/nhan`).
+  - `sortOrder` — thứ tự hiển thị (số nhỏ hơn = hiển thị trước).
+
+  **LƯU Ý:** `bannerId` sẽ được lưu tự động vào biến môi trường sau khi tạo
+  thành công, dùng cho các bước Update/Delete bên dưới.
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "title": "Banner Test Khuyến Mãi",
+      "imageUrl": "https://res.cloudinary.com/.../sample.jpg",
+      "linkUrl": "/category/nhan",
+      "isActive": true,
+      "sortOrder": 1,
+      "createdAt": "2026-05-07T..."
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400** — thiếu `title` hoặc `imageUrl`.
+  - **403** — không có quyền ADMIN.
+}

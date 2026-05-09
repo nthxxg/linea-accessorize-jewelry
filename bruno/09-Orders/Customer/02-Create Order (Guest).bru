@@ -1,0 +1,90 @@
+meta {
+  name: Create Order (Guest)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{BaseURL}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "productId": "{{productId}}",
+        "quantity": 1
+      }
+    ],
+    "paymentMethod": "COD",
+    "recipientName": "Khách lẻ",
+    "recipientPhone": "0987654321",
+    "shippingProvince": "Hà Nội",
+    "shippingDistrict": "Quận Hoàn Kiếm",
+    "shippingWard": "Phường Tràng Tiền",
+    "shippingAddress": "24 Tràng Tiền",
+    "notes": "Đặt hàng không cần tài khoản",
+    "shippingFee": 35000,
+    "guestEmail": "guest-customer@example.com"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("orderId", res.body.data.id);
+    console.log("[Create Order Guest] orderId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains order id and orderCode", function() {
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.orderCode).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create Order (Guest) — Tạo đơn hàng (chưa đăng nhập)
+
+  **Khi nào frontend gọi:** Khách vãng lai (không có tài khoản) đặt hàng từ
+  trang `/checkout`. Khác với endpoint của user đã đăng nhập — guest **bắt buộc**
+  truyền `guestEmail` để hệ thống có nơi gửi mail xác nhận và mã tra cứu đơn.
+
+  **Lưu ý quan trọng:**
+  - Cùng một URL (`POST /orders`) — chỉ khác là **không gửi header
+    `Authorization`**.
+  - Middleware `optionalAuth` không bắt buộc token, nên request đi qua bình
+    thường, nhưng `req.user` sẽ là `undefined` → service tạo order với `userId: null`.
+  - Voucher có ràng buộc theo user (`usageLimitPerUser`) sẽ **không** được
+    kiểm tra cho guest, nhưng các ràng buộc khác (hạn dùng, tổng lượt, min order)
+    vẫn áp dụng.
+
+  **Flow phía backend:**
+  1. `optionalAuth` xác định không có token → bỏ qua.
+  2. Validate body — `guestEmail` phải là email hợp lệ (Zod).
+  3. Tạo Order với `userId: null` + lưu `guestEmail` vào field
+     `customerEmail` (dùng để gửi mail và tra cứu sau này).
+  4. Các bước kiểm tra tồn kho, trừ tồn, gửi mail xác nhận giống hệt
+     như đơn của user đã đăng nhập.
+
+  **Body bắt buộc giống file 01, thêm:**
+  - `guestEmail` (string, định dạng email) — bắt buộc với guest.
+
+  **Response thành công (201):** giống file 01.
+
+  **Source code:** `backend/src/routes/orderRoute.ts:12`
+  (middleware `optionalAuth`).
+
+  **Lỗi thường gặp:**
+  - **400 "Email không hợp lệ"** — `guestEmail` không đúng định dạng.
+  - **400 "Sản phẩm đã hết hàng"** — tồn kho không đủ.
+
+  **Mẹo cho student:** Sau khi guest đặt thành công, frontend thường lưu
+  `orderCode` vào localStorage để khách có thể tra cứu lại bằng email + mã đơn.
+}

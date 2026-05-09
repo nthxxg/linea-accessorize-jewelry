@@ -1,0 +1,100 @@
+meta {
+  name: SignIn
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{BaseURL}}/auth/signin
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{testUsername}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.data && res.body.data.accessToken) {
+    bru.setEnvVar("accessToken", res.body.data.accessToken);
+    console.log("[SignIn] accessToken saved to env. Length:", res.body.data.accessToken.length);
+  } else {
+    console.log("[SignIn] Did not save token. Status:", res.status);
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response contains accessToken", function() {
+    expect(res.body.data.accessToken).to.be.a("string");
+  });
+
+  test("response contains user object", function() {
+    expect(res.body.data.user).to.be.an("object");
+    expect(res.body.data.user.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## SignIn — Đăng nhập
+
+  **Khi nào frontend gọi:** Người dùng nhập username + password trên trang `/dang-nhap`
+  → bấm "Đăng nhập".
+  Service: `authService.login()` tại `src/services/authService.ts:31`.
+
+  **Flow phía backend (`authController.signin` — `authController.ts:101-147`):**
+  1. Validate body (`signinSchema`).
+  2. Tìm user bằng `username` → nếu không có thì trả 401 với message chung chung
+     (không tiết lộ "user không tồn tại" để chống enumeration).
+  3. Kiểm tra `isActive` → nếu bị vô hiệu hóa thì 401.
+  4. So sánh password với hash bằng `bcrypt.compare()`.
+  5. Kiểm tra `emailVerifiedAt` — nếu chưa verify, gửi lại email xác minh và trả 403.
+  6. Xóa hết refresh token cũ của user này (single-session per user).
+  7. Tạo `accessToken` (15m, JWT) + `refreshToken` (7d, lưu DB) → set refresh token vào
+     **HTTP-only cookie**.
+  8. Trả accessToken + thông tin user (đã loại bỏ `passwordHash`).
+
+  **Body bắt buộc:**
+  - `username` (LƯU Ý: không phải email — backend tìm theo `username` field)
+  - `password`
+
+  **Script post-response (quan trọng):**
+  Tự động lấy `accessToken` từ response và lưu vào env var `accessToken`. Mọi
+  request sau đó sẽ tự động dùng token này qua biến `{{accessToken}}` — bạn KHÔNG
+  cần copy-paste token thủ công.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+      "user": {
+        "id": "clxxxx",
+        "email": "long1@gmail.com",
+        "username": "long1",
+        "firstName": "Long",
+        "lastName": "Nguyen",
+        "role": "CUSTOMER",
+        "emailVerifiedAt": "2026-05-02T..."
+      }
+    }
+  }
+  ```
+
+  Response cũng set header `Set-Cookie: refreshToken=...; HttpOnly; SameSite=Lax`.
+
+  **Lỗi thường gặp:**
+  - **401 "Thông tin đăng nhập không chính xác"** — sai username hoặc password.
+  - **403 "Email chưa được xác minh"** — chạy `02-Verify Email.bru` trước.
+  - **429 Too Many Requests** — rate limiter (`signinRateLimiter`) chặn brute-force.
+    Đợi 15 phút hoặc restart backend.
+
+  **Bước tiếp theo:** Chạy `05-Get Me.bru` để xác nhận accessToken hoạt động.
+}

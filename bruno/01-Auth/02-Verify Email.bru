@@ -1,0 +1,54 @@
+meta {
+  name: Verify Email
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{BaseURL}}/auth/verify-email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "{{verifyToken}}"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Verify Email — Xác minh địa chỉ email
+
+  **Khi nào frontend gọi:** Người dùng click link trong email "Xác minh tài khoản"
+  → mở trang `/xac-thuc-email?token=xxx` → React component đọc `token` từ query
+  string → gọi `authService.verifyEmail(token)` (`src/services/authService.ts:74`).
+
+  **Flow phía backend (`authController.verifyEmail` — `authController.ts:294-345`):**
+  1. Tìm `EmailVerificationToken` trong DB bằng giá trị `token`.
+  2. Nếu token không tồn tại HOẶC đã hết hạn (24h) → 400.
+  3. Nếu token đã được dùng nhưng user đã verified → trả success (idempotent — phòng khi user click link 2 lần).
+  4. Trong transaction: cập nhật `user.emailVerifiedAt = NOW()`, đánh dấu token `usedAt = NOW()`.
+
+  **Body bắt buộc:**
+  - `token` — chuỗi token nhận được trong email (thường 64 ký tự hex).
+
+  **Cách lấy token để test:**
+  - Mở backend logs (terminal chạy `npm run dev`) — `sendEmail` thường log token ra console khi DEV.
+  - Hoặc query trực tiếp DB: `SELECT token FROM "EmailVerificationToken" WHERE "userId" = '...' ORDER BY "createdAt" DESC LIMIT 1;`
+  - Hoặc check inbox thật (nếu cấu hình SMTP Gmail trong `backend/.env`).
+  - Sau khi có token, gán vào env var `verifyToken` (Bruno sidebar → Environment → Local → edit `verifyToken`).
+
+  **Response thành công (200):**
+  ```json
+  { "success": true, "message": "Xác minh email thành công" }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400 "Mã xác minh không hợp lệ hoặc đã hết hạn"** — copy thiếu/dư ký tự, hoặc token đã quá 24h.
+}

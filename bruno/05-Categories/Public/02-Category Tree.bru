@@ -1,0 +1,51 @@
+meta {
+  name: Category Tree
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{BaseURL}}/categories/tree
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Category Tree — Cây danh mục lồng nhau
+
+  **Khi nào frontend gọi:** Khi cần hiển thị breadcrumb hoặc menu điều hướng
+  phân cấp (danh mục cha → danh mục con). Endpoint công khai, không cần đăng nhập.
+
+  **Auth:** Không cần (public).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "clxxxx",
+        "name": "Trang sức vàng",
+        "slug": "trang-suc-vang",
+        "children": [
+          {
+            "id": "clxxxy",
+            "name": "Nhẫn Vàng",
+            "slug": "nhan-vang",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - Không có lỗi đặc biệt — trả cây rỗng nếu chưa có danh mục.
+}

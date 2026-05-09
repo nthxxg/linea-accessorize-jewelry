@@ -1,0 +1,134 @@
+meta {
+  name: Create Order (Authenticated)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{BaseURL}}/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "productId": "{{productId}}",
+        "quantity": 1
+      }
+    ],
+    "paymentMethod": "COD",
+    "recipientName": "Nguyễn Văn Long",
+    "recipientPhone": "0901234567",
+    "shippingProvince": "TP. Hồ Chí Minh",
+    "shippingDistrict": "Quận 1",
+    "shippingWard": "Phường Bến Nghé",
+    "shippingAddress": "12 Lê Duẩn",
+    "notes": "Gói quà giúp em nhé!",
+    "shippingFee": 30000
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("orderId", res.body.data.id);
+    console.log("[Create Order] orderId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains order id and orderCode", function() {
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.orderCode).to.be.a("string");
+  });
+
+  test("orderStatus is PENDING", function() {
+    expect(res.body.data.orderStatus).to.equal("PENDING");
+  });
+}
+
+docs {
+  ## Create Order (Authenticated) — Tạo đơn hàng (đã đăng nhập)
+
+  **Khi nào frontend gọi:** Khách hàng đã đăng nhập, vào trang `/checkout`,
+  điền thông tin nhận hàng + chọn phương thức thanh toán → bấm "Đặt hàng".
+  Service: `orderService.createOrder()` (`src/services/orderService.ts`).
+
+  **Flow phía backend (`orderController.createOrder`):**
+  1. Middleware `optionalAuth` đọc token (nếu có) → gán `req.user`.
+     Nếu không có token, request vẫn đi qua (vì endpoint này hỗ trợ cả guest).
+  2. Validate body bằng `createOrderSchema` (Zod).
+  3. Service kiểm tra tồn kho (`stockQuantity`) của từng sản phẩm/biến thể.
+  4. Áp dụng voucher (nếu có), tính `subtotal`, `discountAmount`, `shippingFee`,
+     `totalAmount`.
+  5. Tạo bản ghi `Order` (status `PENDING`) + `OrderItem[]` + `Payment`
+     (status `PENDING`, method theo `paymentMethod`) trong cùng một
+     database transaction.
+  6. Trừ tồn kho ngay khi đặt (giống Shopee — tránh race condition).
+  7. Gửi email xác nhận đơn hàng (`sendOrderConfirmationEmail`) — fire-and-forget.
+  8. Trả về order đã serialize (chuyển `status` → `orderStatus`, `payment.method`
+     → `paymentMethod`, v.v.).
+
+  **Auth:** Bearer token (CUSTOMER hoặc ADMIN/STAFF). Có thể bỏ token để đặt
+  đơn dạng guest — xem file `02-Create Order (Guest).bru`.
+
+  **Body bắt buộc:**
+  - `items` (array, ít nhất 1) — mỗi item gồm `productId`, `quantity`,
+    optional `variantId`.
+  - `paymentMethod` — `"COD"` | `"VNPAY"` | `"BANK_TRANSFER"`.
+  - `recipientName`, `recipientPhone`.
+  - `shippingProvince`, `shippingDistrict`, `shippingWard`, `shippingAddress`.
+
+  **Body tùy chọn:**
+  - `notes` (ghi chú giao hàng).
+  - `voucherCode` (mã giảm giá).
+  - `shippingFee` (phí giao hàng — frontend tự tính theo địa chỉ).
+  - `guestEmail` (chỉ dùng cho guest, xem file 02).
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "orderCode": "ORD-2026-0001",
+      "orderStatus": "PENDING",
+      "paymentMethod": "COD",
+      "paymentStatus": "PENDING",
+      "totalAmount": 1530000,
+      "discountAmount": 0,
+      "shippingFee": 30000,
+      "finalAmount": 1530000,
+      "items": [
+        {
+          "productId": "...",
+          "productName": "Vòng cổ ngọc trai Linea",
+          "quantity": 1,
+          "unitPrice": 1500000,
+          "totalPrice": 1500000
+        }
+      ]
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/orderRoute.ts:12` —
+  `backend/src/controllers/orderController.ts:30` —
+  `backend/src/services/orderService.ts`.
+
+  **Lỗi thường gặp:**
+  - **400 "Sản phẩm đã hết hàng"** — `stockQuantity` < `quantity` yêu cầu.
+  - **400 Validation Error** — thiếu trường địa chỉ giao hàng hoặc
+    `paymentMethod` sai.
+  - **400 "Mã giảm giá không hợp lệ"** — voucher hết hạn / hết lượt.
+  - **401** — token sai (nếu bạn cố tình truyền token).
+}

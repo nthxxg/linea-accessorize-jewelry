@@ -1,0 +1,49 @@
+meta {
+  name: List Audit Logs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/audit-logs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## List Audit Logs — Nhật ký hoạt động hệ thống
+
+  **Khi nào frontend gọi:** Admin/Staff mở trang nhật ký hoạt động để kiểm tra lịch sử thao tác.
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Mục đích:** Ghi lại tất cả thao tác tạo/sửa/xoá của admin và staff trong hệ thống. Dùng để kiểm tra ai đã làm gì và khi nào — đặc biệt hữu ích khi cần điều tra sự cố hoặc thay đổi dữ liệu bất thường.
+
+  **Cấu trúc mỗi bản ghi log:**
+  - userId — ID của người thực hiện thao tác
+  - action — loại hành động (ví dụ: CREATE_ORDER, UPDATE_PRODUCT, DELETE_SUPPLIER...)
+  - entityId — ID của đối tượng bị tác động (ví dụ: ID đơn hàng, ID sản phẩm)
+  - details — chi tiết bổ sung về thao tác (dữ liệu trước và sau khi thay đổi)
+  - timestamp — thời gian thực hiện thao tác
+
+  **Ví dụ use case:**
+  - Kiểm tra ai đã xoá sản phẩm → lọc action = DELETE_PRODUCT
+  - Tìm lịch sử thay đổi đơn hàng cụ thể → lọc entityId = orderId
+  - Xem toàn bộ thao tác của một nhân viên → lọc userId
+
+  **Response thành công (200):** Mảng các bản ghi nhật ký có phân trang, sắp xếp theo thời gian mới nhất trước.
+}

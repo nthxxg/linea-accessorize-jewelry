@@ -1,0 +1,49 @@
+meta {
+  name: Report Review
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{BaseURL}}/reviews/{{reviewId}}/report
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "reason": "Đánh giá spam, không liên quan đến sản phẩm"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Report Review — Báo cáo đánh giá vi phạm
+
+  **Khi nào frontend gọi:** Khách hàng nhấn "Báo cáo" trên đánh giá của người khác khi thấy nội dung không phù hợp (spam, xúc phạm, không liên quan).
+
+  **Auth:** Bearer token. Phải đăng nhập.
+
+  **URL params:**
+  - `reviewId` — ID của đánh giá cần báo cáo.
+
+  **Body bắt buộc:**
+  - `reason` — Lý do báo cáo.
+
+  **Response thành công (200):** Xác nhận báo cáo đã được ghi nhận.
+
+  **Sau khi báo cáo:** Admin sẽ nhận được thông báo và xem xét. Nếu vi phạm, Admin có thể ẩn đánh giá bằng cách dùng endpoint `02-Dismiss Review Report` (Admin).
+
+  **Lỗi thường gặp:**
+  - **404** — Đánh giá không tồn tại.
+  - **400** — Không thể báo cáo đánh giá của chính mình.
+}

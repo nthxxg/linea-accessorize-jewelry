@@ -1,0 +1,49 @@
+meta {
+  name: Delete User (Admin)
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{BaseURL}}/users/{{userId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Delete User (Admin) — Vô hiệu hoá user (soft delete)
+
+  **Khi nào frontend gọi:** Admin bấm "Vô hiệu hoá" trên trang `/admin/customers/:id`
+  hoặc trong list. **Đây không phải hard delete** — backend chỉ set
+  `isActive: false` để giữ lịch sử đơn hàng / dữ liệu liên quan.
+  Service: `adminService.deactivateUser()`.
+
+  **Flow phía backend (`userController.adminDeactivate`):**
+  1. `verifyToken` + `authorize('ADMIN')`.
+  2. `userService.adminDeactivateUser(id)`:
+     - Set `isActive = false` cho user.
+     - Có thể xoá tất cả refreshToken để bắt user logout ngay.
+  3. Trả về user đã update.
+
+  **Auth:** Bearer token + role **ADMIN**.
+
+  **Params:** `id` (URL) → `{{userId}}`.
+
+  **Source code:** `backend/src/routes/userRoute.ts:41` — `backend/src/controllers/userController.ts:68`.
+
+  **Lỗi thường gặp:**
+  - **404** — sai userId.
+  - **403** — token không phải ADMIN.
+
+  **LƯU Ý:** Để mở lại tài khoản, gọi `Update User` với body `{ "isActive": true }`.
+}

@@ -1,0 +1,91 @@
+meta {
+  name: Create User (Admin)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{BaseURL}}/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "email": "staff1@linea.vn",
+    "username": "staff1",
+    "password": "staff123",
+    "firstName": "Mai",
+    "lastName": "Trần",
+    "phone": "0912345678",
+    "role": "STAFF"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("userId", res.body.data.id);
+    console.log("[Create User] userId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns created user", function() {
+    expect(res.body.data.email).to.equal("staff1@linea.vn");
+  });
+}
+
+docs {
+  ## Create User (Admin) — Admin tạo user mới
+
+  **Khi nào frontend gọi:** Trang `/admin/customers` → bấm "Thêm tài khoản" →
+  điền form (email, username, password, role) → submit. Dùng để tạo nhanh
+  STAFF / ADMIN, hoặc tạo CUSTOMER thủ công.
+  Service: `adminService.createUser()`.
+
+  **Flow phía backend (`userController.adminCreate`):**
+  1. `verifyToken` + `authorize('ADMIN')` — CHỈ ADMIN.
+  2. Validate body bằng `adminCreateUserSchema`.
+  3. `userService.adminCreateUser(body)`:
+     - Hash password bằng bcrypt.
+     - Set `emailVerifiedAt = now` (admin tạo thì coi như đã verify).
+     - Tạo user trong DB.
+  4. Trả về user vừa tạo.
+
+  **Auth:** Bearer token + role **ADMIN**.
+
+  **Body bắt buộc:**
+  - `email` (email hợp lệ)
+  - `username` (3-30 ký tự, chỉ a-z, 0-9, `.`, `_`, `-`)
+  - `password` (>= 6 ký tự)
+  - `firstName`, `lastName` (không rỗng)
+  - `phone` (optional)
+  - `role` (optional, mặc định `CUSTOMER`) — `CUSTOMER` | `STAFF` | `ADMIN`
+
+  **Response thành công (201):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "...",
+      "email": "staff1@linea.vn",
+      "username": "staff1",
+      "role": "STAFF"
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/userRoute.ts:39` — `backend/src/controllers/userController.ts:50`.
+
+  **Lỗi thường gặp:**
+  - **409 Email/username đã tồn tại** — chọn email/username khác.
+  - **403 Forbidden** — token không phải ADMIN.
+}

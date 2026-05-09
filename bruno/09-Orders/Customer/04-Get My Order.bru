@@ -1,0 +1,72 @@
+meta {
+  name: Get My Order
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{BaseURL}}/orders/me/{{orderId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response contains order detail with items", function() {
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.items).to.be.an("array");
+  });
+}
+
+docs {
+  ## Get My Order — Xem chi tiết đơn hàng của tôi
+
+  **Khi nào frontend gọi:** User bấm vào một đơn hàng trong danh sách
+  → trang `/tai-khoan/don-hang/:id`. Hiển thị chi tiết items, lịch sử trạng thái,
+  thông tin thanh toán, và (nếu là đơn DELIVERED còn trong return window) hiện
+  nút "Yêu cầu trả hàng".
+
+  **Flow phía backend (`orderController.getMyOrderDetail`):**
+  1. `verifyToken` → `userId`.
+  2. Service tìm `Order` theo `id` **và** `userId` (bảo vệ — user A không
+     xem được đơn của user B).
+  3. Include items, payment, statusHistory (lịch sử thay đổi trạng thái).
+  4. Tính thêm `returnExpiresAt` — thời điểm hết hạn yêu cầu trả hàng
+     (deliveredAt + `RETURN_WINDOW_DAYS` env var). Frontend dùng giá trị này
+     để show countdown.
+
+  **Auth:** Bearer token. Chỉ chủ đơn mới xem được.
+
+  **URL params:**
+  - `:id` — ID của order (lấy từ env var `{{orderId}}` hoặc từ response của
+    `01-Create Order`).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "...",
+      "orderCode": "ORD-2026-0001",
+      "orderStatus": "DELIVERED",
+      "items": [...],
+      "statusHistory": [
+        { "fromStatus": "PENDING", "toStatus": "CONFIRMED", "createdAt": "..." }
+      ],
+      "returnExpiresAt": "2026-05-09T..."
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/services/orderService.ts:324`.
+
+  **Lỗi thường gặp:**
+  - **404 "Không tìm thấy đơn hàng"** — `orderId` sai HOẶC đơn này thuộc user khác.
+}

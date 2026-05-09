@@ -1,0 +1,39 @@
+meta {
+  name: Update GRN
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{BaseURL}}/grn/{{grnId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "notes": "Phiếu nhập hàng đã được cập nhật thông tin ghi chú"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Update GRN — Cập nhật phiếu nhập hàng
+
+  **Khi nào frontend gọi:** Admin/Staff chỉnh sửa thông tin phiếu nhập hàng.
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Lưu ý:** Chỉ được sửa khi status còn DRAFT. Sau khi CONFIRMED hoặc REJECTED thì không thể chỉnh sửa.
+
+  **Response thành công (200):** GRN object sau khi cập nhật.
+}

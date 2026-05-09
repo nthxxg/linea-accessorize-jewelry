@@ -1,0 +1,61 @@
+meta {
+  name: List Variants Admin
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{BaseURL}}/products/{{productId}}/variants/admin
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## List Variants Admin — Danh sách biến thể sản phẩm (Admin/Staff)
+
+  **Khi nào frontend gọi:** Trang `/admin/san-pham/:id` khi admin hoặc staff xem
+  tất cả biến thể của một sản phẩm, kể cả những biến thể đã bị vô hiệu hoá
+  (`isActive: false`).
+
+  **Auth:** Bearer token, role `ADMIN` hoặc `STAFF`.
+
+  **Biến môi trường cần có:** `{{productId}}` — được lưu sau khi chạy
+  `03-Products/Admin/03-Create Product.bru`.
+
+  **Khác biệt so với endpoint public:** Trả về toàn bộ biến thể bao gồm cả
+  `isActive: false`, đồng thời kèm thêm thông tin quản trị như `costPrice`,
+  thời gian tạo/cập nhật.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "clxxxx",
+        "sku": "VONG-S",
+        "price": 500000,
+        "stockQuantity": 10,
+        "isActive": false,
+        "attributes": [{ "name": "Size", "value": "S" }],
+        "createdAt": "2026-05-07T..."
+      }
+    ]
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **404** — `productId` không tồn tại.
+  - **403** — token không phải ADMIN/STAFF.
+  - **401** — chưa đăng nhập. Chạy `01-Auth/04-SignIn.bru` trước.
+}

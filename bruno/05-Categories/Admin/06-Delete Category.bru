@@ -1,0 +1,50 @@
+meta {
+  name: Delete Category
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{BaseURL}}/categories/{{categoryId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200 or 204", function() {
+    expect(res.status).to.be.oneOf([200, 204]);
+  });
+}
+
+docs {
+  ## Delete Category — Xoá danh mục
+
+  **Khi nào frontend gọi:** Trang `/admin/danh-muc` khi admin nhấn nút "Xoá"
+  trên một danh mục không còn sử dụng.
+
+  **Auth:** Bearer token, chỉ role `ADMIN`.
+
+  **Biến môi trường cần có:** `{{categoryId}}` — được lưu sau khi chạy
+  `04-Create Category.bru`.
+
+  **Lưu ý quan trọng:** Không thể xoá danh mục nếu còn sản phẩm thuộc danh mục
+  này. Phải chuyển hoặc xoá hết sản phẩm trước.
+
+  **Response thành công (200 hoặc 204):**
+  ```json
+  {
+    "success": true,
+    "message": "Xoá danh mục thành công"
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400 "Không thể xoá danh mục còn sản phẩm"** — chuyển sản phẩm sang danh
+    mục khác trước khi xoá.
+  - **404** — `categoryId` không tồn tại hoặc đã xoá.
+  - **403** — token không phải ADMIN (STAFF không có quyền xoá).
+}

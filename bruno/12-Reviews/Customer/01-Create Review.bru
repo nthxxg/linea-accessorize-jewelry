@@ -1,0 +1,67 @@
+meta {
+  name: Create Review
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{BaseURL}}/reviews
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "productId": "{{productId}}",
+    "orderId": "{{orderId}}",
+    "rating": 5,
+    "comment": "Sản phẩm đẹp lắm, giao hàng nhanh!"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("reviewId", res.body.data.id);
+    console.log("[Create Review] reviewId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains review id", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+
+  test("rating equals 5", function() {
+    expect(res.body.data.rating).to.equal(5);
+  });
+}
+
+docs {
+  ## Create Review — Viết đánh giá sản phẩm
+
+  **Khi nào frontend gọi:** Trang lịch sử đơn hàng (`/tai-khoan/don-hang`) khi khách hàng nhấn "Viết đánh giá" cho sản phẩm đã nhận được.
+
+  **Auth:** Bearer token. Phải là khách hàng đã đăng nhập.
+
+  **Body bắt buộc:**
+  - `productId` — ID sản phẩm muốn đánh giá.
+  - `orderId` — ID đơn hàng chứa sản phẩm đó. Backend dùng để xác nhận khách đã thực sự mua sản phẩm trước khi cho phép đánh giá.
+  - `rating` — Điểm đánh giá từ 1 đến 5.
+  - `comment` — Nội dung đánh giá.
+
+  **Post-response:** Lưu `reviewId` vào biến môi trường để dùng cho các request tiếp theo.
+
+  **Response thành công (201):** Review object với id, rating, comment và thông tin người dùng.
+
+  **Lỗi thường gặp:**
+  - **400** — Đã đánh giá sản phẩm này trong đơn hàng đó rồi.
+  - **403** — Đơn hàng không thuộc về người dùng hiện tại, hoặc đơn chưa được giao (`DELIVERED`).
+}

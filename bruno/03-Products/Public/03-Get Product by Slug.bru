@@ -1,0 +1,76 @@
+meta {
+  name: Get Product by Slug
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{BaseURL}}/products/slug/{{productSlug}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.data) {
+    if (res.body.data.id) {
+      bru.setEnvVar("productId", res.body.data.id);
+      console.log("[Get Product by Slug] productId saved:", res.body.data.id);
+    }
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns product with id and slug", function() {
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.slug).to.be.a("string");
+  });
+}
+
+docs {
+  ## Get Product by Slug — Chi tiết sản phẩm
+
+  **Khi nào frontend gọi:** Trang chi tiết sản phẩm `/product/:slug` — load
+  toàn bộ thông tin sản phẩm: ảnh, mô tả, giá, variants, materials, sizes,
+  reviews summary.
+  Service: `productService.getProduct(slug)` (`src/services/productService.ts:57`).
+
+  **Flow phía backend (`productController.getBySlug`):**
+  1. `productService.getProductBySlug(slug)`:
+     - Tìm 1 product có `slug` = param và `status: ACTIVE`.
+     - Include: `category`, `images`, `variants` (chỉ active), `materials`,
+       `sizes`, aggregate `_avg(rating)` từ Reviews.
+  2. Trả về object đầy đủ.
+
+  **Auth:** Không cần.
+
+  **Params:**
+  - `slug` (URL) — đặt env `{{productSlug}}` (vd: `vong-co-ngoc-trai-classic`).
+
+  **Script post-response:** Lưu `id` vào env `productId` để các request liên quan
+  (variants, reviews, related) dùng được.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "...",
+      "name": "Vòng cổ ngọc trai",
+      "slug": "vong-co-ngoc-trai",
+      "price": 1500000,
+      "images": [...],
+      "variants": [...],
+      "category": { "id": "...", "name": "Vòng cổ" }
+    }
+  }
+  ```
+
+  **Source code:** `backend/src/routes/productRoute.ts:15` — `backend/src/controllers/productController.ts:204`.
+
+  **Lỗi thường gặp:**
+  - **404 Product not found** — slug sai hoặc product status != ACTIVE.
+}

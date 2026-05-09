@@ -1,0 +1,38 @@
+meta {
+  name: Remove from Wishlist
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{BaseURL}}/wishlist/{{productId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200 or 204", function() {
+    expect(res.status).to.be.oneOf([200, 204]);
+  });
+}
+
+docs {
+  ## Remove from Wishlist — Xoá sản phẩm khỏi yêu thích
+
+  **Khi nào frontend gọi:** Khi người dùng nhấn icon trái tim lần thứ hai (toggle)
+  để bỏ sản phẩm khỏi danh sách yêu thích, hoặc nhấn nút "Xoá" trong trang
+  danh sách yêu thích.
+
+  **Auth:** Bearer token. Yêu cầu đăng nhập.
+
+  **Params:** `productId` — ID sản phẩm cần xoá khỏi wishlist.
+
+  **Response thành công (200 hoặc 204):** Xác nhận xoá thành công.
+
+  **Lỗi thường gặp:**
+  - **404** — Sản phẩm không có trong wishlist của người dùng.
+}

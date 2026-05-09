@@ -1,0 +1,58 @@
+meta {
+  name: Delete Post
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{BaseURL}}/blog/{{blogPostId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response success", function() {
+    expect(res.body.success).to.equal(true);
+  });
+}
+
+docs {
+  ## Delete Post (Admin) — Xoá vĩnh viễn bài viết
+
+  **Chỉ ADMIN.** STAFF KHÔNG có quyền xoá bài (xem `blogRoute.ts:17`).
+
+  **Khi nào frontend gọi:** Admin nhấn nút "Xoá" trên trang
+  `/quan-tri/blog` → confirm dialog → gọi DELETE.
+
+  **Flow phía backend (`blogController.remove` — `blogController.ts:63-70`):**
+  1. `verifyToken` + `authorize('ADMIN')`.
+  2. Tìm bài theo `id` → 404 nếu không có.
+  3. **Hard delete** — `prisma.blogPost.delete()` xoá hoàn toàn khỏi DB.
+     KHÔNG có cơ chế soft-delete cho blog.
+
+  **Params bắt buộc:**
+  - `id` (URL path) — env var `blogPostId`.
+
+  **Auth:** Bearer token role `ADMIN`.
+
+  **Response thành công (200):**
+  ```json
+  { "success": true, "message": "Blog post deleted" }
+  ```
+
+  **Source code:** `backend/src/services/blogService.ts:166-170`
+
+  **Lỗi thường gặp:**
+  - **403** — đăng nhập bằng tài khoản STAFF.
+  - **404** — `blogPostId` không tồn tại (có thể bài đã bị xoá rồi).
+  - **CẢNH BÁO:** Hành động không thể hoàn tác. Test xong nhớ tạo lại bài
+    bằng `03-Create Post.bru`.
+}

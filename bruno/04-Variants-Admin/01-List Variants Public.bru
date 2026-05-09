@@ -1,0 +1,56 @@
+meta {
+  name: List Variants Public
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/products/{{productId}}/variants
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("response data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## List Variants Public — Danh sách biến thể sản phẩm (công khai)
+
+  **Khi nào frontend gọi:** Frontend gọi khi người dùng xem trang chi tiết sản
+  phẩm để hiển thị các lựa chọn biến thể (size, màu sắc). Endpoint công khai,
+  không cần đăng nhập.
+
+  **Auth:** Không cần (public). Chỉ trả về biến thể đang hoạt động (`isActive: true`).
+
+  **Biến môi trường cần có:** `{{productId}}` — được lưu sau khi chạy
+  `03-Products/Admin/03-Create Product.bru`.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "clxxxx",
+        "sku": "VONG-S",
+        "price": 500000,
+        "stockQuantity": 10,
+        "isActive": true,
+        "attributes": [{ "name": "Size", "value": "S" }]
+      }
+    ]
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **404** — `productId` không tồn tại.
+  - **Mảng rỗng** — sản phẩm chưa có biến thể hoặc tất cả biến thể đã bị vô
+    hiệu hoá. Chạy `03-Generate Variants.bru` để tạo biến thể.
+}

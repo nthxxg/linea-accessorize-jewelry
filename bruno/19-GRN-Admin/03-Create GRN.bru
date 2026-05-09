@@ -1,0 +1,60 @@
+meta {
+  name: Create GRN
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{BaseURL}}/grn
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "supplierId": "{{supplierId}}",
+    "notes": "Phiếu nhập hàng test",
+    "items": [
+      {
+        "productId": "{{productId}}",
+        "quantity": 20,
+        "unitCost": 250000
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("grnId", res.body.data.id);
+    console.log("[Create GRN] grnId saved:", res.body.data.id);
+  }
+}
+
+tests {
+  test("status code is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("response contains grnId", function() {
+    expect(res.body.data.id).to.be.a("string");
+  });
+}
+
+docs {
+  ## Create GRN — Tạo phiếu nhập hàng
+
+  **Khi nào frontend gọi:** Admin/Staff nhập thông tin phiếu nhập từ nhà cung cấp.
+
+  **Auth:** Bearer token. ADMIN và STAFF.
+
+  **GRN Status:** DRAFT → CONFIRMED / REJECTED.
+
+  **Body bắt buộc:** supplierId, items (mảng sản phẩm + số lượng + giá nhập).
+
+  **Response thành công (201):** GRN object với status DRAFT.
+}

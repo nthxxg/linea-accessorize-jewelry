@@ -1,0 +1,47 @@
+meta {
+  name: Update Voucher
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{BaseURL}}/vouchers/{{voucherId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "usageLimit": 20,
+    "isPublic": true
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Update Voucher — Cập nhật mã giảm giá
+
+  **Khi nào frontend gọi:** Admin chỉnh sửa thông tin voucher trong trang quản lý Vouchers.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **URL params:**
+  - `voucherId` — ID của voucher cần cập nhật. Được lưu tự động khi chạy `05-Create Voucher`.
+
+  **Body:** Các trường muốn cập nhật (partial update). Không cần gửi toàn bộ.
+
+  **Response thành công (200):** Voucher object sau khi đã cập nhật.
+
+  **Lỗi thường gặp:**
+  - **404** — Voucher không tồn tại.
+  - **403** — Không có quyền ADMIN.
+}

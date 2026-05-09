@@ -1,0 +1,71 @@
+meta {
+  name: Process Refund
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{BaseURL}}/returns/{{returnId}}/refund
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "amount": 500000,
+    "notes": "Hoàn tiền qua tài khoản ngân hàng"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Process Refund — Xử lý hoàn tiền
+
+  **Khi nào frontend gọi:** Sau khi yêu cầu hoàn trả đã được duyệt (`APPROVED`),
+  admin thực hiện hoàn tiền thực tế cho khách hàng → bấm "Hoàn tiền".
+
+  **Flow phía backend:**
+  1. `verifyToken` + kiểm tra quyền ADMIN/STAFF.
+  2. Kiểm tra yêu cầu đang ở trạng thái `APPROVED`.
+  3. Ghi nhận thông tin hoàn tiền: `amount`, `notes`, phương thức.
+  4. Cập nhật status thành `REFUNDED`.
+  5. Cập nhật trạng thái thanh toán của đơn hàng gốc.
+  6. Gửi email xác nhận hoàn tiền cho khách hàng.
+
+  **Auth:** Bearer token. Chỉ ADMIN/STAFF.
+
+  **URL params:**
+  - `{{returnId}}` — ID yêu cầu hoàn trả đã được duyệt.
+
+  **Body:**
+  - `amount` — số tiền hoàn trả (VND).
+  - `notes` (tùy chọn) — ghi chú về cách thức hoàn tiền.
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx",
+      "status": "REFUNDED",
+      "refundAmount": 500000,
+      "refundNotes": "Hoàn tiền qua tài khoản ngân hàng",
+      "refundedAt": "2026-05-07T..."
+    }
+  }
+  ```
+
+  **Lỗi thường gặp:**
+  - **400** — yêu cầu chưa được duyệt (không ở trạng thái `APPROVED`).
+  - **400** — `amount` không hợp lệ hoặc vượt quá giá trị đơn hàng.
+  - **404** — không tìm thấy yêu cầu hoàn trả.
+}

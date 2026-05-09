@@ -1,0 +1,76 @@
+meta {
+  name: Update Order Status (Admin)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{BaseURL}}/orders/{{orderId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "CONFIRMED",
+    "note": "Đã xác nhận đơn, chuẩn bị đóng gói",
+    "trackingNumber": "GHN-1234567890"
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("orderStatus updated", function() {
+    expect(res.body.data.orderStatus).to.equal("CONFIRMED");
+  });
+}
+
+docs {
+  ## Update Order Status (Admin) — Cập nhật trạng thái đơn hàng
+
+  **Khi nào frontend gọi:** Trang `/admin/orders/:id` có dropdown chuyển
+  trạng thái đơn (PENDING → CONFIRMED → PACKAGING → SHIPPING → DELIVERED).
+  Admin/Staff chọn trạng thái mới + ghi chú → gọi endpoint này.
+
+  **Flow phía backend (`orderController.adminUpdateStatus`):**
+  1. `verifyToken` + `authorize('ADMIN', 'STAFF')`.
+  2. Validate body — `status` phải nằm trong enum cho phép, chỉ chuyển forward
+     (không cho đảo ngược trừ trường hợp đặc biệt).
+  3. Service kiểm tra trạng thái chuyển hợp lệ (ví dụ: không thể chuyển
+     `DELIVERED` về `PENDING`).
+  4. Cập nhật `Order.status`, ghi nhận `deliveredAt = now()` nếu chuyển
+     sang `DELIVERED`.
+  5. Tạo bản ghi `OrderStatusHistory` (fromStatus, toStatus, note,
+     changedBy = staffId).
+  6. Gửi email/notification cho khách (giai đoạn quan trọng như SHIPPING).
+
+  **Auth:** Bearer token với role `ADMIN` hoặc `STAFF`.
+
+  **URL params:**
+  - `:id` — order ID.
+
+  **Body bắt buộc:**
+  - `status` — `"CONFIRMED"` | `"PACKAGING"` | `"SHIPPING"` | `"DELIVERED"`.
+    LƯU Ý: không thể dùng endpoint này để CANCEL — phải dùng file `04-Cancel Order (Admin)`.
+
+  **Body tùy chọn:**
+  - `note` — ghi chú (lưu vào statusHistory, hữu ích để truy vết).
+  - `trackingNumber` — mã vận đơn từ đối tác giao hàng (GHN, GHTK…).
+
+  **Response thành công (200):** order đã serialize với `orderStatus` mới.
+
+  **Source code:** `backend/src/routes/orderRoute.ts:21` —
+  `backend/src/validations/orderValidation.ts:26`.
+
+  **Lỗi thường gặp:**
+  - **400 "Không thể chuyển trạng thái…"** — bạn đang cố chuyển ngược
+    (vd: DELIVERED → SHIPPING).
+  - **403** — token không có quyền.
+}

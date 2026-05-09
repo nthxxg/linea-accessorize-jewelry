@@ -1,0 +1,37 @@
+meta {
+  name: Get All Settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("data is array", function() {
+    expect(res.body.data).to.be.an("array");
+  });
+}
+
+docs {
+  ## Get All Settings — Lấy tất cả cài đặt hệ thống
+
+  **Khi nào frontend gọi:** Admin mở trang cài đặt hệ thống.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Dữ liệu trả về:** Tất cả cài đặt hệ thống bao gồm phí vận chuyển, ngưỡng miễn phí vận chuyển, cài đặt email, v.v.
+
+  **Response thành công (200):** Mảng tất cả cài đặt trong hệ thống.
+}

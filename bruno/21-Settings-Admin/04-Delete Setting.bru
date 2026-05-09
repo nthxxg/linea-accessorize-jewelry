@@ -1,0 +1,33 @@
+meta {
+  name: Delete Setting
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{BaseURL}}/settings/{{settingKey}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200 or 204", function() {
+    expect([200, 204]).to.include(res.status);
+  });
+}
+
+docs {
+  ## Delete Setting — Xoá cài đặt
+
+  **Khi nào frontend gọi:** Admin xoá một cài đặt không còn cần thiết.
+
+  **Auth:** Bearer token. Chỉ ADMIN.
+
+  **Cảnh báo:** Cần cẩn thận khi xoá cài đặt vì có thể ảnh hưởng đến tính năng đang phụ thuộc vào setting đó. Ví dụ: xoá "shippingFee" có thể khiến tính phí vận chuyển bị lỗi.
+
+  **Response thành công (200 hoặc 204):** Xoá thành công.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Customer Analytics
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{BaseURL}}/reports/customer-analytics
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Customer Analytics — Phân tích khách hàng
+
+  **Khi nào frontend gọi:** Admin/Staff xem báo cáo phân tích khách hàng trên trang báo cáo.
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Dữ liệu trả về:** Khách hàng mới, khách hàng quay lại (repeat customers), phân bổ theo địa lý.
+
+  **Response thành công (200):** Object chứa các chỉ số phân tích hành vi và phân bổ khách hàng.
+}

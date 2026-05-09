@@ -1,0 +1,38 @@
+meta {
+  name: Get Size
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{BaseURL}}/sizes/{{sizeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## Get Size — Chi tiết size
+
+  **Khi nào frontend gọi:** Khi admin/staff mở form chỉnh sửa một size cụ thể
+  để hiển thị thông tin hiện tại trong form.
+
+  **Auth:** Bearer token. Yêu cầu quyền ADMIN hoặc STAFF.
+
+  **Params:** `sizeId` — ID của size cần xem.
+
+  **Response thành công (200):** Object size với đầy đủ thông tin (value, type).
+
+  **Lỗi thường gặp:**
+  - **404** — Không tìm thấy size với ID này.
+  - **403** — Không có quyền ADMIN/STAFF.
+}

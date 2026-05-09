@@ -1,0 +1,37 @@
+meta {
+  name: Clear Cart
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{BaseURL}}/cart
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200 or 204", function() {
+    expect(res.status).to.be.oneOf([200, 204]);
+  });
+}
+
+docs {
+  ## Clear Cart — Xoá toàn bộ giỏ hàng
+
+  **Khi nào frontend gọi:** Sau khi người dùng đặt hàng thành công, frontend gọi
+  endpoint này để xoá toàn bộ giỏ hàng trên server, đồng bộ với việc xoá giỏ
+  hàng local trong Zustand store.
+
+  **Auth:** Bearer token. Yêu cầu đăng nhập.
+
+  **Lưu ý:** Đây là thao tác không thể hoàn tác — tất cả sản phẩm trong giỏ sẽ
+  bị xoá. Thường chỉ gọi tự động sau khi đặt hàng, không phải từ thao tác tay
+  của người dùng.
+
+  **Response thành công (200 hoặc 204):** Xác nhận xoá toàn bộ giỏ hàng thành công.
+}

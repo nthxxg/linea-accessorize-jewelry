@@ -1,0 +1,73 @@
+meta {
+  name: Refresh Token
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{BaseURL}}/auth/refresh-token
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.data && res.body.data.accessToken) {
+    bru.setEnvVar("accessToken", res.body.data.accessToken);
+    console.log("[Refresh] new accessToken saved to env");
+  }
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns new accessToken", function() {
+    expect(res.body.data.accessToken).to.be.a("string");
+  });
+}
+
+docs {
+  ## Refresh Token — Cấp accessToken mới khi token cũ hết hạn
+
+  **Khi nào frontend gọi (TỰ ĐỘNG):**
+  Bất kỳ request nào trả về 401 đều bị `apiClient.ts` interceptor
+  (`src/services/apiClient.ts:58-122`) bắt lại:
+  1. Interceptor gọi `POST /auth/refresh-token` (cookie `refreshToken` được browser
+     gửi tự động vì `withCredentials: true`).
+  2. Backend cấp accessToken mới + xoay refresh token (rotation).
+  3. Interceptor lưu accessToken mới vào localStorage và replay request gốc.
+  4. User không hề biết token đã được làm mới.
+
+  **Flow phía backend (`authController.refreshToken` — `authController.ts:175-226`):**
+  1. Đọc cookie `refreshToken` từ request.
+  2. Verify JWT chữ ký → nếu sai thì xóa cookie và 401.
+  3. Tìm token trong bảng `RefreshToken` (DB) → nếu không có thì coi là đã thu hồi → 401.
+  4. Kiểm tra `expiresAt` → nếu hết hạn thì xóa và 401.
+  5. **Token rotation:** Xóa refresh token cũ, tạo cặp accessToken + refreshToken MỚI.
+  6. Trả accessToken trong body, set refreshToken mới vào cookie.
+
+  **Hạn chế khi test trong Bruno:**
+  Bruno KHÔNG tự động lưu cookie `refreshToken` từ response của `/signin` để gửi
+  sang request `/refresh-token`. Để test endpoint này:
+  - **Cách 1 (dễ):** Vào tab "Cookies" của Bruno (icon biscuit ở thanh trên cùng),
+    sao chép cookie `refreshToken` từ response của signin và paste thủ công.
+  - **Cách 2 (chuẩn hơn):** Dùng frontend thật để thấy auto-refresh trong Network tab.
+
+  **Auth:** Không gắn Bearer token (cookie là phương tiện auth của endpoint này).
+
+  **Response thành công (200):**
+  ```json
+  {
+    "success": true,
+    "data": { "accessToken": "<JWT mới>" }
+  }
+  ```
+  + `Set-Cookie: refreshToken=<refresh mới>` (rotation).
+
+  **Lỗi thường gặp:**
+  - **401 "Yêu cầu refresh token"** — không có cookie. Nghĩa là Bruno không có
+    cookie sẵn → xem cách 1 ở trên.
+  - **401 "Refresh token đã bị thu hồi"** — DB không có token này (user đã logout
+    hoặc admin xóa).
+}

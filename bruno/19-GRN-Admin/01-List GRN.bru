@@ -1,0 +1,31 @@
+meta {
+  name: List GRN
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{BaseURL}}/grn
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status code is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  ## List GRN — Danh sách phiếu nhập hàng
+
+  **Khi nào frontend gọi:** Admin/Staff mở trang quản lý Phiếu Nhập Hàng (GRN).
+
+  **Auth:** Bearer token. Chỉ ADMIN và STAFF.
+
+  **Response thành công (200):** Danh sách phiếu nhập hàng có phân trang.
+}
