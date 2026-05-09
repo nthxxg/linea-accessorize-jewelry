@@ -25,8 +25,8 @@ import type {
 
 export const authService = {
   /**
-   * Login with username + password
-   * Returns access token + user info
+   * Đăng nhập với username + password
+   * Trả về access token + user info
    * Refresh token is set as HTTP-only cookie by the backend
    */
   async login(payload: LoginPayload): Promise<AuthResponse> {
@@ -38,7 +38,7 @@ export const authService = {
   },
 
   /**
-   * Register a new customer account.
+   * Khách hàng tạo tài khoản mới.
    * Backend chỉ tạo account + gửi email xác minh, không trả về session token.
    * Session được tạo sau khi user verify email và đăng nhập qua /signin.
    */

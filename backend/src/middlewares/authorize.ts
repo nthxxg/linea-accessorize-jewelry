@@ -22,11 +22,11 @@ export const authorize = (...allowedRoles: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     // req.user is set by verifyToken middleware
     if (!req.user) {
-      return next(ApiError.unauthorized('Authentication required'));
+      return next(ApiError.unauthorized('Yêu cầu xác thực — vui lòng đăng nhập'));
     }
 
     if (!allowedRoles.includes(req.user.role)) {
-      return next(ApiError.forbidden('You do not have permission to access this resource'));
+      return next(ApiError.forbidden('Bạn không có quyền truy cập tài nguyên này'));
     }
 
     next();
