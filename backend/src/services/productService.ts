@@ -392,7 +392,9 @@ export const getProductBySlug = async (slug: string) => {
       },
     },
   });
-  if (!product) throw ApiError.notFound('Không tìm thấy sản phẩm');
+  if (!product || product.status !== 'ACTIVE' || !product.category?.isActive) {
+    throw ApiError.notFound('Không tìm thấy sản phẩm');
+  }
 
   const ratings = product.reviews;
   const totalReviews = ratings.length;
@@ -417,6 +419,7 @@ export const getRelatedProducts = async (slug: string, limit = 8) => {
       categoryId: product.categoryId,
       id: { not: product.id },
       status: 'ACTIVE',
+      category: { isActive: true },
     },
     include: {
       images: true,
@@ -461,11 +464,13 @@ export const listProducts = async (query: {
 
   const where: Prisma.ProductWhereInput = {};
 
-  // Public listing: only ACTIVE products
+  // Public listing: only ACTIVE products in ACTIVE categories
   if (!query.status) {
     where.status = 'ACTIVE';
+    where.category = { isActive: true };
   } else {
-    // Admin: filter by specific statuses (pipe-separated)
+    // Admin: filter by specific statuses (pipe-separated); admin sees products
+    // from inactive categories too (needed for management views).
     const statuses = query.status.split('|') as ProductStatus[];
     where.status = statuses.length === 1 ? statuses[0] : { in: statuses };
   }
@@ -585,6 +590,7 @@ export const autocomplete = async (q: string, limit = 5) => {
   return prisma.product.findMany({
     where: {
       status: 'ACTIVE',
+      category: { isActive: true },
       OR: [
         { name: { contains: q, mode: 'insensitive' } },
         { sku: { contains: q, mode: 'insensitive' } },

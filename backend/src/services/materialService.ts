@@ -105,7 +105,7 @@ export const getDistinctMaterials = async () => {
   // strings ("Yellow Gold" vs "Gold") across products. Prisma `distinct: ['value']` would surface
   // them as separate rows. Dedupe by normalized label (canonical identity) in JS instead.
   const rows = await prisma.material.findMany({
-    where: { isActive: true, product: { status: 'ACTIVE' } },
+    where: { isActive: true, product: { status: 'ACTIVE', category: { isActive: true } } },
     select: { label: true, colorHex: true },
     orderBy: [{ displayOrder: 'asc' }, { label: 'asc' }],
   });

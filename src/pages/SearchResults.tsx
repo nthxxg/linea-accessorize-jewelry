@@ -300,12 +300,15 @@ export default function SearchResults() {
   const { data: categories } = useCategories();
   const { data: distinctMaterials = [] } = useDistinctMaterials();
 
-  const categoryNames = categories?.map((c) => c.name) ?? [];
+  const categoryNames =
+    categories?.filter((c) => c.isActive).map((c) => c.name) ?? [];
 
   // Resolve filter names to IDs for API call
   const categoryId = (() => {
     if (filters.categories.length === 0 || !categories) return undefined;
-    const found = categories.find((c) => filters.categories.includes(c.name));
+    const found = categories.find(
+      (c) => c.isActive && filters.categories.includes(c.name),
+    );
     return found?.id;
   })();
 

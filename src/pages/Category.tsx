@@ -11,6 +11,7 @@ import FilterSortBar, {
 } from "../components/category/FilterSortBar";
 import ProductGrid from "../components/category/ProductGrid";
 import { useProducts, useCategories, useDistinctMaterials } from "@/hooks/useProductQueries";
+import NotFound from "./NotFound";
 
 type ApiSort = "newest" | "price_asc" | "price_desc" | "best_selling" | "discount";
 
@@ -29,13 +30,19 @@ const Category = () => {
   const { data: categories } = useCategories();
   const { data: distinctMaterials = [] } = useDistinctMaterials();
 
-  // Resolve route slug → category
+  // Resolve route slug → category (matches inactive categories too so we can 404 them)
   const routeCategory = useMemo(() => {
     if (!categorySlug || !categories) return undefined;
     return categories.find(
       (c) => c.slug === categorySlug.toLowerCase(),
     );
   }, [categorySlug, categories]);
+
+  // Virtual slugs like "cua-hang" / "hang-moi-trong-tuan" don't match any DB category;
+  // they fall through to "show all". Only 404 when the slug resolves to a real
+  // category that has been deactivated.
+  const isInactiveCategorySlug =
+    categories !== undefined && routeCategory !== undefined && !routeCategory.isActive;
 
   const routeCategoryId = routeCategory?.id;
 
@@ -174,6 +181,10 @@ const Category = () => {
     );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (isInactiveCategorySlug) {
+    return <NotFound />;
+  }
 
   return (
     <div className="min-h-screen bg-background">

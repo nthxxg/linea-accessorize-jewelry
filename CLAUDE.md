@@ -266,11 +266,33 @@ function Container() {
 | Phân tích phân bổ theo trạng thái | Không lọc (cố ý) | Cần thấy tất cả kể cả DELETED để phân tích |
 | Export/import tồn kho | `status: { not: 'DELETED' }` | Không xuất sản phẩm đã xoá mềm |
 
-### Checklist khi viết query thống kê mới
+### Quy tắc bộ lọc `Category.isActive` cho storefront
 
-- [ ] Query đếm sản phẩm — đã lọc `status: { not: 'DELETED' }`?
+**MANDATORY:** Bất kỳ query public-facing nào trả về sản phẩm cho khách hàng phải lọc thêm `category: { isActive: true }` song song với `status: 'ACTIVE'`. Khi admin tắt một danh mục, toàn bộ sản phẩm thuộc danh mục đó phải biến mất khỏi mọi listing/search/detail page (trừ giỏ hàng/wishlist/đơn hàng cũ — dùng endpoint by-id riêng).
+
+| Ngữ cảnh | Lọc `Category.isActive` | Ghi chú |
+|----------|-------------------------|---------|
+| Listing/search/featured/related public | **Có (`category: { isActive: true }`)** | Khách không thấy sản phẩm của danh mục bị ẩn |
+| Trang chi tiết sản phẩm public (theo slug) | **Có (404 nếu category inactive)** | Chặn truy cập URL trực tiếp |
+| `getActiveProductById` (cart/reorder/wishlist) | **Không** (cố ý) | Giữ trải nghiệm khách — cart không tự rỗng khi admin tắt category |
+| Trang category storefront (`/danh-muc/:slug`) | Frontend 404 nếu slug khớp category inactive | Nhất quán với product detail; virtual slug (`cua-hang`, `hang-moi-trong-tuan`) vẫn fall-through "show all" |
+| Admin product/category list | **Không** (cố ý) | Admin cần quản lý cả Active + Inactive |
+
+### Checklist khi viết query sản phẩm public mới
+
+- [ ] Đã lọc `status: 'ACTIVE'`?
+- [ ] Đã lọc `category: { isActive: true }` chưa? (Bug điển hình: sản phẩm của danh mục Inactive vẫn rò rỉ ra search/homepage.)
 - [ ] Query relation count (Prisma `_count`) — đã truyền `where` vào relation filter?
-- [ ] Kết quả có nhất quán với số liệu ở trang quản lý tương ứng không?
+- [ ] Kết quả có nhất quán với navigation menu (chỉ thấy category Active) không?
+
+**Ví dụ đúng (public product query):**
+```typescript
+where: {
+  status: 'ACTIVE',
+  category: { isActive: true },
+  // ... các filter khác
+}
+```
 
 **Ví dụ đúng (Prisma relation count với filter):**
 ```typescript
