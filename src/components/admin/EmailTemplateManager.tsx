@@ -2,6 +2,7 @@ import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Mail, CheckCircle, Truck, Package, Lock, UserPlus, XCircle,
+  CreditCard, PackageCheck, PackageX, BadgeDollarSign,
   Pencil, Monitor, Smartphone, Loader2, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { adminService } from "@/services/adminService";
@@ -37,7 +38,11 @@ type TriggerEvent =
   | "delivery_confirmed"
   | "password_reset"
   | "welcome"
-  | "order_cancelled";
+  | "order_cancelled"
+  | "vnpay_payment_success"
+  | "return_approved"
+  | "return_rejected"
+  | "return_refund_completed";
 
 interface EmailTemplate {
   id: string;
@@ -93,9 +98,33 @@ const TEMPLATE_ICON_META: Record<TriggerEvent, {
     iconBg: "bg-red-100 dark:bg-red-900/30",
     iconColor: "text-red-600 dark:text-red-400",
   },
+  vnpay_payment_success: {
+    icon: CreditCard,
+    iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+  },
+  return_approved: {
+    icon: PackageCheck,
+    iconBg: "bg-sky-100 dark:bg-sky-900/30",
+    iconColor: "text-sky-600 dark:text-sky-400",
+  },
+  return_rejected: {
+    icon: PackageX,
+    iconBg: "bg-rose-100 dark:bg-rose-900/30",
+    iconColor: "text-rose-600 dark:text-rose-400",
+  },
+  return_refund_completed: {
+    icon: BadgeDollarSign,
+    iconBg: "bg-teal-100 dark:bg-teal-900/30",
+    iconColor: "text-teal-600 dark:text-teal-400",
+  },
 };
 
-// Templates are now loaded from the API — no hardcoded data
+const DEFAULT_ICON_META = {
+  icon: Mail,
+  iconBg: "bg-muted",
+  iconColor: "text-muted-foreground",
+} as const;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -122,19 +151,33 @@ export function EmailTemplateManager() {
     VARIABLES.map(v => [v.key, v.sampleValue])
   );
 
-  const TEMPLATE_META: Record<TriggerEvent, {
+  const TEMPLATE_META = useMemo(() => ({
+    order_confirmation:      { ...TEMPLATE_ICON_META.order_confirmation,      description: t("emailTemplates.descOrderConfirmation") },
+    shipping_notification:   { ...TEMPLATE_ICON_META.shipping_notification,   description: t("emailTemplates.descOrderShipped") },
+    delivery_confirmed:      { ...TEMPLATE_ICON_META.delivery_confirmed,      description: t("emailTemplates.descOrderDelivered") },
+    password_reset:          { ...TEMPLATE_ICON_META.password_reset,          description: t("emailTemplates.descPasswordReset") },
+    welcome:                 { ...TEMPLATE_ICON_META.welcome,                 description: t("emailTemplates.descWelcome") },
+    order_cancelled:         { ...TEMPLATE_ICON_META.order_cancelled,         description: t("emailTemplates.descOrderCancelled") },
+    vnpay_payment_success:   { ...TEMPLATE_ICON_META.vnpay_payment_success,   description: t("emailTemplates.descVnpayPaymentSuccess") },
+    return_approved:         { ...TEMPLATE_ICON_META.return_approved,         description: t("emailTemplates.descReturnApproved") },
+    return_rejected:         { ...TEMPLATE_ICON_META.return_rejected,         description: t("emailTemplates.descReturnRejected") },
+    return_refund_completed: { ...TEMPLATE_ICON_META.return_refund_completed, description: t("emailTemplates.descReturnRefundCompleted") },
+  } satisfies Record<TriggerEvent, {
     icon: React.ElementType;
     iconBg: string;
     iconColor: string;
     description: string;
-  }> = {
-    order_confirmation:    { ...TEMPLATE_ICON_META.order_confirmation,    description: t("emailTemplates.descOrderConfirmation") },
-    shipping_notification: { ...TEMPLATE_ICON_META.shipping_notification, description: t("emailTemplates.descOrderShipped") },
-    delivery_confirmed:    { ...TEMPLATE_ICON_META.delivery_confirmed,    description: t("emailTemplates.descOrderDelivered") },
-    password_reset:        { ...TEMPLATE_ICON_META.password_reset,        description: t("emailTemplates.descPasswordReset") },
-    welcome:               { ...TEMPLATE_ICON_META.welcome,               description: t("emailTemplates.descWelcome") },
-    order_cancelled:       { ...TEMPLATE_ICON_META.order_cancelled,       description: t("emailTemplates.descOrderCancelled") },
-  };
+  }>), [t]);
+
+  const defaultMeta = useMemo(() => ({
+    ...DEFAULT_ICON_META,
+    description: t("emailTemplates.defaultDescription"),
+  }), [t]);
+
+  const getMeta = useCallback(
+    (triggerEvent: string) => TEMPLATE_META[triggerEvent as TriggerEvent] ?? defaultMeta,
+    [TEMPLATE_META, defaultMeta]
+  );
 
   function relativeTime(iso?: string): string {
     if (!iso) return t("emailTemplates.neverEdited");
@@ -185,10 +228,10 @@ export function EmailTemplateManager() {
   const previewBody    = substituteVars(editBody, SAMPLE_VALUES);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
-  function openEdit(t: EmailTemplate) {
-    setEditingTemplate(t);
-    setEditSubject(t.subject);
-    setEditBody(t.body);
+  function openEdit(tmpl: EmailTemplate) {
+    setEditingTemplate(tmpl);
+    setEditSubject(tmpl.subject);
+    setEditBody(tmpl.body);
     setDeviceMode("desktop");
     setHelpOpen(false);
     setSheetOpen(true);
@@ -213,9 +256,9 @@ export function EmailTemplateManager() {
         body: editBody,
       });
       setTemplates(prev =>
-        prev.map(t => t.id === editingTemplate.id
-          ? { ...t, subject: editSubject, body: editBody, updatedAt: new Date().toISOString() }
-          : t
+        prev.map(tmpl => tmpl.id === editingTemplate.id
+          ? { ...tmpl, subject: editSubject, body: editBody, updatedAt: new Date().toISOString() }
+          : tmpl
         )
       );
       toast.success(t("emailTemplates.toast.saveSuccess"));
@@ -243,13 +286,13 @@ export function EmailTemplateManager() {
     });
   }
 
-  function toggleActive(t: EmailTemplate, checked: boolean) {
+  function toggleActive(tmpl: EmailTemplate, checked: boolean) {
     if (!checked) {
-      setDisableTarget(t);
+      setDisableTarget(tmpl);
     } else {
-      adminService.updateEmailTemplate(t.slug, { isActive: true })
+      adminService.updateEmailTemplate(tmpl.slug, { isActive: true })
         .then(() => {
-          setTemplates(prev => prev.map(x => x.id === t.id ? { ...x, isActive: true } : x));
+          setTemplates(prev => prev.map(x => x.id === tmpl.id ? { ...x, isActive: true } : x));
         })
         .catch(() => toast.error(t("emailTemplates.toast.enableError")));
     }
@@ -274,9 +317,9 @@ export function EmailTemplateManager() {
           <Mail className="h-5 w-5 text-[hsl(var(--brand))]" />
         </div>
         <div>
-          <h3 className="text-base font-bold text-foreground">Email Templates</h3>
+          <h3 className="text-base font-bold text-foreground">{t("emailTemplates.pageTitle")}</h3>
           <p className="text-sm text-muted-foreground">
-            Customize transactional email templates sent to customers
+            {t("emailTemplates.pageDescription")}
           </p>
         </div>
       </div>
@@ -290,12 +333,12 @@ export function EmailTemplateManager() {
         </div>
       ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {templates.map(t => {
-          const meta = TEMPLATE_META[t.triggerEvent];
+        {templates.map(tmpl => {
+          const meta = getMeta(tmpl.triggerEvent);
           const Icon = meta.icon;
           return (
             <div
-              key={t.id}
+              key={tmpl.id}
               className="rounded-2xl border bg-card shadow-sm p-4 flex items-start gap-4"
             >
               {/* Icon */}
@@ -305,10 +348,10 @@ export function EmailTemplateManager() {
 
               {/* Content */}
               <div className="flex-1 min-w-0 space-y-0.5">
-                <p className="font-semibold text-sm text-foreground">{t.name}</p>
+                <p className="font-semibold text-sm text-foreground">{tmpl.name}</p>
                 <p className="text-xs text-muted-foreground leading-snug">{meta.description}</p>
                 <p className="text-[11px] text-muted-foreground/70 pt-0.5">
-                  {relativeTime(t.updatedAt)}
+                  {relativeTime(tmpl.updatedAt)}
                 </p>
               </div>
 
@@ -317,25 +360,25 @@ export function EmailTemplateManager() {
                 <Badge
                   className={cn(
                     "border-0 text-[11px] px-2 py-0",
-                    t.isActive
+                    tmpl.isActive
                       ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
                       : "bg-muted text-muted-foreground"
                   )}
                 >
-                  {t.isActive ? "Active" : "Draft"}
+                  {tmpl.isActive ? t("emailTemplates.statusActive") : t("emailTemplates.statusDraft")}
                 </Badge>
                 <Switch
-                  checked={t.isActive}
-                  onCheckedChange={checked => toggleActive(t, checked)}
+                  checked={tmpl.isActive}
+                  onCheckedChange={checked => toggleActive(tmpl, checked)}
                 />
                 <Button
                   variant="outline"
                   size="sm"
                   className="text-xs h-7 px-2.5"
-                  onClick={() => openEdit(t)}
+                  onClick={() => openEdit(tmpl)}
                 >
                   <Pencil className="h-3 w-3 mr-1" />
-                  Edit
+                  {t("emailTemplates.editButton")}
                 </Button>
               </div>
             </div>
@@ -352,9 +395,9 @@ export function EmailTemplateManager() {
         >
           <SheetHeader className="px-6 py-4 border-b flex-shrink-0">
             <SheetTitle className="text-base">
-              {editingTemplate?.name ?? "Edit Template"}
+              {editingTemplate?.name ?? t("emailTemplates.editSheetFallbackTitle")}
             </SheetTitle>
-            <p className="text-xs text-muted-foreground">Edit Template</p>
+            <p className="text-xs text-muted-foreground">{t("emailTemplates.editSheetSubtitle")}</p>
           </SheetHeader>
 
           {/* Body — two columns */}
@@ -366,7 +409,7 @@ export function EmailTemplateManager() {
                 {/* Subject */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Subject Line</Label>
+                    <Label className="text-xs font-medium">{t("emailTemplates.subjectLabel")}</Label>
                     <span className="text-[11px] text-muted-foreground">
                       {editSubject.length}/100
                     </span>
@@ -516,7 +559,7 @@ export function EmailTemplateManager() {
               onClick={requestDiscard}
               className="text-muted-foreground"
             >
-              Discard Changes
+              {t("emailTemplates.discardButton")}
             </Button>
             <Button
               size="sm"
@@ -525,7 +568,7 @@ export function EmailTemplateManager() {
               className="bg-[hsl(var(--brand))] text-[hsl(var(--brand-foreground))] hover:bg-[hsl(var(--brand))]/90"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              Save Template
+              {t("emailTemplates.saveButton")}
             </Button>
           </SheetFooter>
         </SheetContent>
@@ -535,18 +578,18 @@ export function EmailTemplateManager() {
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogTitle>{t("emailTemplates.discardDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes to this template. They will be lost if you discard now.
+              {t("emailTemplates.discardDialogDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDiscardOpen(false)}>Keep editing</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setDiscardOpen(false)}>{t("emailTemplates.keepEditingButton")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={closeSheet}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Discard
+              {t("emailTemplates.discardConfirmButton")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -556,18 +599,20 @@ export function EmailTemplateManager() {
       <AlertDialog open={!!disableTarget} onOpenChange={open => { if (!open) setDisableTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Disable {disableTarget?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("emailTemplates.disableDialogTitle", { name: disableTarget?.name ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Disabling will stop sending <strong>{disableTarget?.name}</strong> emails to customers. You can re-enable this at any time.
+              {t("emailTemplates.disableDialogDescPrefix")}
+              <strong>{disableTarget?.name}</strong>
+              {t("emailTemplates.disableDialogDescSuffix")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("emailTemplates.cancelButton")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDisable}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Disable
+              {t("emailTemplates.disableConfirmButton")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
