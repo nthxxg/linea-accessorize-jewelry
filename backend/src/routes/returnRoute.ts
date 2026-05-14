@@ -6,7 +6,10 @@ import * as returnController from '../controllers/returnController.js';
 
 const router = Router();
 
-// Customer: upload evidence files (images or video) before submitting return request
+// Customer: get a short-lived Cloudinary signature for direct upload
+router.get('/upload-signature', verifyToken, returnController.getUploadSignature);
+
+// Customer: proxy upload (fallback when direct upload fails — CORS, quota, etc.)
 router.post(
   '/upload-evidence',
   verifyToken,

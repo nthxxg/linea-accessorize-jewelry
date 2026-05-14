@@ -70,11 +70,15 @@
     "returnReasonRequired": "Vui lòng nhập lý do đổi trả.",
     "returnSuccess": "Yêu cầu đổi trả đã được gửi. Chúng tôi sẽ xem xét trong 1-2 ngày làm việc.",
     "returnError": "Không thể gửi yêu cầu đổi trả. Vui lòng thử lại.",
+    "returnErrorTimeout": "Tải lên quá lâu, vui lòng kiểm tra kết nối mạng và thử lại.",
+    "returnErrorSessionExpired": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
     "returnEvidence": {
       "label": "Bằng chứng đính kèm",
       "hint": "Tối đa 5 tệp. Ảnh: JPG/PNG/WEBP ≤5MB. Video: MP4/MOV/WEBM, tối đa 1 video ≤50MB và ngắn hơn 60 giây.",
       "add": "Thêm ảnh hoặc video",
       "remove": "Xóa tệp này",
+      "uploading": "Đang tải lên {{progress}}%",
+      "processing": "Đang xử lý...",
       "errors": {
         "tooMany": "Chỉ được đính kèm tối đa 5 tệp.",
         "tooManyVideos": "Chỉ được đính kèm tối đa 1 video.",

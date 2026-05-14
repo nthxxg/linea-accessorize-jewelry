@@ -18,6 +18,22 @@ interface CreateReturnInput {
   evidence?: string[];
 }
 
+/**
+ * Verify an evidence URL was produced by uploading into the signature-scoped
+ * folder for THIS order. Anything else — wrong cloud, wrong folder, foreign
+ * order id — is rejected. Pairs with `getUploadSignature` in returnController.
+ */
+const isValidEvidenceUrl = (url: string, orderId: string): boolean => {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  if (!cloudName) return false;
+  const escapedCloud = cloudName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedOrder = orderId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(
+    `^https://res\\.cloudinary\\.com/${escapedCloud}/(image|video)/upload/[^?#]*/linea-accessorize-jewelry/returns/${escapedOrder}/`,
+  );
+  return pattern.test(url);
+};
+
 export const createReturnRequest = async (
   userId: string,
   orderId: string,
@@ -29,6 +45,14 @@ export const createReturnRequest = async (
   });
 
   if (!order) throw ApiError.notFound('Không tìm thấy đơn hàng');
+
+  if (input.evidence && input.evidence.length > 0) {
+    for (const url of input.evidence) {
+      if (!isValidEvidenceUrl(url, orderId)) {
+        throw ApiError.badRequest('URL bằng chứng không hợp lệ');
+      }
+    }
+  }
 
   if (order.status !== 'DELIVERED') {
     throw ApiError.badRequest('Chỉ có thể yêu cầu hoàn trả cho đơn hàng đã giao thành công');
@@ -63,6 +87,14 @@ export const createReturnRequest = async (
         reason: input.reason,
         evidence: input.evidence || [],
         status: 'PENDING',
+        statusHistory: {
+          create: {
+            fromStatus: null,
+            toStatus: 'PENDING',
+            note: 'Khách hàng tạo yêu cầu',
+            changedBy: userId,
+          },
+        },
       },
     }),
     prisma.order.update({
@@ -165,6 +197,12 @@ export const getReturnRequestDetail = async (id: string) => {
       user: {
         select: { id: true, firstName: true, lastName: true, email: true, phone: true },
       },
+      statusHistory: {
+        orderBy: { createdAt: 'asc' },
+        include: {
+          changedByUser: { select: { id: true, firstName: true, lastName: true } },
+        },
+      },
     },
   });
 
@@ -191,14 +229,30 @@ export const approveReturnRequest = async (
     throw ApiError.badRequest('Chỉ có thể duyệt yêu cầu hoàn trả đang chờ xử lý');
   }
 
-  const result = await prisma.returnRequest.update({
-    where: { id },
-    data: {
-      status: 'APPROVED',
-      refundAmount: data.refundAmount,
-      adminNotes: data.adminNotes,
-      processedBy: staffId,
-    },
+  const result = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.returnRequest.updateMany({
+      where: { id, status: 'PENDING' },
+      data: {
+        status: 'APPROVED',
+        refundAmount: data.refundAmount,
+        adminNotes: data.adminNotes,
+        processedBy: staffId,
+        processedAt: new Date(),
+      },
+    });
+    if (count !== 1) {
+      throw ApiError.badRequest('Trạng thái đã thay đổi, vui lòng tải lại trang');
+    }
+    await tx.returnStatusHistory.create({
+      data: {
+        returnRequestId: id,
+        fromStatus: 'PENDING',
+        toStatus: 'APPROVED',
+        note: data.adminNotes,
+        changedBy: staffId,
+      },
+    });
+    return { success: true };
   });
 
   // Send approval email to customer (fire-and-forget)
@@ -243,16 +297,29 @@ export const rejectReturnRequest = async (
   }
 
   // Reject the request and revert order status to DELIVERED
-  const result = await prisma.$transaction([
-    prisma.returnRequest.update({
-      where: { id },
+  const result = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.returnRequest.updateMany({
+      where: { id, status: 'PENDING' },
       data: {
         status: 'REJECTED',
         adminNotes: data.adminNotes,
         processedBy: staffId,
+        processedAt: new Date(),
       },
-    }),
-    prisma.order.update({
+    });
+    if (count !== 1) {
+      throw ApiError.badRequest('Trạng thái đã thay đổi, vui lòng tải lại trang');
+    }
+    await tx.returnStatusHistory.create({
+      data: {
+        returnRequestId: id,
+        fromStatus: 'PENDING',
+        toStatus: 'REJECTED',
+        note: `[Từ chối] ${data.adminNotes}`,
+        changedBy: staffId,
+      },
+    });
+    await tx.order.update({
       where: { id: returnRequest.orderId },
       data: {
         status: 'DELIVERED',
@@ -265,8 +332,9 @@ export const rejectReturnRequest = async (
           },
         },
       },
-    }),
-  ]);
+    });
+    return { success: true };
+  });
 
   // Send rejection email to customer (fire-and-forget)
   if (returnRequest.user.email) {
@@ -312,9 +380,9 @@ export const processRefund = async (
   const order = returnRequest.order;
 
   const result = await prisma.$transaction(async (tx) => {
-    // 1. Update return request
-    await tx.returnRequest.update({
-      where: { id },
+    // 1. Update return request (race-safe via updateMany + status guard)
+    const { count } = await tx.returnRequest.updateMany({
+      where: { id, status: 'APPROVED' },
       data: {
         status: 'COMPLETED',
         refundAmount: data.refundAmount,
@@ -322,6 +390,18 @@ export const processRefund = async (
         adminNotes: data.adminNotes,
         processedBy: staffId,
         processedAt: new Date(),
+      },
+    });
+    if (count !== 1) {
+      throw ApiError.badRequest('Trạng thái đã thay đổi, vui lòng tải lại trang');
+    }
+    await tx.returnStatusHistory.create({
+      data: {
+        returnRequestId: id,
+        fromStatus: 'APPROVED',
+        toStatus: 'COMPLETED',
+        note: data.adminNotes,
+        changedBy: staffId,
       },
     });
 
@@ -423,16 +503,29 @@ export const cancelReturnRequest = async (
   }
 
   // Cancel the return and revert order status to DELIVERED
-  const result = await prisma.$transaction([
-    prisma.returnRequest.update({
-      where: { id },
+  const result = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.returnRequest.updateMany({
+      where: { id, status: 'APPROVED' },
       data: {
         status: 'REJECTED',
         adminNotes: data.adminNotes,
         processedBy: staffId,
+        processedAt: new Date(),
       },
-    }),
-    prisma.order.update({
+    });
+    if (count !== 1) {
+      throw ApiError.badRequest('Trạng thái đã thay đổi, vui lòng tải lại trang');
+    }
+    await tx.returnStatusHistory.create({
+      data: {
+        returnRequestId: id,
+        fromStatus: 'APPROVED',
+        toStatus: 'REJECTED',
+        note: `[Huỷ duyệt] ${data.adminNotes}`,
+        changedBy: staffId,
+      },
+    });
+    await tx.order.update({
       where: { id: returnRequest.orderId },
       data: {
         status: 'DELIVERED',
@@ -445,8 +538,9 @@ export const cancelReturnRequest = async (
           },
         },
       },
-    }),
-  ]);
+    });
+    return { success: true };
+  });
 
   // Notify customer about cancellation (fire-and-forget)
   if (returnRequest.user.email) {

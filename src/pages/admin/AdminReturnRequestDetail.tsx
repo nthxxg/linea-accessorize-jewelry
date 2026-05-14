@@ -1,12 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatVND } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import ReturnEvidenceViewer from "@/components/admin/ReturnEvidenceViewer";
 import {
@@ -24,7 +23,7 @@ import {
   useRejectReturn,
   useReturnRequestDetail,
 } from "@/hooks/useAdminQueries";
-import type { ReturnStatus } from "@/types/api.types";
+import type { ReturnStatus, ReturnStatusHistoryItem } from "@/types/api.types";
 
 const STATUS_BADGE: Record<ReturnStatus, string> = {
   PENDING: "bg-amber-100 text-amber-700 border-amber-200",
@@ -37,6 +36,24 @@ const STATUS_BADGE: Record<ReturnStatus, string> = {
 function formatDate(iso?: string | null) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("vi-VN");
+}
+
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("vi-VN", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function userFullName(
+  user: ReturnStatusHistoryItem["changedByUser"],
+  fallback: string,
+): string {
+  if (!user) return fallback;
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+  return name || fallback;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -54,6 +71,93 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <div className="text-muted-foreground">{label}</div>
       <div className="col-span-2 font-medium">{children}</div>
     </div>
+  );
+}
+
+function StatusHistorySection({
+  history,
+  t,
+}: {
+  history: ReturnStatusHistoryItem[];
+  t: (key: string, opts?: Record<string, unknown>) => string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const sorted = useMemo(
+    () =>
+      [...history].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
+    [history],
+  );
+  const preview = 3;
+  const showToggle = sorted.length > preview;
+  const visible = expanded ? sorted : sorted.slice(0, preview);
+
+  if (sorted.length === 0) {
+    return (
+      <section className="bg-background rounded-2xl border border-border p-5 space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("returns.detail.statusHistory.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t("returns.detail.statusHistory.empty")}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="bg-background rounded-2xl border border-border p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("returns.detail.statusHistory.title")} ({sorted.length})
+        </h2>
+        {showToggle && (
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {expanded
+              ? t("returns.detail.statusHistory.collapse")
+              : t("returns.detail.statusHistory.expand")}
+            {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          </button>
+        )}
+      </div>
+      <ol className="space-y-3">
+        {visible.map((entry) => {
+          const who = userFullName(
+            entry.changedByUser,
+            t("returns.detail.statusHistory.system"),
+          );
+          const fromLabel = entry.fromStatus
+            ? t(`returns.status.${entry.fromStatus}`)
+            : t("returns.detail.statusHistory.initial");
+          const toLabel = t(`returns.status.${entry.toStatus}`);
+          return (
+            <li
+              key={entry.id}
+              className="border-l-2 border-border pl-3 py-0.5 text-sm"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                  {formatDateTime(entry.createdAt)}
+                </span>
+                <span className="text-foreground">
+                  {fromLabel} → <span className="font-medium">{toLabel}</span>
+                </span>
+                <span className="text-xs text-muted-foreground">— {who}</span>
+              </div>
+              {entry.note && (
+                <p className="text-xs italic text-muted-foreground mt-0.5">
+                  {entry.note}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -250,14 +354,9 @@ export default function AdminReturnRequestDetail() {
         <ReturnEvidenceViewer evidence={r.evidence} />
       </Section>
 
-      {/* Processing info (once actioned) */}
-      {(r.adminNotes || r.refundAmount || r.processedAt) && (
-        <Section title={t("returns.detail.processing")}>
-          {r.adminNotes && (
-            <Field label={t("returns.detail.adminNotes")}>
-              <span className="whitespace-pre-wrap">{r.adminNotes}</span>
-            </Field>
-          )}
+      {/* Refund summary (chỉ hiển thị khi đã có số tiền/phương thức hoàn) */}
+      {((typeof r.refundAmount === "number" && r.refundAmount > 0) || r.refundMethod) && (
+        <Section title={t("returns.detail.refundSummary")}>
           {typeof r.refundAmount === "number" && r.refundAmount > 0 && (
             <Field label={t("returns.detail.refundAmount")}>{formatVND(r.refundAmount)}</Field>
           )}
@@ -266,19 +365,11 @@ export default function AdminReturnRequestDetail() {
               {t(`returns.refundMethod.${r.refundMethod}`, { defaultValue: r.refundMethod })}
             </Field>
           )}
-          {r.processedBy && (
-            <Field label={t("returns.detail.processedBy")}>
-              <span className="font-mono text-xs">{r.processedBy}</span>
-            </Field>
-          )}
-          <Field label={t("returns.detail.processedAt")}>{r.processedAt ? formatDate(r.processedAt) : t("returns.detail.notProcessed")}</Field>
         </Section>
       )}
 
-      <Separator />
-      <p className="text-xs text-muted-foreground">
-        {t("returns.table.createdAt")}: {formatDate(r.createdAt)}
-      </p>
+      {/* Status history timeline */}
+      <StatusHistorySection history={r.statusHistory ?? []} t={t} />
 
       {/* Dialogs */}
       <ApproveReturnDialog

@@ -115,11 +115,12 @@ export const validateReturnEvidenceFiles = (req: Request, _res: Response, next: 
 export const uploadReturnEvidence = (
     buffer: Buffer,
     mimetype: string,
+    folder = "linea-accessorize-jewelry/returns",
 ): Promise<UploadApiResponse> => {
     const isVideo = mimetype.startsWith('video/');
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream({
-            folder: "linea-accessorize-jewelry/returns",
+            folder,
             resource_type: isVideo ? "video" : "image",
             type: "upload",
         }, (error, result) => {

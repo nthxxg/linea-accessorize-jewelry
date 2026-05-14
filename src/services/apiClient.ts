@@ -4,9 +4,11 @@
  * Central HTTP client for all backend communication.
  * Features:
  *   - Base URL from environment config
+ *   - Preemptive access-token refresh when JWT is near expiry (<60s),
+ *     so long-running uploads don't fail mid-flight with 401.
  *   - Auto-attaches JWT access token to every request
- *   - 401 interceptor: auto-refresh token on expiry, then retry
- *   - Typed error handling
+ *   - 401 interceptor: reactive refresh fallback + single retry
+ *   - Typed error handling, including a custom `isTimeout` flag
  *
  * Usage:
  *   import apiClient from '@/services/apiClient';
@@ -20,18 +22,85 @@ import { toast } from 'sonner';
 // ─── Create Axios Instance ──────────────────────────────────
 const apiClient = axios.create({
   baseURL: `${env.API_URL}/api`,
-  timeout: 15_000,                // 15s timeout
+  timeout: 15_000,                // 15s default; long uploads override per-request
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,          // Send cookies (for refresh tokens)
 });
 
-// ─── Request Interceptor: Attach Access Token ───────────────
+// ─── JWT helpers ────────────────────────────────────────────
+/**
+ * Decode the `exp` claim from a JWT without verifying signature.
+ * Returns Unix epoch seconds, or `null` if the token is malformed.
+ *
+ * Safe-by-design: any decoding error returns null so callers fall back to
+ * the reactive 401 path instead of treating a junk token as valid.
+ */
+function decodeJwtExp(token: string): number | null {
+  try {
+    const payloadPart = token.split('.')[1];
+    if (!payloadPart) return null;
+    // base64url → base64
+    const b64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const json = atob(padded);
+    const payload = JSON.parse(json);
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Shared refresh promise (deduplicates concurrent refreshes) ─
+// When multiple requests notice an expiring token at once, they all await
+// the same in-flight refresh instead of triggering N parallel refresh calls.
+let refreshPromise: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const { data } = await axios.post(
+        `${env.API_URL}/api/auth/refresh-token`,
+        {},
+        { withCredentials: true },
+      );
+      const newToken: string = data.data.accessToken;
+      localStorage.setItem('accessToken', newToken);
+      return newToken;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
+
+// ─── Request Interceptor: Preemptive refresh + attach token ─────
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('accessToken');
+  async (config: InternalAxiosRequestConfig) => {
+    let token = localStorage.getItem('accessToken');
+
+    // Preemptive refresh: if token is about to expire (<60s), refresh before
+    // sending the request. This avoids the 401 → refresh → retry cycle that
+    // wastes the timeout budget on long uploads (video evidence, etc).
+    if (token) {
+      const exp = decodeJwtExp(token);
+      if (exp !== null) {
+        const now = Math.floor(Date.now() / 1000);
+        if (exp - now < 60) {
+          try {
+            token = await refreshAccessToken();
+          } catch {
+            // Refresh failed — let the original request proceed; the response
+            // interceptor will surface the eventual auth error to the caller.
+          }
+        }
+      }
+    }
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // Let browser set multipart boundary automatically
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }
@@ -40,80 +109,49 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// ─── Response Interceptor: Handle 401 (Token Expired) ───────
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: AxiosError) => void;
-}> = [];
-
-const processQueue = (error: AxiosError | null, token: string | null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else if (token) resolve(token);
-  });
-  failedQueue = [];
-};
-
+// ─── Response Interceptor: Reactive 401 fallback + error classification ──
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
 
-    // Only attempt refresh on 401, and only once per request
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        // Another request is already refreshing — queue this one
-        return new Promise((resolve, reject) => {
-          failedQueue.push({
-            resolve: (token: string) => {
-              if (originalRequest.headers) {
-                originalRequest.headers.Authorization = `Bearer ${token}`;
-              }
-              resolve(apiClient(originalRequest));
-            },
-            reject,
-          });
-        });
-      }
+    // Tag timeout/network errors so callers can show a specific message
+    // (e.g. "upload took too long") instead of a generic failure toast.
+    if (
+      error.code === 'ECONNABORTED' ||
+      (typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'))
+    ) {
+      (error as AxiosError & { isTimeout?: boolean }).isTimeout = true;
+    }
 
+    // Reactive refresh: on 401, try a single refresh + retry. Preemptive
+    // refresh handles most cases, but this catches edge cases (clock skew,
+    // server-side token invalidation, race conditions).
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry
+    ) {
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        // Attempt to get a new access token using the refresh token (in cookie)
-        const { data } = await axios.post(`${env.API_URL}/api/auth/refresh-token`, {}, {
-          withCredentials: true,
-        });
-
-        const newToken = data.data.accessToken;
-        localStorage.setItem('accessToken', newToken);
-
+        const newToken = await refreshAccessToken();
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
         }
-
-        processQueue(null, newToken);
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError as AxiosError, null);
-
-        // Refresh failed → session invalid.
-        // Chỉ clear state, KHÔNG redirect.
-        // Component nhận rejected promise sẽ tự quyết định
-        // (checkout → hiện auth dialog, admin → redirect về login).
-        // Chỉ hiện toast khi user thật sự đã đăng nhập trước đó (có token).
-        // Guest không có token → interceptor sẽ không chạy đến đây,
-        // nhưng phòng trường hợp edge case.
+        // Refresh failed → session invalid. Clear state, let component decide
+        // what to do (checkout shows auth dialog, admin redirects to login).
+        // Only toast when the user actually had a session — guests shouldn't
+        // see "phiên đã hết hạn" if they were never logged in.
         const hadSession = !!localStorage.getItem('accessToken');
         useAuthStore.getState().clearSession();
         if (hadSession) {
           toast.info('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         }
-
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
@@ -131,6 +169,9 @@ export interface ApiErrorResponse {
 
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
+    if ((error as AxiosError & { isTimeout?: boolean }).isTimeout) {
+      return 'Tải lên quá lâu, vui lòng kiểm tra kết nối mạng và thử lại';
+    }
     const data = error.response?.data as ApiErrorResponse | undefined;
     return data?.message || error.message || 'Đã xảy ra lỗi không mong muốn';
   }
