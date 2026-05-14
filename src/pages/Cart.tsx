@@ -89,7 +89,7 @@ export default function CartPage() {
       <main className="max-w-[1400px] mx-auto px-6 py-12">
         {/* Page heading */}
         <div className="flex items-baseline justify-between mb-10">
-          <h1 className="text-2xl md:text-3xl font-light tracking-wide" style={{ fontFamily: "serif" }}>
+          <h1 className="font-serif text-2xl md:text-3xl font-light tracking-wide">
             {t("cart.heading")}
           </h1>
           {items.length > 0 && (
@@ -103,7 +103,7 @@ export default function CartPage() {
           /* ── Empty state ── */
           <div className="py-24 text-center">
             <ShoppingBagIcon size={56} className="mx-auto text-muted-foreground/30" />
-            <p className="text-xl font-light mt-6 text-foreground" style={{ fontFamily: "serif" }}>
+            <p className="font-serif text-xl font-light mt-6 text-foreground">
               {t("cart.empty")}
             </p>
             <p className="text-sm text-muted-foreground mt-2 font-light">
@@ -250,10 +250,7 @@ export default function CartPage() {
             {/* ── Right: Order summary ── */}
             <div className="lg:sticky lg:top-8 lg:h-fit">
               <div className="border border-border p-6 bg-background">
-                <h2
-                  className="text-lg font-light mb-6 tracking-wide"
-                  style={{ fontFamily: "serif" }}
-                >
+                <h2 className="font-serif text-lg font-light mb-6 tracking-wide">
                   {t("cart.orderSummary")}
                 </h2>
 

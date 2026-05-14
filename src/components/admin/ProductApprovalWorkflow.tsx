@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
   DialogContent,
@@ -283,14 +282,14 @@ export default function ProductApprovalWorkflow() {
 
       {/* ── Review Dialog ── */}
       <Dialog open={reviewOpen} onOpenChange={(o) => !o && closeReview()}>
-        <DialogContent className="max-w-[820px] !rounded-none p-0 max-h-[92vh] flex flex-col">
+        <DialogContent className="max-w-[1100px] !rounded-none p-0 max-h-[92vh] flex flex-col gap-0">
           <DialogHeader className="px-6 pt-5 pb-0 shrink-0">
-            <DialogTitle className="font-serif font-light text-lg">
+            <DialogTitle className="font-sans font-light text-lg">
               {t("approval.dialogTitle", { name: reviewProduct?.name ?? "" })}
             </DialogTitle>
           </DialogHeader>
 
-          <ScrollArea className="flex-1 px-6 py-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4">
             {reviewLoading ? (
               <div className="flex items-center justify-center py-16">
                 <Loader2 size={24} className="animate-spin text-muted-foreground" />
@@ -299,7 +298,7 @@ export default function ProductApprovalWorkflow() {
             ) : reviewProduct ? (
               <div className="space-y-6">
                 {/* ── Two-column: image gallery + all product details side by side ── */}
-                <div className="grid grid-cols-[1fr_1fr] gap-7">
+                <div className="grid grid-cols-[5fr_6fr] gap-7">
 
                   {/* ── Left: Image gallery ── */}
                   <div className="space-y-2">
@@ -334,7 +333,7 @@ export default function ProductApprovalWorkflow() {
                   </div>
 
                   {/* ── Right: All product info (product-page style) ── */}
-                  <div className="flex flex-col gap-4 overflow-y-auto max-h-[520px] pr-1">
+                  <div className="flex flex-col gap-4">
 
                     {/* Name + badges */}
                     <div className="space-y-2">
@@ -493,7 +492,7 @@ export default function ProductApprovalWorkflow() {
 
               </div>
             ) : null}
-          </ScrollArea>
+          </div>
 
           {/* ── Footer ── */}
           <DialogFooter className="px-6 py-4 shrink-0 flex items-center justify-between gap-3">
@@ -573,7 +572,7 @@ export default function ProductApprovalWorkflow() {
       <AlertDialog open={approveAlertOpen} onOpenChange={(o) => !o && setApproveAlertOpen(false)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">{t("approval.approveDialogTitle")}</AlertDialogTitle>
+            <AlertDialogTitle className="font-sans font-light">{t("approval.approveDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("approval.approveDialogDesc", { name: reviewProduct?.name ?? "" })}
             </AlertDialogDescription>

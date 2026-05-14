@@ -431,7 +431,7 @@ export default function SearchResults() {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 overflow-y-auto">
               <SheetHeader className="mb-4">
-                <SheetTitle className="font-serif font-normal text-lg">Bộ lọc</SheetTitle>
+                <SheetTitle className="font-sans font-normal text-lg">Bộ lọc</SheetTitle>
               </SheetHeader>
               <FilterPanel
                 filters={filters}

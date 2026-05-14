@@ -72,7 +72,7 @@ export function SizeDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-[460px] !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-lg font-light">
+          <DialogTitle className="font-sans text-lg font-light">
             {isEdit ? "Chỉnh sửa kích cỡ" : "Thêm kích cỡ"}
           </DialogTitle>
         </DialogHeader>

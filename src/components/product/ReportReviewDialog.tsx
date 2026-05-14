@@ -154,7 +154,7 @@ export function ReportReviewDialog({
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="max-w-[440px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
+            <DialogTitle className="font-sans text-xl">
               {t('report.dialogTitle')}
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">

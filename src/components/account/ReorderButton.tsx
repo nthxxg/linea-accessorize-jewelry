@@ -188,7 +188,7 @@ export function ReorderButton({ orderId: _orderId, orderNumber: _orderNumber, it
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent className="max-w-[480px]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-normal text-xl">
+            <AlertDialogTitle className="font-sans font-normal text-xl">
               Đặt lại sản phẩm
             </AlertDialogTitle>
             <AlertDialogDescription>

@@ -304,7 +304,7 @@ export default function BlogDetail() {
         {/* Related articles */}
         {related.length > 0 && (
           <section className="mt-20">
-            <h2 className="font-serif text-2xl md:text-3xl font-light text-foreground mb-8">
+            <h2 className="font-sans text-2xl md:text-3xl font-light tracking-wide text-foreground mb-8">
               Có thể bạn cũng thích
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

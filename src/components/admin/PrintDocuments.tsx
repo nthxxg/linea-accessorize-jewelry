@@ -98,7 +98,7 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
       {/* Company header + Invoice title */}
       <div className="flex justify-between items-start mb-8">
         <div>
-          <h1 className="text-xl font-bold tracking-widest" style={{ color: "hsl(var(--brand))", fontFamily: "serif" }}>
+          <h1 className="font-serif text-xl font-bold tracking-widest" style={{ color: "hsl(var(--brand))" }}>
             {COMPANY.name}
           </h1>
           <p className="text-xs text-gray-500 mt-1">{COMPANY.address}</p>
@@ -198,7 +198,7 @@ function InvoiceTemplate({ order }: { order: PrintableOrder }) {
       {/* Footer */}
       <div className="border-t border-gray-200 pt-4 text-center">
         <p className="font-semibold text-sm" style={{ color: "hsl(var(--brand))" }}>Cảm ơn quý khách đã mua hàng!</p>
-        <p className="text-xs text-gray-400 mt-1">Sản phẩm có thể đổi trả trong vòng 30 ngày kể từ ngày nhận hàng, kèm bao bì gốc. Sản phẩm khắc chữ không áp dụng đổi trả.</p>
+        <p className="text-xs text-gray-400 mt-1">Sản phẩm có thể đổi trả trong vòng 7 ngày kể từ ngày nhận hàng, kèm bao bì gốc.</p>
       </div>
     </div>
   );
@@ -212,7 +212,7 @@ function DeliverySlipTemplate({ order }: { order: PrintableOrder }) {
       {/* Header */}
       <div className="flex justify-between items-start mb-6 pb-4 border-b-2 border-gray-200">
         <div>
-          <h1 className="text-lg font-bold tracking-widest" style={{ color: "hsl(var(--brand))", fontFamily: "serif" }}>
+          <h1 className="font-serif text-lg font-bold tracking-widest" style={{ color: "hsl(var(--brand))" }}>
             {COMPANY.name}
           </h1>
           <p className="text-xs text-gray-500">{COMPANY.address}</p>

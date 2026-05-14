@@ -145,7 +145,7 @@ function AddressDialog({ open, editing, onClose, onSave, saving }: AddressDialog
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-[500px] rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-lg">
+          <DialogTitle className="font-sans text-lg">
             {editing ? "Chỉnh sửa địa chỉ" : "Thêm địa chỉ mới"}
           </DialogTitle>
         </DialogHeader>

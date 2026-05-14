@@ -135,7 +135,7 @@ function CategoryDialog({ open, category, categories, defaultParentId, onClose, 
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-[520px] !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-lg font-light">
+          <DialogTitle className="font-sans text-lg font-light">
             {isEdit ? t("categories.dialog.editTitle") : t("categories.dialog.addTitle")}
           </DialogTitle>
         </DialogHeader>
@@ -489,7 +489,7 @@ export default function AdminCategories() {
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">{t("categories.deleteDialogTitleWithChildren", { name: deleteName })}</AlertDialogTitle>
+            <AlertDialogTitle className="font-sans font-light">{t("categories.deleteDialogTitleWithChildren", { name: deleteName })}</AlertDialogTitle>
             <AlertDialogDescription>
               {hasChildren
                 ? t("categories.deleteDialogDescWithChildren", { name: deleteName })

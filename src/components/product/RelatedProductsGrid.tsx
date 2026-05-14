@@ -138,7 +138,7 @@ const RelatedProductsGrid = ({ products, isLoading }: RelatedProductsGridProps) 
   return (
     <section className="w-full mt-16 lg:mt-24 px-6 max-w-[1400px] mx-auto">
       <hr className="border-border mb-10" />
-      <h2 className="font-serif text-2xl md:text-3xl text-center mb-10">
+      <h2 className="font-sans text-2xl md:text-3xl font-light tracking-wide text-center mb-10">
         Bạn cũng có thể thích
       </h2>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">

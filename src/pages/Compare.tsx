@@ -352,7 +352,7 @@ export default function Compare() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-[480px] p-0 gap-0 rounded-2xl overflow-hidden">
           <DialogHeader className="px-5 pt-5 pb-3">
-            <DialogTitle className="font-serif text-lg">
+            <DialogTitle className="font-sans text-lg">
               Thêm sản phẩm để so sánh
             </DialogTitle>
           </DialogHeader>

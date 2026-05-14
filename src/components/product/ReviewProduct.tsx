@@ -153,7 +153,7 @@ const ReviewProduct = ({
 
       <DialogContent className="sm:max-w-lg !rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl font-light">
+          <DialogTitle className="font-sans text-xl font-light">
             Viết đánh giá
           </DialogTitle>
           <div className="flex items-center gap-3 mt-2">
@@ -176,7 +176,7 @@ const ReviewProduct = ({
             <div className="rounded-full bg-green-100 p-4">
               <Check size={32} className="text-green-600" />
             </div>
-            <h3 className="font-serif text-lg mt-2">
+            <h3 className="font-sans text-lg mt-2">
               Cảm ơn bạn đã đánh giá!
             </h3>
             <p className="text-sm text-muted-foreground">

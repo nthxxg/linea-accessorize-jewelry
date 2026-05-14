@@ -341,7 +341,7 @@ export default function AdminOrderDetail() {
 
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3 mb-1">
-        <h2 className="font-serif text-2xl text-foreground">
+        <h2 className="font-sans text-2xl text-foreground">
           {t("orderDetail.heading", { code: order.orderCode })}
         </h2>
         <span

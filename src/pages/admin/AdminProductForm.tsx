@@ -566,7 +566,7 @@ export default function AdminProductForm() {
           >
             <ArrowLeft size={18} />
           </button>
-          <h1 className="font-serif text-xl font-light">
+          <h1 className="font-sans text-xl font-light">
             {isEdit ? t("products.dialog.editTitle") : duplicateId ? t("products.dialog.addTitle") : t("products.dialog.addTitle")}
           </h1>
         </div>
@@ -1063,7 +1063,7 @@ export default function AdminProductForm() {
       <AlertDialog open={!!deleteMaterialTarget} onOpenChange={(o) => !o && setDeleteMaterialTarget(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">
+            <AlertDialogTitle className="font-sans font-light">
               {t("products.materialDelete.title")}
             </AlertDialogTitle>
             <AlertDialogDescription>

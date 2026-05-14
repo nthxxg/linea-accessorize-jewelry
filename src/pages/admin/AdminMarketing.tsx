@@ -415,7 +415,7 @@ export default function AdminMarketing() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">{t("marketing.deleteDialogTitle", { kind: deleteTarget?.kind === "banner" ? t("marketing.typeBanner") : t("marketing.typeVoucher") })}</AlertDialogTitle>
+            <AlertDialogTitle className="font-sans font-light">{t("marketing.deleteDialogTitle", { kind: deleteTarget?.kind === "banner" ? t("marketing.typeBanner") : t("marketing.typeVoucher") })}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("marketing.deleteDialogDesc", { name: deleteTarget?.name ?? "" })}
             </AlertDialogDescription>

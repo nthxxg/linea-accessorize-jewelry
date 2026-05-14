@@ -162,7 +162,7 @@ export default function OrderConfirmation() {
           /* ── Error state ── */
           <div className="py-24 text-center">
             <AlertCircle size={48} className="mx-auto text-destructive" />
-            <p className="text-xl font-light mt-4" style={{ fontFamily: "serif" }}>
+            <p className="font-serif text-xl font-light mt-4">
               Không tìm thấy đơn hàng
             </p>
             <Button variant="outline" className="rounded-none mt-6" asChild>
@@ -178,10 +178,7 @@ export default function OrderConfirmation() {
               >
                 <Check size={32} className="text-green-600" />
               </div>
-              <h1
-                className="text-2xl font-light mt-6"
-                style={{ fontFamily: "serif" }}
-              >
+              <h1 className="font-serif text-2xl font-light mt-6">
                 Cảm ơn bạn đã đặt hàng!
               </h1>
               <p className="font-mono font-semibold text-lg mt-2">
@@ -196,10 +193,7 @@ export default function OrderConfirmation() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
               {/* Left: Order summary */}
               <div className="bg-muted/20 p-8">
-                <h2
-                  className="text-lg font-light mb-6"
-                  style={{ fontFamily: "serif" }}
-                >
+                <h2 className="font-serif text-lg font-light mb-6">
                   Tóm tắt đơn hàng
                 </h2>
 
@@ -260,10 +254,7 @@ export default function OrderConfirmation() {
                 <div className="bg-muted/20 p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <MapPin size={16} className="text-muted-foreground" />
-                    <h2
-                      className="text-lg font-light"
-                      style={{ fontFamily: "serif" }}
-                    >
+                    <h2 className="font-serif text-lg font-light">
                       Thông tin giao hàng
                     </h2>
                   </div>
@@ -297,10 +288,7 @@ export default function OrderConfirmation() {
                 <div className="bg-muted/20 p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <CreditCard size={16} className="text-muted-foreground" />
-                    <h2
-                      className="text-lg font-light"
-                      style={{ fontFamily: "serif" }}
-                    >
+                    <h2 className="font-serif text-lg font-light">
                       Phương thức thanh toán
                     </h2>
                   </div>

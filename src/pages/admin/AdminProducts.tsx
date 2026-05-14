@@ -459,7 +459,7 @@ export default function AdminProducts() {
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">{t("products.deleteDialog.title")}</AlertDialogTitle>
+            <AlertDialogTitle className="font-sans font-light">{t("products.deleteDialog.title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("products.deleteDialog.description")}
             </AlertDialogDescription>
@@ -480,7 +480,7 @@ export default function AdminProducts() {
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">{t("products.deleteDialog.bulkTitle", { count: selected.size })}</AlertDialogTitle>
+            <AlertDialogTitle className="font-sans font-light">{t("products.deleteDialog.bulkTitle", { count: selected.size })}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("products.deleteDialog.bulkDescription")}
             </AlertDialogDescription>

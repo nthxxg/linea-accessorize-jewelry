@@ -636,7 +636,7 @@ export function ShippingConfig() {
       <Dialog open={zoneDialogOpen} onOpenChange={open => !open && setZoneDialogOpen(false)}>
         <DialogContent className="max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-serif font-light text-xl">
+            <DialogTitle className="font-sans font-light text-xl">
               {zones.find(z => z.id === editingZone?.id) ? t("shipping.dialogEditTitle") : t("shipping.dialogAddTitle")}
             </DialogTitle>
           </DialogHeader>

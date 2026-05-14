@@ -977,7 +977,7 @@ export default function AdminInventory() {
       <AlertDialog open={!!deleteGrnId} onOpenChange={(o) => !o && setDeleteGrnId(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">
+            <AlertDialogTitle className="font-sans font-light">
               {t("inventory.grn.deleteDialogTitle", {
                 code: grnHistoryItems.find(g => g.id === deleteGrnId)?.grnCode ?? "",
               })}

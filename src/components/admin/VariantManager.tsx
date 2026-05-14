@@ -606,7 +606,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
       <AlertDialog open={deleteConfirmOpen} onOpenChange={(o) => !o && setDeleteConfirmOpen(false)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">
+            <AlertDialogTitle className="font-sans font-light">
               {t("variantManager.deleteDialogTitle", { count: selectedIds.size })}
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -648,7 +648,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
       <AlertDialog open={!!deleteSizeTarget} onOpenChange={(o) => !o && setDeleteSizeTarget(null)}>
         <AlertDialogContent className="!rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif font-light">
+            <AlertDialogTitle className="font-sans font-light">
               {t("variantManager.sizeDelete.title")}
             </AlertDialogTitle>
             <AlertDialogDescription>
