@@ -26,7 +26,8 @@ const PAGE_ACCESS: Record<string, readonly Role[]> = {
   "/quan-tri/bao-cao":     ADMIN_ONLY,
   "/quan-tri/cai-dat":     ADMIN_ONLY,
   "/quan-tri/noi-dung":    ADMIN_ONLY,
-  "/quan-tri/nhat-ky":     ADMIN_ONLY,
+  "/quan-tri/nhat-ky":       ADMIN_ONLY,
+  "/quan-tri/nhat-ky-vnpay": ADMIN_AND_STAFF,
 };
 
 export function hasPageAccess(path: string, role: Role): boolean {

@@ -12,6 +12,7 @@ import Index from "./pages/Index";
 import Category from "./pages/Category";
 import ProductDetail from "./pages/ProductDetail";
 import Checkout from "./pages/Checkout";
+import PaymentResult from "./pages/PaymentResult";
 import NotFound from "./pages/NotFound";
 import OurStory from "./pages/about/OurStory";
 import Sustainability from "./pages/about/Sustainability";
@@ -62,6 +63,7 @@ import ShoppingGuide from "./pages/about/ShoppingGuide";
 import Blog from "./pages/Blog";
 import BlogDetail from "./pages/BlogDetail";
 import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
+import AdminVNPayLogs from "./pages/admin/AdminVNPayLogs";
 import AdminProductForm from "./pages/admin/AdminProductForm";
 import CartPage from "./pages/Cart";
 import OrderConfirmation from "./pages/OrderConfirmation";
@@ -113,6 +115,7 @@ const App = () => {
             <Route path="/uu-dai" element={<Coupons />} />
             <Route path="/san-pham/:productId" element={<ProductDetail />} />
             <Route path="/thanh-toan" element={<Checkout />} />
+            <Route path="/ket-qua-thanh-toan" element={<PaymentResult />} />
             <Route path="/tim-kiem" element={<SearchResults />} />
             <Route path="/xac-thuc-email" element={<VerifyEmail />} />
             <Route path="/yeu-thich" element={<Wishlist />} />
@@ -144,6 +147,7 @@ const App = () => {
                 <Route path="noi-dung" element={<AdminContent />} />
                 <Route path="tiep-thi" element={<AdminMarketing />} />
                 <Route path="nhat-ky" element={<AdminAuditLogs />} />
+                <Route path="nhat-ky-vnpay" element={<AdminVNPayLogs />} />
               </Route>
             </Route>
 

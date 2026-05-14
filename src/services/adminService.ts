@@ -366,6 +366,49 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ─── VNPay Log Types ────────────────────────────────────────
+
+export type VNPayLogAction =
+  | 'MARKED_PAID'
+  | 'DUPLICATE'
+  | 'AMOUNT_MISMATCH'
+  | 'INVALID_SIGNATURE'
+  | 'ORDER_NOT_FOUND'
+  | 'PAYMENT_FAILED'
+  | 'PAID_AFTER_CANCEL'
+  | 'DISPLAY_ONLY';
+
+export type VNPayLogEndpoint = 'IPN' | 'RETURN';
+
+export interface VNPayLog {
+  id: string;
+  paymentId: string | null;
+  vnpTxnRef: string;
+  vnpTransactionNo: string | null;
+  vnpResponseCode: string | null;
+  vnpAmount: string | null;
+  rawQuery: unknown;
+  signatureValid: boolean;
+  endpoint: VNPayLogEndpoint;
+  action: VNPayLogAction;
+  rspCode: string | null;
+  rspMessage: string | null;
+  createdAt: string;
+  paymentStatus: string | null;
+  orderId: string | null;
+  orderCode: string | null;
+  customerName: string | null;
+  customerEmail: string | null;
+}
+
+export interface VNPayLogParams {
+  page?: number;
+  limit?: number;
+  action?: VNPayLogAction | '';
+  endpoint?: VNPayLogEndpoint | '';
+  search?: string;
+}
+
 // ─── Email Template Types ────────────────────────────────────
 
 export interface EmailTemplate {
@@ -846,6 +889,23 @@ export const adminService = {
 
   async getAuditLogs(params?: { page?: number; limit?: number; userId?: string }): Promise<PaginatedResponse<AuditLog>> {
     const { data } = await apiClient.get<PaginatedResponse<AuditLog>>('/audit-logs', { params });
+    return data;
+  },
+
+  // ─── VNPay Logs ────────────────────────────────────────────
+
+  async getVNPayLogs(params?: VNPayLogParams): Promise<PaginatedResponse<VNPayLog>> {
+    const cleaned: Record<string, unknown> = {};
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== '') {
+          cleaned[key] = value;
+        }
+      }
+    }
+    const { data } = await apiClient.get<PaginatedResponse<VNPayLog>>('/vnpay-logs', {
+      params: cleaned,
+    });
     return data;
   },
 

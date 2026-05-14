@@ -20,6 +20,7 @@ import {
   Settings,
   FileText,
   Shield,
+  ShieldCheck,
   Gem,
   Ruler,
   ChevronLeft,
@@ -188,7 +189,8 @@ export default function AdminLayout() {
       items: [
         { label: t("layout.nav.systemSettings"), icon: Settings, href: "/quan-tri/cai-dat" },
         { label: t("layout.nav.content"),         icon: FileText,  href: "/quan-tri/noi-dung" },
-        { label: t("layout.nav.auditLogs"),       icon: Shield,    href: "/quan-tri/nhat-ky" },
+        { label: t("layout.nav.auditLogs"),       icon: Shield,       href: "/quan-tri/nhat-ky" },
+        { label: t("layout.nav.vnpayLogs"),       icon: ShieldCheck,  href: "/quan-tri/nhat-ky-vnpay" },
       ],
     },
   ];
@@ -210,6 +212,7 @@ export default function AdminLayout() {
     "/quan-tri/noi-dung":     t("layout.nav.content"),
     "/quan-tri/tiep-thi":     t("layout.nav.marketing"),
     "/quan-tri/nhat-ky":      t("layout.nav.auditLogs"),
+    "/quan-tri/nhat-ky-vnpay": t("layout.nav.vnpayLogs"),
   };
 
   const pageTitle =

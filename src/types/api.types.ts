@@ -287,6 +287,29 @@ export interface Order {
   statusHistory?: OrderStatusHistoryItem[];
 }
 
+// ─── VNPay Payment Gateway ──────────────────────────────────
+
+export interface VNPayCreateUrlPayload {
+  orderId: string;
+  bankCode?: string;
+  language?: 'vn' | 'en';
+}
+
+export interface VNPayCreateUrlResponse {
+  paymentUrl: string;
+}
+
+export interface VNPayVerifyReturnResponse {
+  isValidSignature: boolean;
+  orderId: string | null;
+  orderCode: string | null;
+  paymentStatus: PaymentStatus | null;
+  orderStatus: OrderStatus | null;
+  vnpResponseCode: string | null;
+  amount: number | null;
+  message: string;
+}
+
 // ─── Return Request ─────────────────────────────────────────
 
 export type ReturnStatus =
@@ -318,6 +341,19 @@ export interface ReturnRequestUser {
   phone?: string | null;
 }
 
+export interface ReturnStatusHistoryItem {
+  id: string;
+  fromStatus: ReturnStatus | null;
+  toStatus: ReturnStatus;
+  note: string | null;
+  createdAt: string;
+  changedByUser?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+}
+
 export interface ReturnRequest {
   id: string;
   orderId: string;
@@ -334,6 +370,7 @@ export interface ReturnRequest {
   updatedAt: string;
   order?: ReturnRequestOrderSummary;
   user?: ReturnRequestUser;
+  statusHistory?: ReturnStatusHistoryItem[];
 }
 
 export interface CreateOrderPayload {

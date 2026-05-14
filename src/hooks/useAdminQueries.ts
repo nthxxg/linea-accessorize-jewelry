@@ -628,6 +628,15 @@ export function useAuditLogs(params?: { page?: number; limit?: number; userId?: 
   });
 }
 
+// ─── VNPay Logs ─────────────────────────────────────────────
+
+export function useVNPayLogs(params?: import('@/services/adminService').VNPayLogParams) {
+  return useQuery({
+    queryKey: ['admin', 'vnpay-logs', params],
+    queryFn: () => adminService.getVNPayLogs(params),
+  });
+}
+
 // ─── Materials ──────────────────────────────────────────────
 
 export function useMaterials(productId?: string, active?: boolean) {

@@ -24,6 +24,7 @@
       "systemSettings": "Cài đặt hệ thống",
       "content": "Nội dung",
       "auditLogs": "Nhật ký hoạt động",
+      "vnpayLogs": "Nhật ký VNPay",
       "returnRequests": "Yêu cầu đổi trả"
     },
     "userMenu": {
@@ -715,6 +716,58 @@
     "hoursAgo": "{{count}} giờ trước",
     "daysAgo": "{{count}} ngày trước"
   },
+  "vnpayLogs": {
+    "heading": "Nhật ký giao dịch VNPay",
+    "description": "Toàn bộ log IPN và Return URL từ cổng VNPay — nguồn dữ liệu chính thức của hệ thống, không phụ thuộc portal merchant của VNPay",
+    "kpiTotal": "Tổng log",
+    "kpiSuccess": "Thanh toán thành công",
+    "kpiFailed": "Thanh toán thất bại",
+    "kpiSuspicious": "Cảnh báo",
+    "searchPlaceholder": "Tìm theo mã giao dịch VNPay...",
+    "actionFilterPlaceholder": "Hành động",
+    "endpointFilterPlaceholder": "Endpoint",
+    "allActions": "Tất cả hành động",
+    "allEndpoints": "Tất cả endpoint",
+    "endpoint": {
+      "IPN": "IPN",
+      "RETURN": "Return URL"
+    },
+    "action": {
+      "MARKED_PAID": "Đã thanh toán",
+      "DUPLICATE": "IPN trùng lặp",
+      "AMOUNT_MISMATCH": "Sai số tiền",
+      "INVALID_SIGNATURE": "Chữ ký không hợp lệ",
+      "ORDER_NOT_FOUND": "Không tìm thấy đơn",
+      "PAYMENT_FAILED": "Thanh toán thất bại",
+      "PAID_AFTER_CANCEL": "Thanh toán sau khi hủy",
+      "DISPLAY_ONLY": "Chỉ hiển thị"
+    },
+    "refreshButton": "Làm mới",
+    "colTime": "Thời gian",
+    "colTxnRef": "Mã giao dịch",
+    "colOrder": "Đơn hàng",
+    "colCustomer": "Khách hàng",
+    "colEndpoint": "Endpoint",
+    "colAction": "Hành động",
+    "colAmount": "Số tiền",
+    "colSignature": "Chữ ký",
+    "colResponseCode": "Mã phản hồi",
+    "signatureValid": "Hợp lệ",
+    "signatureInvalid": "Không hợp lệ",
+    "empty": "Chưa có log VNPay nào phù hợp với bộ lọc",
+    "detailsTitle": "Chi tiết log VNPay",
+    "detailsTxnRef": "Mã giao dịch (vnp_TxnRef)",
+    "detailsTransactionNo": "Mã VNPay (vnp_TransactionNo)",
+    "detailsResponseCode": "Mã phản hồi VNPay",
+    "detailsAmount": "Số tiền (raw ×100)",
+    "detailsRspCode": "Mã reply (IPN)",
+    "detailsRspMessage": "Thông điệp reply",
+    "detailsRawQuery": "Toàn bộ query params từ VNPay",
+    "copyJson": "Sao chép JSON",
+    "toastJsonCopied": "Đã sao chép JSON",
+    "noOrder": "—",
+    "noCustomer": "—"
+  },
   "marketing": {
     "heading": "Tiếp thị",
     "kpiBanner": "Banner",
@@ -1149,13 +1202,17 @@
       "reason": "Lý do khách gửi",
       "evidence": "Bằng chứng đính kèm",
       "evidenceEmpty": "Khách hàng không đính kèm bằng chứng",
-      "processing": "Thông tin xử lý",
-      "adminNotes": "Ghi chú của nhân viên",
+      "refundSummary": "Thông tin hoàn tiền",
       "refundAmount": "Số tiền hoàn",
       "refundMethod": "Phương thức hoàn",
-      "processedBy": "Xử lý bởi",
-      "processedAt": "Thời điểm xử lý",
-      "notProcessed": "Chưa xử lý"
+      "statusHistory": {
+        "title": "Lịch sử thay đổi trạng thái",
+        "empty": "Chưa có lịch sử thay đổi.",
+        "system": "Hệ thống",
+        "initial": "Tạo mới",
+        "expand": "Xem thêm",
+        "collapse": "Thu gọn"
+      }
     },
     "actions": {
       "approve": "Duyệt yêu cầu",

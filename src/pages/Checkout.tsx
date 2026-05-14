@@ -25,6 +25,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useAddresses } from "@/hooks/useAccountQueries";
 import { useProvinces, useDistricts, useWards } from "@/hooks/useProvinces";
 import { orderService } from "@/services/orderService";
+import { paymentService } from "@/services/paymentService";
 import { cartService } from "@/services/cartService";
 import { getErrorMessage } from "@/services/apiClient";
 import { toast } from "sonner";
@@ -289,6 +290,30 @@ const Checkout = () => {
 
       // Clean up Buy Now data from sessionStorage after successful order
       sessionStorage.removeItem('buyNowItem');
+
+      // VNPay branch: ask backend for a signed payment URL and redirect.
+      // Order is already persisted server-side, so cart-clear above is safe;
+      // we never show the local success page — the customer lands on
+      // /ket-qua-thanh-toan after completing (or cancelling) the gateway flow.
+      if (paymentMethod === 'VNPAY') {
+        try {
+          const { paymentUrl } = await paymentService.createVNPayUrl({
+            orderId: order.id,
+            language: 'vn',
+          });
+          window.location.href = paymentUrl;
+          return; // do NOT setPaymentComplete; user is leaving the SPA
+        } catch (vnpErr) {
+          // Order exists but URL generation failed — surface error and
+          // direct user to the order detail page so they can retry.
+          toast.error(getErrorMessage(vnpErr));
+          setOrderError(getErrorMessage(vnpErr));
+          if (isAuthenticated) {
+            navigate(`/tai-khoan/don-hang/${order.id}`);
+          }
+          return;
+        }
+      }
 
       setGuestOrderEmail(isGuest ? customerDetails.email : null);
       setOrderCode(order.orderCode);
@@ -801,7 +826,7 @@ const Checkout = () => {
       <Dialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg text-center">
+            <DialogTitle className="font-sans text-lg text-center">
               Đăng nhập để tiếp tục đặt hàng
             </DialogTitle>
           </DialogHeader>

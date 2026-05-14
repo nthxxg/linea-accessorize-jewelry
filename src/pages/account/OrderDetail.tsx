@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -54,6 +55,7 @@ import {
 import { cn, formatVND } from "@/lib/utils";
 import { toast } from "sonner";
 import { orderService } from "@/services/orderService";
+import { paymentService } from "@/services/paymentService";
 import { useOrderDetail, useCancelMyOrder } from "@/hooks/useAccountQueries";
 import { getErrorMessage } from "@/services/apiClient";
 import type { OrderStatus } from "@/types/api.types";
@@ -143,9 +145,11 @@ export default function OrderDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReasonCode, setCancelReasonCode] = useState<string>("");
   const [cancelReasonNote, setCancelReasonNote] = useState("");
+  const [isRetryingPayment, setIsRetryingPayment] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [evidencePreviews, setEvidencePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -185,6 +189,29 @@ export default function OrderDetailPage() {
       : !!order.deliveredAt && differenceInDays(new Date(), new Date(order.deliveredAt)) <= 7);
 
   const isCancelled = order.orderStatus === "CANCELLED";
+
+  // VNPay retry: customer closed the gateway tab / payment failed → let them
+  // re-trigger a fresh payment URL. Only meaningful while the order itself is
+  // still recoverable (PENDING) and not yet paid.
+  const canRetryVNPayPayment =
+    order.paymentMethod === "VNPAY" &&
+    order.orderStatus === "PENDING" &&
+    (order.paymentStatus === "PENDING" || order.paymentStatus === "FAILED");
+
+  async function handleRetryVNPayPayment() {
+    if (!order || isRetryingPayment) return;
+    setIsRetryingPayment(true);
+    try {
+      const { paymentUrl } = await paymentService.createVNPayUrl({
+        orderId: order.id,
+        language: "vn",
+      });
+      window.location.href = paymentUrl; // full nav out to VNPay
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      setIsRetryingPayment(false);
+    }
+  }
 
   const cancelReasonValid =
     cancelReasonCode !== "" &&
@@ -304,10 +331,15 @@ export default function OrderDetailPage() {
       return;
     }
     setSubmittingReturn(true);
+    setUploadProgress(0);
     try {
       let evidenceUrls: string[] = [];
       if (evidenceFiles.length > 0) {
-        evidenceUrls = await orderService.uploadReturnEvidence(evidenceFiles);
+        evidenceUrls = await orderService.uploadReturnEvidence(
+          evidenceFiles,
+          orderId!,
+          (pct) => setUploadProgress(pct),
+        );
       }
       await orderService.requestReturn(orderId!, {
         reason: returnReason,
@@ -319,10 +351,25 @@ export default function OrderDetailPage() {
       evidencePreviews.forEach((url) => URL.revokeObjectURL(url));
       setEvidencePreviews([]);
       toast.success(t('orderDetail.returnSuccess'));
-    } catch {
-      toast.error(t('orderDetail.returnError'));
+    } catch (err) {
+      const e = err as {
+        isTimeout?: boolean;
+        response?: { status?: number; data?: { message?: string } };
+      };
+      // Refresh-token interceptor already toasted "session expired" and
+      // cleared state on a 401 that survived refresh — skip our own toast.
+      if (e.response?.status === 401) {
+        // no-op
+      } else if (e.isTimeout) {
+        toast.error(t('orderDetail.returnErrorTimeout'));
+      } else if (e.response?.status === 400 && e.response.data?.message) {
+        toast.error(e.response.data.message);
+      } else {
+        toast.error(t('orderDetail.returnError'));
+      }
     } finally {
       setSubmittingReturn(false);
+      setUploadProgress(0);
     }
   }
 
@@ -457,6 +504,27 @@ export default function OrderDetailPage() {
                 price: item.unitPrice,
               }))}
             />
+            {canRetryVNPayPayment && (
+              <Button
+                onClick={handleRetryVNPayPayment}
+                disabled={isRetryingPayment}
+                className="rounded-none mr-3"
+                style={{ backgroundColor: "#9CBCC9", color: "#172D34" }}
+              >
+                {isRetryingPayment ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin mr-2" />
+                    Đang chuyển đến VNPay...
+                  </>
+                ) : (
+                  <>
+                    <CreditCard size={14} className="mr-2" />
+                    Thanh toán lại
+                  </>
+                )}
+              </Button>
+            )}
+
             {canCancel && (
               <AlertDialog open={cancelOpen} onOpenChange={handleCancelOpenChange}>
                 <AlertDialogTrigger asChild>
@@ -549,7 +617,7 @@ export default function OrderDetailPage() {
                 <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
                   <DialogContent className="max-w-md">
                     <DialogHeader>
-                      <DialogTitle className="font-serif font-normal text-lg">
+                      <DialogTitle className="font-sans font-normal text-lg">
                         {t('orderDetail.returnDialogTitle')}
                       </DialogTitle>
                     </DialogHeader>
@@ -609,6 +677,17 @@ export default function OrderDetailPage() {
                       />
                       <p className="text-xs text-muted-foreground">{t('orderDetail.returnEvidence.hint')}</p>
                     </div>
+
+                    {submittingReturn && evidenceFiles.length > 0 && (
+                      <div className="space-y-1.5">
+                        <Progress value={uploadProgress} />
+                        <p className="text-xs text-muted-foreground">
+                          {uploadProgress < 100
+                            ? t('orderDetail.returnEvidence.uploading', { progress: uploadProgress })
+                            : t('orderDetail.returnEvidence.processing')}
+                        </p>
+                      </div>
+                    )}
 
                     <DialogFooter>
                       <DialogClose asChild>
