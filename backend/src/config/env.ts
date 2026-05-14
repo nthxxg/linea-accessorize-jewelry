@@ -25,4 +25,9 @@ export const env = {
   VNPAY_SECRET_KEY: process.env.VNPAY_SECRET_KEY || '',
   VNPAY_URL: process.env.VNPAY_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
   VNPAY_RETURN_URL: process.env.VNPAY_RETURN_URL || '',
+  // Public URL VNPay calls server-to-server for IPN. In dev, this must be a tunnel
+  // (e.g. ngrok) — localhost is not reachable from VNPay's servers.
+  VNPAY_IPN_URL: process.env.VNPAY_IPN_URL || '',
+  // How long a generated payment URL is valid before VNPay rejects it as expired.
+  VNPAY_PAYMENT_EXPIRES_MINUTES: parseInt(process.env.VNPAY_PAYMENT_EXPIRES_MINUTES || '15'),
 };

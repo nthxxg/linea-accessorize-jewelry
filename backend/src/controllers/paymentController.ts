@@ -16,10 +16,28 @@ export const createVNPayUrl = async (req: Request, res: Response, next: NextFunc
   }
 };
 
-export const vnpayCallback = async (req: Request, res: Response, next: NextFunction) => {
+// VNPay calls this server-to-server. Always responds 200 OK with a JSON
+// `{ RspCode, Message }` body — VNPay treats HTTP 200 as receipt confirmation
+// regardless of the business outcome encoded in RspCode.
+export const vnpayIpn = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await paymentService.handleVNPayCallback(req.query as Record<string, string>);
-    res.json(result);
+    const result = await paymentService.handleVNPayIpn(req.query as Record<string, string>);
+    res.status(200).json(result);
+  } catch (error) {
+    // Never leak a 5xx to VNPay — they'd retry. Log internally and respond 99.
+    console.error('[VNPay IPN] unexpected error:', error);
+    res.status(200).json({ RspCode: '99', Message: 'Unknown error' });
+    // intentionally not calling next(error) — already responded.
+    void next;
+  }
+};
+
+// Frontend hits this from /ket-qua-thanh-toan to render the result safely.
+// Read-only: no DB mutations beyond the audit log.
+export const vnpayVerifyReturn = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await paymentService.verifyVNPayReturn(req.query as Record<string, string>);
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

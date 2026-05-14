@@ -39,20 +39,20 @@ enum Role {
 
 // Order lifecycle statuses (see SYSTEM_ANALYSIS_EN.md section 2.1.3)
 enum OrderStatus {
-  PENDING           // Waiting for staff confirmation
-  CONFIRMED         // Staff confirmed the order
-  PACKAGING         // Being packaged in warehouse
-  SHIPPING          // Handed to delivery courier
-  DELIVERED         // Successfully delivered to customer
-  CANCELLED         // Cancelled (by customer or staff)
-  RETURN_REQUESTED  // Customer requested a return
-  RETURNED          // Return completed
+  PENDING // Waiting for staff confirmation
+  CONFIRMED // Staff confirmed the order
+  PACKAGING // Being packaged in warehouse
+  SHIPPING // Handed to delivery courier
+  DELIVERED // Successfully delivered to customer
+  CANCELLED // Cancelled (by customer or staff)
+  RETURN_REQUESTED // Customer requested a return
+  RETURNED // Return completed
 }
 
 enum PaymentMethod {
-  COD               // Cash on Delivery
-  VNPAY             // VNPay payment gateway
-  BANK_TRANSFER     // Direct bank transfer
+  COD // Cash on Delivery
+  VNPAY // VNPay payment gateway
+  BANK_TRANSFER // Direct bank transfer
 }
 
 enum PaymentStatus {
@@ -65,34 +65,34 @@ enum PaymentStatus {
 
 // Product approval workflow: DRAFT → PENDING_APPROVAL → ACTIVE
 enum ProductStatus {
-  DRAFT              // Staff is still editing
-  PENDING_APPROVAL   // Submitted by staff, awaiting admin approval
-  ACTIVE             // Approved and visible on storefront
-  INACTIVE           // Temporarily hidden
-  DELETED            // Soft-deleted
+  DRAFT // Staff is still editing
+  PENDING_APPROVAL // Submitted by staff, awaiting admin approval
+  ACTIVE // Approved and visible on storefront
+  INACTIVE // Temporarily hidden
+  DELETED // Soft-deleted
 }
 
 enum VoucherType {
-  PERCENTAGE         // e.g., 10% off
-  FIXED_AMOUNT       // e.g., 50,000 VND off
-  FREE_SHIPPING      // Waives shipping fee
+  PERCENTAGE // e.g., 10% off
+  FIXED_AMOUNT // e.g., 50,000 VND off
+  FREE_SHIPPING // Waives shipping fee
 }
 
 enum InventoryType {
-  IMPORT             // Stock received from supplier
-  EXPORT             // Manual stock removal
-  ADJUSTMENT         // Physical inventory correction
-  ORDER_DEDUCT       // Auto-deducted when order is confirmed
-  RETURN_ADD         // Stock restored from customer return
+  IMPORT // Stock received from supplier
+  EXPORT // Manual stock removal
+  ADJUSTMENT // Physical inventory correction
+  ORDER_DEDUCT // Auto-deducted when order is confirmed
+  RETURN_ADD // Stock restored from customer return
 }
 
 // [NEW] Notification types for in-app notification system
 enum NotificationType {
-  ORDER_STATUS       // Order status changed (for customer)
-  NEW_ORDER          // New order received (for staff/admin)
-  LOW_STOCK          // Low stock alert (for staff/admin)
-  PROMOTION          // Promotional notification (for customer)
-  SYSTEM             // System-wide announcements
+  ORDER_STATUS // Order status changed (for customer)
+  NEW_ORDER // New order received (for staff/admin)
+  LOW_STOCK // Low stock alert (for staff/admin)
+  PROMOTION // Promotional notification (for customer)
+  SYSTEM // System-wide announcements
 }
 
 // ==================== MODELS ====================
@@ -173,59 +173,60 @@ model Supplier {
 // --- Group 2: User & Auth ---
 
 model User {
-  id                      String                  @id @default(cuid())
-  email                   String                  @unique
-  username                String                  @unique
-  passwordHash            String
-  firstName               String
-  lastName                String
-  phone                   String?
-  avatarUrl               String?
-  avatarId                String?
-  role                    Role                    @default(CUSTOMER)
-  isActive                Boolean                 @default(true)
-  emailVerifiedAt         DateTime?
+  id                         String                   @id @default(cuid())
+  email                      String                   @unique
+  username                   String                   @unique
+  passwordHash               String
+  firstName                  String
+  lastName                   String
+  phone                      String?
+  avatarUrl                  String?
+  avatarId                   String?
+  role                       Role                     @default(CUSTOMER)
+  isActive                   Boolean                  @default(true)
+  emailVerifiedAt            DateTime?
   // Relations
-  addresses               UserAddress[]
-  refreshTokens           RefreshToken[]
-  passwordResetTokens     PasswordResetToken[]
-  emailVerificationTokens EmailVerificationToken[]
-  orders                  Order[]
-  reviews                 Review[]
-  wishlistItems           WishlistItem[]
-  cartItems               CartItem[]
-  inventoryTransactions   InventoryTransaction[]  @relation("StaffTransactions")
-  orderStatusHistories    OrderStatusHistory[]
-  auditLogs               AuditLog[]
-  voucherUsages           VoucherUsage[]          // [NEW] Track voucher usage per user
-  notifications           Notification[]          // [NEW] User's notifications
-  returnRequests          ReturnRequest[]
-  goodsReceiptNotes       GoodsReceiptNote[]      @relation("GrnStaff")
-  confirmedGoodsReceiptNotes GoodsReceiptNote[]   @relation("GrnConfirmer")
-  rejectedGoodsReceiptNotes  GoodsReceiptNote[]   @relation("GrnRejecter")
-  blogPosts               BlogPost[]              @relation("BlogAuthor")
-  createdAt               DateTime                @default(now())
-  updatedAt               DateTime                @updatedAt
+  addresses                  UserAddress[]
+  refreshTokens              RefreshToken[]
+  passwordResetTokens        PasswordResetToken[]
+  emailVerificationTokens    EmailVerificationToken[]
+  orders                     Order[]
+  reviews                    Review[]
+  wishlistItems              WishlistItem[]
+  cartItems                  CartItem[]
+  inventoryTransactions      InventoryTransaction[]   @relation("StaffTransactions")
+  orderStatusHistories       OrderStatusHistory[]
+  auditLogs                  AuditLog[]
+  voucherUsages              VoucherUsage[] // [NEW] Track voucher usage per user
+  notifications              Notification[] // [NEW] User's notifications
+  returnRequests             ReturnRequest[]
+  returnStatusHistories      ReturnStatusHistory[]
+  goodsReceiptNotes          GoodsReceiptNote[]       @relation("GrnStaff")
+  confirmedGoodsReceiptNotes GoodsReceiptNote[]       @relation("GrnConfirmer")
+  rejectedGoodsReceiptNotes  GoodsReceiptNote[]       @relation("GrnRejecter")
+  blogPosts                  BlogPost[]               @relation("BlogAuthor")
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
 
   @@map("users")
 }
 
 model UserAddress {
-  id             String   @id @default(cuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  recipientName  String
-  phone          String
-  province       String   // Province/City name
-  provinceCode   Int?     // Province code from provinces.open-api.vn
-  district       String   // District name
-  districtCode   Int?     // District code from provinces.open-api.vn
-  ward           String   // Ward/Commune name
-  wardCode       Int?     // Ward code from provinces.open-api.vn
-  addressDetail  String   // House number, street name
-  isDefault      Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipientName String
+  phone         String
+  province      String // Province/City name
+  provinceCode  Int? // Province code from provinces.open-api.vn
+  district      String // District name
+  districtCode  Int? // District code from provinces.open-api.vn
+  ward          String // Ward/Commune name
+  wardCode      Int? // Ward code from provinces.open-api.vn
+  addressDetail String // House number, street name
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@map("user_addresses")
 }
@@ -277,15 +278,15 @@ model Product {
   category              Category               @relation(fields: [categoryId], references: [id])
   price                 Decimal                @db.Decimal(12, 2)
   discountPrice         Decimal?               @db.Decimal(12, 2)
-  costPrice             Decimal?               @db.Decimal(12, 2)  // Import/purchase price
+  costPrice             Decimal?               @db.Decimal(12, 2) // Import/purchase price
   sku                   String?                @unique
   barcode               String?
   stockQuantity         Int                    @default(0)
-  minStockLevel         Int                    @default(5)          // Low-stock alert threshold
-  weight                Decimal?               @db.Decimal(8, 2)    // Weight in grams
+  minStockLevel         Int                    @default(5) // Low-stock alert threshold
+  weight                Decimal?               @db.Decimal(8, 2) // Weight in grams
   status                ProductStatus          @default(DRAFT)
   isFeatured            Boolean                @default(false)
-  hasVariants           Boolean                @default(false)      // True = uses ProductVariant for pricing/stock
+  hasVariants           Boolean                @default(false) // True = uses ProductVariant for pricing/stock
   metaTitle             String?
   metaDescription       String?
   // Relations
@@ -299,7 +300,7 @@ model Product {
   cartItems             CartItem[]
   inventoryTransactions InventoryTransaction[]
   grnItems              GoodsReceiptNoteItem[]
-  voucherProducts       VoucherProduct[]       // [NEW] Vouchers targeting this product
+  voucherProducts       VoucherProduct[] // [NEW] Vouchers targeting this product
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 
@@ -360,8 +361,8 @@ model ProductVariantAttribute {
   id        String         @id @default(cuid())
   variantId String
   variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  name      String         // e.g., "Size", "Material"
-  value     String         // e.g., "7", "Rose Gold"
+  name      String // e.g., "Size", "Material"
+  value     String // e.g., "7", "Rose Gold"
 
   @@unique([variantId, name])
   @@map("product_variant_attributes")
@@ -393,11 +394,11 @@ model Voucher {
   id                   String            @id @default(cuid())
   code                 String            @unique
   type                 VoucherType
-  value                Decimal           @db.Decimal(12, 2)  // Percentage value or fixed amount
+  value                Decimal           @db.Decimal(12, 2) // Percentage value or fixed amount
   minOrderValue        Decimal?          @db.Decimal(12, 2)
-  maxDiscount          Decimal?          @db.Decimal(12, 2)  // Cap for percentage discounts
-  usageLimit           Int?              // Total redemption limit
-  usageLimitPerUser    Int?              // Limit per individual customer
+  maxDiscount          Decimal?          @db.Decimal(12, 2) // Cap for percentage discounts
+  usageLimit           Int? // Total redemption limit
+  usageLimitPerUser    Int? // Limit per individual customer
   usedCount            Int               @default(0)
   validFrom            DateTime
   validTo              DateTime
@@ -405,9 +406,9 @@ model Voucher {
   isPublic             Boolean           @default(false)
   // Relations
   orders               Order[]
-  usages               VoucherUsage[]    // [NEW] Per-user usage tracking
+  usages               VoucherUsage[] // [NEW] Per-user usage tracking
   applicableCategories VoucherCategory[] // [NEW] Targeted categories (empty = all)
-  applicableProducts   VoucherProduct[]  // [NEW] Targeted products (empty = all)
+  applicableProducts   VoucherProduct[] // [NEW] Targeted products (empty = all)
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
@@ -457,41 +458,41 @@ model VoucherProduct {
 }
 
 model Order {
-  id               String               @id @default(cuid())
-  orderCode        String               @unique  // e.g., ORD-20260222-001
-  userId           String?
-  user             User?                @relation(fields: [userId], references: [id])
-  guestEmail       String?              // Email for guest orders (no account)
+  id                    String                 @id @default(cuid())
+  orderCode             String                 @unique // e.g., ORD-20260222-001
+  userId                String?
+  user                  User?                  @relation(fields: [userId], references: [id])
+  guestEmail            String? // Email for guest orders (no account)
   // Pricing breakdown
-  subtotal         Decimal              @db.Decimal(12, 2)
-  discountAmount   Decimal              @default(0) @db.Decimal(12, 2)
-  shippingFee      Decimal              @default(0) @db.Decimal(12, 2)
-  totalAmount      Decimal              @db.Decimal(12, 2)
+  subtotal              Decimal                @db.Decimal(12, 2)
+  discountAmount        Decimal                @default(0) @db.Decimal(12, 2)
+  shippingFee           Decimal                @default(0) @db.Decimal(12, 2)
+  totalAmount           Decimal                @db.Decimal(12, 2)
   // Voucher reference
-  voucherId        String?
-  voucher          Voucher?             @relation(fields: [voucherId], references: [id])
+  voucherId             String?
+  voucher               Voucher?               @relation(fields: [voucherId], references: [id])
   // Shipping info (snapshot at time of order — not affected by address changes)
-  recipientName    String
-  recipientPhone   String
-  shippingProvince String
-  shippingDistrict String
-  shippingWard     String
-  shippingAddress  String
+  recipientName         String
+  recipientPhone        String
+  shippingProvince      String
+  shippingDistrict      String
+  shippingWard          String
+  shippingAddress       String
   // Status & notes
-  status           OrderStatus          @default(PENDING)
-  notes            String?              // Customer notes
-  internalNotes    String?              // Staff/admin internal notes
-  trackingNumber   String?
-  deliveredAt      DateTime?
+  status                OrderStatus            @default(PENDING)
+  notes                 String? // Customer notes
+  internalNotes         String? // Staff/admin internal notes
+  trackingNumber        String?
+  deliveredAt           DateTime?
   // Relations
-  items            OrderItem[]
-  payment          Payment?
-  statusHistory    OrderStatusHistory[]
-  voucherUsage     VoucherUsage?        // [NEW] Link to voucher usage record
+  items                 OrderItem[]
+  payment               Payment?
+  statusHistory         OrderStatusHistory[]
+  voucherUsage          VoucherUsage? // [NEW] Link to voucher usage record
   returnRequests        ReturnRequest[]
   inventoryTransactions InventoryTransaction[]
-  createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 
   @@index([userId])
   @@index([status])
@@ -501,24 +502,24 @@ model Order {
 }
 
 model OrderItem {
-  id                String          @id @default(cuid())
-  orderId           String
-  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId         String
-  product           Product         @relation(fields: [productId], references: [id])
-  variantId         String?
-  variant           ProductVariant? @relation(fields: [variantId], references: [id])
+  id                    String                 @id @default(cuid())
+  orderId               String
+  order                 Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId             String
+  product               Product                @relation(fields: [productId], references: [id])
+  variantId             String?
+  variant               ProductVariant?        @relation(fields: [variantId], references: [id])
   // Snapshot at time of purchase (price won't change if product is updated later)
-  productName       String
-  productSlug       String?         // Snapshot of product slug at order time (used for reorder + cart links after admin renames)
-  productImage      String?
-  variantAttributes String?         // JSON snapshot: {"Size":"7","Material":"Rose Gold"}
-  quantity          Int
-  unitPrice              Decimal              @db.Decimal(12, 2)
-  costPrice              Decimal?             @db.Decimal(12, 2)  // Cost price snapshot for profit calculation
-  totalPrice             Decimal              @db.Decimal(12, 2)
-  inventoryTransactions  InventoryTransaction[]
-  createdAt              DateTime             @default(now())
+  productName           String
+  productSlug           String? // Snapshot of product slug at order time (used for reorder + cart links after admin renames)
+  productImage          String?
+  variantAttributes     String? // JSON snapshot: {"Size":"7","Material":"Rose Gold"}
+  quantity              Int
+  unitPrice             Decimal                @db.Decimal(12, 2)
+  costPrice             Decimal?               @db.Decimal(12, 2) // Cost price snapshot for profit calculation
+  totalPrice            Decimal                @db.Decimal(12, 2)
+  inventoryTransactions InventoryTransaction[]
+  createdAt             DateTime               @default(now())
 
   @@map("order_items")
 }
@@ -530,13 +531,55 @@ model Payment {
   method        PaymentMethod
   status        PaymentStatus @default(PENDING)
   amount        Decimal       @db.Decimal(12, 2)
-  transactionId String?       // External payment gateway transaction ID
+  transactionId String? // External gateway txn ref (for VNPay: vnp_TxnRef)
   paidAt        DateTime?
-  refundedAt    DateTime?     // Timestamp admin confirmed actual refund transferred
+  refundedAt    DateTime? // Timestamp admin confirmed actual refund transferred
+  vnpayLogs     VNPayLog[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   @@map("payments")
+}
+
+// Audit log for every VNPay IPN/Return-URL callback we receive.
+// Logged unconditionally — even when signature verification fails or order isn't found —
+// so we can debug missing IPNs and demonstrate fraud-detection during capstone defense.
+model VNPayLog {
+  id               String           @id @default(cuid())
+  paymentId        String? // nullable: log even before payment lookup succeeds
+  payment          Payment?         @relation(fields: [paymentId], references: [id])
+  vnpTxnRef        String // vnp_TxnRef from query
+  vnpTransactionNo String? // VNPay's own transaction ID
+  vnpResponseCode  String? // "00" success, others fail
+  vnpAmount        String? // raw vnp_Amount (×100 format)
+  rawQuery         Json // full incoming query params
+  signatureValid   Boolean
+  endpoint         VNPayLogEndpoint // 'IPN' | 'RETURN'
+  action           VNPayLogAction
+  rspCode          String? // what we replied with (only for IPN)
+  rspMessage       String?
+  createdAt        DateTime         @default(now())
+
+  @@index([vnpTxnRef])
+  @@index([paymentId])
+  @@index([createdAt])
+  @@map("vnpay_logs")
+}
+
+enum VNPayLogEndpoint {
+  IPN
+  RETURN
+}
+
+enum VNPayLogAction {
+  MARKED_PAID // Payment marked PAID, Order auto-advanced to CONFIRMED
+  DUPLICATE // IPN replay for an already-PAID payment
+  AMOUNT_MISMATCH // Signature OK but amount differs from DB (potential fraud)
+  INVALID_SIGNATURE // HMAC verification failed
+  ORDER_NOT_FOUND // No payment found with this vnp_TxnRef
+  PAYMENT_FAILED // VNPay reported non-success code; Payment marked FAILED
+  PAID_AFTER_CANCEL // Customer paid AFTER order was cancelled — refund needed
+  DISPLAY_ONLY // Return-URL verify endpoint (no DB write intended)
 }
 
 model OrderStatusHistory {
@@ -561,9 +604,9 @@ model Review {
   product            Product   @relation(fields: [productId], references: [id])
   userId             String
   user               User      @relation(fields: [userId], references: [id])
-  rating             Int       // 1-5 stars
+  rating             Int // 1-5 stars
   comment            String?
-  images             String[]  // Array of image URLs
+  images             String[] // Array of image URLs
   isVerifiedPurchase Boolean   @default(false)
   isReported         Boolean   @default(false)
   reportReason       String?
@@ -593,19 +636,19 @@ model WishlistItem {
 // --- Group 7: Inventory ---
 
 model InventoryTransaction {
-  id         String          @id @default(cuid())
-  productId  String
-  product    Product         @relation(fields: [productId], references: [id])
-  variantId  String?
-  variant    ProductVariant? @relation(fields: [variantId], references: [id])
-  type       InventoryType
-  quantity   Int             // Positive = stock in, Negative = stock out
-  costPrice  Decimal?        @db.Decimal(12, 2)
-  reason     String?
-  supplierId String?
-  supplier   Supplier?       @relation(fields: [supplierId], references: [id])
-  staffId    String?
-  staff      User?           @relation("StaffTransactions", fields: [staffId], references: [id])
+  id          String            @id @default(cuid())
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id])
+  variantId   String?
+  variant     ProductVariant?   @relation(fields: [variantId], references: [id])
+  type        InventoryType
+  quantity    Int // Positive = stock in, Negative = stock out
+  costPrice   Decimal?          @db.Decimal(12, 2)
+  reason      String?
+  supplierId  String?
+  supplier    Supplier?         @relation(fields: [supplierId], references: [id])
+  staffId     String?
+  staff       User?             @relation("StaffTransactions", fields: [staffId], references: [id])
   grnId       String?
   grn         GoodsReceiptNote? @relation(fields: [grnId], references: [id])
   orderId     String?
@@ -631,7 +674,7 @@ model GoodsReceiptNote {
   receiptDate           DateTime
   referenceNumber       String?
   notes                 String?
-  totalCost             Decimal                @db.Decimal(12, 2) @default(0)
+  totalCost             Decimal                @default(0) @db.Decimal(12, 2)
   items                 GoodsReceiptNoteItem[]
   inventoryTransactions InventoryTransaction[]
   confirmedAt           DateTime?
@@ -655,8 +698,8 @@ model GoodsReceiptNoteItem {
   product          Product          @relation(fields: [productId], references: [id])
   variantId        String?
   variant          ProductVariant?  @relation(fields: [variantId], references: [id])
-  quantity         Int              // Số lượng dự kiến / đặt hàng (do STAFF nhập khi tạo GRN)
-  receivedQuantity Int?             // Số lượng nhận thực tế (do ADMIN nhập khi xác nhận GRN; null khi DRAFT/REJECTED)
+  quantity         Int // Số lượng dự kiến / đặt hàng (do STAFF nhập khi tạo GRN)
+  receivedQuantity Int? // Số lượng nhận thực tế (do ADMIN nhập khi xác nhận GRN; null khi DRAFT/REJECTED)
   unitCost         Decimal          @db.Decimal(12, 2)
 
   @@map("goods_receipt_note_items")
@@ -691,10 +734,10 @@ model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
   user      User?    @relation(fields: [userId], references: [id])
-  action    String   // e.g., "CREATE_PRODUCT", "CONFIRM_ORDER"
-  entity    String   // e.g., "Product", "Order"
+  action    String // e.g., "CREATE_PRODUCT", "CONFIRM_ORDER"
+  entity    String // e.g., "Product", "Order"
   entityId  String?
-  details   String?  // JSON string with additional context
+  details   String? // JSON string with additional context
   ipAddress String?
   createdAt DateTime @default(now())
 
@@ -713,7 +756,7 @@ model Notification {
   type      NotificationType
   title     String
   message   String
-  linkUrl   String?          // Deep link to related resource (e.g., /orders/xxx)
+  linkUrl   String? // Deep link to related resource (e.g., /orders/xxx)
   isRead    Boolean          @default(false)
   createdAt DateTime         @default(now())
 
@@ -726,11 +769,11 @@ model Notification {
 // Admins can customize subject/body via the settings UI
 model EmailTemplate {
   id           String   @id @default(cuid())
-  name         String   // Human-readable name (e.g., "Order Confirmation")
+  name         String // Human-readable name (e.g., "Order Confirmation")
   slug         String   @unique // Lookup key (e.g., "order-confirmation")
-  triggerEvent String   // Event that triggers this email (e.g., "order_confirmation")
-  subject      String   // Email subject line (supports {{variable}} placeholders)
-  body         String   // Email body (supports {{variable}} placeholders)
+  triggerEvent String // Event that triggers this email (e.g., "order_confirmation")
+  subject      String // Email subject line (supports {{variable}} placeholders)
+  body         String // Email body (supports {{variable}} placeholders)
   isActive     Boolean  @default(true)
   updatedAt    DateTime @updatedAt
   createdAt    DateTime @default(now())
@@ -740,21 +783,22 @@ model EmailTemplate {
 
 // Return/Refund request submitted by customer for a delivered order
 model ReturnRequest {
-  id           String       @id @default(cuid())
-  orderId      String
-  order        Order        @relation(fields: [orderId], references: [id])
-  userId       String
-  user         User         @relation(fields: [userId], references: [id])
-  reason       String
-  evidence     String[]     // Image URLs uploaded by customer
-  status       ReturnStatus @default(PENDING)
-  adminNotes   String?
-  refundAmount Decimal?     @db.Decimal(12, 2)
-  refundMethod String?      // ORIGINAL, STORE_CREDIT, BANK_TRANSFER
-  processedBy  String?
-  processedAt  DateTime?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id            String                @id @default(cuid())
+  orderId       String
+  order         Order                 @relation(fields: [orderId], references: [id])
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id])
+  reason        String
+  evidence      String[] // Image URLs uploaded by customer
+  status        ReturnStatus          @default(PENDING)
+  adminNotes    String?
+  refundAmount  Decimal?              @db.Decimal(12, 2)
+  refundMethod  String? // ORIGINAL, STORE_CREDIT, BANK_TRANSFER
+  processedBy   String?
+  processedAt   DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  statusHistory ReturnStatusHistory[]
 
   @@index([orderId])
   @@index([userId])
@@ -768,6 +812,21 @@ enum ReturnStatus {
   REJECTED
   REFUND_PROCESSING
   COMPLETED
+}
+
+model ReturnStatusHistory {
+  id              String        @id @default(cuid())
+  returnRequestId String
+  returnRequest   ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+  fromStatus      ReturnStatus?
+  toStatus        ReturnStatus
+  note            String?
+  changedBy       String?
+  changedByUser   User?         @relation(fields: [changedBy], references: [id])
+  createdAt       DateTime      @default(now())
+
+  @@index([returnRequestId])
+  @@map("return_status_history")
 }
 
 enum GrnStatus {
@@ -786,7 +845,7 @@ model BlogPost {
   title       String
   slug        String         @unique
   excerpt     String?
-  content     String         // Rich text / HTML content
+  content     String // Rich text / HTML content
   coverImage  String?
   category    String?
   authorId    String
