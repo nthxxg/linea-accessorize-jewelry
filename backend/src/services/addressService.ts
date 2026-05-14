@@ -1,6 +1,8 @@
 import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 
+const MAX_ADDRESSES_PER_USER = 10;
+
 export const createAddress = async (
   userId: string,
   data: {
@@ -17,6 +19,14 @@ export const createAddress = async (
   },
 ) => {
   return prisma.$transaction(async (tx) => {
+    // Check address limit before any writes
+    const existingCount = await tx.userAddress.count({ where: { userId } });
+    if (existingCount >= MAX_ADDRESSES_PER_USER) {
+      throw ApiError.badRequest(
+        `Bạn chỉ có thể lưu tối đa ${MAX_ADDRESSES_PER_USER} địa chỉ. Vui lòng xóa bớt địa chỉ cũ trước khi thêm mới.`,
+      );
+    }
+
     // If setting as default, unset all existing defaults
     if (data.isDefault) {
       await tx.userAddress.updateMany({
@@ -26,7 +36,6 @@ export const createAddress = async (
     }
 
     // If this is the user's first address, make it default
-    const existingCount = await tx.userAddress.count({ where: { userId } });
     const isDefault = data.isDefault ?? existingCount === 0;
 
     return tx.userAddress.create({

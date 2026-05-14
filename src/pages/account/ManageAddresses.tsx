@@ -53,6 +53,8 @@ import AddressLocationPicker, {
   EMPTY_LOCATION,
 } from "@/components/address/AddressLocationPicker";
 
+const MAX_ADDRESSES = 10;
+
 /* ─── Address form schema ────────────────────────────────── */
 const addressSchema = z.object({
   recipientName: z.string().min(1, "Vui lòng nhập tên người nhận"),
@@ -512,15 +514,24 @@ export default function ManageAddresses() {
         </div>
         {!isLoading && addresses.length > 0 && (
           <Button
-            className="shrink-0 rounded-xl text-white"
+            className="shrink-0 rounded-xl text-white disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "hsl(var(--primary))" }}
             onClick={handleAddNew}
+            disabled={addresses.length >= MAX_ADDRESSES}
           >
             <Plus size={16} className="mr-2" />
             Thêm địa chỉ mới
           </Button>
         )}
       </div>
+
+      {/* Limit warning banner */}
+      {!isLoading && addresses.length >= MAX_ADDRESSES && (
+        <div className="mb-6 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+          <MapPin size={15} className="shrink-0" />
+          Bạn đã đạt giới hạn {MAX_ADDRESSES} địa chỉ. Vui lòng xóa địa chỉ cũ để thêm mới.
+        </div>
+      )}
 
       {/* Loading state */}
       {isLoading && (
