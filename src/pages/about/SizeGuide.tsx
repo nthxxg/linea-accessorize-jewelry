@@ -104,22 +104,7 @@ const SizeGuide = () => {
           </div>
         </ContentSection>
 
-        <ContentSection title="Cần hỗ trợ?">
-          <div className="space-y-6">
-            <p className="text-muted-foreground">
-              Vẫn chưa chắc chắn về kích cỡ? Đội ngũ tư vấn trang sức của chúng tôi sẵn sàng giúp bạn tìm kích cỡ hoàn hảo.
-              Tải hướng dẫn chọn size có thể in hoặc đặt lịch tư vấn trực tuyến.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button variant="outline" className="rounded-none">
-                Tải hướng dẫn PDF
-              </Button>
-              <Button className="rounded-none">
-                Đặt lịch tư vấn
-              </Button>
-            </div>
-          </div>
-        </ContentSection>
+        
         </main>
       </div>
 

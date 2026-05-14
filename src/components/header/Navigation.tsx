@@ -75,21 +75,13 @@ const Navigation = () => {
     });
   }, []);
 
-  const popularSearches = [
-    "Nhẫn Vàng",
-    "Dây Chuyền Bạc",
-    "Bông Tai Ngọc Trai",
-    "Vòng Tay Thiết Kế",
-    "Nhẫn Cưới",
-    "Bộ Sưu Tập Cổ Điển"
-  ];
-
+  
   const { data: categoryTree = [] } = useCategoryTree();
 
   const navItems = useMemo(() => [
     {
-      id: 'shop',
-      name: t('nav.shop'),
+      id: 'collection',
+      name: t('nav.collection'),
       href: "/danh-muc/cua-hang",
       submenuItems: categoryTree.map((c) => ({ label: t(`categories.${c.slug}`, c.name), slug: c.slug })),
       images: [

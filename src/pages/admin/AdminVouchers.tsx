@@ -348,7 +348,7 @@ export default function AdminVouchers() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("vouchers.heading")}</h1>
-          <Badge variant="secondary" className="font-normal">tổng {pagination?.total ?? vouchers.length}</Badge>
+          <Badge variant="secondary" className="font-normal"> {pagination?.total ?? vouchers.length}</Badge>
         </div>
         <div className="relative w-60">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />

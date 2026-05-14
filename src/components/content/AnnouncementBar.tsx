@@ -6,8 +6,8 @@ import { orderService } from '@/services/orderService';
 const STORAGE_KEY = 'linea-ann-bar-dismissed';
 
 const STATIC_MESSAGES = [
-  'Miễn phí vận chuyển cho đơn hàng từ 500.000₫',
-  'Đổi trả miễn phí trong 30 ngày',
+  'Miễn phí vận chuyển cho đơn hàng từ 2.000.000₫',
+  'Đổi trả miễn phí trong 7 ngày',
 ];
 
 export default function AnnouncementBar() {

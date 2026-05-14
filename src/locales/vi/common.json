@@ -1,6 +1,6 @@
 {
   "nav": {
-    "shop": "Cửa Hàng",
+    "collection": "Bộ sưu tập",
     "newIn": "Hàng Mới",
     "about": "Giới Thiệu",
     "promotions": "Khuyến Mãi",
@@ -22,7 +22,6 @@
     "register": "Đăng Ký",
     "thisWeekArrivals": "Mới Về Tuần Này",
     "readStory": "Đọc câu chuyện",
-    "popularSearches": "Tìm kiếm phổ biến",
     "wishlistTitle": "Yêu Thích Của Bạn",
     "wishlistEmpty": "Bạn chưa thêm mục yêu thích nào. Khám phá bộ sưu tập và nhấn biểu tượng trái tim để lưu sản phẩm bạn thích.",
     "loginRegisterAriaLabel": "Đăng nhập / Đăng ký",
