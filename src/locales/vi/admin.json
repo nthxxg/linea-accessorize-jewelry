@@ -531,7 +531,7 @@
       "confirmSubmitButton": "Xác nhận nhập kho",
       "confirmingButton": "Đang xác nhận...",
       "varianceWarning": "Có {{count}} dòng có chênh lệch giữa SL đặt và SL thực nhận.",
-      "receivedQtyHelp": "Số lượng thực tế kiểm đếm được khi hàng về kho. Có thể thấp hơn (hư hỏng/thiếu hàng) hoặc cao hơn (nhận dôi) số lượng đặt.",
+      "receivedQtyHelp": "Số lượng thực tế kiểm đếm được khi hàng về kho. Có thể thấp hơn (hư hỏng/thiếu hàng) hoặc cao hơn số lượng đặt.",
       "colReceivedHeader": "SL nhận",
       "dialogSupplier": "Nhà cung cấp:",
       "dialogDate": "Ngày:",

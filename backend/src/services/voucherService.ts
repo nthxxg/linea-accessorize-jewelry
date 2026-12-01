@@ -178,8 +178,8 @@ export const validateVoucher = async (userId: string | null, code: string, subto
   if (voucher.minOrderValue && subtotal < Number(voucher.minOrderValue)) {
     throw ApiError.badRequest(`Giá trị đơn hàng tối thiểu để áp dụng mã này là ${Number(voucher.minOrderValue).toLocaleString('vi-VN')}₫`);
   }
-  // usageLimitPerUser chỉ check khi có userId (user đã đăng nhập).
-  // Guest bỏ qua check này — sẽ được re-check ở createOrder (lúc đó user đã đăng nhập).
+  // usageLimitPerUser only checks if a userId is present (the user is logged in).
+  // Guests skip this check—it will be rechecked in createOrder (by which time the user will be logged in).
   if (voucher.usageLimitPerUser && userId) {
     const userUsageCount = await prisma.voucherUsage.count({
       where: { voucherId: voucher.id, userId },

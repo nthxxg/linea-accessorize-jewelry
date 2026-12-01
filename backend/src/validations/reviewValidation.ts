@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 export const createReviewSchema = z.object({
   body: z.object({
-    productId: z.string().min(1, 'Product ID is required'),
-    rating: z.number().int().min(1, 'Rating must be 1-5').max(5, 'Rating must be 1-5'),
+    productId: z.string().min(1, 'Mã sản phẩm là bắt buộc'),
+    rating: z.number().int().min(1, 'Đánh giá phải từ 1-5').max(5, 'Đánh giá phải từ 1-5'),
     comment: z.string().optional(),
-    images: z.array(z.string().url('Invalid image URL')).optional(),
+    images: z.array(z.string().url('URL hình ảnh không hợp lệ')).optional(),
   }),
 });
 
@@ -16,7 +16,7 @@ export const updateReviewSchema = z.object({
   body: z.object({
     rating: z.number().int().min(1).max(5).optional(),
     comment: z.string().optional(),
-    images: z.array(z.string().url('Invalid image URL')).optional(),
+    images: z.array(z.string().url('URL hình ảnh không hợp lệ')).optional(),
   }),
 });
 

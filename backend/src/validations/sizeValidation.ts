@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 export const createSizeSchema = z.object({
   body: z.object({
-    productId: z.string().min(1, 'Product is required'),
-    value: z.string().trim().min(1, 'Size value is required').max(50),
+    productId: z.string().min(1, 'Mã sản phẩm là bắt buộc'),
+    value: z.string().trim().min(1, 'Giá trị kích thước là bắt buộc').max(50),
     unit: z.string().trim().max(20).optional(),
     displayOrder: z.number().int().min(0).optional(),
     isActive: z.boolean().optional(),

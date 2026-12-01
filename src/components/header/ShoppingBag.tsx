@@ -14,6 +14,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { CartItem } from "@/types/api.types";
 import { formatVND } from "@/lib/utils";
+import { clearBuyNowSession } from "@/lib/buyNowSelfHeal";
 
 interface ShoppingBagProps {
   isOpen: boolean;
@@ -214,7 +215,11 @@ const ShoppingBag = ({
                 Phí vận chuyển và thuế được tính khi thanh toán
               </p>
 
-              <Button asChild className="w-full rounded-none h-11" onClick={onClose}>
+              <Button
+                asChild
+                className="w-full rounded-none h-11"
+                onClick={() => { clearBuyNowSession(); onClose(); }}
+              >
                 <Link to="/thanh-toan">Tiến hành thanh toán</Link>
               </Button>
 

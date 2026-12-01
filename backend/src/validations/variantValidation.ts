@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 const variantAttributeSchema = z.object({
-  name: z.string().min(1, 'Attribute name is required'),
-  value: z.string().min(1, 'Attribute value is required'),
+  name: z.string().min(1, 'Tên thuộc tính là bắt buộc'),
+  value: z.string().min(1, 'Giá trị thuộc tính là bắt buộc'),
 });
 
 export const updateVariantSchema = z.object({
@@ -21,7 +21,7 @@ export const updateVariantSchema = z.object({
 
 export const bulkDeleteSchema = z.object({
   body: z.object({
-    variantIds: z.array(z.string().min(1)).min(1, 'At least one variant ID is required'),
+    variantIds: z.array(z.string().min(1)).min(1, 'Ít nhất một ID biến thể là bắt buộc'),
   }),
 });
 

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { format, isPast } from "date-fns";
 import {
   Search, Plus, Copy, Edit2, Trash2,
-  CalendarIcon, Loader2, MoreHorizontal, RefreshCw,
+  CalendarIcon, Clock, Loader2, MoreHorizontal, RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,13 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatVND } from "@/lib/utils";
+import {
+  cn,
+  formatVND,
+  formatVNDateTime,
+  isoToVNFormParts,
+  vnFormPartsToISO,
+} from "@/lib/utils";
 import { toast } from "sonner";
 import {
   useAdminVouchers,
@@ -87,12 +93,16 @@ const getVoucherStatus = (v: Voucher): "expired" | "active" | "inactive" => {
 const generateCode = () =>
   Math.random().toString(36).substring(2, 10).toUpperCase();
 
-const EMPTY_FORM = (): VoucherForm => ({
-  code: "", type: "percentage", value: "",
-  maxDiscount: "", minOrderValue: "",
-  validFrom: format(new Date(), "yyyy-MM-dd"),
-  validTo: "", usageLimit: "", isActive: true, isPublic: false, description: "",
-});
+const EMPTY_FORM = (): VoucherForm => {
+  const today = format(new Date(), "yyyy-MM-dd");
+  return {
+    code: "", type: "percentage", value: "",
+    maxDiscount: "", minOrderValue: "",
+    validFrom: vnFormPartsToISO(today, "00:00"),
+    validTo: "",
+    usageLimit: "", isActive: true, isPublic: false, description: "",
+  };
+};
 
 const PAGE_SIZE = 10;
 
@@ -134,42 +144,84 @@ function TableSkeleton() {
   );
 }
 
-// ─── Date Picker Helper ───────────────────────────────────────────────────────
+// ─── DateTime Picker Helper ───────────────────────────────────────────────────
+// `value` là ISO UTC string. Picker hiển thị + nhận input theo giờ VN (GMT+7).
+// Khi user đổi ngày HOẶC giờ, gọi onChange với ISO mới (giây = 0).
 
-interface MiniDatePickerProps {
-  value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
+interface MiniDateTimePickerProps {
+  value: string;
+  onChange: (iso: string) => void;
+  placeholder?: string;
+  error?: string;
 }
-function MiniDatePicker({ value, onChange, placeholder, error }: MiniDatePickerProps) {
+function MiniDateTimePicker({ value, onChange, placeholder, error }: MiniDateTimePickerProps) {
   const { t } = useTranslation("admin");
   const effectivePlaceholder = placeholder ?? t("vouchers.dialog.datePlaceholder");
   const [open, setOpen] = useState(false);
-  const date = value ? new Date(value) : undefined;
+
+  // Tách ISO sang parts VN để dựng UI.
+  const { date: vnDate, time: vnTime } = isoToVNFormParts(value);
+  // Calendar component cần `Date` object — dựng từ vnDate ở UTC noon để tránh DST/boundary issue.
+  // Calendar chỉ dùng cho việc CHỌN ngày, không quan tâm giờ trong Date object.
+  const calendarSelected = vnDate ? new Date(`${vnDate}T12:00:00Z`) : undefined;
+
+  const handleDateChange = (d: Date | undefined) => {
+    if (!d) { onChange(""); setOpen(false); return; }
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const nextDate = `${yyyy}-${mm}-${dd}`;
+    const nextTime = vnTime || "00:00";
+    onChange(vnFormPartsToISO(nextDate, nextTime));
+    setOpen(false);
+  };
+
+  const handleTimeChange = (newTime: string) => {
+    if (!vnDate) return;
+    onChange(vnFormPartsToISO(vnDate, newTime || "00:00"));
+  };
+
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             className={cn(
               "w-full justify-start text-left font-normal",
-              !date && "text-muted-foreground",
+              !vnDate && "text-muted-foreground",
               error && "border-destructive",
             )}
           >
-            <CalendarIcon size={14} className="mr-2" />
-            {date ? format(date, "dd/MM/yyyy") : effectivePlaceholder}
+            <CalendarIcon size={14} className="mr-2 shrink-0" />
+            {vnDate ? format(calendarSelected!, "dd/MM/yyyy") : effectivePlaceholder}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 z-[200]" align="start">
           <Calendar
             mode="single"
-            selected={date}
-            onSelect={d => { onChange(d ? format(d, "yyyy-MM-dd") : ""); setOpen(false); }}
+            selected={calendarSelected}
+            onSelect={handleDateChange}
             className="p-3 pointer-events-auto"
             initialFocus
           />
         </PopoverContent>
       </Popover>
+      <div className={cn(
+        "flex items-center gap-2 rounded-md border border-input bg-background px-3 h-10",
+        !vnDate && "opacity-60",
+        error && "border-destructive",
+      )}>
+        <Clock size={14} className="text-muted-foreground shrink-0" />
+        <input
+          type="time"
+          value={vnTime}
+          onChange={e => handleTimeChange(e.target.value)}
+          disabled={!vnDate}
+          className="bg-transparent text-sm outline-none flex-1 min-w-0 [&::-webkit-calendar-picker-indicator]:opacity-50"
+        />
+      </div>
+      <p className="text-[11px] text-muted-foreground">Giờ Việt Nam (GMT+7)</p>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
@@ -268,8 +320,12 @@ export default function AdminVouchers() {
     }
     if (!form.validTo) {
       errs.validTo = t("vouchers.dialog.errors.endDateRequired");
-    } else if (form.validFrom && form.validTo < form.validFrom) {
-      errs.validTo = t("vouchers.dialog.errors.endDateInvalid");
+    } else if (form.validFrom) {
+      const fromMs = new Date(form.validFrom).getTime();
+      const toMs = new Date(form.validTo).getTime();
+      if (Number.isFinite(fromMs) && Number.isFinite(toMs) && toMs <= fromMs) {
+        errs.validTo = t("vouchers.dialog.errors.endDateInvalid");
+      }
     }
 
     setErrors(errs);
@@ -288,8 +344,6 @@ export default function AdminVouchers() {
   const handleSave = () => {
     if (!validate()) return;
 
-    const toISODate = (d: string) => new Date(d).toISOString();
-
     const payload: Partial<Voucher> = {
       code: form.code.trim(),
       type: toApiType(form.type),
@@ -297,8 +351,8 @@ export default function AdminVouchers() {
       maxDiscount: form.maxDiscount.trim() ? parseFloat(form.maxDiscount) : null,
       minOrderValue: form.minOrderValue.trim() ? parseFloat(form.minOrderValue) : 0,
       usageLimit: form.usageLimit.trim() ? parseInt(form.usageLimit) : 0,
-      validFrom: toISODate(form.validFrom),
-      validTo: toISODate(form.validTo),
+      validFrom: form.validFrom,
+      validTo: form.validTo,
       isActive: form.isActive,
       isPublic: form.isPublic,
     };
@@ -409,7 +463,8 @@ export default function AdminVouchers() {
                 </TableCell>
                 <TableCell className="text-muted-foreground">{formatVND(v.minOrderValue ?? 0)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
-                  {v.validFrom}<br /><span className="text-xs">{"\u2192"} {v.validTo}</span>
+                  <div>{formatVNDateTime(v.validFrom)}</div>
+                  <div className="text-xs">{"\u2192"} {formatVNDateTime(v.validTo)}</div>
                 </TableCell>
                 <TableCell className="text-right text-sm">
                   <span className="font-medium">{v.usedCount}</span>
@@ -558,7 +613,7 @@ export default function AdminVouchers() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>{t("vouchers.dialog.startDateLabel")} <span className="text-destructive">*</span></Label>
-                <MiniDatePicker
+                <MiniDateTimePicker
                   value={form.validFrom}
                   onChange={v => setF("validFrom", v)}
                   error={errors.validFrom}
@@ -566,7 +621,7 @@ export default function AdminVouchers() {
               </div>
               <div className="space-y-1.5">
                 <Label>{t("vouchers.dialog.endDateLabel")} <span className="text-destructive">*</span></Label>
-                <MiniDatePicker
+                <MiniDateTimePicker
                   value={form.validTo}
                   onChange={v => setF("validTo", v)}
                   placeholder={t("vouchers.dialog.datePlaceholder")}

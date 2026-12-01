@@ -19,10 +19,10 @@ export const updateCategorySchema = z.object({
     id: z.string().min(1),
   }),
   body: z.object({
-    name: z.string().trim().min(1).max(100, 'Name must be 100 characters or less').optional(),
-    slug: z.string().trim().min(1).max(120).regex(slugRegex, 'Slug must be lowercase alphanumeric with hyphens').optional(),
+    name: z.string().trim().min(1, 'Tên danh mục là bắt buộc').max(100, 'Tên không được vượt quá 100 ký tự').optional(),
+    slug: z.string().trim().min(1, 'Slug là bắt buộc').max(120).regex(slugRegex, 'Slug phải là chuỗi alphanumeric viết thường với dấu gạch ngang').optional(),
     description: z.string().max(500).optional(),
-    imageUrl: z.string().url('Invalid image URL').optional().nullable(),
+    imageUrl: z.string().url('URL hình ảnh không hợp lệ').optional().nullable(),
     parentId: z.string().optional().nullable(),
     displayOrder: z.number().int().min(0).optional(),
     isActive: z.boolean().optional(),

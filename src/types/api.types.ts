@@ -43,6 +43,7 @@ export interface User {
   avatarId?: string | null;
   role: Role;
   isActive: boolean;
+  emailVerifiedAt?: string | null;
   createdAt: string;
 }
 

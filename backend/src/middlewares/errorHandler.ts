@@ -14,6 +14,8 @@ export const errorHandler = (
     return res.status(err.statusCode).json({
       success: false,
       message: err.message,
+      ...(err.code && { code: err.code }),
+      ...(err.meta && { meta: err.meta }),
       ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
     });
   }
@@ -75,11 +77,11 @@ function getPrismaErrorMessage(err: Prisma.PrismaClientKnownRequestError): { sta
     case 'P2025':
       return { status: 404, message: 'Không tìm thấy bản ghi' };
     case 'P2034':
-      // Transaction bị xung đột — thường xảy ra với PgBouncer pooler khi thiếu pgbouncer=true
+      // Transaction conflict — commonly occurs with the PgBouncer pooler when pgbouncer=true is missing
       console.error('[Prisma P2034] Transaction conflict:', { meta: err.meta, message: err.message });
       return { status: 409, message: 'Yêu cầu bị xung đột, vui lòng thử lại' };
     case 'P2024':
-      // Connection pool timeout — xảy ra khi Neon cold start hoặc quá nhiều kết nối
+      // Connection pool timeout — commonly occurs when Neon cold starts or when there are too many connections
       console.error('[Prisma P2024] Connection pool timeout:', { meta: err.meta });
       return { status: 503, message: 'Máy chủ đang bận, vui lòng thử lại sau' };
     case 'P2021':
@@ -100,9 +102,9 @@ function getPrismaErrorMessage(err: Prisma.PrismaClientKnownRequestError): { sta
 
 function getMulterErrorMessage(err: multer.MulterError) {
   switch (err.code) {
-    case 'LIMIT_FILE_SIZE': return 'File too large (max 10MB)';
-    case 'LIMIT_FILE_COUNT': return 'Too many files (max 8)';
-    case 'LIMIT_UNEXPECTED_FILE': return 'Unexpected file field';
-    default: return `Upload error: ${err.message}`;
+    case "LIMIT_FILE_SIZE": return "Tệp quá lớn (tối đa 10MB)";
+    case "LIMIT_FILE_COUNT": return "Quá nhiều tệp (tối đa 8)";
+    case "LIMIT_UNEXPECTED_FILE": return "Trường tệp không mong muốn";
+    default: return `Lỗi tải lên  : ${err.message}`;
   }
 }

@@ -9,7 +9,7 @@ const imageSchema = z.object({
   materialId: z.string().nullable().optional(),
 });
 
-// Khi cả price và discountPrice đều có giá trị, discountPrice phải nhỏ hơn price
+// When both price and discountPrice have values, discountPrice must be less than price
 const discountPriceRefinement = (data: unknown): boolean => {
   const d = data as { price?: number | null; discountPrice?: number | null };
   if (d.price == null || d.discountPrice == null) return true;
@@ -22,12 +22,12 @@ const discountPriceRefinementOptions: { message: string; path: (string | number)
 
 const createProductBodySchema = z
   .object({
-    name: z.string().min(1, 'Product name is required'),
-    slug: z.string().min(1, 'Slug is required'),
+    name: z.string().min(1, 'Tên sản phẩm là bắt buộc'),
+    slug: z.string().min(1, 'Slug là bắt buộc'),
     description: z.string().optional(),
     shortDescription: z.string().optional(),
-    categoryId: z.string().min(1, 'Category is required'),
-    price: z.number().positive('Price must be positive'),
+    categoryId: z.string().min(1, 'Danh mục là bắt buộc'),
+    price: z.number().positive('Giá phải là số dương'),
     discountPrice: z.number().positive().optional().nullable(),
     costPrice: z.number().positive().optional().nullable(),
     sku: z.string().optional().nullable(),
@@ -86,11 +86,11 @@ const booleanFromString = z.preprocess(
 );
 
 const createProductMultipartBaseSchema = z.object({
-  name: z.string().min(1, 'Product name is required'),
-  slug: z.string().min(1, 'Slug is required'),
+  name: z.string().min(1, 'Tên sản phẩm là bắt buộc'),
+  slug: z.string().min(1, 'Slug là bắt buộc'),
   description: z.string().optional(),
   shortDescription: z.string().optional(),
-  categoryId: z.string().min(1, 'Category is required'),
+  categoryId: z.string().min(1, 'Danh mục là bắt buộc'),
   price: z.coerce.number().positive('Price must be positive'),
   discountPrice: z.preprocess(
     (v) => (v === '' || v === undefined || v === null ? undefined : v),
@@ -140,7 +140,7 @@ export const updateProductMultipartSchema = createProductMultipartBaseSchema
 
 export const bulkStatusSchema = z.object({
   body: z.object({
-    productIds: z.array(z.string().min(1)).min(1, 'At least one product ID is required'),
+    productIds: z.array(z.string().min(1, 'Mã sản phẩm là bắt buộc')).min(1, 'Ít nhất một mã sản phẩm là bắt buộc'),
     status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']),
   }),
 });

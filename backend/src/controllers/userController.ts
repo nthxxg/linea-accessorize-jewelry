@@ -22,7 +22,7 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
     const { userId } = req.user as JwtPayload;
     const { currentPassword, newPassword } = req.body;
     await userService.changePassword(userId, currentPassword, newPassword);
-    res.json({ success: true, message: 'Password changed successfully' });
+    res.json({ success: true, message: 'Mật khẩu đã được thay đổi thành công' });
   } catch (error) {
     next(error);
   }
@@ -32,7 +32,7 @@ export const uploadAvatar = async (req: Request, res: Response, next: NextFuncti
   try {
     const { userId } = req.user as JwtPayload;
     if (!req.file) {
-      return res.status(400).json({ message: 'No file uploaded' });
+      return res.status(400).json({ message: 'Chưa có tệp nào được tải lên' });
     }
     const result = await uploadAvatarToCloudinary(req.file.buffer);
     const updatedUser = await userService.updateProfile(userId, {
@@ -79,7 +79,7 @@ export const adminGetById = async (req: Request, res: Response, next: NextFuncti
     const caller = req.user as JwtPayload;
     const user = await userService.getUserById(req.params.id);
 
-    // STAFF không được xem thông tin của ADMIN hoặc STAFF khác
+    // STAFF can not see other STAFF or ADMIN users
     if (caller.role === 'STAFF' && user.role !== 'CUSTOMER') {
       return next(ApiError.forbidden('Bạn không có quyền xem thông tin người dùng này'));
     }
@@ -95,7 +95,7 @@ export const adminList = async (req: Request, res: Response, next: NextFunction)
     const caller = req.user as JwtPayload;
     const query = { ...(req.query as any) };
 
-    // STAFF chỉ được xem khách hàng (CUSTOMER)
+    // STAFF only can see CUSTOMER users
     if (caller.role === 'STAFF') {
       query.role = 'CUSTOMER';
     }

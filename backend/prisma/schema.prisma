@@ -1,22 +1,3 @@
-// =============================================================================
-// Prisma Schema for Linea Accessorize Jewelry E-Commerce
-// =============================================================================
-//
-// Based on SYSTEM_ANALYSIS_EN.md Section 4.1 (Database Schema)
-// Contains 24 models organized into 8 logical groups:
-//   1. Foundation: Category, Supplier
-//   2. User & Auth: User, UserAddress, RefreshToken
-//   3. Product: Product, ProductImage
-//   4. Cart: CartItem
-//   5. Order & Payment: Voucher, VoucherUsage, VoucherCategory, VoucherProduct,
-//                       Order, OrderItem, Payment, OrderStatusHistory
-//   6. Review & Wishlist: Review, WishlistItem
-//   7. Inventory: InventoryTransaction
-//   8. System: Banner, SystemSetting, AuditLog, Notification
-//
-// v1.1 - Added: VoucherUsage, VoucherCategory, VoucherProduct, Notification
-//         to close gaps vs SYSTEM_ANALYSIS.md requirements
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -29,7 +10,7 @@ datasource db {
 }
 
 // ==================== ENUMS ====================
-// Role hierarchy: ADMIN > STAFF > CUSTOMER (see SYSTEM_ANALYSIS_EN.md section 1.2)
+// Role hierarchy: ADMIN > STAFF > CUSTOMER 
 
 enum Role {
   CUSTOMER
@@ -37,7 +18,7 @@ enum Role {
   ADMIN
 }
 
-// Order lifecycle statuses (see SYSTEM_ANALYSIS_EN.md section 2.1.3)
+// Order lifecycle statuses 
 enum OrderStatus {
   PENDING // Waiting for staff confirmation
   CONFIRMED // Staff confirmed the order
@@ -244,7 +225,8 @@ model RefreshToken {
 
 model PasswordResetToken {
   id        String    @id @default(cuid())
-  token     String    @unique
+  token     String?   @unique
+  tokenHash String    @unique @db.VarChar(64)
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
@@ -256,7 +238,8 @@ model PasswordResetToken {
 
 model EmailVerificationToken {
   id        String    @id @default(cuid())
-  token     String    @unique
+  token     String?   @unique
+  tokenHash String    @unique @db.VarChar(64)
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime

@@ -25,7 +25,7 @@ export function AdminPagination({
   const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalCount);
 
-  // Smart ellipsis: ≤ 7 trang thì hiện tất, nhiều hơn thì dùng "..."
+  // Smart ellipsis: If there are ≤ 7 pages, display all of them; if there are more, use “...”
   const pages: (number | "ellipsis")[] = [];
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i++) pages.push(i);

@@ -15,6 +15,7 @@ import { formatVND } from "@/lib/utils";
 import PriceDisplay from "@/components/product/PriceDisplay";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
 import { runCartSelfHeal } from "@/lib/cartSelfHeal";
+import { clearBuyNowSession } from "@/lib/buyNowSelfHeal";
 import { orderService } from "@/services/orderService";
 import { toast } from "sonner";
 import type { Voucher } from "@/types/api.types";
@@ -47,12 +48,7 @@ export default function CartPage() {
         : 0
     : 0;
 
-  const shippingFee =
-    appliedVoucher?.type === "FREE_SHIPPING"
-      ? 0
-      : subtotal >= 2000000
-        ? 0
-        : 30000;
+  const shippingFee = appliedVoucher?.type === "FREE_SHIPPING" ? 0 : 30000;
   const total = subtotal - discountAmount + shippingFee;
 
   const handleApplyVoucher = async () => {
@@ -328,14 +324,10 @@ export default function CartPage() {
                 <Button
                   size="lg"
                   className="w-full rounded-none mt-5 h-12"
-                  onClick={() => navigate("/thanh-toan")}
+                  onClick={() => { clearBuyNowSession(); navigate("/thanh-toan"); }}
                 >
                   {t("cart.checkout")}
                 </Button>
-
-                <p className="text-xs text-muted-foreground text-center mt-3 font-light">
-                  {t("cart.freeShippingNote")}
-                </p>
               </div>
             </div>
           </div>

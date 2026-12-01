@@ -63,7 +63,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await blogService.remove(req.params.id);
-    res.json({ success: true, message: 'Blog post deleted' });
+    res.json({ success: true, message: 'Blog post đã bị xóa' });
   } catch (error) {
     next(error);
   }

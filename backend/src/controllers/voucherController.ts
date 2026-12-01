@@ -24,7 +24,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await voucherService.deleteVoucher(req.params.id);
-    res.json({ success: true, message: 'Voucher deleted' });
+    res.json({ success: true, message: 'Voucher đã được xóa' });
   } catch (error) {
     next(error);
   }

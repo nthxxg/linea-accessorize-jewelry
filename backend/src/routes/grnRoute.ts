@@ -13,10 +13,10 @@ router.post('/', authorize('ADMIN', 'STAFF'), grnController.create);
 router.put('/:id/confirm', authorize('ADMIN'), grnController.confirm);
 router.put('/:id/reject', authorize('ADMIN'), grnController.reject);
 router.put('/:id', authorize('ADMIN', 'STAFF'), grnController.update);
-// Chỉ ADMIN được xoá GRN. STAFF tạo nhầm phải nhờ ADMIN xoá hoặc Reject (REJECTED).
+// Only ADMIN can delete a GRN. If a STAFF member creates one by mistake, they must ask an ADMIN to delete it or mark it as “Rejected” (REJECTED).
 router.delete('/:id', authorize('ADMIN'), grnController.remove);
-// Bulk-import tự động xác nhận phiếu (cộng tồn kho) nên chỉ ADMIN được dùng,
-// tránh bypass quy tắc "chỉ ADMIN được duyệt"
+// Bulk import automatically confirms the form (and updates inventory), so only ADMINs can use it,
+// Avoid bypassing the “Only ADMIN can approve” rule
 router.post('/bulk-import', authorize('ADMIN'), grnController.bulkImport);
 
 export default router;

@@ -5,9 +5,9 @@ export interface ResolvedPricingDecimal {
   discountPrice: Prisma.Decimal | null;
 }
 
-// Discount nằm ở cấp Product. Variant kế thừa product-level discount
-// miễn là discount thực sự nhỏ hơn giá của variant đó.
-// Xem docs/promotional-price-display-bug-analysis.md
+// The discount is applied at the Product level. Variants inherit the product-level discount
+// As long as the discount is actually less than the price of that variant.
+
 export function resolveProductPricing(input: {
   productPrice: Prisma.Decimal;
   productDiscountPrice?: Prisma.Decimal | null;

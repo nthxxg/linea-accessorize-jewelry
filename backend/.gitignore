@@ -3,5 +3,4 @@ dist/
 .env
 *.log
 
-# Gateway sandbox credentials (never commit)
-VNPay_sandbox-register-infor/
+

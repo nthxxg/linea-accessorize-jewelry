@@ -15,7 +15,7 @@ const router = Router();
 router.get('/public', voucherController.listPublic);
 
 // Public (optional auth): validate voucher code
-// Guest xem trước giảm giá; usageLimitPerUser chỉ check khi có userId (re-check ở createOrder)
+// Guest preview discount; usageLimitPerUser is only checked when a userId is provided (re-checked during createOrder)
 router.post('/validate', optionalAuth, validateMiddleware(validateVoucherSchema), voucherController.validate);
 
 // Admin management

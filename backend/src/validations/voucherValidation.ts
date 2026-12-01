@@ -2,15 +2,15 @@ import { z } from 'zod';
 
 export const createVoucherSchema = z.object({
   body: z.object({
-    code: z.string().min(1, 'Voucher code is required'),
+    code: z.string().min(1, 'Mã voucher là bắt buộc'),
     type: z.enum(['PERCENTAGE', 'FIXED_AMOUNT', 'FREE_SHIPPING']),
-    value: z.number().nonnegative('Value must be non-negative'),
+    value: z.number().nonnegative('Giá trị phải là số không âm'),
     minOrderValue: z.number().positive().optional().nullable(),
     maxDiscount: z.number().positive().optional().nullable(),
     usageLimit: z.number().int().positive().optional().nullable(),
     usageLimitPerUser: z.number().int().positive().optional().nullable(),
-    validFrom: z.string().datetime('Invalid date format'),
-    validTo: z.string().datetime('Invalid date format'),
+    validFrom: z.string().datetime('Ngày không hợp lệ'),
+    validTo: z.string().datetime('Ngày không hợp lệ'),
     isActive: z.boolean().optional(),
     isPublic: z.boolean().optional(),
     categoryIds: z.array(z.string()).optional(),
@@ -19,8 +19,15 @@ export const createVoucherSchema = z.object({
     if (data.type !== 'FREE_SHIPPING' && data.value <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Value must be positive for PERCENTAGE and FIXED_AMOUNT',
+        message: 'Giá trị phải là số dương đối với các tham số PERCENTAGE và FIXED_AMOUNT',
         path: ['value'],
+      });
+    }
+    if (new Date(data.validFrom).getTime() >= new Date(data.validTo).getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Ngày kết thúc phải sau ngày bắt đầu',
+        path: ['validTo'],
       });
     }
   }),
@@ -48,8 +55,16 @@ export const updateVoucherSchema = z.object({
     if (data.type && data.type !== 'FREE_SHIPPING' && data.value !== undefined && data.value <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Value must be positive for PERCENTAGE and FIXED_AMOUNT',
+        message: 'Giá trị phải là số dương đối với các tham số PERCENTAGE và FIXED_AMOUNT',
         path: ['value'],
+      });
+    }
+    if (data.validFrom && data.validTo
+        && new Date(data.validFrom).getTime() >= new Date(data.validTo).getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Ngày kết thúc phải sau ngày bắt đầu',
+        path: ['validTo'],
       });
     }
   }),
@@ -57,7 +72,7 @@ export const updateVoucherSchema = z.object({
 
 export const validateVoucherSchema = z.object({
   body: z.object({
-    code: z.string().min(1, 'Voucher code is required'),
-    subtotal: z.number().positive('Subtotal must be positive'),
+    code: z.string().min(1, 'Mã voucher là bắt buộc'),
+    subtotal: z.number().positive('Tổng cộng phải là số dương'),
   }),
 });

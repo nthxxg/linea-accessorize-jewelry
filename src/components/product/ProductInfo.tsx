@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -154,6 +154,21 @@ const ProductInfo = ({ product, selectedMaterialId: controlledMaterialId, onMate
     : product.stockQuantity;
   const outOfStock = currentStock <= 0;
 
+  // Reactive clamp: when the user switches variant to one with less stock,
+  // shrink `quantity` to fit so it never exceeds what we'll ship. The "+"
+  // button is already disabled at the cap, but switching variant can leave
+  // `quantity` orphaned above the new stock — this reconciles that.
+  useEffect(() => {
+    if (currentStock <= 0) return;
+    setQuantity((prev) => {
+      if (prev > currentStock) {
+        toast.info(t('product.quantityAdjusted', { qty: currentStock }));
+        return currentStock;
+      }
+      return prev;
+    });
+  }, [selectedVariant?.id, currentStock, t]);
+
   const buildCartItem = () => {
     if (hasVariants && !selectedVariant) {
       toast.error(t('product.selectVariantTitle'), {
@@ -192,10 +207,11 @@ const ProductInfo = ({ product, selectedMaterialId: controlledMaterialId, onMate
     const item = buildCartItem();
     if (!item) return;
 
-    addItem(item, quantity);
+    const safeQty = Math.min(quantity, currentStock);
+    addItem(item, safeQty);
     toast.success(t('product.addedToCart'), {
       description: t('product.addedToCartDesc', {
-        qty: quantity,
+        qty: safeQty,
         name: product.name,
         variant: selectedVariant ? ` (${selectedVariant.attributes.map((a) => a.value).join(", ")})` : "",
       }),
@@ -206,8 +222,9 @@ const ProductInfo = ({ product, selectedMaterialId: controlledMaterialId, onMate
     const item = buildCartItem();
     if (!item) return;
 
+    const safeQty = Math.min(quantity, currentStock);
     navigate('/thanh-toan', {
-      state: { buyNowItem: { ...item, quantity } },
+      state: { buyNowItem: { ...item, quantity: safeQty } },
     });
   };
 

@@ -10,7 +10,7 @@ interface Store {
 const stores: Store[] = [
   {
     name: "LINEA Madison Avenue",
-    address: "789 Madison Avenue, New York, NY 10065",
+    address: "123 Lê Thánh Tôn, phường Sài Gòn, TP. HCM",
     phone: "+1 (212) 555-0123",
     hours: "Thứ 2-7: 10AM-8PM, CN: 12PM-6PM",
     lat: 40.7614,
@@ -18,7 +18,7 @@ const stores: Store[] = [
   },
   {
     name: "LINEA Beverly Hills",
-    address: "456 Rodeo Drive, Beverly Hills, CA 90210",
+    address: "456 Lý Tự Trọng, phường Sài Gòn, TP. HCM",
     phone: "+1 (310) 555-0456",
     hours: "Thứ 2-7: 10AM-8PM, CN: 12PM-6PM",
     lat: 34.0696,
@@ -26,7 +26,7 @@ const stores: Store[] = [
   },
   {
     name: "LINEA SoHo",
-    address: "123 Spring Street, New York, NY 10012",
+    address: "789 Cách Mạng Tháng Tám, phường Sài Gòn, TP. HCM",
     phone: "+1 (212) 555-0789",
     hours: "Thứ 2-7: 11AM-8PM, CN: 12PM-7PM",
     lat: 40.7253,

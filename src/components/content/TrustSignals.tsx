@@ -7,8 +7,8 @@ import { useInViewAnimation } from "@/hooks/useInViewAnimation";
 const signals = [
   {
     icon: Truck,
-    title: "Miễn Phí Vận Chuyển",
-    subtitle: "Đơn hàng từ 2.000.000đ",
+    title: "Giao Hàng Toàn Quốc",
+    subtitle: "Vận chuyển nhanh 2-5 ngày",
   },
   {
     icon: Shield,

@@ -402,7 +402,7 @@ export const getLowStockAlerts = async () => {
 
   return [...productAlerts, ...variantAlerts].map((r) => ({
     // Row identifier: variant.id cho variant rows, product.id cho non-variant rows.
-    // Đảm bảo mỗi row trong response có id duy nhất → React key không bị trùng.
+    // Ensure that each row in the response has a unique ID → React keys do not overlap.
     id: r.variantId ?? r.id,
     productId: r.id,
     variantId: r.variantId,

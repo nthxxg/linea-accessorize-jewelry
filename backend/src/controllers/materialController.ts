@@ -22,7 +22,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await materialService.deleteMaterial(req.params.id);
-    res.json({ success: true, message: 'Material deleted' });
+    res.json({ success: true, message: 'Material đã được xóa' });
   } catch (error) {
     next(error);
   }

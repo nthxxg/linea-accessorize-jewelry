@@ -5,27 +5,27 @@ export const updateProfileSchema = z.object({
     firstName: z.string().min(1).optional(),
     lastName: z.string().min(1).optional(),
     phone: z.string().optional().nullable(),
-    avatarUrl: z.string().url('Invalid avatar URL').optional().nullable(),
+    avatarUrl: z.string().url('URL avatar không hợp lệ').optional().nullable(),
   }),
 });
 
 export const changePasswordSchema = z.object({
   body: z.object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z.string().min(6, 'New password must be at least 6 characters'),
+    currentPassword: z.string().min(1, 'Yêu cầu nhập mật khẩu hiện tại'),
+    newPassword: z.string().min(6, 'Mật khẩu mới phải có ít nhất 6 ký tự'),
   }),
 });
 
 export const adminCreateUserSchema = z.object({
   body: z.object({
-    email: z.string().email('Invalid email address'),
+    email: z.string().email('Email không hợp lệ'),
     username: z.string()
-      .min(3, 'Username must be at least 3 characters')
-      .max(30, 'Username must be at most 30 characters')
-      .regex(/^[a-zA-Z0-9._-]+$/, 'Username must only contain letters (a-z), numbers, dots, underscores, or hyphens'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+      .min(3, 'Tên người dùng phải có ít nhất 3 ký tự')
+      .max(30, 'Tên người dùng phải có nhiều nhất 30 ký tự')
+      .regex(/^[a-zA-Z0-9._-]+$/, 'Tên người dùng chỉ được chứa chữ cái (a-z), số, dấu chấm, gạch dưới hoặc gạch ngang'),
+    password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự'),
+    firstName: z.string().min(1, 'Tên là bắt buộc'),
+    lastName: z.string().min(1, 'Họ là bắt buộc'),
     phone: z.string().optional(),
     role: z.enum(['CUSTOMER', 'STAFF', 'ADMIN']).optional(),
   }),

@@ -42,7 +42,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await variantService.deleteVariant(req.params.productId, req.params.variantId);
-    res.json({ success: true, message: 'Variant deleted' });
+    res.json({ success: true, message: 'Variant đã được xóa' });
   } catch (error) {
     next(error);
   }
@@ -59,7 +59,7 @@ export const bulkRemove = async (req: Request, res: Response, next: NextFunction
       req.params.productId,
       parsed.data.body.variantIds,
     );
-    res.json({ success: true, message: `${count} variant(s) deleted` });
+    res.json({ success: true, message: `${count} variant(s) đã được xóa` });
   } catch (error) {
     next(error);
   }

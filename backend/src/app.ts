@@ -33,6 +33,8 @@ import materialRoutes from './routes/materialRoute.js';
 import sizeRoutes from './routes/sizeRoute.js';
 import { auditLogger } from './middlewares/auditLogger.js';
 import { v2 as cloudinary } from 'cloudinary';
+import swaggerUi from 'swagger-ui-express';
+import { buildOpenApiDocument } from './docs/openapi.js';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -66,6 +68,22 @@ app.use(cookieParser());
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// --- OpenAPI Documentation ---
+// Download the JSON spec to import into Postman/Insomnia or for testing
+const openApiDoc = buildOpenApiDocument();
+app.get('/api/openapi.json', (_req, res) => {
+  res.json(openApiDoc);
+});
+// Swagger UI at /api-docs — open in your browser to test endpoints directly
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDoc, {
+    customSiteTitle: 'ĐACN API Docs',
+    swaggerOptions: { persistAuthorization: true, tryItOutEnabled: true, docExpansion: 'none' },
+  }),
+);
 
 // --- Audit Logger (logs POST/PUT/PATCH/DELETE on all API routes) ---
 app.use(auditLogger);

@@ -1,8 +1,8 @@
 /**
  * Password Hashing Utilities
  *
- * Uses bcryptjs for secure password hashing (as per SYSTEM_ANALYSIS_EN.md
- * section 4.4 Security Requirements: "Password hashing (BCrypt)").
+ * Uses bcryptjs for secure password hashing 
+ * 
  *
  * - hashPassword: Used during registration and password change
  * - comparePassword: Used during login to verify credentials

@@ -18,7 +18,6 @@
     "applying": "...",
     "total": "Tổng cộng",
     "checkout": "Tiến hành thanh toán",
-    "freeShippingNote": "Miễn phí vận chuyển cho đơn hàng trên ₫2.000.000",
     "minOrderRequired": "Đơn hàng tối thiểu {{amount}} để sử dụng mã này",
     "voucherApplied": "Đã áp dụng mã giảm giá",
     "voucherInvalid": "Mã giảm giá không hợp lệ hoặc đã hết hạn"
@@ -28,6 +27,7 @@
     "appliedVoucher": "Đã áp dụng voucher \"{{code}}\"",
     "removeVoucher": "Xóa",
     "voucherButton": "Mã giảm giá",
+    "voucherRemovedMinOrder": "Mã giảm giá đã được gỡ vì đơn hàng dưới mức tối thiểu ({{minOrder}})",
     "voucherPlaceholder": "Nhập mã giảm giá",
     "applyVoucher": "Áp dụng",
     "subtotal": "Tạm tính",
@@ -53,7 +53,6 @@
     "wardPlaceholder": "Phường / Xã",
     "provinceRequired": "Tỉnh / Thành phố *",
     "provincePlaceholder": "Tỉnh / Thành phố",
-    "freeShippingHint": "Miễn phí vận chuyển cho đơn hàng từ 2.000.000đ",
     "paymentMethod": "Phương thức thanh toán",
     "cod": "Thanh toán khi nhận hàng (COD)",
     "vnpay": "VNPay",
@@ -70,7 +69,9 @@
     "emptyCart": "Giỏ hàng của bạn đang trống",
     "voucherApplied": "Đã áp dụng voucher!",
     "orderNoteLabel": "Ghi chú đơn hàng",
-    "orderNotePlaceholder": "Vui lòng ghi chú thêm để chúng tôi có thể hỗ trợ tốt nhất cho Quý khách!"
+    "orderNotePlaceholder": "Vui lòng ghi chú thêm để chúng tôi có thể hỗ trợ tốt nhất cho Quý khách!",
+    "stockWarningClamped": "Tồn kho đã thay đổi. Đã điều chỉnh số lượng còn {{qty}} sản phẩm khả dụng. Vui lòng kiểm tra lại trước khi đặt hàng.",
+    "stockWarningUnavailable": "Biến thể bạn chọn hiện không còn hàng. Vui lòng quay lại trang sản phẩm để chọn biến thể khác."
   },
   "product": {
     "selectVariantTitle": "Vui lòng chọn phân loại",
@@ -87,6 +88,7 @@
     "outOfStock": "Hết hàng",
     "addToCart": "Thêm vào giỏ hàng",
     "buyNow": "Mua ngay",
+    "quantityAdjusted": "Đã điều chỉnh số lượng còn {{qty}} do biến thể mới chỉ còn {{qty}} sản phẩm khả dụng.",
     "priceLabel": {
       "save": "Tiết kiệm {{amount}} (-{{percent}}%)",
       "discount": "Giảm {{percent}}%"

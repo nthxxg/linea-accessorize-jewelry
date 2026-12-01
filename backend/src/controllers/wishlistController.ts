@@ -26,7 +26,7 @@ export const remove = async (req: Request, res: Response, next: NextFunction) =>
   try {
     const { userId } = req.user as JwtPayload;
     await wishlistService.removeFromWishlist(userId, req.params.productId);
-    res.json({ success: true, message: 'Removed from wishlist' });
+    res.json({ success: true, message: 'Đã xóa khỏi danh sách yêu thích' });
   } catch (error) {
     next(error);
   }

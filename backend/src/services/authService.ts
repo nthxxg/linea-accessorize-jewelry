@@ -8,7 +8,8 @@ import {
   JwtPayload,
 } from '../utils/jwt.js';
 import { ApiError } from '../utils/ApiError.js';
-import { generateSecureToken } from '../utils/tokenGenerator.js';
+import { ErrorCode } from '../utils/errorCodes.js';
+import { generateSecureToken, hashToken } from '../utils/tokenGenerator.js';
 import { sendEmail } from './emailService.js';
 import { passwordResetEmail, emailVerificationEmail } from '../utils/emailTemplates.js';
 
@@ -33,8 +34,8 @@ export interface TokenPair {
 // ─── Private helpers ──────────────────────────────────────
 
 /**
- * Tạo access token + refresh token, lưu refresh vào DB.
- * Trả về cả 2 token — controller tự set cookie (HTTP concern).
+ * Generate an access token and a refresh token; store the refresh token in the database.
+ * Return both tokens—the controller sets the cookies automatically (HTTP concern).
  */
 const issueTokens = async (user: { id: string; email: string; role: string }): Promise<TokenPair> => {
   const payload: JwtPayload = { userId: user.id, email: user.email, role: user.role };
@@ -57,6 +58,14 @@ export const serializeUser = (user: User): SafeUser => {
   return safeUser;
 };
 
+// Mask email to display safely on the frontend (e.g., "t***g@gmail.com").
+export const maskEmail = (email: string): string => {
+  const [local, domain] = email.split('@');
+  if (!domain) return email;
+  if (local.length <= 2) return `${local[0] ?? ''}***@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.max(local.length - 2, 1))}${local[local.length - 1]}@${domain}`;
+};
+
 // ─── Service functions ────────────────────────────────────
 
 export const signup = async (data: SignupInput): Promise<void> => {
@@ -74,7 +83,7 @@ export const signup = async (data: SignupInput): Promise<void> => {
     data: { email, username, passwordHash, firstName, lastName, phone },
   });
 
-  // Auto-claim: gắn guest orders có cùng email vào tài khoản mới
+  // Auto-claim: Assign guest orders with the same email address to a new account
   prisma.order.updateMany({
     where: { guestEmail: email, userId: null },
     data: { userId: user.id, guestEmail: null },
@@ -83,7 +92,7 @@ export const signup = async (data: SignupInput): Promise<void> => {
   const verifyToken = generateSecureToken();
   await prisma.emailVerificationToken.create({
     data: {
-      token: verifyToken,
+      tokenHash: hashToken(verifyToken),
       userId: user.id,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     },
@@ -100,12 +109,24 @@ export const signin = async (
   password: string,
 ): Promise<TokenPair & { user: SafeUser }> => {
   const user = await prisma.user.findUnique({ where: { username } });
-  if (!user) throw ApiError.unauthorized('Thông tin đăng nhập không chính xác');
+  if (!user) {
+    throw ApiError.unauthorized('Thông tin đăng nhập không chính xác', {
+      code: ErrorCode.INVALID_CREDENTIALS,
+    });
+  }
 
-  if (!user.isActive) throw ApiError.unauthorized('Tài khoản đã bị vô hiệu hóa');
+  if (!user.isActive) {
+    throw ApiError.forbidden('Tài khoản đã bị vô hiệu hóa', {
+      code: ErrorCode.ACCOUNT_DISABLED,
+    });
+  }
 
   const isMatch = await comparePassword(password, user.passwordHash);
-  if (!isMatch) throw ApiError.unauthorized('Thông tin đăng nhập không chính xác');
+  if (!isMatch) {
+    throw ApiError.unauthorized('Thông tin đăng nhập không chính xác', {
+      code: ErrorCode.INVALID_CREDENTIALS,
+    });
+  }
 
   if (!user.emailVerifiedAt) {
     const existingToken = await prisma.emailVerificationToken.findFirst({
@@ -115,7 +136,7 @@ export const signin = async (
       const newToken = generateSecureToken();
       await prisma.emailVerificationToken.create({
         data: {
-          token: newToken,
+          tokenHash: hashToken(newToken),
           userId: user.id,
           expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         },
@@ -123,7 +144,13 @@ export const signin = async (
       const template = emailVerificationEmail(newToken);
       sendEmail({ to: user.email, ...template }).catch(console.error);
     }
-    throw ApiError.forbidden('Email chưa được xác minh. Vui lòng kiểm tra hộp thư của bạn.');
+    throw ApiError.forbidden('Email chưa được xác minh. Vui lòng kiểm tra hộp thư của bạn.', {
+      code: ErrorCode.EMAIL_NOT_VERIFIED,
+      meta: {
+        email: user.email,
+        maskedEmail: maskEmail(user.email),
+      },
+    });
   }
 
   // Xoá tất cả refresh token cũ trước khi cấp session mới
@@ -131,7 +158,7 @@ export const signin = async (
 
   const tokens = await issueTokens(user);
 
-  // Auto-claim: gắn guest orders có cùng email vào tài khoản khi đăng nhập
+  // Auto-claim: Assign guest orders with the same email address to a new account
   prisma.order.updateMany({
     where: { guestEmail: user.email, userId: null },
     data: { userId: user.id, guestEmail: null },
@@ -153,7 +180,7 @@ export const getProfile = async (userId: string): Promise<SafeUser> => {
 };
 
 export const rotateRefreshToken = async (token: string): Promise<TokenPair> => {
-  // Verify JWT signature trước — nếu malformed/expired/tampered, throw ngay
+  // Verify the JWT signature first—if it is malformed, expired, or tampered with, throw an exception immediately
   let decoded: JwtPayload;
   try {
     decoded = verifyRefreshToken(token);
@@ -161,7 +188,7 @@ export const rotateRefreshToken = async (token: string): Promise<TokenPair> => {
     throw ApiError.unauthorized('Refresh token không hợp lệ');
   }
 
-  // Kiểm tra token có trong DB không (chưa bị thu hồi)
+  // Check if the token is in the database (has not been revoked)
   const storedToken = await prisma.refreshToken.findUnique({ where: { token } });
   if (!storedToken) {
     throw ApiError.unauthorized('Refresh token đã bị thu hồi');
@@ -172,7 +199,7 @@ export const rotateRefreshToken = async (token: string): Promise<TokenPair> => {
     throw ApiError.unauthorized('Refresh token đã hết hạn');
   }
 
-  // Token rotation: xoá cũ, cấp mới
+  // Token rotation: delete old tokens, issue new ones
   await prisma.refreshToken.delete({ where: { id: storedToken.id } });
 
   const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
@@ -192,7 +219,7 @@ export const forgotPassword = async (email: string): Promise<void> => {
     const token = generateSecureToken();
     await prisma.passwordResetToken.create({
       data: {
-        token,
+        tokenHash: hashToken(token),
         userId: user.id,
         expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 phút
       },
@@ -203,11 +230,13 @@ export const forgotPassword = async (email: string): Promise<void> => {
       console.error('Failed to send reset email:', err),
     );
   }
-  // Không throw nếu email không tồn tại — tránh user enumeration
+  // Do not throw an exception if the email does not exist — avoid user enumeration
 };
 
 export const resetPassword = async (token: string, newPassword: string): Promise<void> => {
-  const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+  const resetToken = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+  });
 
   if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
     throw ApiError.badRequest('Mã đặt lại không hợp lệ hoặc đã hết hạn');
@@ -224,38 +253,40 @@ export const resetPassword = async (token: string, newPassword: string): Promise
       where: { id: resetToken.id },
       data: { usedAt: new Date() },
     }),
-    // Buộc re-login trên tất cả thiết bị sau khi đổi mật khẩu
+    // Force users to log in again on all devices after changing their password
     prisma.refreshToken.deleteMany({ where: { userId: resetToken.userId } }),
   ]);
 };
 
 export const verifyEmail = async (token: string): Promise<void> => {
-  const verificationToken = await prisma.emailVerificationToken.findUnique({ where: { token } });
+  const verificationToken = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+  });
 
   if (!verificationToken || verificationToken.expiresAt < new Date()) {
     throw ApiError.badRequest('Mã xác minh không hợp lệ hoặc đã hết hạn');
   }
 
   if (verificationToken.usedAt) {
-    // Token đã được dùng — kiểm tra user đã verified chưa (idempotent re-click)
+    // Token has been used — check if the user has been verified (idempotent re-click)
     const user = await prisma.user.findUnique({
       where: { id: verificationToken.userId },
       select: { emailVerifiedAt: true },
     });
-    if (user?.emailVerifiedAt) return; // Đã xác minh rồi, không làm gì thêm
+    if (user?.emailVerifiedAt) return; // It's already been verified; no further action is needed.
     throw ApiError.badRequest('Mã xác minh không hợp lệ hoặc đã hết hạn');
   }
 
-  // Dùng interactive transaction để:
-  // 1. Tránh lỗi P2034 với PgBouncer (1 dedicated connection)
-  // 2. Re-read token bên trong transaction để xử lý React StrictMode double-call
+  // Use an interactive transaction to:
+  // 1. Avoid error P2034 with PgBouncer (1 dedicated connection)
+  // 2. Re-read the token within the transaction to handle React StrictMode double-calls
   await prisma.$transaction(async (tx) => {
     const tokenInTx = await tx.emailVerificationToken.findUnique({
       where: { id: verificationToken.id },
       select: { usedAt: true },
     });
 
-    // Request thứ 2 đến sau khi request thứ 1 đã commit → bỏ qua
+    // The second request arrives after the first request has been committed → skip it
     if (!tokenInTx || tokenInTx.usedAt) return;
 
     await tx.user.update({
@@ -271,8 +302,8 @@ export const verifyEmail = async (token: string): Promise<void> => {
 };
 
 /**
- * Gửi lại email xác minh cho user đang đăng nhập (cần auth).
- * Trả về false nếu email đã được xác minh (không cần gửi).
+ * Resend the verification email to the currently logged-in user (authentication required).
+ * Return false if the email has already been verified (no need to send it).
  */
 export const resendVerification = async (userId: string): Promise<boolean> => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -285,7 +316,7 @@ export const resendVerification = async (userId: string): Promise<boolean> => {
   const token = generateSecureToken();
   await prisma.emailVerificationToken.create({
     data: {
-      token,
+      tokenHash: hashToken(token),
       userId: user.id,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     },
@@ -298,13 +329,13 @@ export const resendVerification = async (userId: string): Promise<boolean> => {
 };
 
 /**
- * Gửi lại email xác minh qua email (public — không cần auth).
- * Luôn silent return để tránh user enumeration attack.
+ * Resend the verification email via email (public — no authentication required).
+ * Always return silently to avoid user enumeration attacks.
  */
 export const resendVerificationByEmail = async (email: string): Promise<void> => {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Không tiết lộ: user không tồn tại, bị vô hiệu hóa, hoặc đã xác minh
+  // Do not reveal: user does not exist, is disabled, or is already verified
   if (!user || !user.isActive || user.emailVerifiedAt) return;
 
   await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
@@ -312,7 +343,7 @@ export const resendVerificationByEmail = async (email: string): Promise<void> =>
   const token = generateSecureToken();
   await prisma.emailVerificationToken.create({
     data: {
-      token,
+      tokenHash: hashToken(token),
       userId: user.id,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     },

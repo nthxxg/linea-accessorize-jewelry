@@ -2,7 +2,7 @@
  * JWT Utility Functions
  *
  * Handles generation and verification of JSON Web Tokens for authentication.
- * Two token types are used (as per SYSTEM_ANALYSIS_EN.md security requirements):
+ * Two token types are used:
  *   - Access Token: Short-lived (15m), sent in Authorization header
  *   - Refresh Token: Long-lived (7d), used to get new access tokens
  *

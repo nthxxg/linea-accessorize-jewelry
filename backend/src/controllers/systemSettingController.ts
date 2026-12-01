@@ -31,7 +31,7 @@ export const upsert = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await systemSettingService.deleteSetting(req.params.key);
-    res.json({ success: true, message: 'Setting deleted' });
+    res.json({ success: true, message: 'Setting đã được xóa' });
   } catch (error) {
     next(error);
   }

@@ -40,7 +40,7 @@ export const remove = async (req: Request, res: Response, next: NextFunction) =>
   try {
     const { userId } = req.user as JwtPayload;
     await notificationService.deleteNotification(userId, req.params.id);
-    res.json({ success: true, message: 'Notification deleted' });
+    res.json({ success: true, message: 'Notification đã được xóa' });
   } catch (error) {
     next(error);
   }

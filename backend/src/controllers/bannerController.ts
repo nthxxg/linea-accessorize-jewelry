@@ -40,7 +40,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await bannerService.deleteBanner(req.params.id);
-    res.json({ success: true, message: 'Banner deleted' });
+    res.json({ success: true, message: 'Banner đã bị xóa' });
   } catch (error) {
     next(error);
   }

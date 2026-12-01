@@ -52,8 +52,10 @@ export const useCartStore = create<CartState>()(
           updated[existingIndex] = { ...updated[existingIndex], quantity: newQty };
           set({ items: updated });
         } else {
-          // New product/variant → add to cart
-          set({ items: [...items, { ...item, quantity }] });
+          // New product/variant → add to cart, clamped by maxStock so a stale
+          // caller can't insert quantity > available stock.
+          const clampedQty = Math.min(quantity, item.maxStock);
+          set({ items: [...items, { ...item, quantity: clampedQty }] });
         }
       },
 

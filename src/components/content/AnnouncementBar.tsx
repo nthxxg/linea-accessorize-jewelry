@@ -6,7 +6,6 @@ import { orderService } from '@/services/orderService';
 const STORAGE_KEY = 'linea-ann-bar-dismissed';
 
 const STATIC_MESSAGES = [
-  'Miễn phí vận chuyển cho đơn hàng từ 2.000.000₫',
   'Đổi trả miễn phí trong 7 ngày',
 ];
 
@@ -28,9 +27,8 @@ export default function AnnouncementBar() {
 
   const messages = promoVoucher
     ? [
-        STATIC_MESSAGES[0],
         `Mã ${promoVoucher.code} — Giảm ${promoVoucher.type === 'PERCENTAGE' ? `${promoVoucher.value}%` : `${Number(promoVoucher.value).toLocaleString('vi-VN')}₫`} cho đơn hàng`,
-        STATIC_MESSAGES[1],
+        ...STATIC_MESSAGES,
       ]
     : STATIC_MESSAGES;
 

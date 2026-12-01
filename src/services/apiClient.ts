@@ -100,7 +100,7 @@ apiClient.interceptors.request.use(
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    // Let browser set multipart boundary automatically
+    
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }
@@ -165,6 +165,8 @@ export default apiClient;
 export interface ApiErrorResponse {
   success: false;
   message: string;
+  code?: string;
+  meta?: Record<string, unknown>;
 }
 
 export function getErrorMessage(error: unknown): string {
@@ -177,4 +179,20 @@ export function getErrorMessage(error: unknown): string {
   }
   if (error instanceof Error) return error.message;
   return 'Đã xảy ra lỗi không mong muốn';
+}
+
+// Đọc structured error code do backend trả ra (vd: 'EMAIL_NOT_VERIFIED'). Frontend dùng để
+// phân biệt từng case mà không phải parse message text.
+export function getErrorCode(error: unknown): string | undefined {
+  if (axios.isAxiosError(error)) {
+    return (error.response?.data as ApiErrorResponse | undefined)?.code;
+  }
+  return undefined;
+}
+
+export function getErrorMeta<T = Record<string, unknown>>(error: unknown): T | undefined {
+  if (axios.isAxiosError(error)) {
+    return (error.response?.data as ApiErrorResponse | undefined)?.meta as T | undefined;
+  }
+  return undefined;
 }

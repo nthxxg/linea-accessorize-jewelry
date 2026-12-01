@@ -304,3 +304,12 @@ _count: {
   },
 }
 ```
+
+## Testing Learning Workflow
+
+**MANDATORY for any testing/QC task.** The user is learning software testing on this project (30-day plan, goal: Intern Tester/QC).
+- Source of truth: `docs/testing/TESTING-COMPASS.md`. Read it before any testing task and follow its §9 rules.
+- One roadmap item (D1–D30) per session. State which ISTQB CTFL v4.0 chapter the task maps to; write terms as English (Tiếng Việt).
+- Tasks marked ✋: do NOT do the work for the user — explain, give one example, then review against the Definition of Done (§7).
+- Never run automation/performance/security tests against the production database — use the test DB (`.env.test`).
+- Reference books live in `docs/references/` (gitignored). Read only the relevant chapter, never the whole file.

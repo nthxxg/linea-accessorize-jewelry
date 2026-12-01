@@ -15,8 +15,8 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { ApiError } from '../utils/ApiError.js';
 
 /**
- * Optional auth — nếu có token hợp lệ thì gắn req.user, nếu không thì bỏ qua.
- * Dùng cho endpoint cho phép cả guest lẫn user (ví dụ: validate voucher).
+ * Optional auth — if a valid token is present, attach it to `req.user`; otherwise, proceed without it.
+ * Used for endpoints that allow access to both guests and logged-in users (e.g., voucher validation).
  */
 export const optionalAuth = (req: Request, res: Response, next: NextFunction): void => {
   try {

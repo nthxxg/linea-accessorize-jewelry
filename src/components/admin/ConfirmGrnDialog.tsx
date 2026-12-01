@@ -11,6 +11,7 @@ import {
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatVND } from "@/lib/utils";
 import { useGrnDetail } from "@/hooks/useAdminQueries";
 import type { ConfirmGrnReceivedItem } from "@/services/adminService";
@@ -72,8 +73,8 @@ export function ConfirmGrnDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
           <DialogTitle>
             {grn
               ? t("inventory.grn.confirmDialogTitle", { code: grn.grnCode })
@@ -82,12 +83,13 @@ export function ConfirmGrnDialog({
           <DialogDescription>{t("inventory.grn.confirmDialogDesc")}</DialogDescription>
         </DialogHeader>
 
+        <ScrollArea className="max-h-[65vh]">
         {isLoading || !grn ? (
           <div className="flex justify-center py-10">
             <Loader2 size={24} className="animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="px-6 py-5 space-y-4">
             <div className="rounded-md border border-border overflow-hidden">
               <Table>
                 <TableHeader>
@@ -168,8 +170,9 @@ export function ConfirmGrnDialog({
             </div>
           </div>
         )}
+        </ScrollArea>
 
-        <DialogFooter>
+        <DialogFooter className="px-6 py-4 border-t border-border">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
             {t("inventory.grn.deleteDialogCancel")}
           </Button>

@@ -447,12 +447,12 @@ export const adminGetOrderDetail = async (orderId: string) => {
   return order;
 };
 
-// Trạng thái cho phép hủy (cả khách lẫn admin) — phải đi qua cancelOrderTransaction
-// để đảm bảo hoàn kho, hoàn voucher, cập nhật Payment, gửi email, ghi audit log.
+// Status that allows cancellation (by both customers and admins) — must go through cancelOrderTransaction
+// to ensure inventory is restocked, vouchers are refunded, payment information is updated, emails are sent, and audit logs are recorded.
 export const CANCELLABLE_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PACKAGING'];
 
-// VALID_TRANSITIONS chỉ phục vụ forward-progression. Hủy đơn KHÔNG đi qua đây
-// để tránh bypass cancelOrderTransaction (xem cancelMyOrder / adminCancelOrder).
+// VALID_TRANSITIONS supports forward progression only. Order cancellations DO NOT pass through here
+// to avoid bypassing cancelOrderTransaction (see cancelMyOrder / adminCancelOrder).
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['CONFIRMED'],
   CONFIRMED: ['PACKAGING'],
@@ -624,7 +624,7 @@ async function cancelOrderTransaction(
         payment.status === 'PAID' &&
         (payment.method === 'VNPAY' || payment.method === 'BANK_TRANSFER')
       ) {
-        // Tiền đã vào tài khoản shop — chuyển sang chờ admin chuyển khoản hoàn tiền cho khách
+        // The money has been deposited into the store's account — pending the admin's processing of the refund to the customer
         await tx.payment.update({
           where: { orderId: order.id },
           data: { status: 'REFUND_PENDING' },
@@ -633,8 +633,8 @@ async function cancelOrderTransaction(
         payment.status === 'PENDING' &&
         (payment.method === 'VNPAY' || payment.method === 'BANK_TRANSFER')
       ) {
-        // Khách chưa hoàn tất thanh toán online — fail luôn để webhook/đối soát
-        // trễ không thể "hồi sinh" đơn đã hủy.
+        // Customer has not completed online payment — always mark as failed for webhooks/reconciliation
+        // Delays make it impossible to “revive” a canceled order.
         await tx.payment.update({
           where: { orderId: order.id },
           data: { status: 'FAILED' },
@@ -648,7 +648,7 @@ async function cancelOrderTransaction(
       where: { id: order.id, status: { in: CANCELLABLE_STATUSES } },
       data: {
         status: 'CANCELLED',
-        // Nếu hủy lúc đang đóng gói, ghi chú nội bộ để kho biết phải xếp lại lên kệ
+        // If cancelling while packaging, add internal note for warehouse to restock
         ...(order.status === 'PACKAGING'
           ? {
               internalNotes: appendInternalNote(

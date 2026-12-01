@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCartStore, selectCartSubtotal } from "@/stores/cartStore";
 import { runCartSelfHeal } from "@/lib/cartSelfHeal";
+import { runBuyNowSelfHeal, BUY_NOW_STORAGE_KEY, BUY_NOW_AUTH_PENDING_KEY } from "@/lib/buyNowSelfHeal";
 import { useAuthStore } from "@/stores/authStore";
 import { useAddresses } from "@/hooks/useAccountQueries";
 import { useProvinces, useDistricts, useWards } from "@/hooks/useProvinces";
@@ -43,22 +44,30 @@ const Checkout = () => {
   const user = useAuthStore((s) => s.user);
 
   // Buy Now mode: single item passed via navigation state OR restored from sessionStorage after login redirect.
-  // Uses useState with lazy initializer so it runs exactly once on mount (safe with StrictMode).
-  const [buyNowItem] = useState(() => {
-    type BuyNowItem = { productId: string; variantId?: string | null; name: string; slug: string; sku?: string | null; price: number; discountPrice?: number | null; image: string; category: string; maxStock: number; variantAttributes?: Record<string, string> | null; quantity: number };
+  // Uses useState with lazy initializer so it runs exactly once on mount.
+  //
+  // The sessionStorage fallback ONLY applies when an explicit auth-pending
+  // flag is set (i.e. saveFormAndRedirect just kicked off a login round-trip).
+  // Without that flag, a leftover buyNowItem from a previously abandoned
+  // session would hijack cart-mode checkouts — so we wipe it instead.
+  type BuyNowItem = { productId: string; variantId?: string | null; name: string; slug: string; sku?: string | null; price: number; discountPrice?: number | null; image: string; category: string; maxStock: number; variantAttributes?: Record<string, string> | null; quantity: number };
+  const [buyNowItem, setBuyNowItem] = useState<BuyNowItem | null>(() => {
     const fromState = (location.state as { buyNowItem?: BuyNowItem })?.buyNowItem;
     if (fromState) {
-      sessionStorage.setItem('buyNowItem', JSON.stringify(fromState));
+      sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify(fromState));
       return fromState;
     }
-    const saved = sessionStorage.getItem('buyNowItem');
-    if (saved) {
-      // Don't remove yet — keep until order is placed or user leaves
-      return JSON.parse(saved) as BuyNowItem;
+    const authPending = sessionStorage.getItem(BUY_NOW_AUTH_PENDING_KEY) === '1';
+    if (authPending) {
+      sessionStorage.removeItem(BUY_NOW_AUTH_PENDING_KEY);
+      const saved = sessionStorage.getItem(BUY_NOW_STORAGE_KEY);
+      if (saved) return JSON.parse(saved) as BuyNowItem;
     }
+    sessionStorage.removeItem(BUY_NOW_STORAGE_KEY);
     return null;
   });
   const isBuyNowMode = buyNowItem !== null;
+  const [stockWarning, setStockWarning] = useState<string | null>(null);
 
   const [showAuthDialog, setShowAuthDialog] = useState(false);
 
@@ -115,11 +124,58 @@ const Checkout = () => {
     ? (buyNowItem.discountPrice ?? buyNowItem.price) * buyNowQty
     : cartSubtotal;
 
-  // Re-resolve any stale cart entries (e.g. after admin renames a product)
-  // before the user sees the order summary, so cart row names align with what
-  // the backend will validate against.
+  // Re-resolve any stale snapshot data before the user fills the form, so the
+  // order summary matches what the backend will validate against.
+  // - Cart mode: refresh product names/prices via runCartSelfHeal.
+  // - Buy Now mode: refetch the single item's variant to catch stock changes
+  //   (admin edits, sessionStorage stale after long pause, another concurrent
+  //    order draining the variant) and warn the user inline.
   useEffect(() => {
-    runCartSelfHeal();
+    if (isBuyNowMode && buyNowItem) {
+      runBuyNowSelfHeal({
+        productId: buyNowItem.productId,
+        variantId: buyNowItem.variantId,
+        currentQty: buyNowItem.quantity,
+      })
+        .then((result) => {
+          if (result.status === "unavailable") {
+            setStockWarning(t('checkout.stockWarningUnavailable'));
+            setBuyNowItem((prev) => prev ? {
+              ...prev,
+              maxStock: 0,
+              price: result.newPrice,
+              discountPrice: result.newDiscountPrice,
+            } : prev);
+            setBuyNowQty(1);
+            sessionStorage.removeItem(BUY_NOW_STORAGE_KEY);
+            return;
+          }
+          if (result.status === "clamped") {
+            setStockWarning(t('checkout.stockWarningClamped', { qty: result.newQty }));
+          }
+          setBuyNowItem((prev) => {
+            if (!prev) return prev;
+            const updated = {
+              ...prev,
+              maxStock: result.newMaxStock,
+              price: result.newPrice,
+              discountPrice: result.newDiscountPrice,
+              quantity: result.newQty,
+            };
+            // Keep sessionStorage in sync so a reload during this session
+            // doesn't briefly resurrect the pre-clamp snapshot.
+            sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify(updated));
+            return updated;
+          });
+          setBuyNowQty(result.newQty);
+        })
+        .catch(() => {
+          // Network/API failed — keep snapshot as-is, backend will still validate.
+        });
+    } else {
+      runCartSelfHeal();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Pre-populate customer details from user profile (async — hydrate may not be done at mount)
@@ -202,9 +258,8 @@ const Checkout = () => {
     }));
   };
 
-  const FREE_SHIPPING_THRESHOLD = 2_000_000;
   const SHIPPING_FEE = 30_000;
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+  const shipping = SHIPPING_FEE;
   const discount = appliedVoucher
     ? appliedVoucher.type === "PERCENTAGE"
       ? Math.min(subtotal * (Number(appliedVoucher.value) / 100), Number(appliedVoucher.maxDiscount) || Infinity)
@@ -213,6 +268,21 @@ const Checkout = () => {
         : Number(appliedVoucher.value)
     : 0;
   const total = Math.max(0, subtotal + shipping - discount);
+
+  // Re-validate voucher khi subtotal thay đổi (qty tăng/giảm). Nếu đơn hàng
+  // tụt dưới minOrderValue, gỡ voucher để tránh áp giảm giá sai — đồng bộ
+  // với validation backend tại orderService createOrder.
+  useEffect(() => {
+    if (!appliedVoucher) return;
+    const minOrder = Number(appliedVoucher.minOrderValue ?? 0);
+    if (minOrder > 0 && subtotal < minOrder) {
+      setAppliedVoucher(null);
+      setDiscountCode("");
+      toast.warning(
+        t('checkout.voucherRemovedMinOrder', { minOrder: formatVND(minOrder) })
+      );
+    }
+  }, [subtotal, appliedVoucher, t]);
 
   const handleDiscountSubmit = async () => {
     if (!discountCode.trim()) return;
@@ -244,6 +314,11 @@ const Checkout = () => {
       paymentMethod,
       orderNote,
     }));
+    // Cart mode persists via Zustand on its own, so only Buy Now needs an
+    // explicit "I'm coming back from auth" beacon for the lazy init.
+    if (isBuyNowMode) {
+      sessionStorage.setItem(BUY_NOW_AUTH_PENDING_KEY, '1');
+    }
     setShowAuthDialog(false);
     navigate(`${path}?redirect=${encodeURIComponent('/thanh-toan')}`);
   };
@@ -289,7 +364,8 @@ const Checkout = () => {
       }
 
       // Clean up Buy Now data from sessionStorage after successful order
-      sessionStorage.removeItem('buyNowItem');
+      sessionStorage.removeItem(BUY_NOW_STORAGE_KEY);
+      sessionStorage.removeItem(BUY_NOW_AUTH_PENDING_KEY);
 
       // VNPay branch: ask backend for a signed payment URL and redirect.
       // Order is already persisted server-side, so cart-clear above is safe;
@@ -402,6 +478,14 @@ const Checkout = () => {
           </div>
         ) : (
         <div className="max-w-7xl mx-auto px-6">
+          {stockWarning && (
+            <div
+              role="alert"
+              className="mb-6 border-l-2 border-yellow-500 bg-yellow-50 text-yellow-900 px-4 py-3 text-sm"
+            >
+              {stockWarning}
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
             {/* Order Summary */}
@@ -437,7 +521,7 @@ const Checkout = () => {
                             size="sm"
                             onClick={() => isBuyNowMode
                               ? setBuyNowQty((q) => Math.max(1, q - 1))
-                              : updateQuantity(item.productId, item.quantity - 1)
+                              : updateQuantity(item.productId, item.quantity - 1, item.variantId)
                             }
                             className="h-8 w-8 p-0 rounded-none border-muted-foreground/20"
                           >
@@ -449,11 +533,12 @@ const Checkout = () => {
                           <Button
                             variant="outline"
                             size="sm"
+                            disabled={item.quantity >= item.maxStock}
                             onClick={() => isBuyNowMode
                               ? setBuyNowQty((q) => Math.min(q + 1, item.maxStock))
-                              : updateQuantity(item.productId, item.quantity + 1)
+                              : updateQuantity(item.productId, item.quantity + 1, item.variantId)
                             }
-                            className="h-8 w-8 p-0 rounded-none border-muted-foreground/20"
+                            className="h-8 w-8 p-0 rounded-none border-muted-foreground/20 disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
@@ -530,11 +615,6 @@ const Checkout = () => {
                       {shipping === 0 ? t('checkout.free') : formatVND(shipping)}
                     </span>
                   </div>
-                  {shipping > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {t('checkout.freeShippingHint')}
-                    </p>
-                  )}
                   {discount > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{t('checkout.discount')}</span>
@@ -797,6 +877,7 @@ const Checkout = () => {
                       disabled={
                         isProcessing ||
                         checkoutItems.length === 0 ||
+                        (isBuyNowMode && (buyNowItem?.maxStock ?? 0) <= 0) ||
                         !customerDetails.firstName ||
                         !customerDetails.lastName ||
                         !customerDetails.email ||

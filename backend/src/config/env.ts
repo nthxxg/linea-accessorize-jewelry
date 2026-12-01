@@ -30,4 +30,9 @@ export const env = {
   VNPAY_IPN_URL: process.env.VNPAY_IPN_URL || '',
   // How long a generated payment URL is valid before VNPay rejects it as expired.
   VNPAY_PAYMENT_EXPIRES_MINUTES: parseInt(process.env.VNPAY_PAYMENT_EXPIRES_MINUTES || '15'),
+  // Enable cron jobs (cleanup expired tokens). Disabled by default to avoid running during tests.
+  ENABLE_CRON: process.env.ENABLE_CRON === 'true',
+  // Enable rate limiting for authentication endpoints (login, forgot password, resend verification).
+  // Set to 'false' when you need to test email verification multiple times in a development environment.
+  RATE_LIMIT_ENABLED: process.env.RATE_LIMIT_ENABLED !== 'false',
 };

@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn, formatVND } from "@/lib/utils";
 import {
   useInventory,
@@ -839,15 +840,16 @@ export default function AdminInventory() {
 
       {/* ── GRN Detail Dialog ── */}
       <Dialog open={!!viewingGrnId} onOpenChange={() => setViewingGrnId(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="max-w-2xl p-0 gap-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
             <DialogTitle className="flex items-center gap-3">
               {viewingGrnData?.grnCode}
               {viewingGrnData && <GrnStatusBadge status={viewingGrnData.status} />}
             </DialogTitle>
           </DialogHeader>
+          <ScrollArea className="max-h-[65vh]">
           {viewingGrnData ? (
-            <div className="space-y-4 text-sm">
+            <div className="px-6 py-5 space-y-4 text-sm">
               <div className="grid grid-cols-3 gap-4 text-muted-foreground">
                 <div><span className="text-foreground font-medium">{t("inventory.grn.dialogSupplier")}</span><br />{viewingGrnData.supplier.name}</div>
                 <div><span className="text-foreground font-medium">{t("inventory.grn.dialogDate")}</span><br />{format(new Date(viewingGrnData.receiptDate), "dd/MM/yyyy")}</div>
@@ -956,7 +958,8 @@ export default function AdminInventory() {
           ) : (
             <div className="flex justify-center py-8"><Loader2 size={24} className="animate-spin text-muted-foreground" /></div>
           )}
-          <DialogFooter>
+          </ScrollArea>
+          <DialogFooter className="px-6 py-4 border-t border-border">
             {viewingGrnData?.status === "DRAFT" && can("grn:reject") && (
               <Button
                 variant="destructive"

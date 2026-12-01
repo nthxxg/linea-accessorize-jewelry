@@ -44,7 +44,7 @@ export const removeItem = async (req: Request, res: Response, next: NextFunction
     const { userId } = req.user as JwtPayload;
     const { variantId } = req.query;
     await cartService.removeCartItem(userId, req.params.productId, variantId as string | undefined);
-    res.json({ success: true, message: 'Item removed from cart' });
+    res.json({ success: true, message: 'Sản phẩm đã được xóa khỏi giỏ hàng' });
   } catch (error) {
     next(error);
   }
@@ -54,7 +54,7 @@ export const clearCart = async (req: Request, res: Response, next: NextFunction)
   try {
     const { userId } = req.user as JwtPayload;
     await cartService.clearCart(userId);
-    res.json({ success: true, message: 'Cart cleared' });
+    res.json({ success: true, message: 'Giỏ hàng đã được làm trống' });
   } catch (error) {
     next(error);
   }

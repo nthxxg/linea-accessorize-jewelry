@@ -23,7 +23,7 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await categoryService.deleteCategory(req.params.id);
-    res.json({ success: true, message: 'Category deleted' });
+    res.json({ success: true, message: 'Category đã được xóa' });
   } catch (error) {
     next(error);
   }
