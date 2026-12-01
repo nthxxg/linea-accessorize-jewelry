@@ -9,6 +9,7 @@ Linea Jewelry — an e-commerce storefront built with React 18, TypeScript, and 
 ## Commands
 
 ```bash
+cd frontend        # all frontend commands run from frontend/
 npm run dev        # Dev server on port 8080
 npm run build      # Production build
 npm run build:dev  # Development mode build
@@ -18,23 +19,23 @@ npm run preview    # Preview production build
 
 ## Architecture
 
-**Routing:** React Router v6 defined in `src/App.tsx`. Pages live in `src/pages/`. About section pages use a shared sidebar layout.
+**Routing:** React Router v6 defined in `frontend/src/App.tsx`. Pages live in `frontend/src/pages/`. About section pages use a shared sidebar layout.
 
 **Key routes:** `/` (home), `/category/:category`, `/product/:productId`, `/checkout`, `/about/*` (our-story, sustainability, size-guide, customer-care, store-locator).
 
 **Page composition pattern:** Each page renders `<Header />`, main content sections, and `<Footer />`. Content sections are composable blocks (e.g., `LargeHero`, `FiftyFiftySection`, `ProductCarousel`).
 
 **Component organization:**
-- `src/components/ui/` — shadcn/ui primitives (do not edit directly; regenerate via shadcn CLI)
-- `src/components/header/`, `footer/`, `content/`, `category/`, `product/`, `about/` — feature-grouped components
+- `frontend/src/components/ui/` — shadcn/ui primitives (do not edit directly; regenerate via shadcn CLI)
+- `frontend/src/components/header/`, `footer/`, `content/`, `category/`, `product/`, `about/` — feature-grouped components
 
-**Import alias:** `@/` resolves to `src/` (configured in vite.config.ts and tsconfig).
+**Import alias:** `@/` resolves to `frontend/src/` (configured in vite.config.ts and tsconfig).
 
-**Styling:** Tailwind CSS with CSS custom properties (HSL) for theming. Light/dark mode via `next-themes` with a pill-shaped toggle. Theme variables defined in `src/index.css`.
+**Styling:** Tailwind CSS with CSS custom properties (HSL) for theming. Light/dark mode via `next-themes` with a pill-shaped toggle. Theme variables defined in `frontend/src/index.css`.
 
-**State:** Zustand for global state (`src/stores/authStore.ts`, `src/stores/cartStore.ts`). React Query for server state. React Hook Form + Zod for form validation (checkout). Local React state for UI.
+**State:** Zustand for global state (`frontend/src/stores/authStore.ts`, `frontend/src/stores/cartStore.ts`). React Query for server state. React Hook Form + Zod for form validation (checkout). Local React state for UI.
 
-**API Layer:** `src/services/apiClient.ts` (Axios instance), `src/services/authService.ts`, `src/services/productService.ts`, `src/services/orderService.ts`, `src/services/healthService.ts`. Config in `src/config/env.ts`.
+**API Layer:** `frontend/src/services/apiClient.ts` (Axios instance), `frontend/src/services/authService.ts`, `frontend/src/services/productService.ts`, `frontend/src/services/orderService.ts`, `frontend/src/services/healthService.ts`. Config in `frontend/src/config/env.ts`.
 
 **Backend:** Express + Prisma in `backend/`. Deployed separately. Schema in `backend/prisma/schema.prisma`.
 
