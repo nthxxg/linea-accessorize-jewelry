@@ -260,12 +260,13 @@ const Checkout = () => {
 
   const SHIPPING_FEE = 30_000;
   const shipping = SHIPPING_FEE;
+  // LQ-56: same rules as backend calculateVoucherDiscount (FIXED_AMOUNT never exceeds subtotal, so shipping is still paid).
   const discount = appliedVoucher
     ? appliedVoucher.type === "PERCENTAGE"
       ? Math.min(subtotal * (Number(appliedVoucher.value) / 100), Number(appliedVoucher.maxDiscount) || Infinity)
       : appliedVoucher.type === "FREE_SHIPPING"
         ? shipping
-        : Number(appliedVoucher.value)
+        : Math.min(Number(appliedVoucher.value), subtotal)
     : 0;
   const total = Math.max(0, subtotal + shipping - discount);
 
