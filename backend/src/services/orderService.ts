@@ -12,7 +12,7 @@ import { createBulkNotifications, createNotification } from './notificationServi
 import { rollupProductStock } from './variantService.js';
 import { checkAndNotifyLowStock } from './inventoryService.js';
 import { env } from '../config/env.js';
-import { resolveProductPricing } from '../utils/pricing.js';
+import { resolveProductPricing, SHIPPING_FEE, calculateVoucherDiscount } from '../utils/pricing.js';
 
 interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number; variantId?: string }>;
@@ -25,7 +25,7 @@ interface CreateOrderInput {
   shippingAddress: string;
   notes?: string;
   voucherCode?: string;
-  shippingFee?: number;
+  shippingFee?: number; // LQ-61: accepted for old clients, never used
   guestEmail?: string;
 }
 
@@ -105,7 +105,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
       };
     });
 
-    const shippingFee = new Prisma.Decimal(input.shippingFee ?? 0);
+    const shippingFee = SHIPPING_FEE; // LQ-61: ignore input.shippingFee
     let discountAmount = new Prisma.Decimal(0);
 
     // 4. Apply voucher if provided
@@ -135,13 +135,8 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
         }
       }
 
-      if (voucher.type === 'PERCENTAGE') {
-        discountAmount = subtotal.mul(voucher.value).div(100);
-      } else if (voucher.type === 'FIXED_AMOUNT') {
-        discountAmount = voucher.value;
-      } else if (voucher.type === 'FREE_SHIPPING') {
-        discountAmount = shippingFee;
-      }
+      // LQ-55 / LQ-56: same function as validateVoucher, so preview and saved order agree.
+      discountAmount = calculateVoucherDiscount(voucher, subtotal, shippingFee);
 
       voucherId = voucher.id;
     }

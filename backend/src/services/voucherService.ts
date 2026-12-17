@@ -2,6 +2,7 @@ import prisma from '../config/database.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
 import { Prisma } from '@prisma/client';
+import { SHIPPING_FEE, calculateVoucherDiscount } from '../utils/pricing.js';
 
 export const createVoucher = async (data: {
   code: string;
@@ -189,14 +190,8 @@ export const validateVoucher = async (userId: string | null, code: string, subto
     }
   }
 
-  // Calculate discount
-  let discountAmount = 0;
-  const subtotalDecimal = new Prisma.Decimal(subtotal);
-  if (voucher.type === 'PERCENTAGE') {
-    discountAmount = Number(subtotalDecimal.mul(voucher.value).div(100));
-  } else if (voucher.type === 'FIXED_AMOUNT') {
-    discountAmount = Number(voucher.value);
-  }
+  // LQ-55 / LQ-56: same function as createOrder, so preview and saved order agree.
+  const discountAmount = Number(calculateVoucherDiscount(voucher, new Prisma.Decimal(subtotal), SHIPPING_FEE));
 
   return {
     valid: true,
@@ -204,6 +199,8 @@ export const validateVoucher = async (userId: string | null, code: string, subto
       code: voucher.code,
       type: voucher.type,
       value: voucher.value,
+      minOrderValue: voucher.minOrderValue,
+      maxDiscount: voucher.maxDiscount,
       discountAmount,
     },
   };
