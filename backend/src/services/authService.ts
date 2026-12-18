@@ -15,7 +15,7 @@ import { passwordResetEmail, emailVerificationEmail } from '../utils/emailTempla
 
 // ─── Types ────────────────────────────────────────────────
 
-export type SafeUser = Omit<User, 'passwordHash'>;
+export type SafeUser = Omit<User, 'passwordHash' | 'passwordChangedAt'>; // LQ-30: hide passwordChangedAt too
 
 export interface SignupInput {
   email: string;
@@ -54,7 +54,7 @@ const issueTokens = async (user: { id: string; email: string; role: string }): P
 };
 
 export const serializeUser = (user: User): SafeUser => {
-  const { passwordHash, ...safeUser } = user;
+  const { passwordHash, passwordChangedAt, ...safeUser } = user; // LQ-30: never expose passwordChangedAt
   return safeUser;
 };
 
@@ -247,7 +247,7 @@ export const resetPassword = async (token: string, newPassword: string): Promise
   await prisma.$transaction([
     prisma.user.update({
       where: { id: resetToken.userId },
-      data: { passwordHash },
+      data: { passwordHash, passwordChangedAt: new Date() }, // LQ-30: invalidate older access tokens
     }),
     prisma.passwordResetToken.update({
       where: { id: resetToken.id },
