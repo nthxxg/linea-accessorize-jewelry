@@ -360,6 +360,8 @@ const Checkout = () => {
       if (!isBuyNowMode) {
         clearCart();
         if (isAuthenticated) {
+          // LQ-65: clearCart() resets ownerId; keep it so later items aren't re-pushed as "guest" on F5
+          if (user) useCartStore.getState().setOwner(user.id);
           cartService.clearCart().catch(() => {});
         }
       }

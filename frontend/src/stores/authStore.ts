@@ -19,6 +19,7 @@
 import { create } from 'zustand';
 import { authService } from '@/services/authService';
 import { isJwtExpired } from '@/lib/jwt';
+import { useCartStore } from '@/stores/cartStore';
 import type { User, LoginPayload, RegisterPayload } from '@/types/api.types';
 
 interface AuthState {
@@ -96,8 +97,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    *   (checkout → hiện auth dialog, admin → redirect về login).
    */
   clearSession: () => {
+    // Guests also reach here (apiClient 401 + failed refresh) — they keep their cart.
+    const hadSession = get().isAuthenticated || !!localStorage.getItem('accessToken');
     localStorage.removeItem('accessToken');
     set({ user: null, isAuthenticated: false, isInitialized: true });
+    // LQ-35: clear after auth=false so the server cart is kept
+    if (hadSession) useCartStore.getState().clearCart();
   },
 
   /**
@@ -120,6 +125,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Reset isInitialized to false momentarily so GuestRoute renders null
       // instead of flashing sign-in content during the auth→guest transition.
       set({ user: null, isAuthenticated: false, isInitialized: false });
+      // LQ-35: clear after auth=false so the server cart is kept
+      useCartStore.getState().clearCart();
       // Restore isInitialized immediately so components can render correctly
       // at the home page (which the Navigation has already navigated to).
       set({ isInitialized: true });
@@ -149,6 +156,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // Cả refresh cookie cũng hết hạn → session truly invalid → guest.
         localStorage.removeItem('accessToken');
         set({ user: null, isAuthenticated: false, isInitialized: true });
+        // LQ-35: clear after auth=false so the server cart is kept
+        useCartStore.getState().clearCart();
         return;
       }
     }
@@ -161,6 +170,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Token invalid or expired (refresh also failed)
       localStorage.removeItem('accessToken');
       set({ user: null, isAuthenticated: false, isLoading: false, isInitialized: true });
+      // LQ-35: clear after auth=false so the server cart is kept
+      useCartStore.getState().clearCart();
     }
   },
 
