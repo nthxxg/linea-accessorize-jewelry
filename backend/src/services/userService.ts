@@ -44,7 +44,7 @@ export const changePassword = async (
   const passwordHash = await hashPassword(newPassword);
   await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash },
+    data: { passwordHash, passwordChangedAt: new Date() }, // LQ-30: invalidate older access tokens
   });
 
   // Invalidate all refresh tokens to force re-login
