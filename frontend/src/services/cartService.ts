@@ -22,8 +22,8 @@ export interface ServerCartItem {
     name: string;
     slug: string;
     sku?: string | null;
-    price: number;
-    discountPrice?: number | null;
+    price: number | string; // Prisma Decimal arrives as a JSON string
+    discountPrice?: number | string | null;
     stockQuantity: number;
     hasVariants: boolean;
     images: { url: string; altText?: string | null; isPrimary: boolean }[];
@@ -32,8 +32,8 @@ export interface ServerCartItem {
   variant?: {
     id: string;
     sku: string;
-    price: number;
-    discountPrice?: number | null;
+    price: number | string;
+    discountPrice?: number | string | null;
     stockQuantity: number;
     isActive: boolean;
     attributes: { name: string; value: string }[];
@@ -45,8 +45,8 @@ export interface ServerCart {
 }
 
 export const cartService = {
-  async getCart(): Promise<ServerCart> {
-    const { data } = await apiClient.get<ApiSuccessResponse<ServerCart>>('/cart');
+  async getCart(): Promise<ServerCartItem[]> {
+    const { data } = await apiClient.get<ApiSuccessResponse<ServerCartItem[]>>('/cart');
     return data.data;
   },
 
