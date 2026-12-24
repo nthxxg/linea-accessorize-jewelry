@@ -1227,6 +1227,9 @@
     },
     "dialog": {
       "dismiss": "Hủy bỏ",
+      "maxRefund": "Tối đa: {{amount}}",
+      "amountInvalid": "Số tiền phải là số nguyên lớn hơn 0",
+      "amountTooHigh": "Số tiền vượt quá mức tối đa",
       "approve": {
         "title": "Duyệt yêu cầu đổi trả",
         "description": "Xác nhận số tiền dự kiến hoàn cho khách. Khách sẽ nhận email với hướng dẫn gửi hàng trả lại.",

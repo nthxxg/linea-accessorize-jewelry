@@ -1,4 +1,4 @@
-import { Prisma, type Voucher } from '@prisma/client';
+import { Prisma, type Order, type Voucher } from '@prisma/client';
 
 export interface ResolvedPricingDecimal {
   price: Prisma.Decimal;
@@ -41,4 +41,15 @@ export function calculateVoucherDiscount(
   if (voucher.type === 'FIXED_AMOUNT') return Prisma.Decimal.min(voucher.value, subtotal);
   // FREE_SHIPPING: the reduction is exactly the shipping fee.
   return shippingFee;
+}
+
+// LQ-90: max refund = what the customer paid for the goods, without shipping, never below 0.
+export function calculateMaxRefund(
+  order: Pick<Order, 'totalAmount' | 'shippingFee'> & { voucher: Pick<Voucher, 'type'> | null },
+): Prisma.Decimal {
+  // FREE_SHIPPING already cancelled the shipping fee, so it is not subtracted again.
+  const paidForGoods =
+    order.voucher?.type === 'FREE_SHIPPING' ? order.totalAmount : order.totalAmount.sub(order.shippingFee);
+  // Rounded down: refunds are whole VND, but a PERCENTAGE discount can leave a fraction.
+  return Prisma.Decimal.max(paidForGoods, 0).floor();
 }

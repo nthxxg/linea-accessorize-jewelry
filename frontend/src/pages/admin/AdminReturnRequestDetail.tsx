@@ -200,6 +200,7 @@ export default function AdminReturnRequestDetail() {
     ? `${r.user.firstName ?? ""} ${r.user.lastName ?? ""}`.trim() || r.user.email
     : "—";
   const orderTotal = r.order?.finalAmount ?? r.order?.totalAmount ?? 0;
+  const maxRefund = r.maxRefund ?? 0;
   const isMutating =
     approveMutation.isPending ||
     rejectMutation.isPending ||
@@ -375,7 +376,8 @@ export default function AdminReturnRequestDetail() {
       <ApproveReturnDialog
         open={dialog === "approve"}
         onOpenChange={(o) => !o && setDialog(null)}
-        defaultRefundAmount={orderTotal}
+        defaultRefundAmount={maxRefund}
+        maxRefund={maxRefund}
         onSubmit={handleApprove}
         isSubmitting={approveMutation.isPending}
       />
@@ -388,7 +390,8 @@ export default function AdminReturnRequestDetail() {
       <ProcessRefundDialog
         open={dialog === "refund"}
         onOpenChange={(o) => !o && setDialog(null)}
-        defaultRefundAmount={r.refundAmount ?? orderTotal}
+        defaultRefundAmount={Math.min(Number(r.refundAmount ?? maxRefund), maxRefund)}
+        maxRefund={maxRefund}
         onSubmit={handleRefund}
         isSubmitting={refundMutation.isPending}
       />
