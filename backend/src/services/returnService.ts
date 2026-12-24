@@ -2,6 +2,7 @@ import prisma from '../config/database.js';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
+import { calculateMaxRefund } from '../utils/pricing.js';
 import { Prisma, ReturnStatus } from '@prisma/client';
 import { rollupProductStock } from './variantService.js';
 import {
@@ -191,6 +192,7 @@ export const getReturnRequestDetail = async (id: string) => {
         include: {
           items: true,
           payment: true,
+          voucher: { select: { type: true } },
           statusHistory: { orderBy: { createdAt: 'asc' } },
         },
       },
@@ -207,7 +209,18 @@ export const getReturnRequestDetail = async (id: string) => {
   });
 
   if (!returnRequest) throw ApiError.notFound('Không tìm thấy yêu cầu hoàn trả');
-  return returnRequest;
+  return { ...returnRequest, maxRefund: calculateMaxRefund(returnRequest.order).toNumber() };
+};
+
+// LQ-90: shared by approve and refund. The body is not validated earlier, so refundAmount can be anything.
+const assertRefundAmount = (refundAmount: unknown, order: Parameters<typeof calculateMaxRefund>[0]) => {
+  if (typeof refundAmount !== 'number' || !Number.isInteger(refundAmount) || refundAmount <= 0) {
+    throw ApiError.badRequest('Số tiền hoàn phải là số nguyên lớn hơn 0');
+  }
+  const maxRefund = calculateMaxRefund(order);
+  if (maxRefund.lt(refundAmount)) {
+    throw ApiError.badRequest(`Số tiền hoàn không được vượt quá ${maxRefund.toNumber().toLocaleString('vi-VN')}₫`);
+  }
 };
 
 // ─── Admin: Approve return request ──────────────────────────────────────────
@@ -220,7 +233,15 @@ export const approveReturnRequest = async (
   const returnRequest = await prisma.returnRequest.findUnique({
     where: { id },
     include: {
-      order: { select: { orderCode: true, recipientName: true } },
+      order: {
+        select: {
+          orderCode: true,
+          recipientName: true,
+          totalAmount: true,
+          shippingFee: true,
+          voucher: { select: { type: true } },
+        },
+      },
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
@@ -228,6 +249,7 @@ export const approveReturnRequest = async (
   if (returnRequest.status !== 'PENDING') {
     throw ApiError.badRequest('Chỉ có thể duyệt yêu cầu hoàn trả đang chờ xử lý');
   }
+  assertRefundAmount(data.refundAmount, returnRequest.order);
 
   const result = await prisma.$transaction(async (tx) => {
     const { count } = await tx.returnRequest.updateMany({
@@ -368,7 +390,7 @@ export const processRefund = async (
   const returnRequest = await prisma.returnRequest.findUnique({
     where: { id },
     include: {
-      order: { include: { items: true, payment: true } },
+      order: { include: { items: true, payment: true, voucher: { select: { type: true } } } },
       user: { select: { email: true, firstName: true, lastName: true } },
     },
   });
@@ -378,6 +400,7 @@ export const processRefund = async (
   }
 
   const order = returnRequest.order;
+  assertRefundAmount(data.refundAmount, order);
 
   const result = await prisma.$transaction(async (tx) => {
     // 1. Update return request (race-safe via updateMany + status guard)

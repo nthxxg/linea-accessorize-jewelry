@@ -364,6 +364,7 @@ export interface ReturnRequest {
   status: ReturnStatus;
   adminNotes?: string | null;
   refundAmount?: number | null;
+  maxRefund?: number; // Only returned by the detail endpoint
   refundMethod?: RefundMethod | string | null;
   processedBy?: string | null;
   processedAt?: string | null;

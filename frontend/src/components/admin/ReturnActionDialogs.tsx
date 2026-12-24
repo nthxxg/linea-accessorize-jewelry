@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatVND } from "@/lib/utils";
 import type { RefundMethod } from "@/types/api.types";
 
 // ─── Shared footer ────────────────────────────────────────────────
@@ -55,6 +56,24 @@ function DialogButtons({
   );
 }
 
+// ─── Shared refund amount check (backend enforces the same limits) ─
+
+function getAmountError(amount: number, maxRefund: number) {
+  if (!Number.isInteger(amount) || amount <= 0) return "returns.dialog.amountInvalid";
+  if (amount > maxRefund) return "returns.dialog.amountTooHigh";
+  return null;
+}
+
+function AmountHint({ id, maxRefund, error }: { id: string; maxRefund: number; error: string | null }) {
+  const { t } = useTranslation("admin");
+  return (
+    <div id={id} className="text-xs mt-1.5 space-y-1">
+      <p className="text-muted-foreground">{t("returns.dialog.maxRefund", { amount: formatVND(maxRefund) })}</p>
+      {error && <p className="text-destructive">{t(error)}</p>}
+    </div>
+  );
+}
+
 // ─── Approve ──────────────────────────────────────────────────────
 
 export interface ApprovePayload {
@@ -66,12 +85,14 @@ export function ApproveReturnDialog({
   open,
   onOpenChange,
   defaultRefundAmount,
+  maxRefund,
   onSubmit,
   isSubmitting,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultRefundAmount: number;
+  maxRefund: number;
   onSubmit: (payload: ApprovePayload) => void;
   isSubmitting: boolean;
 }) {
@@ -86,8 +107,9 @@ export function ApproveReturnDialog({
     }
   }, [open, defaultRefundAmount]);
 
-  const amountNum = parseFloat(amount) || 0;
-  const valid = amountNum > 0;
+  const amountNum = Number(amount);
+  const amountError = getAmountError(amountNum, maxRefund);
+  const valid = !amountError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -106,7 +128,10 @@ export function ApproveReturnDialog({
               min={0}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              aria-invalid={!!amountError}
+              aria-describedby="approve-amount-hint"
             />
+            <AmountHint id="approve-amount-hint" maxRefund={maxRefund} error={amountError} />
           </div>
           <div>
             <Label htmlFor="approve-notes">{t("returns.dialog.approve.notesLabel")}</Label>
@@ -234,12 +259,14 @@ export function ProcessRefundDialog({
   open,
   onOpenChange,
   defaultRefundAmount,
+  maxRefund,
   onSubmit,
   isSubmitting,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultRefundAmount: number;
+  maxRefund: number;
   onSubmit: (payload: RefundPayload) => void;
   isSubmitting: boolean;
 }) {
@@ -256,8 +283,9 @@ export function ProcessRefundDialog({
     }
   }, [open, defaultRefundAmount]);
 
-  const amountNum = parseFloat(amount) || 0;
-  const valid = amountNum > 0 && !!method;
+  const amountNum = Number(amount);
+  const amountError = getAmountError(amountNum, maxRefund);
+  const valid = !amountError && !!method;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -276,7 +304,10 @@ export function ProcessRefundDialog({
               min={0}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              aria-invalid={!!amountError}
+              aria-describedby="refund-amount-hint"
             />
+            <AmountHint id="refund-amount-hint" maxRefund={maxRefund} error={amountError} />
           </div>
           <div>
             <Label htmlFor="refund-method">{t("returns.dialog.refund.methodLabel")}</Label>
