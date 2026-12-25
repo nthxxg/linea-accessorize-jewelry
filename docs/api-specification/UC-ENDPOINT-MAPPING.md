@@ -1,8 +1,8 @@
 # UC ↔ Endpoint Mapping — Linea Jewelry
 
-> Bảng tra **Use Case → API endpoint nào được gọi**. Dùng khi GVHD hỏi "UC X gọi những API nào?" để trả lời trong 5 giây.
+> Bảng tra **Use Case → API endpoint nào được gọi**.
 >
-> Mở rộng từ 23 UC chính thức trong `docs/HUONG_DAN_THUC_HIEN.md` lên **33 UC** để phủ kín toàn bộ 160 endpoint trong dự án.
+> Gồm **33 UC**, phủ kín toàn bộ 160 endpoint trong dự án.
 
 ---
 
@@ -534,12 +534,12 @@
 
 ## Cách sử dụng bảng này
 
-**Khi GVHD hỏi:** *"Use Case Đặt hàng (UC06) gọi những API nào?"*
-→ Mở UC06 ở trên → trả lời ngay:
+**Tra từ UC:** *"Use Case Đặt hàng (UC06) gọi những API nào?"*
+→ Mở UC06 ở trên:
 > "UC06 gọi `POST /vouchers/validate` (nếu có mã khuyến mãi) và `POST /orders` để tạo đơn. Sau đó nếu thanh toán VNPay thì kết hợp với UC07 gọi `POST /payments/vnpay/create-url`."
 
-**Khi GVHD hỏi ngược:** *"Endpoint `POST /api/inventory` thuộc UC nào?"*
+**Tra ngược từ endpoint:** *"Endpoint `POST /api/inventory` thuộc UC nào?"*
 → Mở [ENDPOINT-TO-UC.md](./ENDPOINT-TO-UC.md) → tra ngược.
 
-**Khi GVHD hỏi tại sao có endpoint đó:**
+**Muốn biết vì sao có endpoint đó:**
 → Mở file module spec tương ứng (vd `17-inventory.md`) để xem business logic.

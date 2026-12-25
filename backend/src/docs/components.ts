@@ -52,7 +52,7 @@ export const entitySchemas = {
     properties: {
       id: { type: 'string', example: 'clxx1234abcd' },
       email: { type: 'string', format: 'email', example: 'customer@linea.local' },
-      username: { type: 'string', example: 'thongdat' },
+      username: { type: 'string', example: 'customer1' },
       firstName: { type: 'string', example: 'Thông' },
       lastName: { type: 'string', example: 'Đạt' },
       phone: { type: 'string', nullable: true, example: '0901234567' },

@@ -288,7 +288,7 @@ model Product {
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 
-  // Database indexes for performance (SYSTEM_ANALYSIS_EN.md section 4.5)
+  // Database indexes for performance
   @@index([categoryId])
   @@index([status])
   @@index([price])
@@ -527,7 +527,7 @@ model Payment {
 
 // Audit log for every VNPay IPN/Return-URL callback we receive.
 // Logged unconditionally — even when signature verification fails or order isn't found —
-// so we can debug missing IPNs and demonstrate fraud-detection during capstone defense.
+// so we can debug missing IPNs and keep evidence of forged callbacks.
 model VNPayLog {
   id               String           @id @default(cuid())
   paymentId        String? // nullable: log even before payment lookup succeeds

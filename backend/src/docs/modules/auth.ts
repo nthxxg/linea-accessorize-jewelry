@@ -8,7 +8,7 @@ const signupBody = {
   required: ['email', 'username', 'password', 'firstName', 'lastName'],
   properties: {
     email: { type: 'string', format: 'email', example: 'customer@linea.local' },
-    username: { type: 'string', minLength: 3, example: 'thongdat' },
+    username: { type: 'string', minLength: 3, example: 'customer1' },
     password: { type: 'string', minLength: 6, example: 'Test@123' },
     firstName: { type: 'string', example: 'Thông' },
     lastName: { type: 'string', example: 'Đạt' },

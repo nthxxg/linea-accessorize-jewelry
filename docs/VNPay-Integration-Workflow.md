@@ -432,7 +432,7 @@ Chuẩn bị sẵn câu trả lời cho các câu hỏi tiềm năng:
 - [ ] **Đã được duyệt bởi user** ← cần điền dấu khi user duyệt
 - [ ] Đã thực hiện implementation (Phase 1+)
 
-> **Sau khi tài liệu này được duyệt, tham chiếu plan file ở `/Users/mista/.claude/plans/context-my-current-project-enumerated-octopus.md` để bắt đầu Phase 1.**
+> **Sau khi tài liệu này được duyệt, bắt đầu Phase 1.**
 
 ---
 
@@ -447,7 +447,7 @@ Trong quá trình manual testing thanh toán VNPay sandbox, ba vấn đề đư�
 
 1. **`sandbox.vnpayment.vn/vnpaygw-sit-testing/order/tested`** — mục "DS GD đã test" hiển thị **danh sách trống**, mặc dù đã test thành công nhiều giao dịch.
 2. **`sandbox.vnpayment.vn/vnpaygw-sit-testing/order/search`** — chức năng "Tìm kiếm giao dịch" trả về **HTTP 403 Forbidden**.
-3. **`sandbox.vnpayment.vn/merchantv2/Users/Login.htm`** — portal cũ thông báo **đã ngừng hỗ trợ từ 2024**, redirect tới `doitac-test.vnpaytest.vn` yêu cầu đăng ký bằng VNPAYID (cần liên hệ tổng đài, cần thông tin merchant thực).
+3. **Portal `sandbox.vnpayment.vn/merchantv2`** — portal cũ thông báo **đã ngừng hỗ trợ từ 2024**, redirect tới `doitac-test.vnpaytest.vn` yêu cầu đăng ký bằng VNPAYID (cần liên hệ tổng đài, cần thông tin merchant thực).
 
 ### Tại sao điều này KHÔNG ảnh hưởng dự án
 

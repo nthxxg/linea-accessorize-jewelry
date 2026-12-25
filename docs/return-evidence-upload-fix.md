@@ -170,7 +170,7 @@ Lỗi `timeout` của axios được đánh dấu `error.isTimeout = true` để
 
 ## 7. Cách kiểm thử
 
-Xem section "Verification" trong `/Users/mista/.claude/plans/image-3-image-4-noble-teapot.md` hoặc làm theo:
+Làm theo:
 
 1. **Image-only**: PASS như cũ, không refresh-token, không canceled
 2. **Image + Video 17MB, token còn hạn**: progress bar 0→100%, hoàn tất <60s
@@ -180,7 +180,6 @@ Xem section "Verification" trong `/Users/mista/.claude/plans/image-3-image-4-nob
 
 ## 8. Liên kết
 
-- File plan đầy đủ: `/Users/mista/.claude/plans/image-3-image-4-noble-teapot.md`
 - Hướng dẫn xoá orphan: `docs/cloudinary-orphan-cleanup.md`
 - Quy ước "New Module Workflow" của dự án: `CLAUDE.md`
 
@@ -283,7 +282,6 @@ Proxy cũng đã được cập nhật để:
 
 ## 16. Liên kết v2
 
-- File plan: `/Users/mista/.claude/plans/image-3-image-4-noble-teapot.md`
 - Cloudinary docs: `cloudinary.com/documentation/upload_images#generating_authentication_signatures`
 - Backend controller: `backend/src/controllers/returnController.ts` (`getUploadSignature`)
 - Backend URL validation: `backend/src/services/returnService.ts` (`isValidEvidenceUrl`)

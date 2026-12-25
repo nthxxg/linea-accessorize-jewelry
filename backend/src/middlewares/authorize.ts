@@ -8,7 +8,7 @@
  *   router.delete('/products/:id', verifyToken, authorize('ADMIN'), deleteProduct);
  *   router.put('/orders/:id/status', verifyToken, authorize('ADMIN', 'STAFF'), updateOrder);
  *
- * Role hierarchy from SYSTEM_ANALYSIS_EN.md:
+ * Role hierarchy:
  *   ADMIN  — Full system control
  *   STAFF  — Order processing, inventory management
  *   CUSTOMER — Online shopping only

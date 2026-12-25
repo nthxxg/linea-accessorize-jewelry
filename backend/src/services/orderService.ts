@@ -75,7 +75,7 @@ export const createOrder = async (userId: string | null, input: CreateOrderInput
     // 3. Calculate pricing
     let subtotal = new Prisma.Decimal(0);
     const orderItems = products.map(({ product, variant, quantity, variantId }) => {
-      // Discount luôn lấy từ cấp product (xem docs/promotional-price-display-bug-analysis.md)
+      // Discount luôn lấy từ cấp product, variant chỉ override giá gốc
       const resolved = resolveProductPricing({
         productPrice: product.price,
         productDiscountPrice: product.discountPrice,

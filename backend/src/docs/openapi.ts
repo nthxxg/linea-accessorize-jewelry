@@ -87,7 +87,7 @@ export function buildOpenApiDocument(serverUrl = 'http://localhost:3001/api') {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'ĐACN — Website bán hàng phụ kiện online',
+      title: 'Linea Jewelry API',
       version: '1.0.0',
       description: `
 #  Backend API

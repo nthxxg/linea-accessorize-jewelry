@@ -1,6 +1,6 @@
 # Tổng quan API — Linea Jewelry
 
-> **Phiên bản:** 1.0.0 · **Cập nhật:** 2026-05-18 · **Tác giả:** Vũ Văn Vĩnh (DACN 2026)
+> **Phiên bản:** 1.0.0 · **Cập nhật:** 2026-05-18
 
 Tài liệu này là **đặc tả API chính thức** cho hệ thống thương mại điện tử trang sức Linea Jewelry. Nó là *contract* giữa frontend và backend — frontend dev/QA đọc tài liệu này biết phải gọi endpoint nào, gửi body gì, nhận response shape thế nào.
 
@@ -193,8 +193,8 @@ Khi vượt → HTTP 429 với `Retry-After` header.
 | Bạn là... | Đọc từ đâu? |
 |---|---|
 | **Frontend dev** | [ENDPOINT-INDEX.md](./ENDPOINT-INDEX.md) → tìm module cần → mở file module chi tiết |
-| **QA / Tester** | [HOW-TO-TEST-API.md](./HOW-TO-TEST-API.md) → Bruno collection trong `/bruno` |
-| **Giảng viên phản biện** | File này → [HOW-TO-TEST-API.md](./HOW-TO-TEST-API.md) → Swagger UI |
+| **QA / Tester** | [HOW-TO-TEST-API.md](./HOW-TO-TEST-API.md) → Swagger UI hoặc Postman |
+| **Người đánh giá dự án** | File này → [HOW-TO-TEST-API.md](./HOW-TO-TEST-API.md) → Swagger UI |
 | **Người mới join team** | File này → [ENDPOINT-INDEX.md](./ENDPOINT-INDEX.md) → đọc 01-auth.md trước |
 
 ---
@@ -235,7 +235,7 @@ Khi vượt → HTTP 429 với `Retry-After` header.
 
 ## 11. Đối chiếu với Use Case
 
-Mỗi endpoint đều thuộc về một hoặc nhiều Use Case (UC) trong báo cáo DACN. Xem bảng mapping đầy đủ:
+Mỗi endpoint đều thuộc về một hoặc nhiều Use Case (UC). Xem bảng mapping đầy đủ:
 
 - **[UC-ENDPOINT-MAPPING.md](./UC-ENDPOINT-MAPPING.md)** — Tra từ UC ngược về endpoint
 - **[ENDPOINT-TO-UC.md](./ENDPOINT-TO-UC.md)** — Tra từ endpoint ngược về UC
