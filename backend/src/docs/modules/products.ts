@@ -6,8 +6,8 @@ export const tag = {
 const productListQuery = [
   { $ref: '#/components/parameters/PageParam' },
   { $ref: '#/components/parameters/LimitParam' },
-  { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo tên/SKU/slug' },
-  { name: 'sort', in: 'query', schema: { type: 'string', enum: ['price', 'createdAt', 'name', 'popularity'] } },
+  { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo tên và mô tả' },
+  { name: 'sort', in: 'query', schema: { type: 'string', enum: ['newest', 'oldest', 'price_asc', 'price_desc', 'best_selling', 'discount', 'name_asc', 'name_desc'] } },
   { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] } },
   { name: 'categoryId', in: 'query', schema: { type: 'string' } },
   { name: 'minPrice', in: 'query', schema: { type: 'number' } },
@@ -199,7 +199,7 @@ export const paths = {
       responses: { 200: { description: 'Cập nhật thành công' } },
     },
     delete: {
-      summary: 'Xoá sản phẩm (Admin Only — soft delete)',
+      summary: 'Xoá sản phẩm (Admin Only)',
       description: 'Set status = DELETED. Không xoá cứng, vẫn giữ trong order history.',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],

@@ -45,9 +45,8 @@ export const paths = {
             },
           },
         },
-        400: { $ref: '#/components/responses/BadRequest' },
-        409: {
-          description: 'Email hoặc username đã được sử dụng',
+        400: {
+          description: 'Dữ liệu không hợp lệ, hoặc email/username đã được sử dụng (mã đã chốt là 409, bug LQ-28)',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
         },
       },
@@ -56,7 +55,7 @@ export const paths = {
   '/auth/signin': {
     post: {
       summary: 'Đăng nhập',
-      description: 'Trả về access token (15 phút) trong body + refresh token (7 ngày) trong HTTP-only cookie. Rate-limited 5 lần/phút/IP.',
+      description: 'Trả về access token (15 phút) trong body + refresh token (7 ngày) trong HTTP-only cookie. Giới hạn theo IP: quy tắc đã chốt là 5 lần/phút, code hiện dùng 10 lần/15 phút (SRS, BR-07).',
       tags: ['Auth'],
       requestBody: { required: true, content: { 'application/json': { schema: signinBody } } },
       responses: {
@@ -76,7 +75,11 @@ export const paths = {
           },
         },
         401: {
-          description: 'Sai username/password hoặc tài khoản chưa kích hoạt',
+          description: 'Sai username/password',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
+        },
+        403: {
+          description: 'Tài khoản bị khoá (ACCOUNT_DISABLED) hoặc email chưa xác thực (EMAIL_NOT_VERIFIED, mã đã chốt là 401, bug LQ-25)',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
         },
         429: { $ref: '#/components/responses/TooManyRequests' },
@@ -107,7 +110,7 @@ export const paths = {
   '/auth/forgot-password': {
     post: {
       summary: 'Quên mật khẩu — gửi email đặt lại',
-      description: 'Gửi email chứa link reset password (token có hiệu lực 1h). Rate-limited 3 lần/giờ/IP để chống spam.',
+      description: 'Gửi email chứa link để đặt lại mật khẩu. Quy tắc đã chốt: link có hiệu lực 1 giờ, 3 lần/giờ/IP. Code hiện dùng 15 phút và 3 lần/15 phút (SRS, BR-07 và BR-08).',
       tags: ['Auth'],
       requestBody: {
         required: true,

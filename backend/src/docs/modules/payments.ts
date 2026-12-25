@@ -85,9 +85,9 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['paymentStatus'],
+              required: ['status'],
               properties: {
-                paymentStatus: { type: 'string', enum: ['PAID', 'FAILED'] },
+                status: { type: 'string', enum: ['PAID', 'FAILED'] },
                 note: { type: 'string' },
               },
             },
@@ -104,8 +104,8 @@ export const paths = {
       tags: ['Payments'],
       security: [{ bearerAuth: [] }],
       parameters: [
-        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
-        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date' } },
       ],
       responses: { 200: { description: 'Báo cáo đối soát' } },
     },
@@ -113,7 +113,7 @@ export const paths = {
   '/payments/{orderId}/confirm-refund': {
     put: {
       summary: 'Xác nhận hoàn tiền (Admin Only)',
-      description: 'Đặt paymentStatus=REFUNDED + ghi log VNPay refund. Dùng sau khi đã hoàn tiền thực tế qua VNPay portal.',
+      description: 'Chuyển thanh toán từ REFUND_PENDING sang REFUNDED. Dùng sau khi đã hoàn tiền thật cho khách.',
       tags: ['Payments'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'orderId', in: 'path', required: true, schema: { type: 'string' } }],

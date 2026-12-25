@@ -40,6 +40,12 @@ import * as grnModule from './modules/grn.js';
 import * as materialsModule from './modules/materials.js';
 import * as sizesModule from './modules/sizes.js';
 import * as healthModule from './modules/health.js';
+import * as wishlistModule from './modules/wishlist.js';
+import * as reviewsModule from './modules/reviews.js';
+import * as bannersModule from './modules/banners.js';
+import * as settingsModule from './modules/settings.js';
+import * as auditLogsModule from './modules/auditLogs.js';
+import * as blogModule from './modules/blog.js';
 
 const allModules = [
   healthModule,
@@ -62,6 +68,12 @@ const allModules = [
   emailTemplatesModule,
   returnsModule,
   grnModule,
+  wishlistModule,
+  reviewsModule,
+  bannersModule,
+  settingsModule,
+  auditLogsModule,
+  blogModule,
 ];
 
 function mergePaths(): Record<string, unknown> {
@@ -118,7 +130,7 @@ Response lỗi:
 {
   "success": false,
   "message": "Mô tả lỗi cho người dùng",
-  "errorCode": "VALIDATION_ERROR",
+  "code": "INVALID_CREDENTIALS",
   "errors": [...]
 }
 \`\`\`
@@ -148,4 +160,12 @@ Response lỗi:
       responses: commonResponses,
     },
   };
+}
+
+/** Access level of an operation, read from the role label in its summary. */
+export function accessLevel(op: { summary?: string; security?: unknown[] }): string {
+  if (!op.security?.length) return 'Public';
+  if (/\(Admin Only\)/i.test(op.summary ?? '')) return 'Admin';
+  if (/\(Admin\/Staff\)/i.test(op.summary ?? '')) return 'Admin, Staff';
+  return 'Signed in';
 }

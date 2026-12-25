@@ -47,7 +47,7 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đổi mật khẩu thành công' }, 401: { description: 'Sai mật khẩu hiện tại' } },
+      responses: { 200: { description: 'Đổi mật khẩu thành công' }, 400: { description: 'Sai mật khẩu hiện tại' } },
     },
   },
   '/users/me/uploadAvatar': {
@@ -89,7 +89,7 @@ export const paths = {
       summary: 'Thêm địa chỉ mới',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
-      requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Address' } } } },
+      requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Address' }], required: ['recipientName', 'phone', 'province', 'district', 'ward', 'addressDetail'] } } } },
       responses: { 201: { description: 'Tạo thành công' } },
     },
   },
@@ -143,13 +143,14 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['email', 'username', 'password', 'role'],
+              required: ['email', 'username', 'password', 'firstName', 'lastName'],
               properties: {
                 email: { type: 'string', format: 'email' },
                 username: { type: 'string' },
                 password: { type: 'string' },
                 firstName: { type: 'string' },
                 lastName: { type: 'string' },
+                phone: { type: 'string' },
                 role: { type: 'string', enum: ['CUSTOMER', 'STAFF', 'ADMIN'] },
               },
             },
@@ -172,7 +173,7 @@ export const paths = {
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { firstName: { type: 'string' }, lastName: { type: 'string' }, phone: { type: 'string' }, avatarUrl: { type: 'string' }, role: { type: 'string', enum: ['CUSTOMER', 'STAFF', 'ADMIN'] }, isActive: { type: 'boolean' } } } } } },
       responses: { 200: { description: 'Cập nhật thành công' } },
     },
     delete: {

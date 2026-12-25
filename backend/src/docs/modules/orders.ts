@@ -15,7 +15,7 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['items', 'shippingAddress', 'paymentMethod'],
+              required: ['items', 'paymentMethod', 'recipientName', 'recipientPhone', 'shippingProvince', 'shippingDistrict', 'shippingWard', 'shippingAddress'],
               properties: {
                 items: {
                   type: 'array',
@@ -23,26 +23,21 @@ export const paths = {
                     type: 'object',
                     properties: {
                       productId: { type: 'string' },
-                      variantId: { type: 'string', nullable: true },
+                      variantId: { type: 'string' },
                       quantity: { type: 'integer', minimum: 1 },
                     },
                   },
                 },
-                shippingAddress: {
-                  type: 'object',
-                  properties: {
-                    fullName: { type: 'string' },
-                    phone: { type: 'string' },
-                    addressLine1: { type: 'string' },
-                    ward: { type: 'string' },
-                    district: { type: 'string' },
-                    city: { type: 'string' },
-                  },
-                },
-                paymentMethod: { type: 'string', enum: ['COD', 'VNPAY'] },
-                voucherCode: { type: 'string', nullable: true },
-                guestEmail: { type: 'string', nullable: true, description: 'Bắt buộc nếu là guest' },
-                note: { type: 'string', nullable: true },
+                recipientName: { type: 'string' },
+                recipientPhone: { type: 'string' },
+                shippingProvince: { type: 'string' },
+                shippingDistrict: { type: 'string' },
+                shippingWard: { type: 'string' },
+                shippingAddress: { type: 'string' },
+                paymentMethod: { type: 'string', enum: ['COD', 'VNPAY', 'BANK_TRANSFER'] },
+                voucherCode: { type: 'string' },
+                guestEmail: { type: 'string', format: 'email', description: 'Bắt buộc nếu là guest' },
+                notes: { type: 'string' },
               },
             },
           },
@@ -55,7 +50,7 @@ export const paths = {
             'application/json': {
               example: {
                 success: true,
-                data: { orderId: 'clxx', orderNumber: 'LIN-2026-00123', total: 1290000, paymentStatus: 'PENDING' },
+                data: { id: 'clxx', orderCode: 'ORD-20261225-001', status: 'PENDING', totalAmount: '1290000' },
               },
             },
           },
@@ -70,9 +65,11 @@ export const paths = {
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
-        { name: 'status', in: 'query', schema: { type: 'string', enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'COMPLETED', 'CANCELLED', 'REFUNDED'] } },
-        { name: 'paymentStatus', in: 'query', schema: { type: 'string' } },
-        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo orderNumber/email/phone' },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['PENDING', 'CONFIRMED', 'PACKAGING', 'SHIPPING', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED'] } },
+        { name: 'userId', in: 'query', schema: { type: 'string' } },
+        { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo mã đơn và tên người nhận' },
       ],
       responses: { 200: { description: 'Trang đơn hàng' } },
     },
@@ -97,7 +94,7 @@ export const paths = {
   },
   '/orders/me/{id}/cancel': {
     put: {
-      summary: 'Khách tự huỷ đơn (chỉ khi PENDING)',
+      summary: 'Khách tự huỷ đơn (khi PENDING, CONFIRMED hoặc PACKAGING)',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -108,7 +105,7 @@ export const paths = {
             schema: {
               type: 'object',
               required: ['reason'],
-              properties: { reason: { type: 'string', minLength: 5 } },
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 300 } },
             },
           },
         },
@@ -131,7 +128,7 @@ export const paths = {
               required: ['reason'],
               properties: {
                 reason: { type: 'string' },
-                evidenceUrls: { type: 'array', items: { type: 'string', format: 'uri' } },
+                evidence: { type: 'array', items: { type: 'string', format: 'uri' } },
               },
             },
           },
@@ -152,7 +149,7 @@ export const paths = {
   '/orders/{id}/status': {
     put: {
       summary: 'Cập nhật trạng thái đơn (Admin/Staff)',
-      description: 'Chuyển: PENDING → CONFIRMED → PROCESSING → COMPLETED. Cuối flow gửi email thông báo cho khách.',
+      description: 'Chuyển: PENDING → CONFIRMED → PACKAGING → SHIPPING → DELIVERED, từng bước một. DELIVERED đặt thanh toán thành PAID và gửi email cho khách có tài khoản.',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -163,7 +160,11 @@ export const paths = {
             schema: {
               type: 'object',
               required: ['status'],
-              properties: { status: { type: 'string', enum: ['CONFIRMED', 'PROCESSING', 'COMPLETED'] } },
+              properties: {
+                status: { type: 'string', enum: ['CONFIRMED', 'PACKAGING', 'SHIPPING', 'DELIVERED'] },
+                note: { type: 'string' },
+                trackingNumber: { type: 'string' },
+              },
             },
           },
         },
@@ -184,8 +185,7 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['reason'],
-              properties: { reason: { type: 'string' } },
+              properties: { reason: { type: 'string', maxLength: 300 } },
             },
           },
         },

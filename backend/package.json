@@ -9,6 +9,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "tsx src/utils/pricing.check.ts && tsx src/middlewares/hideCostPrice.check.ts",
+    "docs:check": "tsx scripts/check-openapi.ts",
+    "docs:index": "tsx scripts/openapi-to-markdown.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:reset": "prisma migrate reset",

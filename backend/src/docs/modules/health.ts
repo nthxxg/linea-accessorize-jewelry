@@ -27,4 +27,12 @@ export const paths = {
       },
     },
   },
+  '/openapi.json': {
+    get: {
+      summary: 'Tài liệu OpenAPI dạng JSON',
+      description: 'Import vào Postman hoặc Insomnia.',
+      tags: ['Health'],
+      responses: { 200: { description: 'OpenAPI 3.0 document' } },
+    },
+  },
 };

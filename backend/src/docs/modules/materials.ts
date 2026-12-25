@@ -25,13 +25,13 @@ export const paths = {
       summary: 'Tạo chất liệu (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
-      requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Material' } } } },
+      requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Material' }], required: ['productId', 'value', 'label'] } } } },
       responses: { 201: { description: 'Tạo thành công' } },
     },
   },
   '/materials/{id}': {
     get: {
-      summary: 'Chi tiết chất liệu',
+      summary: 'Chi tiết chất liệu (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
