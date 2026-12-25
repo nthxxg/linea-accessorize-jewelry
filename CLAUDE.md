@@ -41,7 +41,7 @@ npm run preview    # Preview production build
 
 ## New Module Workflow
 
-**MANDATORY:** When the user requests a **new module** to be implemented in this project, Claude MUST follow this workflow before writing any implementation code. The user is a student working on a capstone project for the first time, so all explanations must be clear, detailed, and beginner-friendly — avoid jargon without explanation, and include concrete examples wherever possible.
+**MANDATORY:** When the user requests a **new module** to be implemented in this project, Claude MUST follow this workflow before writing any implementation code. Explanations must be clear: explain jargon and include concrete examples.
 
 **EXCEPTION — Minor tasks do NOT require a workflow document.** Small, low-complexity tasks can be implemented directly without creating a `.md` file. Examples of minor tasks:
 - Styling changes (Tailwind CSS adjustments, spacing, colors, responsive tweaks)
@@ -56,7 +56,7 @@ npm run preview    # Preview production build
 Perform a thorough scan across the entire stack (frontend, backend, database schema) to understand the current architecture, existing modules, data models, and inter-module dependencies.
 
 ### Step 2 — Create a Workflow Document
-Before any implementation, generate a `.md` file in `docs/` that documents the proposed module workflow. The document must be written in a way that a student with limited system design experience can fully understand. It must cover:
+Before any implementation, generate a `.md` file in `docs/` that documents the proposed module workflow. It must cover:
 
 1. **How the workflow operates** — Describe the full flow step by step: what the user sees and does on the screen, what API calls are made, what happens in the backend, and how data is stored/updated in the database. Use numbered steps and include illustrative examples.
 
@@ -91,7 +91,7 @@ Before any implementation, generate a `.md` file in `docs/` that documents the p
 Present the workflow document to the user and **wait for explicit approval** before proceeding with implementation. Do not begin coding until the user has reviewed and confirmed. If the user has questions or wants changes, update the document accordingly.
 
 ### Why This Rule Exists
-Claude's code generation can deviate from actual business logic if it doesn't first align with the user on the intended workflow. This is especially important for a student capstone project where understanding the "why" behind each design decision is just as valuable as the code itself. This process ensures:
+Claude's code generation can deviate from actual business logic if it doesn't first align with the user on the intended workflow. This process ensures:
 - The user fully understands what will be built and why
 - Misalignments with real business logic are caught early, before code is written
 - Cross-module side effects are identified upfront, not discovered as bugs later
@@ -306,11 +306,6 @@ _count: {
 }
 ```
 
-## Testing Learning Workflow
+## Testing
 
-**MANDATORY for any testing/QC task.** The user is learning software testing on this project (30-day plan, goal: Intern Tester/QC).
-- Source of truth: `docs/testing/TESTING-COMPASS.md`. Read it before any testing task and follow its §9 rules.
-- One roadmap item (D1–D30) per session. State which ISTQB CTFL v4.0 chapter the task maps to; write terms as English (Tiếng Việt).
-- Tasks marked ✋: do NOT do the work for the user — explain, give one example, then review against the Definition of Done (§7).
-- Never run automation/performance/security tests against the production database — use the test DB (`.env.test`).
-- Reference books live in `docs/references/` (gitignored). Read only the relevant chapter, never the whole file.
+Never run automation, performance or security tests against the production database. Use a local test database.

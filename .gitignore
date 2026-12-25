@@ -26,14 +26,14 @@ dist-ssr
 
 # Environment variables (contain secrets)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Generated files
 .agents
 .claude
 
-# Local artifacts (capstone report assets, MCP tool cache)
+# Local artifacts (report assets, MCP tool cache)
 .playwright-mcp/
 UML-images/
 activity-Diagram/
@@ -44,3 +44,8 @@ docs/superpowers/
 
 # Testing reference books (copyrighted, local only)
 docs/references/
+
+# Private notes, not part of the project
+docs/testing/
+reports/
+research_notes/

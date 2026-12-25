@@ -85,8 +85,8 @@ export const cancel = async (req: Request, res: Response, next: NextFunction) =>
  * GET /api/returns/upload-signature?orderId={id}
  *
  * Returns a short-lived Cloudinary signature so the customer can upload
- * evidence files DIRECTLY to Cloudinary (bypassing this backend) — see
- * `docs/return-evidence-upload-fix.md` for the architecture rationale.
+ * evidence files DIRECTLY to Cloudinary (bypassing this backend). Relaying a
+ * large video through this backend exceeded the frontend's 15s request timeout.
  *
  * The signature is scoped to a folder named after `orderId`, so a stolen
  * signature can only write into that order's folder. `createReturnRequest`

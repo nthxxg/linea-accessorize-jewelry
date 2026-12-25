@@ -7,8 +7,8 @@
  *   - XMLHttpRequest exposes `upload.onprogress` natively, which we need for
  *     the progress bar in the return-request dialog.
  *
- * The architecture rationale (why direct upload at all) lives in
- * `docs/return-evidence-upload-fix.md`.
+ * Why direct upload at all: relaying a large video through our backend took
+ * longer than the 15s timeout of apiClient, so the request was cancelled.
  */
 
 export interface CloudinarySignedParams {

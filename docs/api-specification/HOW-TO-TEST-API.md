@@ -1,6 +1,6 @@
 # Hướng dẫn test API — Linea Jewelry
 
-> Tài liệu này dành cho **giảng viên phản biện, frontend dev, QA tester** muốn kiểm tra REST API của hệ thống mà không cần đọc code. Hai cách chính: **Swagger UI** (mở browser) và **Bruno** (desktop app).
+> Tài liệu này dành cho **frontend dev, QA tester** muốn kiểm tra REST API của hệ thống mà không cần đọc code. Hai cách chính: **Swagger UI** (mở browser) và **Postman**.
 
 ---
 
@@ -25,7 +25,7 @@ Kiểm tra server hoạt động bằng cách mở: <http://localhost:3001/api/h
 
 ---
 
-## 2. Cách 1 — Test bằng Swagger UI (Khuyến nghị cho GVHD)
+## 2. Cách 1 — Test bằng Swagger UI
 
 ### 2.1 Mở Swagger UI
 
@@ -44,12 +44,14 @@ Bạn sẽ thấy giao diện đầy đủ 160 endpoint chia thành 26 nhóm (Au
 3. Điền body:
    ```json
    {
-     "username": "mista",
-     "password": "<mật khẩu thật của user mista>"
+     "username": "customer1",
+     "password": "customer123"
    }
    ```
 4. Bấm **Execute**
 5. Trong response, copy giá trị `data.accessToken`
+
+`customer1` là tài khoản mẫu do `npm run prisma:seed` tạo, chỉ dùng trên máy local.
 
 **Bước 2:** Authorize toàn cục:
 
@@ -71,49 +73,17 @@ URL trực tiếp: **<http://localhost:3001/api/openapi.json>** — tải về �
 
 ---
 
-## 3. Cách 2 — Test bằng Bruno (Khuyến nghị cho QA)
+## 3. Cách 2 — Test bằng Postman
 
-### 3.1 Cài Bruno
+### 3.1 Import toàn bộ API
 
-Tải từ <https://www.usebruno.com/> (free, open-source). Phiên bản dùng cho dự án: ≥ 1.30.
+1. Khởi động backend (mục 1.2).
+2. Trong Postman, chọn **Import** → dán `http://localhost:3001/api/openapi.json`.
+3. Gọi `POST /auth/signin`, copy `data.accessToken`, rồi dán vào tab **Authorization** của collection (loại **Bearer Token**).
 
-### 3.2 Mở collection của dự án
+### 3.2 Bộ test có sẵn
 
-Trong Bruno, chọn **File → Open Collection** → trỏ tới thư mục `bruno/` của repo.
-
-Bạn sẽ thấy 24 folder module:
-- `00-Health`, `01-Auth`, `02-Users-Profile`, ..., `23-Audit-Logs-Admin`
-
-### 3.3 Chọn environment
-
-Ở góc phải trên Bruno: chọn dropdown environment → **Local**.
-
-Local environment đã được cấu hình trỏ tới `http://localhost:3001/api` + đã có sẵn các ID/code thật trong DB (sản phẩm, voucher, supplier, ...).
-
-**Lưu ý:** Cập nhật ID/code thật khi DB thay đổi:
-```bash
-cd backend
-npx tsx scripts/bruno-env-snapshot.ts
-```
-Script này query DB → ghi đè `bruno/environments/Local.bru` với data hiện tại.
-
-### 3.4 Đặt password để chạy auth flow
-
-Trong Bruno → menu **Environments → Local → Configure**:
-- Tìm biến `testPassword` → thay `CHANGE_ME...` bằng password **thật** của user `testUsername`.
-
-**Cách lấy password:** Nếu bạn quên, dùng endpoint `POST /auth/forgot-password` với email của user, rồi reset bằng `POST /auth/reset-password`. Hoặc tạo user mới qua `POST /auth/signup` và set tay vào `testUsername` + `testPassword`.
-
-### 3.5 Chạy 1 request
-
-1. Mở folder `01-Auth` → request `SignIn`
-2. Bấm **Send** (Ctrl/Cmd + Enter)
-3. Thấy response 200 với `accessToken` → OK
-4. Tự động script post-response sẽ lưu token vào biến `customerToken` (hoặc `adminToken`/`staffToken` tuỳ user)
-
-### 3.6 Chạy nguyên 1 module
-
-Chuột phải vào folder bất kỳ → **Run** → chọn run all requests trong folder.
+Các collection Postman có kiểm tra tự động (Auth, Cart, Checkout, Voucher) nằm ở repo [linea-qa-portfolio](https://github.com/nthxxg/linea-qa-portfolio), thư mục `api/`.
 
 ---
 
@@ -128,7 +98,7 @@ Chuột phải vào folder bất kỳ → **Run** → chọn run all requests tr
 | 1 | Đăng ký tài khoản mới | `POST /auth/signup` body `{ email, username, password, firstName, lastName }` | 201, đã gửi email verify |
 | 2 | (Email verify) | Lấy token từ email → `POST /auth/verify-email` body `{ token }` | 200 |
 | 3 | Đăng nhập | `POST /auth/signin` body `{ username, password }` | 200, nhận `accessToken` |
-| 4 | Authorize trong Swagger/Bruno | (paste token) | — |
+| 4 | Authorize trong Swagger/Postman | (paste token) | — |
 | 5 | Lấy profile | `GET /auth/me` | 200, trả về User object |
 
 ### Kịch bản 2 — Browse → Cart → Checkout → VNPay (UC03/UC05/UC06/UC07)
@@ -154,7 +124,7 @@ Chuột phải vào folder bất kỳ → **Run** → chọn run all requests tr
 
 | Bước | Hành động | Endpoint | Expected |
 |---|---|---|---|
-| 1 | Đăng nhập admin | `POST /auth/signin` username `long` | 200 |
+| 1 | Đăng nhập admin | `POST /auth/signin` username `admin` | 200 |
 | 2 | Authorize | (paste token) | — |
 | 3 | Tạo voucher | `POST /vouchers` body `{ code: "TEST2026", type: "PERCENTAGE", value: 15, validFrom, validTo, isPublic: true }` | 201 |
 | 4 | Xem dashboard | `GET /reports/dashboard?from=2026-01-01&to=2026-05-18` | 200, KPI |
@@ -187,25 +157,5 @@ Backend chưa start. Mở terminal khác chạy `cd backend && npm run dev`.
 ### Swagger "Authorize" rồi mà vẫn 401
 Token có thể đã hết hạn (15 phút). Đăng nhập lại lấy token mới.
 
-### Bruno báo "var undefined"
-Chưa chọn environment. Click dropdown góc phải → **Local**.
-
-### Bruno báo 401 trên endpoint admin
-Biến `adminToken` chưa có hoặc đã hết hạn. Chạy lại request `POST /auth/signin` ở folder `01-Auth` với credentials admin → token tự lưu vào env.
-
-### Variable `productId` rỗng trong Bruno
-DB chưa có sản phẩm phù hợp. Chạy lại:
-```bash
-cd backend && npx tsx scripts/bruno-env-snapshot.ts
-```
-
 ### VNPay callback không update status
 Đảm bảo `VNPAY_RETURN_URL` trong `backend/.env` trỏ tới host accessible từ internet (ngrok cho dev local). VNPay IPN không gọi được tới `localhost`.
-
----
-
-## 7. Liên hệ
-
-Nếu có lỗi không biết xử lý, liên hệ:
-- **Tác giả:** Vũ Văn Vĩnh — `thongdatng201@gmail.com`
-- **Source code:** Repo `linea-accessorize-jewelry` trên GitHub

@@ -142,7 +142,7 @@ const ProductInfo = ({ product, selectedMaterialId: controlledMaterialId, onMate
   }, [hasVariants, variants, sizes, selectedMaterial, usingVariantMaterials]);
 
   // Resolve display price & stock
-  // Discount luôn lấy từ cấp product; variant chỉ override base price (xem docs/promotional-price-display-bug-analysis.md)
+  // Discount luôn lấy từ cấp product; variant chỉ override base price
   const { price: originalPrice, discountPrice: variantDiscountPrice } =
     resolveProductPricing({
       productPrice: product.price,

@@ -81,7 +81,7 @@ app.use(
   '/api-docs',
   swaggerUi.serve,
   swaggerUi.setup(openApiDoc, {
-    customSiteTitle: 'ĐACN API Docs',
+    customSiteTitle: 'Linea Jewelry API Docs',
     swaggerOptions: { persistAuthorization: true, tryItOutEnabled: true, docExpansion: 'none' },
   }),
 );
