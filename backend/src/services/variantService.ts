@@ -60,6 +60,9 @@ export const listVariants = async (productId: string) => {
 };
 
 export const listActiveVariants = async (productId: string) => {
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { status: true } });
+  if (!product || product.status !== 'ACTIVE') throw ApiError.notFound('Không tìm thấy sản phẩm');
+
   const variants = await prisma.productVariant.findMany({
     where: { productId, isActive: true },
     include: { attributes: true },
