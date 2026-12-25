@@ -7,11 +7,13 @@ export const paths = {
   '/categories': {
     get: {
       summary: 'Danh sách danh mục (public)',
-      description: 'Liệt kê các danh mục đang active cho storefront. Hỗ trợ flat list (mặc định).',
+      description: 'Trả về mọi danh mục, kể cả danh mục đang tắt (isActive = false).',
       tags: ['Categories'],
       parameters: [
-        { name: 'isActive', in: 'query', required: false, schema: { type: 'string', enum: ['true', 'false'] } },
-        { name: 'parentId', in: 'query', required: false, schema: { type: 'string', nullable: true } },
+        { $ref: '#/components/parameters/PageParam' },
+        { $ref: '#/components/parameters/LimitParam' },
+        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo tên và slug' },
+        { name: 'sort', in: 'query', schema: { type: 'string' } },
       ],
       responses: {
         200: {

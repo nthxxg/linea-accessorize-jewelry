@@ -5,13 +5,15 @@ export const tag = {
 
 const supplierBody = {
   type: 'object',
-  required: ['name'],
+  required: ['name', 'contactPerson', 'phone', 'email', 'address'],
   properties: {
     name: { type: 'string' },
-    contactName: { type: 'string', nullable: true },
-    email: { type: 'string', format: 'email', nullable: true },
-    phone: { type: 'string', nullable: true },
-    address: { type: 'string', nullable: true },
+    contactPerson: { type: 'string' },
+    taxCode: { type: 'string' },
+    paymentTerms: { type: 'string' },
+    email: { type: 'string', format: 'email' },
+    phone: { type: 'string' },
+    address: { type: 'string' },
     isActive: { type: 'boolean', default: true },
   },
 };
@@ -39,7 +41,7 @@ export const paths = {
   },
   '/suppliers/{id}': {
     get: {
-      summary: 'Chi tiết nhà cung cấp',
+      summary: 'Chi tiết nhà cung cấp (Admin/Staff)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],

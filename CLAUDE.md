@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Linea Jewelry — an e-commerce storefront built with React 18, TypeScript, and Vite. Uses shadcn/ui components, Tailwind CSS, and React Router v6. Originally scaffolded via [Lovable](https://lovable.dev/projects/a8e59680-e4fc-4735-a797-36af2f7e2875).
+Linea Jewelry — an e-commerce storefront built with React 18, TypeScript, and Vite. Uses shadcn/ui components, Tailwind CSS, and React Router v6. Originally scaffolded via Lovable.
 
 ## Commands
 

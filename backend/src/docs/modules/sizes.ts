@@ -15,7 +15,7 @@ export const paths = {
       summary: 'Tạo kích cỡ (Admin/Staff)',
       tags: ['Sizes'],
       security: [{ bearerAuth: [] }],
-      requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Size' } } } },
+      requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Size' }], required: ['productId', 'value'] } } } },
       responses: { 201: { description: 'Tạo thành công' } },
     },
   },

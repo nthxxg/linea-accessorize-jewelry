@@ -6,14 +6,15 @@ export const tag = {
 export const paths = {
   '/vnpay-logs': {
     get: {
-      summary: 'Danh sách log VNPay',
+      summary: 'Danh sách log VNPay (Admin/Staff)',
       tags: ['VNPay Logs'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
-        { name: 'orderId', in: 'query', schema: { type: 'string' } },
-        { name: 'action', in: 'query', schema: { type: 'string', enum: ['CREATE_URL', 'IPN_RECEIVED', 'IPN_VALID', 'IPN_INVALID', 'RETURN_RECEIVED', 'PAYMENT_SUCCESS', 'PAYMENT_FAILED', 'REFUND'] } },
+        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo vnpTxnRef, vnpTransactionNo' },
+        { name: 'endpoint', in: 'query', schema: { type: 'string', enum: ['IPN', 'RETURN'] } },
+        { name: 'action', in: 'query', schema: { type: 'string', enum: ['MARKED_PAID', 'DUPLICATE', 'AMOUNT_MISMATCH', 'INVALID_SIGNATURE', 'ORDER_NOT_FOUND', 'PAYMENT_FAILED', 'PAID_AFTER_CANCEL', 'DISPLAY_ONLY'] } },
       ],
       responses: {
         200: {

@@ -6,7 +6,7 @@ export const tag = {
 export const paths = {
   '/email-templates': {
     get: {
-      summary: 'Danh sách email template',
+      summary: 'Danh sách email template (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
       responses: { 200: { description: 'Danh sách template' } },
@@ -14,7 +14,7 @@ export const paths = {
   },
   '/email-templates/{slug}': {
     get: {
-      summary: 'Chi tiết template theo slug',
+      summary: 'Chi tiết template theo slug (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string', example: 'order-confirmation' } }],
@@ -33,7 +33,7 @@ export const paths = {
       },
     },
     put: {
-      summary: 'Cập nhật template',
+      summary: 'Cập nhật template (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
@@ -45,7 +45,8 @@ export const paths = {
               type: 'object',
               properties: {
                 subject: { type: 'string' },
-                htmlBody: { type: 'string' },
+                body: { type: 'string' },
+                isActive: { type: 'boolean' },
               },
             },
           },

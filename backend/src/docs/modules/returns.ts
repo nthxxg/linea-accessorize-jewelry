@@ -43,7 +43,7 @@ export const paths = {
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
-        { name: 'status', in: 'query', schema: { type: 'string', enum: ['PENDING', 'APPROVED', 'REJECTED', 'REFUNDED', 'CANCELLED'] } },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['PENDING', 'APPROVED', 'REJECTED', 'REFUND_PROCESSING', 'COMPLETED'] } },
       ],
       responses: { 200: { description: 'Trang return requests' } },
     },
@@ -64,10 +64,10 @@ export const paths = {
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: {
-        required: false,
+        required: true,
         content: {
           'application/json': {
-            schema: { type: 'object', properties: { adminNote: { type: 'string' } } },
+            schema: { type: 'object', required: ['refundAmount'], properties: { refundAmount: { type: 'integer', minimum: 1 }, adminNotes: { type: 'string' } } },
           },
         },
       },
@@ -86,8 +86,8 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['reason'],
-              properties: { reason: { type: 'string' } },
+              required: ['adminNotes'],
+              properties: { adminNotes: { type: 'string', description: 'Lý do, gửi cho khách' } },
             },
           },
         },
@@ -98,7 +98,7 @@ export const paths = {
   '/returns/{id}/refund': {
     post: {
       summary: 'Xử lý hoàn tiền (Admin/Staff)',
-      description: 'Sau khi APPROVED và đã nhận lại hàng, admin click để chuyển sang REFUNDED.',
+      description: 'Sau khi APPROVED và đã nhận lại hàng, ghi nhận hoàn tiền: yêu cầu sang COMPLETED, đơn sang RETURNED, thanh toán sang REFUNDED, hàng cộng lại kho.',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -108,17 +108,17 @@ export const paths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['refundAmount'],
+              required: ['refundAmount', 'refundMethod'],
               properties: {
-                refundAmount: { type: 'number' },
-                refundMethod: { type: 'string', enum: ['VNPAY', 'BANK_TRANSFER', 'CASH'] },
-                note: { type: 'string' },
+                refundAmount: { type: 'integer', minimum: 1 },
+                refundMethod: { type: 'string', enum: ['ORIGINAL', 'STORE_CREDIT', 'BANK_TRANSFER'] },
+                adminNotes: { type: 'string' },
               },
             },
           },
         },
       },
-      responses: { 200: { description: 'Đã refund, đơn gốc chuyển sang REFUND_PENDING' } },
+      responses: { 200: { description: 'Đã hoàn tiền, đơn chuyển sang RETURNED' } },
     },
   },
   '/returns/{id}/cancel': {
@@ -127,7 +127,8 @@ export const paths = {
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Đã huỷ' } },
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['adminNotes'], properties: { adminNotes: { type: 'string' } } } } } },
+      responses: { 200: { description: 'Yêu cầu đã duyệt chuyển sang REJECTED, đơn về DELIVERED' } },
     },
   },
 };

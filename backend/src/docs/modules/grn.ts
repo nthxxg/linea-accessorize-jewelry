@@ -50,14 +50,14 @@ export const paths = {
   },
   '/grn/{id}': {
     get: {
-      summary: 'Chi tiết phiếu nhập',
+      summary: 'Chi tiết phiếu nhập (Admin/Staff)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       responses: { 200: { description: 'Chi tiết + items' } },
     },
     put: {
-      summary: 'Cập nhật phiếu nhập (DRAFT only)',
+      summary: 'Cập nhật phiếu nhập DRAFT (Admin/Staff)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],

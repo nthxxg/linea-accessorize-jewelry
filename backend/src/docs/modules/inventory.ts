@@ -6,7 +6,7 @@ export const tag = {
 export const paths = {
   '/inventory/stats': {
     get: {
-      summary: 'Thống kê tồn kho tổng quan',
+      summary: 'Thống kê tồn kho tổng quan (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       responses: { 200: { description: 'Tổng SP, tổng tồn kho, SP hết hàng, SP low-stock' } },
@@ -14,19 +14,20 @@ export const paths = {
   },
   '/inventory': {
     get: {
-      summary: 'Danh sách tồn kho sản phẩm',
+      summary: 'Danh sách tồn kho sản phẩm (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
         { name: 'search', in: 'query', schema: { type: 'string' } },
-        { name: 'lowStockOnly', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+        { name: 'stockLevel', in: 'query', schema: { type: 'string', enum: ['low', 'out', 'in'] } },
+        { name: 'categoryId', in: 'query', schema: { type: 'string' } },
       ],
       responses: { 200: { description: 'Trang inventory' } },
     },
     post: {
-      summary: 'Tạo giao dịch tồn kho (nhập/xuất/điều chỉnh)',
+      summary: 'Tạo giao dịch tồn kho (nhập/xuất/điều chỉnh) (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -39,9 +40,11 @@ export const paths = {
               properties: {
                 productId: { type: 'string' },
                 variantId: { type: 'string', nullable: true },
-                type: { type: 'string', enum: ['STOCK_IN', 'STOCK_OUT', 'ADJUSTMENT'] },
+                type: { type: 'string', enum: ['IMPORT', 'EXPORT', 'ADJUSTMENT'] },
                 quantity: { type: 'integer' },
-                note: { type: 'string' },
+                reason: { type: 'string' },
+                costPrice: { type: 'number' },
+                supplierId: { type: 'string' },
               },
             },
           },
@@ -52,21 +55,21 @@ export const paths = {
   },
   '/inventory/transactions': {
     get: {
-      summary: 'Lịch sử giao dịch tồn kho',
+      summary: 'Lịch sử giao dịch tồn kho (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
         { name: 'productId', in: 'query', schema: { type: 'string' } },
-        { name: 'type', in: 'query', schema: { type: 'string', enum: ['STOCK_IN', 'STOCK_OUT', 'ADJUSTMENT'] } },
+        { name: 'type', in: 'query', schema: { type: 'string', enum: ['IMPORT', 'EXPORT', 'ADJUSTMENT', 'ORDER_DEDUCT', 'RETURN_ADD'] } },
       ],
       responses: { 200: { description: 'Danh sách giao dịch' } },
     },
   },
   '/inventory/low-stock': {
     get: {
-      summary: 'Sản phẩm sắp hết hàng',
+      summary: 'Sản phẩm sắp hết hàng (Admin/Staff)',
       description: 'Trả về SP có stockQuantity ≤ minStockLevel. Dùng cho cảnh báo dashboard.',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
