@@ -25,7 +25,7 @@ export type OrderStatus =
   | 'RETURN_REQUESTED'
   | 'RETURNED';
 
-export type PaymentMethod = 'COD' | 'VNPAY';
+export type PaymentMethod = 'COD' | 'VNPAY' | 'BANK_TRANSFER';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUND_PENDING' | 'FAILED' | 'REFUNDED';
 export type ProductStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
 export type VoucherType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';

@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unescaped-entities */
 import Header from '@/components/header/Header';
 import Footer from '@/components/footer/Footer';
 import AboutSidebar from '@/components/about/AboutSidebar';

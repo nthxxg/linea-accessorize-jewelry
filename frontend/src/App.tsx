@@ -66,7 +66,6 @@ import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
 import AdminVNPayLogs from "./pages/admin/AdminVNPayLogs";
 import AdminProductForm from "./pages/admin/AdminProductForm";
 import CartPage from "./pages/Cart";
-import OrderConfirmation from "./pages/OrderConfirmation";
 import Promotions from "./pages/Promotions";
 import Coupons from "./pages/Coupons";
 
@@ -121,7 +120,6 @@ const App = () => {
             <Route path="/yeu-thich" element={<Wishlist />} />
             <Route path="/thong-bao" element={<Notifications />} />
             <Route path="/gio-hang" element={<CartPage />} />
-            <Route path="/xac-nhan-don-hang/:orderId" element={<OrderConfirmation />} />
 
             {/* Admin routes — requires ADMIN or STAFF role */}
             <Route element={<AdminRoute />}>

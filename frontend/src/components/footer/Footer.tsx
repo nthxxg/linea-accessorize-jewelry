@@ -27,7 +27,7 @@ const Footer = () => {
               <div>
                 <p className="font-normal text-foreground mb-1 mt-3">{t('footer.contact')}</p>
                 <p>+84 (123) 555-0123</p>
-                <p>lineajewelry.work@gmail.com</p>
+                <p>care@lineajewelry.com</p>
               </div>
             </div>
 

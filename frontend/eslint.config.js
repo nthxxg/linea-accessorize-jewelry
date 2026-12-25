@@ -23,4 +23,9 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // shadcn/ui primitives are generated and not edited by hand
+    files: ["src/components/ui/**/*.tsx"],
+    rules: { "@typescript-eslint/no-empty-object-type": "off" },
+  },
 );
