@@ -32,6 +32,7 @@ import blogRoutes from './routes/blogRoute.js';
 import materialRoutes from './routes/materialRoute.js';
 import sizeRoutes from './routes/sizeRoute.js';
 import { auditLogger } from './middlewares/auditLogger.js';
+import { hideCostPrice } from './middlewares/hideCostPrice.js';
 import { v2 as cloudinary } from 'cloudinary';
 import swaggerUi from 'swagger-ui-express';
 import { buildOpenApiDocument } from './docs/openapi.js';
@@ -87,6 +88,9 @@ app.use(
 
 // --- Audit Logger (logs POST/PUT/PATCH/DELETE on all API routes) ---
 app.use(auditLogger);
+
+// --- Hide costPrice from everyone except ADMIN/STAFF (LQ-103) ---
+app.use(hideCostPrice);
 
 // --- Routes ---
 app.use('/api/auth', authRoutes);

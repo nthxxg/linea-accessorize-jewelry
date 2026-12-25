@@ -459,13 +459,13 @@ export const listProducts = async (query: {
   excludeId?: string;
   material?: string;
   onSale?: string;
-}) => {
+}, isAdmin = false) => {
   const { page, limit, skip, take } = parsePagination(query);
 
   const where: Prisma.ProductWhereInput = {};
 
-  // Public listing: only ACTIVE products in ACTIVE categories
-  if (!query.status) {
+  // Public listing: only ACTIVE products in ACTIVE categories; query.status is ignored (LQ-107)
+  if (!isAdmin || !query.status) {
     where.status = 'ACTIVE';
     where.category = { isActive: true };
   } else {
@@ -512,7 +512,9 @@ export const listProducts = async (query: {
     where.discountPrice = { not: null, gt: new Prisma.Decimal(0) };
   }
 
-  const orderBy = parseSort(query.sort, query.order) || { createdAt: 'desc' as const };
+  // Public: aliases only — sorting by a raw field would reveal the costPrice order (LQ-103)
+  const sort = isAdmin || Object.hasOwn(SORT_ALIASES, query.sort ?? '') ? query.sort : undefined;
+  const orderBy = parseSort(sort, query.order) || { createdAt: 'desc' as const };
 
 
   const [data, total] = await Promise.all([
@@ -569,7 +571,7 @@ export const listProductsAdmin = async (query: {
     ...query,
     status: query.status || 'DRAFT|PENDING_APPROVAL|ACTIVE|INACTIVE',
   };
-  return listProducts(adminQuery);
+  return listProducts(adminQuery, true);
 };
 
 const SORT_ALIASES: Record<string, Prisma.ProductOrderByWithRelationInput> = {
