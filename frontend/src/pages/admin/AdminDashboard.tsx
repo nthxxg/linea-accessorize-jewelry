@@ -19,6 +19,7 @@ import {
   CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
+  type TooltipProps,
 } from "recharts";
 import { cn, formatVND } from "@/lib/utils";
 import {
@@ -60,7 +61,7 @@ const PERIOD_TO_RANGE: Record<string, string> = {
 
 // ─── Custom chart tooltip ─────────────────────────────────────────────────────
 
-function ChartTooltip({ active, payload, label }: any) {
+function ChartTooltip({ active, payload, label }: TooltipProps<number, string>) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-background border border-border rounded-lg px-3 py-2 shadow-md text-xs">

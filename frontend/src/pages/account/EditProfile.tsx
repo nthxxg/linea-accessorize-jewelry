@@ -28,7 +28,7 @@ const profileSchema = z.object({
     .string()
     .optional()
     .refine(
-      (v) => !v || /^[\+\d\s\-\(\)]{7,15}$/.test(v),
+      (v) => !v || /^[+\d\s\-()]{7,15}$/.test(v),
       "Vui lòng nhập số điện thoại hợp lệ"
     ),
 });

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import type { AxiosError } from "axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -235,7 +236,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
         onSuccess: (data) => {
           toast.success(t("variantManager.generatedCount", { count: data.length }));
         },
-        onError: (err: any) => {
+        onError: (err: AxiosError<{ message?: string }>) => {
           toast.error(err.response?.data?.message ?? t("variantManager.selectAxisRequired"));
         },
       },
@@ -253,7 +254,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
           setSelectedIds(new Set());
           setDeleteConfirmOpen(false);
         },
-        onError: (err: any) => {
+        onError: (err: AxiosError<{ message?: string }>) => {
           toast.error(err.response?.data?.message ?? t("variantManager.toastBulkDeleteFailed"));
           setDeleteConfirmOpen(false);
         },
@@ -300,7 +301,7 @@ const VariantManager = ({ productId, basePrice, baseSku, selectedMaterialValues 
           setEditingId(null);
           toast.success(t("variantManager.toastVariantUpdated"));
         },
-        onError: (err: any) => toast.error(err.response?.data?.message ?? t("variantManager.toastUpdateFailed")),
+        onError: (err: AxiosError<{ message?: string }>) => toast.error(err.response?.data?.message ?? t("variantManager.toastUpdateFailed")),
       },
     );
   };

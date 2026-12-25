@@ -17,13 +17,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { checkBackendHealth, type HealthCheckResult } from '@/services/healthService';
 
-const DevHealthCheck = () => {
+const HealthPanel = () => {
   const [result, setResult] = useState<HealthCheckResult | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
-
-  // Only render in development
-  if (!import.meta.env.DEV) return null;
 
   const runCheck = useCallback(async () => {
     setIsChecking(true);
@@ -109,5 +106,8 @@ const DevHealthCheck = () => {
     </div>
   );
 };
+
+// Only render in development
+const DevHealthCheck = () => (import.meta.env.DEV ? <HealthPanel /> : null);
 
 export default DevHealthCheck;

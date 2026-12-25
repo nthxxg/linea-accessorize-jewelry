@@ -258,7 +258,7 @@ const Checkout = () => {
     }));
   };
 
-  const SHIPPING_FEE = 30_000;
+  const SHIPPING_FEE: number = 30_000;
   const shipping = SHIPPING_FEE;
   // LQ-56: same rules as backend calculateVoucherDiscount (FIXED_AMOUNT never exceeds subtotal, so shipping is still paid).
   const discount = appliedVoucher
