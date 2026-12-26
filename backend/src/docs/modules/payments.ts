@@ -1,13 +1,13 @@
 export const tag = {
   name: 'Payments',
-  description: 'Thanh toán VNPay (sandbox) + manual update + reconciliation. IPN/Return URL callback từ VNPay.',
+  description: 'VNPay sandbox payments, manual updates and reconciliation',
 };
 
 export const paths = {
   '/payments/vnpay/create-url': {
     post: {
-      summary: 'Tạo URL thanh toán VNPay',
-      description: 'Khách bấm "Thanh toán VNPay" ở checkout → frontend gọi endpoint này → nhận URL redirect.',
+      summary: 'Create a VNPay payment link',
+      description: 'Called by the checkout page when the buyer chooses VNPay. The browser is then sent to the returned URL.',
       tags: ['Payments'],
       requestBody: {
         required: true,
@@ -26,7 +26,7 @@ export const paths = {
       },
       responses: {
         200: {
-          description: 'URL VNPay sandbox để frontend redirect',
+          description: 'URL of the VNPay sandbox page',
           content: {
             'application/json': {
               example: { success: true, data: { paymentUrl: 'https://sandbox.vnpayment.vn/...' } },
@@ -38,8 +38,8 @@ export const paths = {
   },
   '/payments/vnpay/ipn': {
     get: {
-      summary: 'IPN từ VNPay (server-to-server callback)',
-      description: 'VNPay gọi endpoint này khi thanh toán xong (kể cả khi khách đóng tab). Đây là **nguồn sự thật** để cập nhật paymentStatus.',
+      summary: 'Receive the payment result from VNPay (IPN)',
+      description: 'VNPay calls this from its server when a payment ends, even if the buyer closes the tab. Only this call records the result of a payment.',
       tags: ['Payments'],
       parameters: [
         { name: 'vnp_TxnRef', in: 'query', schema: { type: 'string' } },
@@ -48,34 +48,34 @@ export const paths = {
         { name: 'vnp_SecureHash', in: 'query', schema: { type: 'string' } },
       ],
       responses: {
-        200: { description: 'Trả về { RspCode: "00" } nếu xử lý OK' },
+        200: { description: 'Returns { RspCode: "00" } when the result is accepted' },
       },
     },
   },
   '/payments/vnpay/verify-return': {
     get: {
-      summary: 'Verify return URL từ VNPay (browser callback)',
-      description: 'Khi VNPay redirect user về frontend, frontend gọi endpoint này để xác minh signature và status.',
+      summary: 'Check the VNPay return URL',
+      description: 'Called by the frontend after VNPay sends the buyer back. It checks the signature and returns the status.',
       tags: ['Payments'],
       parameters: [
         { name: 'vnp_TxnRef', in: 'query', schema: { type: 'string' } },
         { name: 'vnp_ResponseCode', in: 'query', schema: { type: 'string' } },
         { name: 'vnp_SecureHash', in: 'query', schema: { type: 'string' } },
       ],
-      responses: { 200: { description: 'Trạng thái thanh toán' } },
+      responses: { 200: { description: 'Payment status' } },
     },
   },
   '/payments/vnpay/callback': {
     get: {
-      summary: 'Callback URL (alias của IPN)',
+      summary: 'Callback URL (same as the IPN)',
       tags: ['Payments'],
       responses: { 200: { description: 'OK' } },
     },
   },
   '/payments/{orderId}/manual': {
     put: {
-      summary: 'Manual update payment (Admin/Staff)',
-      description: 'Dùng cho COD — admin xác nhận đã nhận tiền khi giao hàng.',
+      summary: 'Update a payment by hand (Admin/Staff)',
+      description: 'For cash on delivery: records that the money was received.',
       tags: ['Payments'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'orderId', in: 'path', required: true, schema: { type: 'string' } }],
@@ -94,30 +94,30 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã cập nhật' } },
+      responses: { 200: { description: 'Updated' } },
     },
   },
   '/payments/reconcile': {
     get: {
-      summary: 'Đối soát thanh toán (Admin Only)',
-      description: 'So sánh order trong DB với log VNPay để phát hiện discrepancy.',
+      summary: 'Reconcile payments (Admin Only)',
+      description: 'Compares orders in the database with the VNPay logs and reports differences.',
       tags: ['Payments'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date' } },
         { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date' } },
       ],
-      responses: { 200: { description: 'Báo cáo đối soát' } },
+      responses: { 200: { description: 'Reconciliation report' } },
     },
   },
   '/payments/{orderId}/confirm-refund': {
     put: {
-      summary: 'Xác nhận hoàn tiền (Admin Only)',
-      description: 'Chuyển thanh toán từ REFUND_PENDING sang REFUNDED. Dùng sau khi đã hoàn tiền thật cho khách.',
+      summary: 'Confirm a refund (Admin Only)',
+      description: 'Changes the payment from REFUND_PENDING to REFUNDED. Use it after the money was sent back.',
       tags: ['Payments'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'orderId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Đã xác nhận' } },
+      responses: { 200: { description: 'Confirmed' } },
     },
   },
 };

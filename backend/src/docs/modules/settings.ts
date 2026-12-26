@@ -1,16 +1,16 @@
 export const tag = {
   name: 'Settings',
-  description: 'Cài đặt hệ thống dạng key-value. Các route này không validate body',
+  description: 'System settings saved as key and value. These routes do not validate the body',
 };
 
 export const paths = {
   '/settings': {
     get: {
-      summary: 'Mọi cài đặt (Admin Only)',
+      summary: 'List all settings (Admin Only)',
       tags: ['Settings'],
       security: [{ bearerAuth: [] }],
       responses: {
-        200: { description: 'Danh sách theo key' },
+        200: { description: 'Settings by key' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
@@ -18,20 +18,20 @@ export const paths = {
   },
   '/settings/{key}': {
     get: {
-      summary: 'Một cài đặt theo key (Admin Only)',
+      summary: 'Get a setting by key (Admin Only)',
       tags: ['Settings'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'key', in: 'path', required: true, schema: { type: 'string' } },
       ],
       responses: {
-        200: { description: 'Cài đặt. data = null nếu key chưa có' },
+        200: { description: 'The setting. data is null when the key does not exist' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
     },
     put: {
-      summary: 'Tạo hoặc cập nhật cài đặt (Admin Only)',
+      summary: 'Create or update a setting (Admin Only)',
       tags: ['Settings'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -39,20 +39,20 @@ export const paths = {
       ],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['value'], properties: { value: { type: 'string' } } } } } },
       responses: {
-        200: { description: 'Đã lưu' },
+        200: { description: 'Saved' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
     },
     delete: {
-      summary: 'Xoá cài đặt (Admin Only)',
+      summary: 'Delete a setting (Admin Only)',
       tags: ['Settings'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'key', in: 'path', required: true, schema: { type: 'string' } },
       ],
       responses: {
-        200: { description: 'Đã xoá' },
+        200: { description: 'Deleted' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
         404: { $ref: '#/components/responses/NotFound' },

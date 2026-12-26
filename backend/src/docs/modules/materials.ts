@@ -1,56 +1,56 @@
 export const tag = {
   name: 'Materials',
-  description: 'Chất liệu sản phẩm (vd: Bạc 925, Vàng 14k) — gắn theo từng product',
+  description: 'Materials of a product, for example silver 925 or 14k gold',
 };
 
 export const paths = {
   '/materials/distinct': {
     get: {
-      summary: 'Danh sách chất liệu unique (public)',
-      description: 'Trả về list các chất liệu khác nhau đang được dùng — phù hợp cho filter UI.',
+      summary: 'List distinct materials',
+      description: 'Returns each material in use once, for the filter.',
       tags: ['Materials'],
       responses: { 200: { description: 'List materials unique' } },
     },
   },
   '/materials': {
     get: {
-      summary: 'Danh sách chất liệu (public)',
+      summary: 'List materials',
       tags: ['Materials'],
       parameters: [
         { name: 'productId', in: 'query', required: false, schema: { type: 'string' } },
       ],
-      responses: { 200: { description: 'Danh sách' } },
+      responses: { 200: { description: 'List' } },
     },
     post: {
-      summary: 'Tạo chất liệu (Admin/Staff)',
+      summary: 'Create a material (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Material' }], required: ['productId', 'value', 'label'] } } } },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/materials/{id}': {
     get: {
-      summary: 'Chi tiết chất liệu (Admin/Staff)',
+      summary: 'Get a material (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' }, 404: { $ref: '#/components/responses/NotFound' } },
+      responses: { 200: { description: 'Details' }, 404: { $ref: '#/components/responses/NotFound' } },
     },
     put: {
-      summary: 'Cập nhật chất liệu (Admin/Staff)',
+      summary: 'Update a material (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Material' } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá chất liệu (Admin/Staff)',
+      summary: 'Delete a material (Admin/Staff)',
       tags: ['Materials'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

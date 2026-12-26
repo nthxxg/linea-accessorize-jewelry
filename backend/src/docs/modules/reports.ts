@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Reports',
-  description: 'Báo cáo, thống kê, phân tích cho admin dashboard',
+  description: 'Reports and statistics for the admin site',
 };
 
 const dateRangeParams = [
@@ -11,8 +11,8 @@ const dateRangeParams = [
 export const paths = {
   '/reports/dashboard': {
     get: {
-      summary: 'KPI tổng quan dashboard (Admin/Staff)',
-      description: 'Tổng doanh thu, số đơn, số khách, top sản phẩm — dùng cho trang admin home.',
+      summary: 'Get dashboard figures (Admin/Staff)',
+      description: 'Revenue, number of orders and customers, and top products.',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: dateRangeParams,
@@ -21,25 +21,25 @@ export const paths = {
   },
   '/reports/revenue': {
     get: {
-      summary: 'Doanh thu theo tháng (Admin/Staff)',
+      summary: 'Revenue by month (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'year', in: 'query', schema: { type: 'integer', example: 2026 } }],
-      responses: { 200: { description: 'Mảng 12 tháng + revenue' } },
+      responses: { 200: { description: 'Revenue of 12 months' } },
     },
   },
   '/reports/revenue-comparison': {
     get: {
-      summary: 'So sánh doanh thu kỳ này vs kỳ trước (Admin/Staff)',
+      summary: 'Compare revenue with the previous period (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: dateRangeParams,
-      responses: { 200: { description: 'So sánh % tăng/giảm' } },
+      responses: { 200: { description: 'Change in percent' } },
     },
   },
   '/reports/revenue-by-category': {
     get: {
-      summary: 'Doanh thu theo danh mục (Admin/Staff)',
+      summary: 'Revenue by category (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: dateRangeParams,
@@ -48,7 +48,7 @@ export const paths = {
   },
   '/reports/orders-by-status': {
     get: {
-      summary: 'Phân bổ đơn theo trạng thái (Admin/Staff)',
+      summary: 'Orders by status (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: dateRangeParams,
@@ -57,7 +57,7 @@ export const paths = {
   },
   '/reports/products-by-status': {
     get: {
-      summary: 'Phân bổ sản phẩm theo trạng thái (Admin/Staff)',
+      summary: 'Products by status (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       responses: { 200: { description: 'Count theo DRAFT/ACTIVE/INACTIVE' } },
@@ -65,15 +65,15 @@ export const paths = {
   },
   '/reports/products-by-category': {
     get: {
-      summary: 'Phân bổ sản phẩm theo danh mục (Admin/Staff)',
+      summary: 'Products by category (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
-      responses: { 200: { description: 'Count product mỗi category' } },
+      responses: { 200: { description: 'Number of products in each category' } },
     },
   },
   '/reports/top-selling': {
     get: {
-      summary: 'Top sản phẩm bán chạy (Admin/Staff)',
+      summary: 'Best-selling products (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -85,7 +85,7 @@ export const paths = {
   },
   '/reports/customer-analytics': {
     get: {
-      summary: 'Phân tích khách hàng (RFM, AOV, retention) (Admin/Staff)',
+      summary: 'Customer analysis: RFM, average order value, retention (Admin/Staff)',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: dateRangeParams,
@@ -94,12 +94,12 @@ export const paths = {
   },
   '/reports/export': {
     get: {
-      summary: 'Xuất báo cáo Excel (Admin/Staff)',
-      description: 'Trả về file .xlsx (exceljs). Chọn phần cần xuất qua query param `sections`.',
+      summary: 'Export reports to Excel (Admin/Staff)',
+      description: 'Returns an .xlsx file. Choose the parts with the query parameter `sections`.',
       tags: ['Reports'],
       security: [{ bearerAuth: [] }],
       parameters: [
-        { name: 'sections', in: 'query', schema: { type: 'string', default: 'revenue,orders' }, description: 'Danh sách cách nhau bằng dấu phẩy' },
+        { name: 'sections', in: 'query', schema: { type: 'string', default: 'revenue,orders' }, description: 'Comma-separated list' },
         ...dateRangeParams,
       ],
       responses: {

@@ -5,14 +5,14 @@
 ```json
 {
   "success": false,
-  "message": "Thông tin đăng nhập không chính xác",
+  "message": "...",
   "code": "INVALID_CREDENTIALS"
 }
 ```
 
 | Field | When | Meaning |
 |---|---|---|
-| `message` | Always | Text for the user, mostly in Vietnamese |
+| `message` | Always | Text for the user, mostly in Vietnamese like the user interface |
 | `code` | Some sign-in errors | Fixed code that the frontend can check |
 | `meta` | With `EMAIL_NOT_VERIFIED` | Extra data, for example the masked email address |
 | `errors` | Validation errors | List of `{ field, message }`, one for each wrong field |

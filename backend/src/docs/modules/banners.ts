@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Banners',
-  description: 'Banner quảng cáo. Các route này không validate body',
+  description: 'Home page banners. These routes do not validate the body',
 };
 
 const bannerFields = {
@@ -16,19 +16,19 @@ const bannerFields = {
 export const paths = {
   '/banners': {
     get: {
-      summary: 'Banner đang hiển thị (public)',
+      summary: 'List visible banners',
       tags: ['Banners'],
       responses: {
-        200: { description: 'Banner đang bật và trong thời hạn, theo displayOrder' },
+        200: { description: 'Banners that are active and inside their dates, by displayOrder' },
       },
     },
     post: {
-      summary: 'Tạo banner (Admin Only)',
+      summary: 'Create a banner (Admin Only)',
       tags: ['Banners'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['imageUrl'], properties: bannerFields } } } },
       responses: {
-        201: { description: 'Đã tạo' },
+        201: { description: 'Created' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
@@ -36,11 +36,11 @@ export const paths = {
   },
   '/banners/all': {
     get: {
-      summary: 'Mọi banner (Admin Only)',
+      summary: 'List all banners (Admin Only)',
       tags: ['Banners'],
       security: [{ bearerAuth: [] }],
       responses: {
-        200: { description: 'Danh sách theo displayOrder' },
+        200: { description: 'Banners by displayOrder' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
@@ -48,7 +48,7 @@ export const paths = {
   },
   '/banners/{id}': {
     put: {
-      summary: 'Cập nhật banner (Admin Only)',
+      summary: 'Update a banner (Admin Only)',
       tags: ['Banners'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -56,21 +56,21 @@ export const paths = {
       ],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: bannerFields } } } },
       responses: {
-        200: { description: 'Đã cập nhật' },
+        200: { description: 'Updated' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
         404: { $ref: '#/components/responses/NotFound' },
       },
     },
     delete: {
-      summary: 'Xoá banner (Admin Only)',
+      summary: 'Delete a banner (Admin Only)',
       tags: ['Banners'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/IdParam' },
       ],
       responses: {
-        200: { description: 'Đã xoá' },
+        200: { description: 'Deleted' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
         404: { $ref: '#/components/responses/NotFound' },

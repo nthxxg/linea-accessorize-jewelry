@@ -2,7 +2,7 @@
 
 Linea Jewelry is an online jewelry shop with an admin site: React, Express and PostgreSQL. The user interface is in Vietnamese.
 
-> **This is a portfolio demo that runs on a local machine. It is not a real shop.** The shop name, address, phone number and email addresses in the app are all fake.
+This is a portfolio demo that runs on a local machine, not a real shop. The shop name, address, phone number and email addresses in the app are made up.
 
 I also tested this app as a QA project: test plan, 158 test cases, 61 bug reports, API and browser tests in CI. See [linea-qa-portfolio](https://github.com/nthxxg/linea-qa-portfolio).
 
@@ -13,14 +13,6 @@ I also tested this app as a QA project: test plan, 158 test cases, 61 bug report
 | Checkout | Admin dashboard |
 |---|---|
 | ![Checkout page with delivery form and order total](docs/images/checkout.jpg) | ![Admin dashboard with sales figures](docs/images/admin-dashboard.jpg) |
-
-## Tóm tắt tiếng Việt
-
-Website bán trang sức có trang mua hàng và trang quản trị, làm bằng React, Express và PostgreSQL. Đây là bản demo portfolio chạy trên máy cá nhân, không phải cửa hàng thật. Tên cửa hàng, địa chỉ, số điện thoại và email trong app đều là dữ liệu giả.
-
-- **Khách hàng:** xem sản phẩm, giỏ hàng, đặt hàng có hoặc không có tài khoản, trả tiền khi nhận hàng hoặc qua VNPay, theo dõi đơn, huỷ đơn, yêu cầu trả hàng.
-- **Nhân viên và quản trị:** sản phẩm, đơn hàng, đổi trả, kho, phiếu nhập, mã giảm giá, báo cáo.
-- **Còn lỗi đã biết:** xem mục [Known limitations](#known-limitations). Yêu cầu chi tiết nằm ở [docs/SRS.md](docs/SRS.md).
 
 ## Features
 
@@ -87,7 +79,7 @@ npm run dev
 
 ### Demo accounts
 
-Created by the seed script. **For local use only:** the passwords are public, so never use this data on a server.
+Created by the seed script. The passwords are public, so use this data only on a local machine.
 
 | Role | Username | Password |
 |---|---|---|
@@ -116,31 +108,33 @@ Created by the seed script. **For local use only:** the passwords are public, so
 
 ## Documentation
 
+All pages are listed in [docs/README.md](docs/README.md).
+
 | Document | Content |
 |---|---|
-| [SRS](docs/SRS.md) | Requirements, business rules, use cases, diagrams |
-| [Architecture](docs/architecture.md) | Layers, sign-in, orders, payment |
-| [Database](docs/database.md) | 36 tables with diagrams |
+| [Requirements](docs/requirements/README.md) | Requirements, business rules, use cases, diagrams |
+| [Architecture](docs/architecture/README.md) | Layers, sign-in, orders, payment |
+| [Database](docs/database/README.md) | 36 tables with diagrams |
 | [API](docs/api-specification/README.md) | Swagger, Postman, list of endpoints |
 
 ## Known limitations
 
-The QA result of 25/12/2026 is **Go for a local demo, No-Go for production**.
+The QA result of 25/12/2026 is Go for a local demo and No-Go for production.
 
-- **50 known bugs are open: 0 critical, 23 major.** The list is in the [QA repository](https://github.com/nthxxg/linea-qa-portfolio/tree/main/bug-reports).
-- **Product reviews are not saved.** The API works, but the "Viết đánh giá" form reports success without calling it.
-- **The wishlist cannot be filled.** The page and the API exist, but the heart button does not save the product.
-- **Blog pages show sample posts.** They are not connected to the blog API.
-- **Some admin settings have no effect,** for example delivery zones. The delivery fee is always 30,000 VND.
-- **Home page banners** can be managed, but the shop does not show them.
-- **The first page load is slow on mobile** because of large images (LQ-104).
-- **Dependencies have known vulnerabilities.** `npm audit` on 25/12/2026: backend 22 (1 critical), frontend 34 (4 critical), development tools included.
+- 50 known bugs are open, none critical and 23 major. The list is in the [QA repository](https://github.com/nthxxg/linea-qa-portfolio/tree/main/bug-reports).
+- The product review form says that the review was sent, but it does not call the API, so nothing is saved.
+- The wishlist page works, but the heart button does not add products to it.
+- Blog pages show sample posts, not posts from the database.
+- Some admin settings, such as delivery zones, have no effect. Delivery always costs 30,000 VND.
+- Admins can manage home page banners, but the shop does not show them.
+- The first page load is slow on mobile because of large images (LQ-104).
+- `npm audit` on 25/12/2026 reported 22 vulnerable packages in the backend (1 critical) and 34 in the frontend (4 critical), development tools included.
 
-More details are in the [SRS](docs/SRS.md#9-known-limitations).
+The status of every feature is in [Functional requirements](docs/requirements/functional-requirements.md).
 
 ## License
 
-The code is under the [MIT License](LICENSE). **Images are not included:** the pictures in this repository may not be reused.
+The code is under the [MIT License](LICENSE). The license does not cover the images, which may not be reused.
 
 ## Credits
 

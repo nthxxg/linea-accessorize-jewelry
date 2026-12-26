@@ -1,12 +1,12 @@
 export const tag = {
   name: 'Users',
-  description: 'Quản lý profile user, địa chỉ giao hàng + admin user management',
+  description: 'Own account, delivery addresses and user management',
 };
 
 export const paths = {
   '/users/me': {
     put: {
-      summary: 'Cập nhật profile của mình',
+      summary: 'Update my account',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -24,12 +24,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
   },
   '/users/me/password': {
     put: {
-      summary: 'Đổi mật khẩu',
+      summary: 'Change my password',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -47,12 +47,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đổi mật khẩu thành công' }, 400: { description: 'Sai mật khẩu hiện tại' } },
+      responses: { 200: { description: 'Password changed' }, 400: { description: 'The current password is wrong' } },
     },
   },
   '/users/me/uploadAvatar': {
     post: {
-      summary: 'Upload ảnh đại diện',
+      summary: 'Upload my avatar',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -63,17 +63,17 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'URL avatar mới (Cloudinary)' } },
+      responses: { 200: { description: 'URL of the new avatar on Cloudinary' } },
     },
   },
   '/users/me/addresses': {
     get: {
-      summary: 'Danh sách địa chỉ của mình',
+      summary: 'List my addresses',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       responses: {
         200: {
-          description: 'Danh sách địa chỉ',
+          description: 'List of addresses',
           content: {
             'application/json': {
               schema: {
@@ -86,42 +86,42 @@ export const paths = {
       },
     },
     post: {
-      summary: 'Thêm địa chỉ mới',
+      summary: 'Add an address',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Address' }], required: ['recipientName', 'phone', 'province', 'district', 'ward', 'addressDetail'] } } } },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/users/me/addresses/{id}': {
     put: {
-      summary: 'Cập nhật địa chỉ',
+      summary: 'Update an address',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Address' } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá địa chỉ',
+      summary: 'Delete an address',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
   '/users/me/addresses/{id}/default': {
     put: {
-      summary: 'Đặt làm địa chỉ mặc định',
+      summary: 'Set the default address',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Đã đặt mặc định' } },
+      responses: { 200: { description: 'Set as default' } },
     },
   },
   '/users': {
     get: {
-      summary: 'Danh sách user (Admin/Staff)',
+      summary: 'List users (Admin/Staff)',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -134,7 +134,7 @@ export const paths = {
       responses: { 200: { description: 'Trang user' } },
     },
     post: {
-      summary: 'Tạo user mới (Admin Only)',
+      summary: 'Create a user (Admin Only)',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -157,38 +157,38 @@ export const paths = {
           },
         },
       },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/users/{id}': {
     get: {
-      summary: 'Chi tiết user (Admin/Staff)',
+      summary: 'Get a user (Admin/Staff)',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết user' } },
+      responses: { 200: { description: 'The user' } },
     },
     put: {
-      summary: 'Cập nhật user (Admin Only)',
+      summary: 'Update a user (Admin Only)',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { firstName: { type: 'string' }, lastName: { type: 'string' }, phone: { type: 'string' }, avatarUrl: { type: 'string' }, role: { type: 'string', enum: ['CUSTOMER', 'STAFF', 'ADMIN'] }, isActive: { type: 'boolean' } } } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Vô hiệu hoá user (Admin Only)',
-      description: 'Soft delete — set isActive = false. Không xoá cứng để giữ relation với orders.',
+      summary: 'Deactivate a user (Admin Only)',
+      description: 'Sets isActive to false. The user is not erased, because past orders refer to it.',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Đã vô hiệu hoá' } },
+      responses: { 200: { description: 'Deactivated' } },
     },
   },
   '/users/{id}/analytics': {
     get: {
-      summary: 'Phân tích khách hàng (Admin Only)',
-      description: 'Số đơn, tổng chi tiêu, đơn gần nhất, AOV (Average Order Value).',
+      summary: 'Get statistics of a customer (Admin Only)',
+      description: 'Number of orders, total spent, last order and average order value.',
       tags: ['Users'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],

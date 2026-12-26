@@ -1,20 +1,20 @@
 export const tag = {
   name: 'Email Templates',
-  description: 'Quản lý template email — chỉnh subject + HTML body (variable Handlebars-like)',
+  description: 'Email templates: subject and HTML body with variables',
 };
 
 export const paths = {
   '/email-templates': {
     get: {
-      summary: 'Danh sách email template (Admin Only)',
+      summary: 'List email templates (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
-      responses: { 200: { description: 'Danh sách template' } },
+      responses: { 200: { description: 'List of templates' } },
     },
   },
   '/email-templates/{slug}': {
     get: {
-      summary: 'Chi tiết template theo slug (Admin Only)',
+      summary: 'Get a template by slug (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string', example: 'order-confirmation' } }],
@@ -33,7 +33,7 @@ export const paths = {
       },
     },
     put: {
-      summary: 'Cập nhật template (Admin Only)',
+      summary: 'Update a template (Admin Only)',
       tags: ['Email Templates'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
@@ -52,7 +52,7 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
   },
 };

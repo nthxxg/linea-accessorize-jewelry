@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Suppliers',
-  description: 'Nhà cung cấp — dùng cho module GRN (nhập hàng)',
+  description: 'Suppliers, used by goods receipts',
 };
 
 const supplierBody = {
@@ -21,7 +21,7 @@ const supplierBody = {
 export const paths = {
   '/suppliers': {
     get: {
-      summary: 'Danh sách nhà cung cấp (Admin/Staff)',
+      summary: 'List suppliers (Admin/Staff)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -32,35 +32,35 @@ export const paths = {
       responses: { 200: { description: 'Trang supplier' } },
     },
     post: {
-      summary: 'Tạo nhà cung cấp (Admin/Staff)',
+      summary: 'Create a supplier (Admin/Staff)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: supplierBody } } },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/suppliers/{id}': {
     get: {
-      summary: 'Chi tiết nhà cung cấp (Admin/Staff)',
+      summary: 'Get a supplier (Admin/Staff)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' } },
+      responses: { 200: { description: 'Details' } },
     },
     put: {
-      summary: 'Cập nhật nhà cung cấp (Admin/Staff)',
+      summary: 'Update a supplier (Admin/Staff)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: supplierBody } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá nhà cung cấp (Admin Only)',
+      summary: 'Delete a supplier (Admin Only)',
       tags: ['Suppliers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

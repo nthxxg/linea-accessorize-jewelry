@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Vouchers',
-  description: 'Mã giảm giá — public listing (isPublic=true), validate ở checkout, admin CRUD',
+  description: 'Vouchers: public list, check at checkout and admin management',
 };
 
 const voucherBody = {
@@ -9,7 +9,7 @@ const voucherBody = {
   properties: {
     code: { type: 'string', example: 'SUMMER2026' },
     type: { type: 'string', enum: ['PERCENTAGE', 'FIXED_AMOUNT', 'FREE_SHIPPING'] },
-    value: { type: 'number', example: 10, description: 'Percent (0-100) hoặc số tiền VND' },
+    value: { type: 'number', example: 10, description: 'Percent (0 to 100) or an amount in VND' },
     minOrderValue: { type: 'number', nullable: true },
     maxDiscount: { type: 'number', nullable: true },
     usageLimit: { type: 'integer', nullable: true },
@@ -17,7 +17,7 @@ const voucherBody = {
     validFrom: { type: 'string', format: 'date-time' },
     validTo: { type: 'string', format: 'date-time' },
     isActive: { type: 'boolean', default: true },
-    isPublic: { type: 'boolean', default: false, description: 'true = hiển thị trong trang Khuyến mãi' },
+    isPublic: { type: 'boolean', default: false, description: 'true: shown on the promotions page' },
     categoryIds: { type: 'array', items: { type: 'string' } },
     productIds: { type: 'array', items: { type: 'string' } },
   },
@@ -26,16 +26,16 @@ const voucherBody = {
 export const paths = {
   '/vouchers/public': {
     get: {
-      summary: 'Danh sách voucher public (public)',
-      description: 'Chỉ trả về voucher isPublic=true và đang trong validFrom..validTo. Dùng cho trang "Khuyến mãi" trên storefront.',
+      summary: 'List public vouchers',
+      description: 'Returns vouchers with isPublic = true that are inside their dates. Used by the promotions page.',
       tags: ['Vouchers'],
-      responses: { 200: { description: 'Danh sách voucher đang khuyến mãi' } },
+      responses: { 200: { description: 'Vouchers available now' } },
     },
   },
   '/vouchers/validate': {
     post: {
-      summary: 'Kiểm tra mã giảm giá ở checkout',
-      description: 'Nhập mã + subtotal → trả về số tiền giảm. Validate cả usageLimit + usageLimitPerUser nếu đã đăng nhập.',
+      summary: 'Check a voucher at checkout',
+      description: 'Takes a code and a subtotal and returns the discount. For a signed-in user the limit per user is checked too.',
       tags: ['Vouchers'],
       requestBody: {
         required: true,
@@ -54,20 +54,20 @@ export const paths = {
       },
       responses: {
         200: {
-          description: 'Voucher hợp lệ',
+          description: 'The voucher is valid',
           content: {
             'application/json': {
               example: { success: true, data: { discountAmount: 50000, finalTotal: 1240000 } },
             },
           },
         },
-        400: { description: 'Voucher không hợp lệ / hết hạn / không đủ minOrderValue' },
+        400: { description: 'The voucher is not valid, has expired, or the subtotal is below minOrderValue' },
       },
     },
   },
   '/vouchers': {
     get: {
-      summary: 'Danh sách voucher (Admin Only)',
+      summary: 'List vouchers (Admin Only)',
       tags: ['Vouchers'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -78,35 +78,35 @@ export const paths = {
       responses: { 200: { description: 'Trang voucher' } },
     },
     post: {
-      summary: 'Tạo voucher mới (Admin Only)',
+      summary: 'Create a voucher (Admin Only)',
       tags: ['Vouchers'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: voucherBody } } },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/vouchers/{id}': {
     get: {
-      summary: 'Chi tiết voucher (Admin Only)',
+      summary: 'Get a voucher (Admin Only)',
       tags: ['Vouchers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' } },
+      responses: { 200: { description: 'Details' } },
     },
     put: {
-      summary: 'Cập nhật voucher (Admin Only)',
+      summary: 'Update a voucher (Admin Only)',
       tags: ['Vouchers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: voucherBody } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá voucher (Admin Only)',
+      summary: 'Delete a voucher (Admin Only)',
       tags: ['Vouchers'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

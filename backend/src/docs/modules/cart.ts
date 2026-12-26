@@ -1,17 +1,17 @@
 export const tag = {
   name: 'Cart',
-  description: 'Giỏ hàng của user — chỉ user đã đăng nhập (guest dùng localStorage ở frontend)',
+  description: 'Cart of a signed-in user. The cart of a guest stays in localStorage',
 };
 
 export const paths = {
   '/cart': {
     get: {
-      summary: 'Lấy giỏ hàng hiện tại',
+      summary: 'Get my cart',
       tags: ['Cart'],
       security: [{ bearerAuth: [] }],
       responses: {
         200: {
-          description: 'Giỏ hàng + tổng tiền',
+          description: 'Cart items and total',
           content: {
             'application/json': {
               schema: {
@@ -24,7 +24,7 @@ export const paths = {
       },
     },
     post: {
-      summary: 'Thêm sản phẩm vào giỏ',
+      summary: 'Add a product to the cart',
       tags: ['Cart'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -44,21 +44,21 @@ export const paths = {
         },
       },
       responses: {
-        201: { description: 'Đã thêm. Nếu SP đã có trong giỏ, quantity sẽ được cộng dồn.' },
+        201: { description: 'Added. If the product is already in the cart, the quantity is increased.' },
         400: { $ref: '#/components/responses/BadRequest' },
-        404: { description: 'Sản phẩm không tồn tại hoặc đã hết hàng' },
+        404: { description: 'The product does not exist or is out of stock' },
       },
     },
     delete: {
-      summary: 'Xoá toàn bộ giỏ hàng',
+      summary: 'Empty the cart',
       tags: ['Cart'],
       security: [{ bearerAuth: [] }],
-      responses: { 200: { description: 'Đã xoá hết' } },
+      responses: { 200: { description: 'Cart emptied' } },
     },
   },
   '/cart/{productId}': {
     put: {
-      summary: 'Cập nhật quantity của 1 SP trong giỏ',
+      summary: 'Change the quantity of a cart item',
       tags: ['Cart'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
@@ -74,14 +74,14 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Cập nhật thành công (quantity=0 sẽ xoá item)' } },
+      responses: { 200: { description: 'Updated. A quantity of 0 removes the item' } },
     },
     delete: {
-      summary: 'Xoá 1 SP khỏi giỏ',
+      summary: 'Remove a product from the cart',
       tags: ['Cart'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Đã xoá' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

@@ -1,12 +1,12 @@
 export const tag = {
   name: 'Notifications',
-  description: 'Thông báo trong app cho user (status đơn, voucher mới, ...)',
+  description: 'Messages inside the account, for example a new order',
 };
 
 export const paths = {
   '/notifications': {
     get: {
-      summary: 'Danh sách thông báo của tôi',
+      summary: 'List my notifications',
       tags: ['Notifications'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -14,12 +14,12 @@ export const paths = {
         { $ref: '#/components/parameters/LimitParam' },
         { name: 'isRead', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
       ],
-      responses: { 200: { description: 'Danh sách + unreadCount' } },
+      responses: { 200: { description: 'Notifications and unreadCount' } },
     },
   },
   '/notifications/{id}/read': {
     put: {
-      summary: 'Đánh dấu đã đọc 1 thông báo',
+      summary: 'Mark a notification as read',
       tags: ['Notifications'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -28,7 +28,7 @@ export const paths = {
   },
   '/notifications/read-all': {
     put: {
-      summary: 'Đánh dấu đã đọc tất cả',
+      summary: 'Mark all notifications as read',
       tags: ['Notifications'],
       security: [{ bearerAuth: [] }],
       responses: { 200: { description: 'OK' } },
@@ -36,11 +36,11 @@ export const paths = {
   },
   '/notifications/{id}': {
     delete: {
-      summary: 'Xoá 1 thông báo',
+      summary: 'Delete a notification',
       tags: ['Notifications'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Đã xoá' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

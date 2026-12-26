@@ -34,7 +34,7 @@ writeFileSync(
     '',
     `${total} endpoints in ${rowsByTag.size} groups. Generated from the Swagger document by \`npm run docs:index\` (in \`backend/\`). Do not edit by hand.`,
     '',
-    'Request and response details are in Swagger: see [README.md](README.md). Summaries are in Vietnamese, like the rest of the Swagger document.',
+    'Request and response details are in Swagger: see [README.md](README.md).',
     '',
     ...sections,
   ].join('\n'),

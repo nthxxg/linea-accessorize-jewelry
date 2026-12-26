@@ -1,17 +1,17 @@
 export const tag = {
   name: 'Health',
-  description: 'Kiểm tra trạng thái server (uptime check, dùng cho monitoring)',
+  description: 'Server status',
 };
 
 export const paths = {
   '/health': {
     get: {
       summary: 'Health check',
-      description: 'Trả về status server. Endpoint công khai, không cần auth. Dùng cho load balancer / uptime monitor.',
+      description: 'Returns the server status. No sign-in needed.',
       tags: ['Health'],
       responses: {
         200: {
-          description: 'Server đang hoạt động bình thường',
+          description: 'The server is running',
           content: {
             'application/json': {
               schema: {
@@ -29,8 +29,8 @@ export const paths = {
   },
   '/openapi.json': {
     get: {
-      summary: 'Tài liệu OpenAPI dạng JSON',
-      description: 'Import vào Postman hoặc Insomnia.',
+      summary: 'OpenAPI document as JSON',
+      description: 'Can be imported into Postman or Insomnia.',
       tags: ['Health'],
       responses: { 200: { description: 'OpenAPI 3.0 document' } },
     },
