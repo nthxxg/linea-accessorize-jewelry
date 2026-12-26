@@ -1,0 +1,287 @@
+@startuml
+!include style.iuml
+' The empty lines in User and Product make room for their many relations.
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 20
+skinparam ranksep 45
+hide circle
+hide methods
+
+package "Accounts and activity" <<Rectangle>> {
+  entity User {
+    id PK
+    email UK
+    username UK
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+  }
+  entity UserAddress {
+    id PK
+    userId FK
+  }
+  entity RefreshToken {
+    id PK
+    token UK
+    userId FK
+  }
+  entity PasswordResetToken {
+    id PK
+    token UK
+    tokenHash UK
+    userId FK
+  }
+  entity EmailVerificationToken {
+    id PK
+    token UK
+    tokenHash UK
+    userId FK
+  }
+  entity Notification {
+    id PK
+    userId FK
+  }
+  entity AuditLog {
+    id PK
+    userId FK
+  }
+}
+
+package "Catalogue" <<Rectangle>> {
+  entity Category {
+    id PK
+    slug UK
+    parentId FK
+  }
+  entity Product {
+    id PK
+    slug UK
+    categoryId FK
+    sku UK
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+    {field} <U+00A0>
+  }
+  entity ProductImage {
+    id PK
+    productId FK
+    variantId FK
+    materialId FK
+  }
+  entity ProductVariant {
+    id PK
+    productId FK
+    sku UK
+  }
+  entity ProductVariantAttribute {
+    id PK
+    variantId FK
+    {field} UK (variantId, name)
+  }
+  entity Material {
+    id PK
+    productId FK
+    {field} UK (productId, value)
+  }
+  entity Size {
+    id PK
+    productId FK
+    {field} UK (productId, value)
+  }
+  entity Review {
+    id PK
+    productId FK
+    userId FK
+    {field} UK (productId, userId)
+  }
+  entity WishlistItem {
+    id PK
+    userId FK
+    productId FK
+    {field} UK (userId, productId)
+  }
+}
+
+package "Cart, orders and payment<U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>" <<Rectangle>> {
+  entity CartItem {
+    id PK
+    userId FK
+    productId FK
+    variantId FK
+    {field} UK (userId, productId, variantId)
+  }
+  entity Order {
+    id PK
+    orderCode UK
+    userId FK
+    voucherId FK
+  }
+  entity OrderItem {
+    id PK
+    orderId FK
+    productId FK
+    variantId FK
+  }
+  entity OrderStatusHistory {
+    id PK
+    orderId FK
+    changedBy FK
+  }
+  entity Payment {
+    id PK
+    orderId FK, UK
+  }
+  entity VNPayLog {
+    id PK
+    paymentId FK
+  }
+  entity Voucher {
+    id PK
+    code UK
+  }
+  entity VoucherUsage {
+    id PK
+    voucherId FK
+    userId FK
+    orderId FK, UK
+  }
+  entity VoucherCategory {
+    id PK
+    voucherId FK
+    categoryId FK
+    {field} UK (voucherId, categoryId)
+  }
+  entity VoucherProduct {
+    id PK
+    voucherId FK
+    productId FK
+    {field} UK (voucherId, productId)
+  }
+}
+
+package "Returns" <<Rectangle>> {
+  entity ReturnRequest {
+    id PK
+    orderId FK
+    userId FK
+  }
+  entity ReturnStatusHistory {
+    id PK
+    returnRequestId FK
+    changedBy FK
+  }
+}
+
+package "Stock and purchasing" {
+  entity Supplier {
+    id PK
+  }
+  entity GoodsReceiptNote {
+    id PK
+    grnCode UK
+    supplierId FK
+    staffId FK
+    confirmedById FK
+    rejectedById FK
+  }
+  entity GoodsReceiptNoteItem {
+    id PK
+    grnId FK
+    productId FK
+    variantId FK
+  }
+  entity InventoryTransaction {
+    id PK
+    productId FK
+    variantId FK
+    supplierId FK
+    staffId FK
+    grnId FK
+    orderId FK
+    orderItemId FK
+  }
+}
+
+package "Content and settings" <<Rectangle>> {
+  entity Banner {
+    id PK
+  }
+  entity BlogPost {
+    id PK
+    slug UK
+    authorId FK
+  }
+  entity EmailTemplate {
+    id PK
+    slug UK
+  }
+  entity SystemSetting {
+    id PK
+    key UK
+  }
+}
+
+User ||--o{ UserAddress
+User ||--o{ RefreshToken
+User ||--o{ PasswordResetToken
+User ||--o{ EmailVerificationToken
+User ||--o{ Notification
+User |o--o{ AuditLog
+Category |o--o{ Category
+Category ||--o{ Product
+Product ||--o{ ProductImage
+ProductVariant |o--o{ ProductImage
+Material |o--o{ ProductImage
+Product ||--o{ ProductVariant
+ProductVariant ||--o{ ProductVariantAttribute
+Product ||--o{ Material
+Product ||--o{ Size
+Product ||--o{ Review
+User ||--o{ Review
+User ||--o{ WishlistItem
+Product ||--o{ WishlistItem
+User ||--o{ CartItem
+Product ||--o{ CartItem
+ProductVariant |o--o{ CartItem
+User |o--o{ Order
+Voucher |o--o{ Order
+Order ||--o{ OrderItem
+Product ||--o{ OrderItem
+ProductVariant |o--o{ OrderItem
+Order ||--o{ OrderStatusHistory
+User |o--o{ OrderStatusHistory
+Order ||--o| Payment
+Payment |o--o{ VNPayLog
+Voucher ||--o{ VoucherUsage
+User ||--o{ VoucherUsage
+Order ||--o| VoucherUsage
+Voucher ||--o{ VoucherCategory
+Category ||--o{ VoucherCategory
+Voucher ||--o{ VoucherProduct
+Product ||--o{ VoucherProduct
+Order ||--o{ ReturnRequest
+User ||--o{ ReturnRequest
+ReturnRequest ||--o{ ReturnStatusHistory
+User |o--o{ ReturnStatusHistory
+Supplier ||--o{ GoodsReceiptNote
+User ||--o{ GoodsReceiptNote
+User |o--o{ GoodsReceiptNote
+User |o--o{ GoodsReceiptNote
+GoodsReceiptNote ||--o{ GoodsReceiptNoteItem
+Product ||--o{ GoodsReceiptNoteItem
+ProductVariant |o--o{ GoodsReceiptNoteItem
+Product ||--o{ InventoryTransaction
+ProductVariant |o--o{ InventoryTransaction
+Supplier |o--o{ InventoryTransaction
+User |o--o{ InventoryTransaction
+GoodsReceiptNote |o--o{ InventoryTransaction
+Order |o--o{ InventoryTransaction
+OrderItem |o--o{ InventoryTransaction
+User ||--o{ BlogPost
+@enduml

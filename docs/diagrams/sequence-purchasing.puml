@@ -1,0 +1,48 @@
+@startuml
+!include style.iuml
+actor Staff
+actor Admin
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant grnService as Service
+database Database as DB
+
+Staff -> Frontend: fill in supplier, products,\nquantities and costs
+Frontend -> API: POST /api/grn
+API -> API: check role: STAFF or ADMIN
+API -> Service: createGrn
+Service -> DB: read supplier and products
+group Transaction
+  Service -> DB: create the receipt (DRAFT) with its items
+end
+Service --> Frontend: 201, goods receipt
+
+...the supplier delivers and staff check the goods...
+
+alt accept the receipt
+  Admin -> Frontend: enter the received quantities
+  Frontend -> API: PUT /api/grn/:id/confirm
+  API -> API: check role: ADMIN
+  API -> Service: confirmGrn
+  Service -> DB: read the receipt, must be DRAFT
+  group Transaction
+    loop each item
+      Service -> DB: save the received quantity
+      opt received quantity above 0
+        Service -> DB: increase the stock
+        Service -> DB: create inventory record IMPORT
+      end
+    end
+    Service -> DB: set the receipt to CONFIRMED
+  end
+  Service --> Frontend: 200, goods receipt
+else reject the receipt
+  Admin -> Frontend: enter a reason
+  Frontend -> API: PUT /api/grn/:id/reject
+  API -> API: check role: ADMIN,\nreason is required
+  API -> Service: rejectGrn
+  Service -> DB: read the receipt, must be DRAFT
+  Service -> DB: set the receipt to REJECTED\nand save the reason
+  Service --> Frontend: 200, goods receipt
+end
+@enduml

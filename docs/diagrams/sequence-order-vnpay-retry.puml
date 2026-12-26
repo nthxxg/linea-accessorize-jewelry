@@ -1,0 +1,30 @@
+@startuml
+!include style.iuml
+actor Customer
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant paymentService as Service
+database Database as DB
+participant VNPay
+participant "SMTP server" as Mail
+
+note over Customer, DB: The first payment failed: order PENDING, payment FAILED
+Customer -> Frontend: open the order, press pay again
+Frontend -> API: POST /api/payments/vnpay/create-url
+API -> Service: createVNPayUrl
+Service -> DB: read the order, must be PENDING and not paid
+Service -> DB: save a new vnp_TxnRef on the payment
+Service --> Frontend: new payment link, valid for 15 minutes
+Frontend -> VNPay: redirect the browser
+Customer -> VNPay: pay
+VNPay -> API: GET /api/payments/vnpay/ipn
+API -> Service: handleVNPayIpn
+Service -> DB: find the payment by the new vnp_TxnRef
+Service -> Service: same checks as for the first payment
+group Transaction
+  Service -> DB: set the payment to PAID
+  Service -> DB: set the order to CONFIRMED,\nadd a history row
+end
+Service ->> Mail: sendVNPayPaymentSuccessEmail
+Service --> VNPay: 00
+@enduml

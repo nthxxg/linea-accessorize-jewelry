@@ -1,0 +1,48 @@
+@startuml
+!include style.iuml
+left to right direction
+actor/ "Customer" as C
+actor/ "Staff" as S
+actor/ "Admin\n(shop owner)" as A
+
+rectangle "Linea Jewelry" {
+  usecase/ "View products" as U1
+  usecase/ "Place an order" as U2
+  usecase/ "Pay" as U3
+  usecase/ "Pay with COD" as U3a
+  usecase/ "Pay with VNPay" as U3b
+  usecase/ "Track an order" as U4
+  usecase/ "Review a product" as U5
+  usecase/ "Cancel an order" as U6
+  usecase/ "View order history" as U7
+  usecase/ "Request a return" as U8
+  usecase/ "Manage products" as U9
+  usecase/ "Manage stock" as U10
+  usecase/ "Process orders" as U11
+  usecase/ "Manage suppliers" as U12
+  usecase/ "Manage staff" as U13
+  usecase/ "View reports" as U14
+  usecase/ "Manage vouchers" as U15
+}
+
+C -- U1
+C -- U2
+C -- U3
+C -- U4
+C -- U5
+C -- U6
+C -- U7
+C -- U8
+U3 <|-- U3a
+U3 <|-- U3b
+
+S -- U8
+S -- U9
+S -- U10
+S -- U11
+S <|-- A
+A -- U12
+A -- U13
+A -- U14
+A -- U15
+@enduml

@@ -1,0 +1,47 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam ranksep 90
+skinparam nodesep 12
+actor "Staff" as S
+actor "Admin" as A
+S <|-- A
+
+rectangle "Linea Jewelry: admin site, admin only" {
+  usecase "Approve or reject a product" as U1
+  usecase "Delete a product" as U2
+  usecase "Manage categories" as U3
+  usecase "Cancel an order" as U4
+  usecase "Confirm the refund\nof a cancelled order" as U5
+  usecase "Refund a return" as U6
+  usecase "Confirm or reject\na goods receipt" as U7
+  usecase "Delete a goods receipt" as U8
+  usecase "Manage suppliers" as U9
+  usecase "Manage staff accounts" as U10
+  usecase "Edit or lock a customer" as U11
+  usecase "Manage vouchers" as U12
+  usecase "View reports" as U13
+  usecase "Export a report\nto Excel" as U14
+  usecase "Edit email templates" as U15
+  usecase "View the audit log" as U16
+}
+A -- U1
+A -- U2
+A -- U3
+A -- U4
+A -- U5
+A -- U6
+A -- U7
+A -- U8
+A -- U9
+A -- U10
+A -- U11
+A -- U12
+A -- U13
+U13 <.. U14 : <<extend>>
+A -- U15
+A -- U16
+legend bottom left
+  Precondition: signed in
+end legend
+@enduml

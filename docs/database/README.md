@@ -2,6 +2,12 @@
 
 PostgreSQL, accessed through Prisma. The schema is in [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma). Its 36 tables are described in six groups.
 
+![Database diagram with 36 tables, their keys and their relations](../diagrams/database-overview.svg)
+
+Source: [database-overview.puml](../diagrams/database-overview.puml)
+
+The diagram shows only keys. The pages below show the other columns.
+
 | Group | Models |
 |---|---|
 | [Accounts and activity](accounts.md) | `User`, `UserAddress`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `Notification`, `AuditLog` |

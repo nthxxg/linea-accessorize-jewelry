@@ -1,0 +1,44 @@
+@startuml
+!include style.iuml
+actor Buyer
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant orderService as Service
+database Database as DB
+participant "SMTP server" as Mail
+
+Buyer -> Frontend: choose COD, place the order
+Frontend -> API: POST /api/orders
+API -> API: read the user if signed in,\nvalidate the body
+API -> Service: createOrder
+group Transaction
+  Service -> DB: read products and variants
+  Service -> Service: check status and stock,\ncalculate the prices,\nset the delivery fee
+  opt voucher code sent
+    Service -> DB: read the voucher
+    Service -> Service: check the voucher,\ncalculate the discount
+  end
+  break a check fails
+    Service --> Frontend: 400, nothing is saved
+  end
+  Service -> DB: create the order (PENDING) with items,\npayment (PENDING) and first history row
+  loop each item
+    Service -> DB: reduce the stock
+    Service -> DB: create inventory record ORDER_DEDUCT
+  end
+  opt signed-in customer
+    Service -> DB: remove the ordered items from the cart
+  end
+  opt voucher used
+    Service -> DB: record the voucher use
+  end
+end
+Service ->> Mail: sendOrderConfirmationEmail
+Service ->> DB: createBulkNotifications\nfor staff and admin
+Service --> Frontend: 201, order
+Frontend --> Buyer: show the order code
+note over Service, Mail
+  The answer does not wait for the
+  email and the notifications
+end note
+@enduml

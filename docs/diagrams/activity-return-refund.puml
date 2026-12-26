@@ -1,0 +1,71 @@
+@startuml
+!include style.iuml
+|Customer|
+|Staff|
+|Admin|
+|System|
+|Customer|
+start
+:Open a DELIVERED order;
+|System|
+if (Within 7 days, first request,\nand goods not free?) then (no)
+  :Show that a return
+  is not possible;
+  stop
+else (yes)
+endif
+|Customer|
+:Send a reason and
+optional photos or video;
+|System|
+:Set the request to PENDING and
+the order to RETURN_REQUESTED;
+:Notify staff and admin;
+|Staff|
+if (Accept the request?) then (no)
+  :Reject with a reason;
+  |System|
+  :Set the request to REJECTED and
+  the order to DELIVERED;
+  :Send an email
+  with the reason;
+  stop
+else (yes)
+endif
+|Staff|
+:Approve and enter
+the refund amount;
+|System|
+:Set the request to APPROVED,
+send an email;
+|Customer|
+:Send the goods back;
+|Staff|
+if (Goods received?) then (no)
+  :Cancel the approved
+  request with a reason;
+  |System|
+  :Set the request to REJECTED and
+  the order to DELIVERED;
+  :Send an email
+  with the reason;
+  stop
+else (yes)
+endif
+|Admin|
+:Send the money back
+and record the refund;
+|System|
+:Set the request to COMPLETED,
+the order to RETURNED and
+the payment to REFUNDED;
+if (Goods in good condition?) then (yes)
+  :Put the goods
+  back in stock;
+else (no)
+  :Keep the goods
+  out of stock;
+endif
+:Send an email about the refund;
+stop
+@enduml

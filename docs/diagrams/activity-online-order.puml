@@ -1,0 +1,76 @@
+@startuml
+!include style.iuml
+|Buyer|
+|System|
+|VNPay|
+|Buyer|
+start
+repeat
+  |Buyer|
+  :Choose a product
+  and its options;
+  |System|
+repeat while (In stock?) is (no) not (yes)
+|Buyer|
+:Add it to the cart
+and open checkout;
+:Enter the delivery details;
+if (Use a voucher?) then (yes)
+  |System|
+  if (Voucher valid?) then (yes)
+    :Show the total
+    with the discount;
+  else (no)
+    :Show the reason,
+    no discount;
+  endif
+else (no)
+endif
+|Buyer|
+:Choose COD or VNPay;
+if (Signed in?) then (no)
+  :Sign in, register, or continue
+  as a guest with an email address;
+else (yes)
+endif
+:Place the order;
+|System|
+if (Stock and voucher\nstill valid?) then (no)
+  :Refuse the order
+  and keep the cart;
+  stop
+else (yes)
+endif
+:Create the order as PENDING
+and reduce the stock;
+:Send an email to the buyer,
+notify staff and admin;
+if (Payment method?) then (COD)
+  :The order waits
+  for staff;
+  stop
+else (VNPay)
+endif
+repeat
+  |System|
+  :Create a payment link,
+  valid for 15 minutes;
+  |Buyer|
+  :Pay on the VNPay page;
+  |VNPay|
+  :Send the result
+  to the server;
+  |System|
+  if (Payment successful?) then (yes)
+    :Set the payment to PAID
+    and the order to CONFIRMED;
+    :Send an email
+    to the buyer;
+    stop
+  else (no)
+  endif
+  :Set the payment to FAILED,
+  the order stays PENDING;
+repeat while (Signed-in buyer\npays again?) is (yes) not (no)
+stop
+@enduml

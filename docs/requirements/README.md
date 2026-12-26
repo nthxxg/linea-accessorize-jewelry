@@ -28,5 +28,6 @@ What Linea Jewelry must do, and how much of it is built.
 
 ## Diagrams
 
+- Use cases: [business](business-use-cases.md), [system](system-use-cases.md)
 - Processes: [online order](processes/online-order.md), [delivery](processes/order-delivery.md), [return and refund](processes/return-refund.md), [purchasing](processes/purchasing.md)
 - Statuses: [order](order-status.md), [return request](return-status.md)

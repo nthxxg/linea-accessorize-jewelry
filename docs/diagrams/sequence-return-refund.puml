@@ -1,0 +1,33 @@
+@startuml
+!include style.iuml
+actor Customer
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant returnService as Service
+database Database as DB
+participant Cloudinary
+
+Customer -> Frontend: enter a reason, choose photos or a video
+opt photos or a video chosen
+  Frontend -> API: GET /api/returns/upload-signature
+  API -> DB: check: own order, DELIVERED
+  API --> Frontend: signature for the folder of this order
+  Frontend -> Cloudinary: upload the files directly
+  Cloudinary --> Frontend: file addresses
+end
+Frontend -> API: POST /api/orders/me/:id/return
+API -> API: check the sign-in
+API -> Service: createReturnRequest
+Service -> DB: read the order and its return requests
+Service -> Service: check: DELIVERED, within 7 days,\nno earlier request, goods not free,\nfiles belong to this order
+alt a check fails
+  Service --> Frontend: 400, reason
+else all checks pass
+  group Transaction
+    Service -> DB: create the request (PENDING) and its history row
+    Service -> DB: set the order to RETURN_REQUESTED,\nadd a history row
+  end
+  Service ->> DB: createBulkNotifications for staff and admin
+  Service --> Frontend: 201, return request
+end
+@enduml

@@ -1,0 +1,86 @@
+@startuml
+!include style.iuml
+|Staff|
+|Admin|
+|System|
+|Delivery company|
+|Customer|
+|Staff|
+start
+repeat
+  :Open the order;
+repeat while (VNPay order\nnot paid yet?) is (yes) not (no)
+:Check items, address
+and payment;
+if (Order status?) then (PENDING)
+  :Confirm the order,
+  status CONFIRMED;
+else (CONFIRMED)
+endif
+:Pack the goods,
+status PACKAGING;
+note right
+  Cancelling is
+  possible from
+  PENDING on, also
+  before payment
+end note
+if (Cancelled up to\nPACKAGING?) then (yes)
+  if (Who cancels?) then (admin)
+    |Admin|
+    :Cancel the order;
+  else (customer)
+    |Customer|
+    :Cancel the order
+    with a reason;
+  endif
+  |System|
+  :Set the order to CANCELLED,
+  give back stock and voucher;
+  :Send an email
+  to the buyer;
+  if (Paid with VNPay?) then (yes)
+    :Set the payment to
+    REFUND_PENDING;
+    |Admin|
+    :Send the money back
+    and confirm the refund;
+    |System|
+    :Set the payment
+    to REFUNDED;
+  else (no)
+  endif
+  stop
+else (no)
+endif
+|Staff|
+:Hand the goods over,
+status SHIPPING;
+|Delivery company|
+:Deliver the goods;
+while (Delivered?) is (no)
+  |Staff|
+  :Contact the
+  customer;
+  note right
+    Open question:
+    status when the
+    customer refuses
+  end note
+  |Delivery company|
+  :Deliver again;
+endwhile (yes)
+|Customer|
+:Receive the goods,
+pay in cash for COD;
+|Staff|
+:Set the status
+to DELIVERED;
+|System|
+:Set a COD payment
+to PAID;
+:Send an email to the buyer,
+and a message if there
+is an account;
+stop
+@enduml

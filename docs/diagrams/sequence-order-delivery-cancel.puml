@@ -1,0 +1,57 @@
+@startuml
+!include style.iuml
+actor Customer
+actor Admin
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant orderService as Service
+participant paymentService as Pay
+database Database as DB
+participant "SMTP server" as Mail
+
+alt the customer cancels their own order
+  Customer -> Frontend: choose a reason
+  Frontend -> API: PUT /api/orders/me/:id/cancel
+  API -> API: check the sign-in,\nreason is required
+  API -> Service: cancelMyOrder
+else an admin cancels
+  Admin -> Frontend: cancel the order
+  Frontend -> API: PUT /api/orders/:id/cancel
+  API -> API: check role: ADMIN
+  API -> Service: adminCancelOrder
+end
+Service -> DB: read the order, must be PENDING,\nCONFIRMED or PACKAGING
+group Transaction
+  loop each item
+    Service -> DB: put the stock back
+    Service -> DB: create inventory record RETURN_ADD
+  end
+  opt voucher used
+    Service -> DB: give the voucher use back
+  end
+  alt VNPay payment is PAID
+    Service -> DB: set the payment to REFUND_PENDING
+  else VNPay payment is PENDING
+    Service -> DB: set the payment to FAILED
+  end
+  Service -> DB: set the order to CANCELLED,\nadd a history row with the reason
+end
+Service ->> Mail: sendOrderCancellationEmail to the buyer\n(account email or guestEmail)
+opt the customer cancelled a confirmed order
+  Service ->> DB: createBulkNotifications for admins
+end
+opt the order was PACKAGING
+  Service ->> DB: createBulkNotifications for staff\nand admin: put the goods back
+end
+Service --> Frontend: 200, order
+
+opt payment is REFUND_PENDING
+  Admin -> Admin: send the money back\noutside the system
+  Admin -> Frontend: confirm the refund
+  Frontend -> API: PUT /api/payments/:orderId/confirm-refund
+  API -> API: check role: ADMIN
+  API -> Pay: confirmRefund
+  Pay -> DB: set the payment to REFUNDED
+  Pay --> Frontend: 200, payment
+end
+@enduml

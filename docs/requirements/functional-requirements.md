@@ -30,7 +30,7 @@
 | FR-13 | A customer can review a purchased product. The review is shown after approval | Partial | The API saves reviews, but the review form does not call it: it reports success and nothing is saved. There is no approval step |
 | FR-14 | A customer can request a return, with a reason and photos | Known bug | LQ-93, LQ-94, LQ-96, LQ-97. Only whole orders, see [Scope](scope.md) |
 | FR-15 | A customer can manage the profile, avatar, password and up to 10 delivery addresses | Implemented | |
-| FR-16 | A customer can keep a wishlist and compare products | Partial | Comparing works. The wishlist page and API exist, but no page calls the API to add a product: the heart button in the search results only changes on screen |
+| FR-16 | A customer can keep a wishlist and compare products | Partial | Comparing works on its page, but no link in the shop leads to that page. The wishlist page and API exist, but no page calls the API to add a product: the heart button in the search results only changes on screen |
 | FR-17 | The system informs the customer about the order | Partial | Some emails are not built. Account messages are saved, but the shop has no link to them. See [Messages to the customer](customer-messages.md) |
 | FR-18 | A visitor can read information and policy pages | Known bug | LQ-41 |
 
