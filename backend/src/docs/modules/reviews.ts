@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Reviews',
-  description: 'Đánh giá sản phẩm (1-5 sao)',
+  description: 'Product reviews, 1 to 5 stars',
 };
 
 const reviewFields = {
@@ -12,7 +12,7 @@ const reviewFields = {
 export const paths = {
   '/reviews/product/{productId}': {
     get: {
-      summary: 'Đánh giá của một sản phẩm (public)',
+      summary: 'List reviews of a product',
       tags: ['Reviews'],
       parameters: [
         { name: 'productId', in: 'path', required: true, schema: { type: 'string' } },
@@ -22,13 +22,13 @@ export const paths = {
         { name: 'maxRating', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 5 } },
       ],
       responses: {
-        200: { description: 'Trang đánh giá kèm summary: averageRating, totalReviews' },
+        200: { description: 'One page of reviews with averageRating and totalReviews' },
       },
     },
   },
   '/reviews': {
     get: {
-      summary: 'Danh sách mọi đánh giá (Admin/Staff)',
+      summary: 'List all reviews (Admin/Staff)',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -38,23 +38,23 @@ export const paths = {
         { name: 'userId', in: 'query', schema: { type: 'string' } },
         { name: 'minRating', in: 'query', schema: { type: 'integer' } },
         { name: 'maxRating', in: 'query', schema: { type: 'integer' } },
-        { name: 'reported', in: 'query', schema: { type: 'string', enum: ['true'] }, description: 'true: chỉ đánh giá bị báo cáo và chưa bỏ qua' },
+        { name: 'reported', in: 'query', schema: { type: 'string', enum: ['true'] }, description: 'true: only reviews that were reported and not dismissed' },
       ],
       responses: {
-        200: { description: 'Trang đánh giá' },
+        200: { description: 'One page of reviews' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
       },
     },
     post: {
-      summary: 'Tạo đánh giá',
-      description: 'Mỗi người dùng đánh giá một sản phẩm một lần. isVerifiedPurchase = true khi người dùng có đơn DELIVERED chứa sản phẩm.',
+      summary: 'Create a review',
+      description: 'One review per user and product. isVerifiedPurchase is true when the user has a DELIVERED order with the product.',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['productId', 'rating'], properties: { productId: { type: 'string' }, ...reviewFields } } } } },
       responses: {
-        201: { description: 'Đã tạo' },
-        400: { description: 'Dữ liệu không hợp lệ, hoặc đã đánh giá sản phẩm này' },
+        201: { description: 'Created' },
+        400: { description: 'Invalid data, or the user already reviewed this product' },
         401: { $ref: '#/components/responses/Unauthorized' },
         404: { $ref: '#/components/responses/NotFound' },
       },
@@ -62,7 +62,7 @@ export const paths = {
   },
   '/reviews/{id}': {
     put: {
-      summary: 'Sửa đánh giá của mình',
+      summary: 'Update my review',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -70,33 +70,33 @@ export const paths = {
       ],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: reviewFields } } } },
       responses: {
-        200: { description: 'Đã cập nhật' },
+        200: { description: 'Updated' },
         400: { $ref: '#/components/responses/BadRequest' },
         401: { $ref: '#/components/responses/Unauthorized' },
-        403: { description: 'Không phải đánh giá của mình' },
+        403: { description: 'The review belongs to someone else' },
         404: { $ref: '#/components/responses/NotFound' },
       },
     },
     delete: {
-      summary: 'Xoá đánh giá',
-      description: 'Người viết xoá đánh giá của mình. ADMIN xoá được mọi đánh giá.',
+      summary: 'Delete a review',
+      description: 'Users delete their own reviews. An admin can delete any review.',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/IdParam' },
       ],
       responses: {
-        200: { description: 'Đã xoá' },
+        200: { description: 'Deleted' },
         401: { $ref: '#/components/responses/Unauthorized' },
-        403: { description: 'Không phải người viết và không phải ADMIN' },
+        403: { description: 'Not the author and not an admin' },
         404: { $ref: '#/components/responses/NotFound' },
       },
     },
   },
   '/reviews/{id}/report': {
     post: {
-      summary: 'Báo cáo đánh giá',
-      description: 'Route này không validate body.',
+      summary: 'Report a review',
+      description: 'This route does not validate the body.',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -104,8 +104,8 @@ export const paths = {
       ],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['reason'], properties: { reason: { type: 'string' }, details: { type: 'string' } } } } } },
       responses: {
-        200: { description: 'Đã báo cáo' },
-        400: { description: 'Đánh giá đã bị báo cáo trước đó' },
+        200: { description: 'Reported' },
+        400: { description: 'The review was already reported' },
         401: { $ref: '#/components/responses/Unauthorized' },
         404: { $ref: '#/components/responses/NotFound' },
       },
@@ -113,14 +113,14 @@ export const paths = {
   },
   '/reviews/{id}/dismiss-report': {
     put: {
-      summary: 'Bỏ qua báo cáo đánh giá (Admin Only)',
+      summary: 'Dismiss a review report (Admin Only)',
       tags: ['Reviews'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { $ref: '#/components/parameters/IdParam' },
       ],
       responses: {
-        200: { description: 'Đã bỏ qua' },
+        200: { description: 'Dismissed' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
         404: { $ref: '#/components/responses/NotFound' },

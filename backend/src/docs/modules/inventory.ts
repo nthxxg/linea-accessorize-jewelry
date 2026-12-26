@@ -1,20 +1,20 @@
 export const tag = {
   name: 'Inventory',
-  description: 'Quản lý tồn kho — stats, transactions (nhập/xuất/điều chỉnh), cảnh báo low-stock',
+  description: 'Stock levels, stock transactions and low-stock alerts',
 };
 
 export const paths = {
   '/inventory/stats': {
     get: {
-      summary: 'Thống kê tồn kho tổng quan (Admin/Staff)',
+      summary: 'Get stock statistics (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
-      responses: { 200: { description: 'Tổng SP, tổng tồn kho, SP hết hàng, SP low-stock' } },
+      responses: { 200: { description: 'Number of products, total stock, products out of stock and low in stock' } },
     },
   },
   '/inventory': {
     get: {
-      summary: 'Danh sách tồn kho sản phẩm (Admin/Staff)',
+      summary: 'List product stock (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -27,7 +27,7 @@ export const paths = {
       responses: { 200: { description: 'Trang inventory' } },
     },
     post: {
-      summary: 'Tạo giao dịch tồn kho (nhập/xuất/điều chỉnh) (Admin/Staff)',
+      summary: 'Create a stock transaction (import, export or adjustment) (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -50,12 +50,12 @@ export const paths = {
           },
         },
       },
-      responses: { 201: { description: 'Tạo thành công, stockQuantity của SP được cập nhật' } },
+      responses: { 201: { description: 'Created, and the stock of the product is updated' } },
     },
   },
   '/inventory/transactions': {
     get: {
-      summary: 'Lịch sử giao dịch tồn kho (Admin/Staff)',
+      summary: 'List stock transactions (Admin/Staff)',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -64,16 +64,16 @@ export const paths = {
         { name: 'productId', in: 'query', schema: { type: 'string' } },
         { name: 'type', in: 'query', schema: { type: 'string', enum: ['IMPORT', 'EXPORT', 'ADJUSTMENT', 'ORDER_DEDUCT', 'RETURN_ADD'] } },
       ],
-      responses: { 200: { description: 'Danh sách giao dịch' } },
+      responses: { 200: { description: 'List of transactions' } },
     },
   },
   '/inventory/low-stock': {
     get: {
-      summary: 'Sản phẩm sắp hết hàng (Admin/Staff)',
-      description: 'Trả về SP có stockQuantity ≤ minStockLevel. Dùng cho cảnh báo dashboard.',
+      summary: 'List products low in stock (Admin/Staff)',
+      description: 'Returns products with stockQuantity at or below minStockLevel.',
       tags: ['Inventory'],
       security: [{ bearerAuth: [] }],
-      responses: { 200: { description: 'Danh sách SP low-stock' } },
+      responses: { 200: { description: 'Products low in stock' } },
     },
   },
 };

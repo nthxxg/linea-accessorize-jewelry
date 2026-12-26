@@ -1,46 +1,46 @@
 export const tag = {
   name: 'Sizes',
-  description: 'Kích cỡ sản phẩm (vd: Size S/M/L, vòng cổ 40cm) — gắn theo từng product',
+  description: 'Sizes of a product, for example S, M, L or 40 cm',
 };
 
 export const paths = {
   '/sizes': {
     get: {
-      summary: 'Danh sách kích cỡ (public)',
+      summary: 'List sizes',
       tags: ['Sizes'],
       parameters: [{ name: 'productId', in: 'query', required: false, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Danh sách kích cỡ' } },
+      responses: { 200: { description: 'List of sizes' } },
     },
     post: {
-      summary: 'Tạo kích cỡ (Admin/Staff)',
+      summary: 'Create a size (Admin/Staff)',
       tags: ['Sizes'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/Size' }], required: ['productId', 'value'] } } } },
-      responses: { 201: { description: 'Tạo thành công' } },
+      responses: { 201: { description: 'Created' } },
     },
   },
   '/sizes/{id}': {
     get: {
-      summary: 'Chi tiết kích cỡ (Admin/Staff)',
+      summary: 'Get a size (Admin/Staff)',
       tags: ['Sizes'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' }, 404: { $ref: '#/components/responses/NotFound' } },
+      responses: { 200: { description: 'Details' }, 404: { $ref: '#/components/responses/NotFound' } },
     },
     put: {
-      summary: 'Cập nhật kích cỡ (Admin/Staff)',
+      summary: 'Update a size (Admin/Staff)',
       tags: ['Sizes'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Size' } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá kích cỡ (Admin/Staff)',
+      summary: 'Delete a size (Admin/Staff)',
       tags: ['Sizes'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

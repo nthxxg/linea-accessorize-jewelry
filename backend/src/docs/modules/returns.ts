@@ -1,13 +1,13 @@
 export const tag = {
   name: 'Returns',
-  description: 'Yêu cầu đổi/trả hàng — flow approve/reject/refund, có upload bằng chứng',
+  description: 'Return requests: evidence upload, approval, rejection and refund',
 };
 
 export const paths = {
   '/returns/upload-signature': {
     get: {
-      summary: 'Lấy chữ ký Cloudinary để upload trực tiếp',
-      description: 'Customer upload ảnh/video bằng chứng trực tiếp lên Cloudinary, không qua server (tiết kiệm băng thông).',
+      summary: 'Get a Cloudinary signature for direct upload',
+      description: 'The customer uploads photos and videos straight to Cloudinary, not through the server.',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       responses: { 200: { description: 'Signature + apiKey + timestamp' } },
@@ -15,8 +15,8 @@ export const paths = {
   },
   '/returns/upload-evidence': {
     post: {
-      summary: 'Upload bằng chứng qua proxy (fallback)',
-      description: 'Dùng khi direct upload thất bại (CORS, quota). Backend nhận file rồi forward lên Cloudinary.',
+      summary: 'Upload evidence through the server',
+      description: 'Used when the direct upload fails. The backend forwards the files to Cloudinary.',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -32,12 +32,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Mảng URLs đã upload' } },
+      responses: { 200: { description: 'URLs of the uploaded files' } },
     },
   },
   '/returns': {
     get: {
-      summary: 'Danh sách yêu cầu đổi trả (Admin/Staff)',
+      summary: 'List return requests (Admin/Staff)',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -50,16 +50,16 @@ export const paths = {
   },
   '/returns/{id}': {
     get: {
-      summary: 'Chi tiết yêu cầu đổi trả (Admin/Staff)',
+      summary: 'Get a return request (Admin/Staff)',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết + lịch sử status' } },
+      responses: { 200: { description: 'The request and its status history' } },
     },
   },
   '/returns/{id}/approve': {
     put: {
-      summary: 'Duyệt yêu cầu đổi trả (Admin/Staff)',
+      summary: 'Approve a return request (Admin/Staff)',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -71,12 +71,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã duyệt, chuyển sang APPROVED' } },
+      responses: { 200: { description: 'Approved, the status is APPROVED' } },
     },
   },
   '/returns/{id}/reject': {
     put: {
-      summary: 'Từ chối yêu cầu đổi trả (Admin/Staff)',
+      summary: 'Reject a return request (Admin/Staff)',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -87,18 +87,18 @@ export const paths = {
             schema: {
               type: 'object',
               required: ['adminNotes'],
-              properties: { adminNotes: { type: 'string', description: 'Lý do, gửi cho khách' } },
+              properties: { adminNotes: { type: 'string', description: 'Reason, sent to the customer' } },
             },
           },
         },
       },
-      responses: { 200: { description: 'Đã từ chối' } },
+      responses: { 200: { description: 'Rejected' } },
     },
   },
   '/returns/{id}/refund': {
     post: {
-      summary: 'Xử lý hoàn tiền (Admin/Staff)',
-      description: 'Sau khi APPROVED và đã nhận lại hàng, ghi nhận hoàn tiền: yêu cầu sang COMPLETED, đơn sang RETURNED, thanh toán sang REFUNDED, hàng cộng lại kho.',
+      summary: 'Record a refund (Admin/Staff)',
+      description: 'Use it after the request is APPROVED and the goods are back. The request becomes COMPLETED, the order RETURNED and the payment REFUNDED, and the goods go back into stock.',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -118,17 +118,17 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã hoàn tiền, đơn chuyển sang RETURNED' } },
+      responses: { 200: { description: 'Refunded, the order is RETURNED' } },
     },
   },
   '/returns/{id}/cancel': {
     put: {
-      summary: 'Huỷ yêu cầu đổi trả (Admin/Staff)',
+      summary: 'Cancel a return request (Admin/Staff)',
       tags: ['Returns'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['adminNotes'], properties: { adminNotes: { type: 'string' } } } } } },
-      responses: { 200: { description: 'Yêu cầu đã duyệt chuyển sang REJECTED, đơn về DELIVERED' } },
+      responses: { 200: { description: 'The approved request becomes REJECTED and the order DELIVERED' } },
     },
   },
 };

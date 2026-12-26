@@ -1,39 +1,39 @@
 export const tag = {
   name: 'Product Variants',
-  description: 'Biến thể sản phẩm (kết hợp Material × Size) — nested dưới /products/:productId/variants',
+  description: 'Product variants: one combination of material and size',
 };
 
 export const paths = {
   '/products/{productId}/variants': {
     get: {
-      summary: 'Danh sách variants của 1 sản phẩm (public)',
+      summary: 'List variants of a product',
       tags: ['Product Variants'],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Danh sách variants' } },
+      responses: { 200: { description: 'List of variants' } },
     },
   },
   '/products/{productId}/variants/admin': {
     get: {
-      summary: 'Danh sách variants cho admin (Admin/Staff)',
+      summary: 'List variants in the admin site (Admin/Staff)',
       tags: ['Product Variants'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Danh sách' } },
+      responses: { 200: { description: 'List' } },
     },
   },
   '/products/{productId}/variants/generate': {
     post: {
-      summary: 'Tự động sinh variants từ Material × Size (Admin/Staff)',
-      description: 'Lấy danh sách Material và Size đã đăng ký cho product, sinh tổ hợp Cartesian, tạo variants.',
+      summary: 'Generate variants from materials and sizes (Admin/Staff)',
+      description: 'Creates one variant for each combination of the materials and sizes of the product.',
       tags: ['Product Variants'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { 201: { description: 'Đã sinh N variants' } },
+      responses: { 201: { description: 'Variants created' } },
     },
   },
   '/products/{productId}/variants/{variantId}': {
     put: {
-      summary: 'Cập nhật 1 variant (Admin/Staff)',
+      summary: 'Update a variant (Admin/Staff)',
       tags: ['Product Variants'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -41,22 +41,22 @@ export const paths = {
         { name: 'variantId', in: 'path', required: true, schema: { type: 'string' } },
       ],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/ProductVariant' } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá 1 variant (Admin Only)',
+      summary: 'Delete a variant (Admin Only)',
       tags: ['Product Variants'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'productId', in: 'path', required: true, schema: { type: 'string' } },
         { name: 'variantId', in: 'path', required: true, schema: { type: 'string' } },
       ],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
   '/products/{productId}/variants/bulk': {
     delete: {
-      summary: 'Xoá hàng loạt variants (Admin Only)',
+      summary: 'Delete several variants (Admin Only)',
       tags: ['Product Variants'],
       security: [{ bearerAuth: [] }],
       parameters: [{ name: 'productId', in: 'path', required: true, schema: { type: 'string' } }],
@@ -72,7 +72,7 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã xoá N variants' } },
+      responses: { 200: { description: 'Variants deleted' } },
     },
   },
 };

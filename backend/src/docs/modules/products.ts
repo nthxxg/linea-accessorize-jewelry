@@ -1,12 +1,12 @@
 export const tag = {
   name: 'Products',
-  description: 'Quản lý sản phẩm trang sức — public listing + admin CRUD + upload ảnh',
+  description: 'Products: public pages, admin management and image upload',
 };
 
 const productListQuery = [
   { $ref: '#/components/parameters/PageParam' },
   { $ref: '#/components/parameters/LimitParam' },
-  { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo tên và mô tả' },
+  { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Searches name and description' },
   { name: 'sort', in: 'query', schema: { type: 'string', enum: ['newest', 'oldest', 'price_asc', 'price_desc', 'best_selling', 'discount', 'name_asc', 'name_desc'] } },
   { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] } },
   { name: 'categoryId', in: 'query', schema: { type: 'string' } },
@@ -21,21 +21,21 @@ const productListQuery = [
 export const paths = {
   '/products/autocomplete': {
     get: {
-      summary: 'Gợi ý sản phẩm khi gõ thanh tìm kiếm (public)',
+      summary: 'Suggest products while typing',
       tags: ['Products'],
       parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string' } }],
-      responses: { 200: { description: 'Top 8 sản phẩm khớp' } },
+      responses: { 200: { description: 'Up to 8 matching products' } },
     },
   },
   '/products': {
     get: {
-      summary: 'Danh sách sản phẩm cho storefront (public)',
-      description: 'Trả về sản phẩm có status=ACTIVE và category active. Hỗ trợ filter, sort, paginate.',
+      summary: 'List products in the shop',
+      description: 'Returns ACTIVE products in active categories, with filters, sorting and pages.',
       tags: ['Products'],
       parameters: productListQuery,
       responses: {
         200: {
-          description: 'Trang sản phẩm + metadata phân trang',
+          description: 'One page of products with page information',
           content: {
             'application/json': {
               example: {
@@ -51,8 +51,8 @@ export const paths = {
       },
     },
     post: {
-      summary: 'Tạo sản phẩm mới (Admin/Staff)',
-      description: 'Multipart upload — body là form-data có field `images[]` cho ảnh và các text field khác.',
+      summary: 'Create a product (Admin/Staff)',
+      description: 'Multipart form data: images in `images[]`, other values in text fields.',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -80,49 +80,49 @@ export const paths = {
           },
         },
       },
-      responses: { 201: { description: 'Tạo thành công' }, 400: { $ref: '#/components/responses/BadRequest' } },
+      responses: { 201: { description: 'Created' }, 400: { $ref: '#/components/responses/BadRequest' } },
     },
   },
   '/products/slug/{slug}': {
     get: {
-      summary: 'Chi tiết sản phẩm theo slug (public)',
-      description: 'Endpoint chính cho trang product detail. Tự động 404 nếu category bị tắt.',
+      summary: 'Get a product by slug',
+      description: 'Used by the product page. Returns 404 when the category is hidden.',
       tags: ['Products'],
       parameters: [{ $ref: '#/components/parameters/SlugParam' }],
-      responses: { 200: { description: 'Chi tiết sản phẩm' }, 404: { $ref: '#/components/responses/NotFound' } },
+      responses: { 200: { description: 'The product' }, 404: { $ref: '#/components/responses/NotFound' } },
     },
   },
   '/products/by-id/{id}': {
     get: {
-      summary: 'Lấy sản phẩm theo ID (giỏ hàng / wishlist)',
-      description: 'Dùng cho cart/wishlist — KHÔNG filter category.isActive để giữ trải nghiệm khi admin tắt category.',
+      summary: 'Get a product by ID (cart and wishlist)',
+      description: 'Does not check category.isActive, so a cart keeps its items when an admin hides a category.',
       tags: ['Products'],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết sản phẩm' } },
+      responses: { 200: { description: 'The product' } },
     },
   },
   '/products/related/{slug}': {
     get: {
-      summary: 'Sản phẩm liên quan (public)',
-      description: 'Trả về 4-8 sản phẩm cùng category, loại trừ chính SP đang xem.',
+      summary: 'List related products',
+      description: 'Returns 4 to 8 products of the same category, without the current one.',
       tags: ['Products'],
       parameters: [{ $ref: '#/components/parameters/SlugParam' }],
-      responses: { 200: { description: 'Danh sách sản phẩm liên quan' } },
+      responses: { 200: { description: 'Related products' } },
     },
   },
   '/products/admin': {
     get: {
-      summary: 'Danh sách sản phẩm cho admin panel (Admin/Staff)',
-      description: 'Khác với public: thấy cả DRAFT/INACTIVE, không filter category.isActive.',
+      summary: 'List products in the admin site (Admin/Staff)',
+      description: 'Includes DRAFT and INACTIVE products, and products in hidden categories.',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       parameters: productListQuery,
-      responses: { 200: { description: 'Trang sản phẩm cho admin' } },
+      responses: { 200: { description: 'One page of products for the admin site' } },
     },
   },
   '/products/images/upload': {
     post: {
-      summary: 'Upload 1 ảnh sản phẩm (Admin/Staff)',
+      summary: 'Upload a product image (Admin/Staff)',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -136,12 +136,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'URL ảnh đã upload lên Cloudinary' } },
+      responses: { 200: { description: 'URL of the image on Cloudinary' } },
     },
   },
   '/products/images': {
     delete: {
-      summary: 'Xoá ảnh sản phẩm (Admin/Staff)',
+      summary: 'Delete a product image (Admin/Staff)',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -156,12 +156,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
   '/products/bulk-status': {
     patch: {
-      summary: 'Cập nhật status hàng loạt (Admin Only)',
+      summary: 'Change the status of several products (Admin Only)',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -179,32 +179,32 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã cập nhật N sản phẩm' } },
+      responses: { 200: { description: 'Products updated' } },
     },
   },
   '/products/{id}': {
     get: {
-      summary: 'Chi tiết sản phẩm theo ID (Admin/Staff)',
+      summary: 'Get a product by ID (Admin/Staff)',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' }, 404: { $ref: '#/components/responses/NotFound' } },
+      responses: { 200: { description: 'Details' }, 404: { $ref: '#/components/responses/NotFound' } },
     },
     put: {
-      summary: 'Cập nhật sản phẩm (Admin/Staff)',
+      summary: 'Update a product (Admin/Staff)',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object' } } } },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
     delete: {
-      summary: 'Xoá sản phẩm (Admin Only)',
-      description: 'Set status = DELETED. Không xoá cứng, vẫn giữ trong order history.',
+      summary: 'Delete a product (Admin Only)',
+      description: 'Sets the status to DELETED. The product stays in past orders.',
       tags: ['Products'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
 };

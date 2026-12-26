@@ -1,13 +1,13 @@
 export const tag = {
   name: 'Orders',
-  description: 'Đơn hàng — tạo, xem, huỷ, đổi trả. Hỗ trợ cả guest checkout và authenticated checkout',
+  description: 'Create, view and cancel orders, and request a return. Guests can order too',
 };
 
 export const paths = {
   '/orders': {
     post: {
-      summary: 'Tạo đơn hàng (Authenticated hoặc Guest)',
-      description: 'Endpoint chính của flow checkout. Trừ tồn kho ngay khi tạo. Hỗ trợ guest qua optionalAuth.',
+      summary: 'Create an order (signed in or guest)',
+      description: 'Used by the checkout page. The stock is reduced at once. Guests can call it without a token.',
       tags: ['Orders'],
       requestBody: {
         required: true,
@@ -36,7 +36,7 @@ export const paths = {
                 shippingAddress: { type: 'string' },
                 paymentMethod: { type: 'string', enum: ['COD', 'VNPAY', 'BANK_TRANSFER'] },
                 voucherCode: { type: 'string' },
-                guestEmail: { type: 'string', format: 'email', description: 'Bắt buộc nếu là guest' },
+                guestEmail: { type: 'string', format: 'email', description: 'Required for a guest' },
                 notes: { type: 'string' },
               },
             },
@@ -45,7 +45,7 @@ export const paths = {
       },
       responses: {
         201: {
-          description: 'Đơn hàng được tạo (status=PENDING)',
+          description: 'Order created with status PENDING',
           content: {
             'application/json': {
               example: {
@@ -55,11 +55,11 @@ export const paths = {
             },
           },
         },
-        400: { description: 'Voucher không hợp lệ, hoặc SP không đủ tồn kho' },
+        400: { description: 'The voucher is not valid, or there is not enough stock' },
       },
     },
     get: {
-      summary: 'Danh sách đơn hàng (Admin/Staff)',
+      summary: 'List orders (Admin/Staff)',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -69,32 +69,32 @@ export const paths = {
         { name: 'userId', in: 'query', schema: { type: 'string' } },
         { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date' } },
         { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date' } },
-        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo mã đơn và tên người nhận' },
+        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Searches order code and recipient name' },
       ],
-      responses: { 200: { description: 'Trang đơn hàng' } },
+      responses: { 200: { description: 'One page of orders' } },
     },
   },
   '/orders/me': {
     get: {
-      summary: 'Đơn hàng của tôi',
+      summary: 'List my orders',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/PageParam' }, { $ref: '#/components/parameters/LimitParam' }],
-      responses: { 200: { description: 'Danh sách đơn' } },
+      responses: { 200: { description: 'List of orders' } },
     },
   },
   '/orders/me/{id}': {
     get: {
-      summary: 'Chi tiết đơn hàng của tôi',
+      summary: 'Get one of my orders',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết' }, 404: { $ref: '#/components/responses/NotFound' } },
+      responses: { 200: { description: 'Details' }, 404: { $ref: '#/components/responses/NotFound' } },
     },
   },
   '/orders/me/{id}/cancel': {
     put: {
-      summary: 'Khách tự huỷ đơn (khi PENDING, CONFIRMED hoặc PACKAGING)',
+      summary: 'Cancel my order (while PENDING, CONFIRMED or PACKAGING)',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -110,12 +110,12 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã huỷ, tồn kho được hoàn lại' }, 409: { description: 'Đơn không ở trạng thái cho phép huỷ' } },
+      responses: { 200: { description: 'Cancelled, the stock is given back' }, 409: { description: 'The order can no longer be cancelled' } },
     },
   },
   '/orders/me/{id}/return': {
     post: {
-      summary: 'Khách yêu cầu đổi trả',
+      summary: 'Request a return',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -134,22 +134,22 @@ export const paths = {
           },
         },
       },
-      responses: { 201: { description: 'Đã tạo yêu cầu đổi trả' } },
+      responses: { 201: { description: 'Return request created' } },
     },
   },
   '/orders/{id}': {
     get: {
-      summary: 'Chi tiết đơn hàng (Admin/Staff)',
+      summary: 'Get an order (Admin/Staff)',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết đơn' } },
+      responses: { 200: { description: 'The order' } },
     },
   },
   '/orders/{id}/status': {
     put: {
-      summary: 'Cập nhật trạng thái đơn (Admin/Staff)',
-      description: 'Chuyển: PENDING → CONFIRMED → PACKAGING → SHIPPING → DELIVERED, từng bước một. DELIVERED đặt thanh toán thành PAID và gửi email cho khách có tài khoản.',
+      summary: 'Update the order status (Admin/Staff)',
+      description: 'One step at a time: PENDING, CONFIRMED, PACKAGING, SHIPPING, DELIVERED. DELIVERED sets the payment to PAID and sends an email to a customer with an account.',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -169,13 +169,13 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Cập nhật thành công' } },
+      responses: { 200: { description: 'Updated' } },
     },
   },
   '/orders/{id}/cancel': {
     put: {
-      summary: 'Admin huỷ đơn (Admin Only)',
-      description: 'Admin huỷ với lý do — hoàn tồn kho, gửi email.',
+      summary: 'Cancel an order (Admin Only)',
+      description: 'Cancels with a reason, gives the stock back and sends an email.',
       tags: ['Orders'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -190,7 +190,7 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã huỷ' } },
+      responses: { 200: { description: 'Cancelled' } },
     },
   },
 };

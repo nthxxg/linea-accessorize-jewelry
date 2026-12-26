@@ -1,9 +1,6 @@
 /**
- * OpenAPI Components — Schemas, Responses, Parameters, Security
- *
- * Trung tâm chứa các schema dùng chung (User, Product, Order, ...) và
- * response chuẩn để các path file tham chiếu bằng $ref. Mục đích: tránh
- * trùng lặp, đồng nhất shape, dễ bảo trì.
+ * Shared OpenAPI schemas, responses, parameters and security.
+ * The files in `modules/` refer to them with $ref.
  */
 
 export const securitySchemes = {
@@ -11,7 +8,7 @@ export const securitySchemes = {
     type: 'http',
     scheme: 'bearer',
     bearerFormat: 'JWT',
-    description: 'JWT access token (lấy từ POST /api/auth/signin)',
+    description: 'JWT access token from POST /api/auth/signin',
   },
 } as const;
 
@@ -30,7 +27,7 @@ export const responseSchemas = {
     properties: {
       success: { type: 'boolean', example: false },
       message: { type: 'string', example: 'Lỗi xảy ra' },
-      code: { type: 'string', example: 'INVALID_CREDENTIALS', description: 'Chỉ có ở một số lỗi đăng nhập' },
+      code: { type: 'string', example: 'INVALID_CREDENTIALS', description: 'Only on some sign-in errors' },
       errors: { type: 'array', items: { type: 'object' }, nullable: true },
     },
   },
@@ -53,8 +50,8 @@ export const entitySchemas = {
       id: { type: 'string', example: 'clxx1234abcd' },
       email: { type: 'string', format: 'email', example: 'customer@linea.local' },
       username: { type: 'string', example: 'customer1' },
-      firstName: { type: 'string', example: 'Thông' },
-      lastName: { type: 'string', example: 'Đạt' },
+      firstName: { type: 'string', example: 'An' },
+      lastName: { type: 'string', example: 'Nguyễn' },
       phone: { type: 'string', nullable: true, example: '0901234567' },
       avatarUrl: { type: 'string', nullable: true, example: 'https://res.cloudinary.com/.../avatar.jpg' },
       role: { type: 'string', enum: ['CUSTOMER', 'STAFF', 'ADMIN'], example: 'CUSTOMER' },
@@ -327,7 +324,7 @@ export const entitySchemas = {
       name: { type: 'string' },
       triggerEvent: { type: 'string' },
       subject: { type: 'string' },
-      body: { type: 'string', description: 'Dùng biến dạng {{variable}}' },
+      body: { type: 'string', description: 'Variables have the form {{variable}}' },
       isActive: { type: 'boolean' },
     },
   },
@@ -351,28 +348,28 @@ export const commonParameters = {
   PageParam: {
     name: 'page',
     in: 'query',
-    description: 'Số trang (bắt đầu từ 1)',
+    description: 'Page number, starting at 1',
     required: false,
     schema: { type: 'integer', default: 1, minimum: 1 },
   },
   LimitParam: {
     name: 'limit',
     in: 'query',
-    description: 'Số bản ghi mỗi trang',
+    description: 'Records per page',
     required: false,
     schema: { type: 'integer', default: 20, minimum: 1, maximum: 100 },
   },
   IdParam: {
     name: 'id',
     in: 'path',
-    description: 'ID của bản ghi',
+    description: 'ID of the record',
     required: true,
     schema: { type: 'string' },
   },
   SlugParam: {
     name: 'slug',
     in: 'path',
-    description: 'Slug định danh thân thiện URL',
+    description: 'URL slug',
     required: true,
     schema: { type: 'string' },
   },
@@ -381,7 +378,7 @@ export const commonParameters = {
 // ─── Reusable response definitions ──────────────────────────────────────
 export const commonResponses = {
   Unauthorized: {
-    description: 'Thiếu hoặc sai access token',
+    description: 'The access token is missing or wrong',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },
@@ -390,7 +387,7 @@ export const commonResponses = {
     },
   },
   Forbidden: {
-    description: 'Không đủ quyền (role không phù hợp)',
+    description: 'The role is not allowed',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },
@@ -399,7 +396,7 @@ export const commonResponses = {
     },
   },
   NotFound: {
-    description: 'Không tìm thấy bản ghi',
+    description: 'Record not found',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },
@@ -408,7 +405,7 @@ export const commonResponses = {
     },
   },
   BadRequest: {
-    description: 'Dữ liệu đầu vào không hợp lệ',
+    description: 'Invalid input',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },
@@ -421,7 +418,7 @@ export const commonResponses = {
     },
   },
   TooManyRequests: {
-    description: 'Vượt quá giới hạn rate limit',
+    description: 'Too many requests',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },
@@ -430,7 +427,7 @@ export const commonResponses = {
     },
   },
   ServerError: {
-    description: 'Lỗi máy chủ',
+    description: 'Server error',
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ApiError' },

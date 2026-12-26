@@ -1,6 +1,6 @@
 export const tag = {
   name: 'Auth',
-  description: 'Đăng ký, đăng nhập, refresh token, quên/đặt lại mật khẩu, xác thực email',
+  description: 'Register, sign in, refresh the token, reset the password, verify the email',
 };
 
 const signupBody = {
@@ -10,8 +10,8 @@ const signupBody = {
     email: { type: 'string', format: 'email', example: 'customer@linea.local' },
     username: { type: 'string', minLength: 3, example: 'customer1' },
     password: { type: 'string', minLength: 6, example: 'Test@123' },
-    firstName: { type: 'string', example: 'Thông' },
-    lastName: { type: 'string', example: 'Đạt' },
+    firstName: { type: 'string', example: 'An' },
+    lastName: { type: 'string', example: 'Nguyễn' },
     phone: { type: 'string', nullable: true, example: '0901234567' },
   },
 };
@@ -20,7 +20,7 @@ const signinBody = {
   type: 'object',
   required: ['username', 'password'],
   properties: {
-    username: { type: 'string', example: 'admin', description: 'Nhập username' },
+    username: { type: 'string', example: 'admin', description: 'Username' },
     password: { type: 'string', example: 'Demo123@' },
   },
 };
@@ -28,13 +28,13 @@ const signinBody = {
 export const paths = {
   '/auth/signup': {
     post: {
-      summary: 'Đăng ký tài khoản mới',
-      description: 'Tạo tài khoản CUSTOMER mới, gửi email xác thực. Mật khẩu được hash bằng bcrypt trước khi lưu.',
+      summary: 'Register a new account',
+      description: 'Creates a CUSTOMER account and sends a verification email. The password is hashed with bcrypt.',
       tags: ['Auth'],
       requestBody: { required: true, content: { 'application/json': { schema: signupBody } } },
       responses: {
         201: {
-          description: 'Tạo tài khoản thành công, đã gửi email xác thực',
+          description: 'Account created, verification email sent',
           content: {
             'application/json': {
               example: {
@@ -46,7 +46,7 @@ export const paths = {
           },
         },
         400: {
-          description: 'Dữ liệu không hợp lệ, hoặc email/username đã được sử dụng (mã đã chốt là 409, bug LQ-28)',
+          description: 'Invalid data, or the email or username is already used (decided status 409, bug LQ-28)',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
         },
       },
@@ -54,13 +54,13 @@ export const paths = {
   },
   '/auth/signin': {
     post: {
-      summary: 'Đăng nhập',
-      description: 'Trả về access token (15 phút) trong body + refresh token (7 ngày) trong HTTP-only cookie. Giới hạn theo IP: quy tắc đã chốt là 5 lần/phút, code hiện dùng 10 lần/15 phút (SRS, BR-07).',
+      summary: 'Sign in',
+      description: 'Returns an access token (15 minutes) in the body and a refresh token (7 days) in an HTTP-only cookie. Limit per IP address: the decided rule is 5 per minute, the code uses 10 per 15 minutes (business rule BR-07).',
       tags: ['Auth'],
       requestBody: { required: true, content: { 'application/json': { schema: signinBody } } },
       responses: {
         200: {
-          description: 'Đăng nhập thành công',
+          description: 'Signed in',
           content: {
             'application/json': {
               example: {
@@ -79,7 +79,7 @@ export const paths = {
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
         },
         403: {
-          description: 'Tài khoản bị khoá (ACCOUNT_DISABLED) hoặc email chưa xác thực (EMAIL_NOT_VERIFIED, mã đã chốt là 401, bug LQ-25)',
+          description: 'The account is locked (ACCOUNT_DISABLED) or the email is not verified (EMAIL_NOT_VERIFIED, decided status 401, bug LQ-25)',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
         },
         429: { $ref: '#/components/responses/TooManyRequests' },
@@ -88,29 +88,29 @@ export const paths = {
   },
   '/auth/logout': {
     post: {
-      summary: 'Đăng xuất',
-      description: 'Xoá refresh token cookie. Access token sẽ hết hạn tự nhiên sau 15 phút.',
+      summary: 'Sign out',
+      description: 'Clears the refresh token cookie. The access token stays valid until it expires, at most 15 minutes.',
       tags: ['Auth'],
       responses: {
-        200: { description: 'Đăng xuất thành công' },
+        200: { description: 'Signed out' },
       },
     },
   },
   '/auth/refresh-token': {
     post: {
-      summary: 'Làm mới access token',
-      description: 'Đọc refresh token từ HTTP-only cookie, trả về access token mới. Frontend gọi tự động qua interceptor khi access token sắp hết hạn (<60s).',
+      summary: 'Get a new access token',
+      description: 'Reads the refresh token from the HTTP-only cookie and returns a new access token. The frontend calls this when less than 60 seconds are left.',
       tags: ['Auth'],
       responses: {
-        200: { description: 'Access token mới' },
-        401: { description: 'Refresh token không hợp lệ hoặc đã hết hạn' },
+        200: { description: 'New access token' },
+        401: { description: 'The refresh token is invalid or expired' },
       },
     },
   },
   '/auth/forgot-password': {
     post: {
-      summary: 'Quên mật khẩu — gửi email đặt lại',
-      description: 'Gửi email chứa link để đặt lại mật khẩu. Quy tắc đã chốt: link có hiệu lực 1 giờ, 3 lần/giờ/IP. Code hiện dùng 15 phút và 3 lần/15 phút (SRS, BR-07 và BR-08).',
+      summary: 'Request a password reset email',
+      description: 'Sends an email with a reset link. The decided rule is a link valid for 1 hour and 3 requests per hour per IP address. The code uses 15 minutes and 3 requests per 15 minutes (business rules BR-07 and BR-08).',
       tags: ['Auth'],
       requestBody: {
         required: true,
@@ -125,15 +125,15 @@ export const paths = {
         },
       },
       responses: {
-        200: { description: 'Email đã được gửi (luôn trả 200 để tránh user enumeration)' },
+        200: { description: 'Always 200, so that nobody can find out which emails are registered' },
         429: { $ref: '#/components/responses/TooManyRequests' },
       },
     },
   },
   '/auth/reset-password': {
     post: {
-      summary: 'Đặt lại mật khẩu bằng token',
-      description: 'Sử dụng token từ email forgot-password để đặt mật khẩu mới.',
+      summary: 'Reset the password with a token',
+      description: 'Sets a new password with the token from the reset email.',
       tags: ['Auth'],
       requestBody: {
         required: true,
@@ -151,15 +151,15 @@ export const paths = {
         },
       },
       responses: {
-        200: { description: 'Đặt lại mật khẩu thành công' },
+        200: { description: 'Password changed' },
         400: { $ref: '#/components/responses/BadRequest' },
       },
     },
   },
   '/auth/verify-email': {
     post: {
-      summary: 'Xác thực email bằng token',
-      description: 'Token được gửi qua email sau khi signup. Token có hiệu lực 24h.',
+      summary: 'Verify the email with a token',
+      description: 'The token is sent by email after registration and is valid for 24 hours.',
       tags: ['Auth'],
       requestBody: {
         required: true,
@@ -174,15 +174,15 @@ export const paths = {
         },
       },
       responses: {
-        200: { description: 'Xác thực thành công, tài khoản được kích hoạt' },
-        400: { description: 'Token không hợp lệ hoặc đã hết hạn' },
+        200: { description: 'Email verified, account ready to use' },
+        400: { description: 'The token is invalid or expired' },
       },
     },
   },
   '/auth/resend-verification-by-email': {
     post: {
-      summary: 'Gửi lại email xác thực (chưa đăng nhập)',
-      description: 'Dùng khi user chưa verify email và đã đăng xuất. Rate-limited.',
+      summary: 'Send the verification email again (signed out)',
+      description: 'For a user who has not verified the email and is signed out. Rate limited.',
       tags: ['Auth'],
       requestBody: {
         required: true,
@@ -193,19 +193,19 @@ export const paths = {
         },
       },
       responses: {
-        200: { description: 'Đã gửi lại email' },
+        200: { description: 'Email sent again' },
         429: { $ref: '#/components/responses/TooManyRequests' },
       },
     },
   },
   '/auth/resend-verification': {
     post: {
-      summary: 'Gửi lại email xác thực (đã đăng nhập)',
-      description: 'Yêu cầu access token. Dùng khi user đã đăng nhập nhưng email chưa verify.',
+      summary: 'Send the verification email again (signed in)',
+      description: 'Needs an access token. For a signed-in user whose email is not verified.',
       tags: ['Auth'],
       security: [{ bearerAuth: [] }],
       responses: {
-        200: { description: 'Đã gửi lại email' },
+        200: { description: 'Email sent again' },
         401: { $ref: '#/components/responses/Unauthorized' },
         429: { $ref: '#/components/responses/TooManyRequests' },
       },
@@ -213,13 +213,13 @@ export const paths = {
   },
   '/auth/me': {
     get: {
-      summary: 'Lấy thông tin profile hiện tại',
-      description: 'Trả về user object dựa trên access token.',
+      summary: 'Get my account',
+      description: 'Returns the user that the access token belongs to.',
       tags: ['Auth'],
       security: [{ bearerAuth: [] }],
       responses: {
         200: {
-          description: 'Profile của user đang đăng nhập',
+          description: 'The signed-in user',
           content: {
             'application/json': {
               schema: {

@@ -1,14 +1,7 @@
 /**
- * OpenAPI 3.0 Specification — Linea Jewelry REST API
- *
- * Tổng hợp toàn bộ paths từ các module trong thư mục `modules/` rồi build
- * thành document OpenAPI 3.0 chuẩn — dùng cho cả Swagger UI (`/api-docs`)
- * và endpoint tải spec (`/api/openapi.json`).
- *
- * Nguyên tắc thiết kế:
- *  - Mỗi module = 1 file trong `modules/`, export `{ tag, paths }`.
- *  - Schema dùng chung tập trung trong `components.ts` để tránh trùng lặp.
- *  - Không phụ thuộc runtime — đây là tài liệu thuần (không thực thi business logic).
+ * OpenAPI 3.0 document of the Linea Jewelry API.
+ * Used by Swagger UI (`/api-docs`) and by `/api/openapi.json`.
+ * Each file in `modules/` exports `{ tag, paths }`. Shared schemas are in `components.ts`.
  */
 
 import {
@@ -81,7 +74,7 @@ function mergePaths(): Record<string, unknown> {
   for (const mod of allModules) {
     for (const [path, methods] of Object.entries(mod.paths as Record<string, unknown>)) {
       if (merged[path]) {
-        // Merge methods (vd: GET + POST cùng path) — không overwrite
+        // Two modules can share a path: keep the methods of both
         merged[path] = { ...(merged[path] as object), ...(methods as object) };
       } else {
         merged[path] = methods;
@@ -102,48 +95,43 @@ export function buildOpenApiDocument(serverUrl = 'http://localhost:3001/api') {
       title: 'Linea Jewelry API',
       version: '1.0.0',
       description: `
-#  Backend API
+REST API of Linea Jewelry, an online jewelry shop. Messages in responses are in Vietnamese, like the user interface.
 
-Tài liệu chính thức cho REST API của website bán hàng phụ kiện online
+## Roles
 
-
-## Mô hình quyền
-
-| Role | Mô tả |
+| Role | Can do |
 |---|---|
-| **CUSTOMER** | Khách hàng — đặt hàng, xem đơn của mình|
-| **STAFF** | Nhân viên — quản lý đơn hàng/kho, thêm sản phẩm và không có quyền xóa |
-| **ADMIN** | Quản trị — toàn quyền, bao gồm voucher |
+| **CUSTOMER** | Order products and see own orders |
+| **STAFF** | Work with products, orders, returns and stock |
+| **ADMIN** | Everything, including approvals, vouchers and settings |
 
-## Format response chuẩn
+## Response format
 
 \`\`\`json
 {
   "success": true,
-  "message": "Thao tác thành công",
+  "message": "...",
   "data": { ... }
 }
 \`\`\`
 
-Response lỗi:
+Errors:
+
 \`\`\`json
 {
   "success": false,
-  "message": "Mô tả lỗi cho người dùng",
+  "message": "...",
   "code": "INVALID_CREDENTIALS",
   "errors": [...]
 }
 \`\`\`
 
-## Cách dùng
+## How to use this page
 
-1. Đăng nhập qua \`POST /api/auth/signin\` → lấy \`accessToken\`.
-
-2. Bấm nút **Authorize** ở góc phải, dán token vào ô \`bearerAuth\`.
-3. Chọn endpoint cần test → bấm **Try it out** → **Execute**.
+1. Call \`POST /api/auth/signin\` and copy \`accessToken\`.
+2. Press **Authorize** and paste the token.
+3. Open an endpoint, press **Try it out**, then **Execute**.
       `.trim(),
-      
-      
     },
     servers: [
       { url: serverUrl, description: 'Local development' },

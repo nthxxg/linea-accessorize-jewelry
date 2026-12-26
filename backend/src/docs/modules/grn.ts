@@ -1,6 +1,6 @@
 export const tag = {
   name: 'GRN',
-  description: 'Goods Receipt Note — Phiếu nhập kho từ nhà cung cấp. Confirm sẽ cộng tồn kho.',
+  description: 'Goods receipts from suppliers. Confirming a receipt adds to the stock',
 };
 
 const grnBody = {
@@ -28,7 +28,7 @@ const grnBody = {
 export const paths = {
   '/grn': {
     get: {
-      summary: 'Danh sách phiếu nhập (Admin/Staff)',
+      summary: 'List goods receipts (Admin/Staff)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -40,51 +40,51 @@ export const paths = {
       responses: { 200: { description: 'Trang GRN' } },
     },
     post: {
-      summary: 'Tạo phiếu nhập (Admin/Staff)',
-      description: 'Tạo ở trạng thái DRAFT. Tồn kho chưa được cộng cho tới khi confirm.',
+      summary: 'Create a goods receipt (Admin/Staff)',
+      description: 'Starts as DRAFT. The stock does not change until the receipt is confirmed.',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       requestBody: { required: true, content: { 'application/json': { schema: grnBody } } },
-      responses: { 201: { description: 'Tạo thành công (DRAFT)' } },
+      responses: { 201: { description: 'Created as DRAFT' } },
     },
   },
   '/grn/{id}': {
     get: {
-      summary: 'Chi tiết phiếu nhập (Admin/Staff)',
+      summary: 'Get a goods receipt (Admin/Staff)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Chi tiết + items' } },
+      responses: { 200: { description: 'The receipt and its items' } },
     },
     put: {
-      summary: 'Cập nhật phiếu nhập DRAFT (Admin/Staff)',
+      summary: 'Update a DRAFT goods receipt (Admin/Staff)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: grnBody } } },
-      responses: { 200: { description: 'Cập nhật thành công' }, 409: { description: 'Phiếu đã CONFIRMED, không thể sửa' } },
+      responses: { 200: { description: 'Updated' }, 409: { description: 'The receipt is CONFIRMED and cannot be changed' } },
     },
     delete: {
-      summary: 'Xoá phiếu nhập (Admin Only)',
+      summary: 'Delete a goods receipt (Admin Only)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Xoá thành công' } },
+      responses: { 200: { description: 'Deleted' } },
     },
   },
   '/grn/{id}/confirm': {
     put: {
-      summary: 'Xác nhận phiếu nhập (Admin Only)',
-      description: 'Chuyển từ DRAFT → CONFIRMED. **Tồn kho được cộng** + sinh inventory transaction STOCK_IN.',
+      summary: 'Confirm a goods receipt (Admin Only)',
+      description: 'Moves the receipt from DRAFT to CONFIRMED, adds the received quantities to the stock and records an IMPORT transaction.',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
-      responses: { 200: { description: 'Đã confirm' } },
+      responses: { 200: { description: 'Confirmed' } },
     },
   },
   '/grn/{id}/reject': {
     put: {
-      summary: 'Từ chối phiếu nhập (Admin Only)',
+      summary: 'Reject a goods receipt (Admin Only)',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
@@ -100,13 +100,13 @@ export const paths = {
           },
         },
       },
-      responses: { 200: { description: 'Đã từ chối' } },
+      responses: { 200: { description: 'Rejected' } },
     },
   },
   '/grn/bulk-import': {
     post: {
-      summary: 'Import nhiều phiếu nhập từ Excel (Admin Only)',
-      description: 'Auto-confirm sau khi parse. Chỉ Admin được phép vì bypass quy tắc duyệt.',
+      summary: 'Import goods receipts from Excel (Admin Only)',
+      description: 'Receipts are confirmed right after import. Admin only, because this skips the approval step.',
       tags: ['GRN'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -117,7 +117,7 @@ export const paths = {
           },
         },
       },
-      responses: { 201: { description: 'Đã import + confirm N phiếu' } },
+      responses: { 201: { description: 'Receipts imported and confirmed' } },
     },
   },
 };

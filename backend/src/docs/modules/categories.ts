@@ -1,23 +1,23 @@
 export const tag = {
   name: 'Categories',
-  description: 'Danh mục sản phẩm — phân cấp parent/child, có thể bật/tắt hiển thị',
+  description: 'Product categories. A category can have a parent and can be hidden',
 };
 
 export const paths = {
   '/categories': {
     get: {
-      summary: 'Danh sách danh mục (public)',
-      description: 'Trả về mọi danh mục, kể cả danh mục đang tắt (isActive = false).',
+      summary: 'List categories',
+      description: 'Returns all categories, inactive ones included (isActive = false).',
       tags: ['Categories'],
       parameters: [
         { $ref: '#/components/parameters/PageParam' },
         { $ref: '#/components/parameters/LimitParam' },
-        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Tìm theo tên và slug' },
+        { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Searches name and slug' },
         { name: 'sort', in: 'query', schema: { type: 'string' } },
       ],
       responses: {
         200: {
-          description: 'Danh sách danh mục',
+          description: 'List of categories',
           content: {
             'application/json': {
               schema: {
@@ -32,7 +32,7 @@ export const paths = {
       },
     },
     post: {
-      summary: 'Tạo danh mục mới (Admin/Staff)',
+      summary: 'Create a category (Admin/Staff)',
       tags: ['Categories'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -56,7 +56,7 @@ export const paths = {
         },
       },
       responses: {
-        201: { description: 'Tạo thành công' },
+        201: { description: 'Created' },
         400: { $ref: '#/components/responses/BadRequest' },
         401: { $ref: '#/components/responses/Unauthorized' },
         403: { $ref: '#/components/responses/Forbidden' },
@@ -65,44 +65,44 @@ export const paths = {
   },
   '/categories/tree': {
     get: {
-      summary: 'Danh mục dạng cây phân cấp (public)',
-      description: 'Trả về cây danh mục lồng nhau (parent → children) — phù hợp cho menu mega.',
+      summary: 'Get the category tree',
+      description: 'Returns categories nested under their parent, for the menu.',
       tags: ['Categories'],
       responses: {
-        200: { description: 'Cây danh mục' },
+        200: { description: 'Category tree' },
       },
     },
   },
   '/categories/{id}': {
     get: {
-      summary: 'Chi tiết danh mục theo ID',
+      summary: 'Get a category by ID',
       tags: ['Categories'],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       responses: {
-        200: { description: 'Chi tiết danh mục' },
+        200: { description: 'The category' },
         404: { $ref: '#/components/responses/NotFound' },
       },
     },
     put: {
-      summary: 'Cập nhật danh mục (Admin/Staff)',
+      summary: 'Update a category (Admin/Staff)',
       tags: ['Categories'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Category' } } } },
       responses: {
-        200: { description: 'Cập nhật thành công' },
+        200: { description: 'Updated' },
         404: { $ref: '#/components/responses/NotFound' },
       },
     },
     delete: {
-      summary: 'Xoá danh mục (Admin Only)',
-      description: 'Xoá mềm. Không xoá được nếu còn sản phẩm gắn với category.',
+      summary: 'Delete a category (Admin Only)',
+      description: 'Refused while the category has products or sub-categories.',
       tags: ['Categories'],
       security: [{ bearerAuth: [] }],
       parameters: [{ $ref: '#/components/parameters/IdParam' }],
       responses: {
-        200: { description: 'Xoá thành công' },
-        409: { description: 'Còn sản phẩm gắn với category, không thể xoá' },
+        200: { description: 'Deleted' },
+        400: { description: 'The category still has products or sub-categories' },
       },
     },
   },

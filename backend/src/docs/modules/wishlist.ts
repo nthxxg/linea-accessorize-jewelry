@@ -1,43 +1,43 @@
 export const tag = {
   name: 'Wishlist',
-  description: 'Danh sách yêu thích của người dùng đã đăng nhập',
+  description: 'Wishlist of a signed-in user',
 };
 
 export const paths = {
   '/wishlist': {
     get: {
-      summary: 'Danh sách yêu thích của tôi',
+      summary: 'Get my wishlist',
       tags: ['Wishlist'],
       security: [{ bearerAuth: [] }],
       responses: {
-        200: { description: 'Danh sách, mới nhất trước, kèm thông tin sản phẩm' },
+        200: { description: 'Wishlist with product details, newest first' },
         401: { $ref: '#/components/responses/Unauthorized' },
       },
     },
   },
   '/wishlist/{productId}': {
     post: {
-      summary: 'Thêm sản phẩm vào danh sách yêu thích',
+      summary: 'Add a product to my wishlist',
       tags: ['Wishlist'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'productId', in: 'path', required: true, schema: { type: 'string' } },
       ],
       responses: {
-        201: { description: 'Đã thêm' },
-        400: { description: 'Sản phẩm không tồn tại, đã xoá, hoặc đã có trong danh sách' },
+        201: { description: 'Added' },
+        400: { description: 'The product does not exist, was deleted, or is already in the wishlist' },
         401: { $ref: '#/components/responses/Unauthorized' },
       },
     },
     delete: {
-      summary: 'Bỏ sản phẩm khỏi danh sách yêu thích',
+      summary: 'Remove a product from my wishlist',
       tags: ['Wishlist'],
       security: [{ bearerAuth: [] }],
       parameters: [
         { name: 'productId', in: 'path', required: true, schema: { type: 'string' } },
       ],
       responses: {
-        200: { description: 'Đã bỏ' },
+        200: { description: 'Removed' },
         401: { $ref: '#/components/responses/Unauthorized' },
         404: { $ref: '#/components/responses/NotFound' },
       },
