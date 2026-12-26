@@ -1,0 +1,57 @@
+' Shared style of all diagrams: white background, black lines, light grey fill.
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
+skinparam defaultFontColor #000000
+skinparam roundCorner 6
+skinparam ArrowColor #000000
+skinparam ArrowFontSize 13
+
+skinparam activity {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  DiamondFontSize 13
+}
+skinparam swimlane {
+  BorderColor #000000
+  TitleFontSize 15
+  TitleFontStyle bold
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 13
+}
+skinparam usecase {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #F2F2F2
+  ParticipantBorderColor #000000
+  LifeLineBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupHeaderFontSize 13
+  GroupFontSize 13
+}
+skinparam class {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}

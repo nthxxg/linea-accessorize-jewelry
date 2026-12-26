@@ -74,3 +74,4 @@ The server calculates every price, the delivery fee and the discount. Values sen
 
 - [Sign-in and session](sign-in.md)
 - [VNPay payment](vnpay-payment.md)
+- [Sequence diagrams](sequences/README.md)

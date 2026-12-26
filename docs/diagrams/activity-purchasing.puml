@@ -1,0 +1,43 @@
+@startuml
+!include style.iuml
+|Staff|
+|Admin|
+|Supplier|
+|System|
+|Staff|
+start
+:Check stock and
+low-stock alerts;
+if (Refill needed?) then (no)
+  stop
+else (yes)
+endif
+:Choose a supplier and
+create a goods receipt;
+|System|
+:Save the receipt
+as DRAFT;
+|Supplier|
+:Deliver the goods;
+|Staff|
+:Check quantity
+and quality;
+|Admin|
+if (Accept the receipt?) then (yes)
+  :Enter the received
+  quantities and confirm;
+  |System|
+  :Add the received quantities
+  to the stock and record IMPORT;
+  :Set the receipt
+  to CONFIRMED;
+  stop
+else (no)
+  |Admin|
+  :Reject with a reason;
+  |System|
+  :Set the receipt
+  to REJECTED;
+  stop
+endif
+@enduml

@@ -1,0 +1,40 @@
+@startuml
+!include style.iuml
+actor "Staff\nor admin" as Staff
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant orderService as Service
+database Database as DB
+participant "SMTP server" as Mail
+
+loop CONFIRMED, PACKAGING, SHIPPING
+  Staff -> Frontend: choose the next status
+  Frontend -> API: PUT /api/orders/:id/status
+  API -> API: check role: STAFF or ADMIN,\nvalidate the body
+  API -> Service: adminUpdateOrderStatus
+  Service -> DB: read the order
+  Service -> Service: check: one step forward,\na VNPay order must be paid
+  group Transaction
+    Service -> DB: save the status and a history row
+  end
+  Service --> Frontend: 200, order
+end
+
+...the delivery company brings the goods to the buyer...
+
+Staff -> Frontend: set the status to DELIVERED
+Frontend -> API: PUT /api/orders/:id/status
+API -> Service: adminUpdateOrderStatus
+Service -> DB: read the order, must be SHIPPING
+group Transaction
+  opt COD payment
+    Service -> DB: set the payment to PAID
+  end
+  Service -> DB: save DELIVERED, deliveredAt\nand a history row
+end
+Service ->> Mail: sendOrderDeliveredEmail to the buyer\n(account email or guestEmail)
+opt customer with an account
+  Service ->> DB: createNotification
+end
+Service --> Frontend: 200, order
+@enduml

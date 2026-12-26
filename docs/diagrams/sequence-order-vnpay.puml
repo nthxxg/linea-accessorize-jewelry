@@ -1,0 +1,61 @@
+@startuml
+!include style.iuml
+actor Buyer
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant paymentService as Service
+database Database as DB
+participant VNPay
+participant "SMTP server" as Mail
+
+note over Buyer, DB: The order exists: status PENDING, payment PENDING
+Frontend -> API: POST /api/payments/vnpay/create-url
+API -> Service: createVNPayUrl
+Service -> DB: read the order, must be PENDING and not paid
+Service -> DB: save a new vnp_TxnRef on the payment
+Service --> Frontend: payment link, valid for 15 minutes
+Frontend -> VNPay: redirect the browser
+Buyer -> VNPay: pay
+
+par IPN: server to server
+  VNPay -> API: GET /api/payments/vnpay/ipn
+  API -> Service: handleVNPayIpn
+  Service -> Service: check the signature
+  alt signature not valid
+    Service --> VNPay: 97
+  else signature valid
+    Service -> DB: find the payment by vnp_TxnRef
+    alt transaction not found
+      Service --> VNPay: 01
+    else amount is different
+      Service --> VNPay: 04
+    else payment is already PAID
+      Service --> VNPay: 02
+    else order is CANCELLED, vnp_ResponseCode is 00
+      Service -> DB: set the payment to REFUND_PENDING
+      Service --> VNPay: 02
+    else payment successful
+      group Transaction
+        Service -> DB: set the payment to PAID
+        Service -> DB: set the order to CONFIRMED,\nadd a history row
+      end
+      Service ->> Mail: sendVNPayPaymentSuccessEmail
+      Service --> VNPay: 00
+    else payment failed
+      Service -> DB: set the payment to FAILED
+      Service --> VNPay: 00
+    end
+  end
+else return page: the browser comes back
+  VNPay -> Frontend: redirect to /ket-qua-thanh-toan
+  Frontend -> API: GET /api/payments/vnpay/verify-return
+  API -> Service: verifyVNPayReturn
+  Service -> DB: read the payment and the order
+  Service --> Frontend: status to show
+  Frontend --> Buyer: show the result
+end
+note over Frontend, VNPay
+  The IPN and the return page come in any order.
+  Only the IPN changes the payment and the order.
+end note
+@enduml

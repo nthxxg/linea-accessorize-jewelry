@@ -1,0 +1,57 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Guest" as G
+actor "Customer" as C
+actor "VNPay" as V
+G <|-- C
+
+rectangle "Linea Jewelry: shop" {
+  usecase "Search and\nview products" as U1
+  usecase "Manage the cart" as U2
+  usecase "View vouchers" as U3
+  usecase "Read information\npages" as U4
+  usecase "Register" as U5
+  usecase "Sign in" as U6
+  usecase "Reset the password" as U7
+  usecase "Place an order" as U8
+  usecase "Pay with VNPay" as U11
+  usecase "Apply a voucher" as U10
+  usecase "Choose a\npayment method" as U9
+  usecase "View order history" as U12
+  usecase "Track an order" as U13
+  usecase "Pay again\nwith VNPay" as U14
+  usecase "Order again" as U15
+  usecase "Cancel an order" as U16
+  usecase "Request a return" as U17
+  usecase "Add photos\nor a video" as U18
+  usecase "Manage the profile\nand password" as U19
+  usecase "Manage addresses" as U20
+}
+G -- U1
+G -- U2
+G -- U3
+G -- U4
+G -- U5
+G -- U6
+G -- U7
+G -- U8
+C -- U12
+C -- U13
+C -- U15
+C -- U16
+C -- U17
+C -- U19
+C -- U20
+U8 <.. U11 : <<extend>>
+U8 <.. U10 : <<extend>>
+U8 .right.> U9 : <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><<include>>
+U13 <.. U14 : <<extend>>
+U17 <.. U18 : <<extend>>
+U11 -- V
+U14 -- V
+
+legend bottom left
+  Precondition for Customer: signed in
+end legend
+@enduml

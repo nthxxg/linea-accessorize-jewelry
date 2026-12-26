@@ -1,0 +1,63 @@
+@startuml
+!include style.iuml
+actor Staff
+actor Admin
+participant Frontend
+participant "Backend\n(routes, middleware)" as API
+participant returnService as Service
+database Database as DB
+participant "SMTP server" as Mail
+
+alt reject the request
+  Staff -> Frontend: enter a reason
+  Frontend -> API: PUT /api/returns/:id/reject
+  API -> Service: rejectReturnRequest
+  group Transaction
+    Service -> DB: set the request to REJECTED
+    Service -> DB: set the order to DELIVERED
+  end
+  Service ->> Mail: sendReturnRejectedEmail
+else approve the request
+  Staff -> Frontend: enter the refund amount
+  Frontend -> API: PUT /api/returns/:id/approve
+  API -> Service: approveReturnRequest
+  Service -> Service: check the highest refund
+  group Transaction
+    Service -> DB: set the request to APPROVED
+  end
+  Service ->> Mail: sendReturnApprovedEmail
+  ...the customer sends the goods back...
+  alt the goods do not arrive
+    Staff -> Frontend: enter a reason
+    Frontend -> API: PUT /api/returns/:id/cancel
+    API -> Service: cancelReturnRequest
+    group Transaction
+      Service -> DB: set the request to REJECTED
+      Service -> DB: set the order to DELIVERED
+    end
+    Service ->> Mail: sendReturnRejectedEmail
+  else the goods arrive
+    Admin -> Admin: send the money back\noutside the system
+    Admin -> Frontend: record the refund
+    Frontend -> API: POST /api/returns/:id/refund
+    API -> API: check role: ADMIN
+    API -> Service: processRefund
+    Service -> Service: check the highest refund
+    group Transaction
+      Service -> DB: set the request to COMPLETED
+      Service -> DB: set the payment to REFUNDED
+      opt goods in good condition
+        Service -> DB: put the stock back
+        Service -> DB: create inventory record RETURN_ADD
+      end
+      Service -> DB: set the order to RETURNED
+    end
+    Service ->> Mail: sendReturnRefundCompletedEmail
+  end
+end
+note over Service, Mail
+  Each status change adds a history row.
+  Each email comes with a message
+  in the account (createNotification).
+end note
+@enduml
