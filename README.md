@@ -136,6 +136,3 @@ The status of every feature is in [Functional requirements](docs/requirements/fu
 
 The code is under the [MIT License](LICENSE). The license does not cover the images, which may not be reused.
 
-## Credits
-
-The first version of the frontend was generated with Lovable, and Claude helped to write code and documentation.
