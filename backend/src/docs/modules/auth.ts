@@ -110,7 +110,7 @@ export const paths = {
   '/auth/forgot-password': {
     post: {
       summary: 'Request a password reset email',
-      description: 'Sends an email with a reset link. The decided rule is a link valid for 1 hour and 3 requests per hour per IP address. The code uses 15 minutes and 3 requests per 15 minutes (business rules BR-07 and BR-08).',
+      description: 'Sends an email with a reset link. The link is valid for 15 minutes (business rule BR-08). The decided limit is 3 requests per hour per IP address, the code allows 3 per 15 minutes (business rule BR-07).',
       tags: ['Auth'],
       requestBody: {
         required: true,

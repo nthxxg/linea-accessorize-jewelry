@@ -17,7 +17,7 @@
 |---|---|---|---|
 | FR-01 | A visitor can register and verify the email address | Known bug | LQ-28, LQ-39, LQ-40. The registration limit is missing ([BR-07](business-rules.md)) |
 | FR-02 | A user can sign in, stay signed in and sign out | Known bug | LQ-25, LQ-26, LQ-27, LQ-29. The sign-in limit differs ([BR-07](business-rules.md)) |
-| FR-03 | A user can reset a forgotten password by email | Partial | It works, but the request limit and the link lifetime differ from the decision ([BR-07, BR-08](business-rules.md)) |
+| FR-03 | A user can reset a forgotten password by email | Known bug | LQ-110, LQ-111. The request limit differs ([BR-07](business-rules.md)) |
 | FR-04 | A visitor can browse by category, search, sort, and filter by price and material | Implemented | |
 | FR-05 | A visitor can see product details and choose material and size | Known bug | LQ-52, LQ-108 |
 | FR-06 | A visitor can add products to a cart, change quantities and remove them | Known bug | LQ-32, LQ-36, LQ-37, LQ-38 |
@@ -38,7 +38,7 @@
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| FR-19 | Staff can create and edit products, images, materials, sizes and variants | Known bug | LQ-49, LQ-50 |
+| FR-19 | Staff can create and edit products, images, materials, sizes and variants | Known bug | LQ-49, LQ-50, LQ-112, LQ-113 |
 | FR-20 | An admin approves a product before it is shown in the shop | Partial | The admin site follows this rule, but the API lets staff create a product that is already `ACTIVE` (found by code review, not reproduced yet) |
 | FR-21 | An admin can manage categories, and hide a category with all its products | Implemented | |
 | FR-22 | Staff can find an order and move it through its steps | Partial | A delivery that the customer refuses has no status of its own ([open question](known-limitations.md#open-question)). An unpaid VNPay order can be confirmed ([BR-33](business-rules.md)). Also LQ-74, LQ-81, LQ-102 |

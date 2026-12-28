@@ -13,7 +13,7 @@ When the code breaks a rule, the rule is written as decided and the open bug is 
 | BR-05 | A wrong username and a wrong password give the same message. A locked account must not be revealed when the password is wrong (LQ-27) |
 | BR-06 | A locked account loses access at its next action (D35, LQ-73) |
 | BR-07 | Limits per IP address: 5 sign-ins per minute, 5 registrations per hour, 3 password reset requests per hour. The code differs today: 10 sign-ins per 15 minutes, no limit on registration, 3 reset requests per 15 minutes |
-| BR-08 | A password reset link works once and is valid for 1 hour. The code differs today: 15 minutes |
+| BR-08 | A password reset link works once and is valid for 15 minutes |
 | BR-09 | When a user registers or signs in, guest orders placed with the same email are added to the account |
 
 ## Products and prices
