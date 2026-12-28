@@ -127,6 +127,7 @@ The QA result of 25/12/2026 is Go for a local demo and No-Go for production.
 - Blog pages show sample posts, not posts from the database.
 - Some admin settings, such as delivery zones, have no effect. Delivery always costs 30,000 VND.
 - Admins can manage home page banners, but the shop does not show them.
+- A product in two materials, such as gold and silver, cannot have a separate price in the admin form (LQ-112). The workaround is one product per material.
 - The first page load is slow on mobile because of large images (LQ-104).
 - `npm audit` on 25/12/2026 reported 22 vulnerable packages in the backend (1 critical) and 34 in the frontend (4 critical), development tools included.
 
